@@ -65,6 +65,7 @@
       "windowGeometry.js",
       "calendar.js",
       "settings.js",
+      "clockFaces.js",
       "lastLight.js",
       "streaks.js",
       "alarm.js",

@@ -1,7 +1,7 @@
 # Clock Studio v1 — plan
 
-Status: **step 1 built** (the face validator, `electron/clockFaces.js`, not yet
-wired to any UI). Written 2026-11-28. Nothing here is in a release.
+Status: **steps 1–2 built** (the face validator, and one saved face kept in
+step with today's clock settings). No Studio UI yet. Written 2026-11-28. Nothing here is in a release.
 
 Clock Studio lets people design their own idle clock face: pick a starter,
 adjust it beside a live preview, save it with a name, attach it to a Night
@@ -90,6 +90,23 @@ Rules, enforced by one validator in main (like `nightModes.js`):
   clock-drawing code. Nothing in a face is passed to timer, power, lights,
   network or settings code.
 
+## How the saved face is stored (step 2)
+
+`app.clockStudioFace` holds the whole look as one validated face. The
+`app.clock*` keys stay what the renderer reads; `settings.js`, the only
+writer, keeps the two in step:
+
+- Saving a face validates it, and it wins: the `clock*` keys are rewritten
+  from it. An invalid face is dropped and the saved one stays.
+- Changing a `clock*` key re-derives the face and keeps its face-only fields
+  (name, licence, hour/dial/marker colours, hand shape, night dim).
+- A file from an earlier build gets a face in memory on load. It is written
+  with the next save, never by loading alone. If an older build changed the
+  `clock*` keys after a face was saved, the `clock*` keys win.
+- Import validates a backup's face; an older backup gets one derived. Export
+  includes the face.
+- `clockFace` (countdown ring or analog) is not part of a face.
+
 ## The editor
 
 Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel:
@@ -136,7 +153,7 @@ Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel
 | Step | What | Size |
 | --- | --- | --- |
 | 1 | Face schema and validator in main, with unit tests for every refusal — **done**: `clockFaces.js`, `test/clock-faces.test.js` | S |
-| 2 | Migrate today's `clock*` settings into one "My face" object, keeping the old keys readable | S |
+| 2 | Migrate today's `clock*` settings into one "My face" object, keeping the old keys readable — **done**: `app.clockStudioFace`, synced in `settings.js`; `test/clock-face-settings.test.js` | S |
 | 3 | Separate hour, minute and second colours, dial and marker colours, second-hand shapes | M |
 | 4 | Studio panel: preview, starter faces, controls, Save as / Revert | M |
 | 5 | Time slider and night dim | M |

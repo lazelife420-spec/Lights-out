@@ -6,6 +6,10 @@ const electron = require('electron');
 const { app } = electron;
 const path = require('path');
 const fs = require('fs');
+// Dependency-free (no Electron, fs or IPC). Loaded by absolute path because
+// several tests compile settings.js with their own require(), which resolves
+// './x' against the test folder; __dirname is still this folder there.
+const clockFaces = require(path.join(__dirname, 'clockFaces.js'));
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -547,6 +551,7 @@ function load() {
   } catch (error) {
     console.error('Failed to load settings:', error.message);
     cache = clone(DEFAULTS);
+    syncClockFace(cache.app, null);
     return cache;
   }
   const bakFile = file + '.bak';
@@ -562,6 +567,7 @@ function load() {
       cache = deepMerge(DEFAULTS, migrateLegacySettings(parsed));
       pruneSmartLightsSection(cache);
       transformSecrets(cache, decryptSecret);
+      syncClockFace(cache.app, null);
       return cache;
     }
   } catch (error) {
@@ -576,6 +582,7 @@ function load() {
       cache = deepMerge(DEFAULTS, migrateLegacySettings(parsed));
       pruneSmartLightsSection(cache);
       transformSecrets(cache, decryptSecret);
+      syncClockFace(cache.app, null);
       save();
       return cache;
     }
@@ -588,6 +595,7 @@ function load() {
     console.error('Settings: both primary and backup are corrupt. Starting with defaults.');
   }
   cache = clone(DEFAULTS);
+  syncClockFace(cache.app, null);
   return cache;
 }
 
@@ -735,6 +743,35 @@ function save(options = {}) {
     try { fs.unlinkSync(getConfigPath() + '.bak.tmp'); } catch { /* best effort */ }
     return false;
   }
+}
+
+// Clock Studio (v1 step 2): app.clockStudioFace is the whole idle-clock look
+// as one validated face. The app.clock* keys stay what the renderer reads, so
+// the two are kept in step here, the only writer of the settings file:
+//   - a patch carrying a face: it is validated, and wins; the clock* keys are
+//     rewritten from it;
+//   - a patch touching only clock* keys: the face is re-derived from them,
+//     keeping its face-only fields (name, colours, shape, night dim);
+//   - a file with no face (any earlier build): one is derived in memory on
+//     load and written with the next save, never by loading alone.
+// A face that fails validation is dropped from the patch; the saved one stays.
+function normalizeClockPatch(patch) {
+  if (!patch || typeof patch !== 'object' || !Object.prototype.hasOwnProperty.call(patch, 'clockStudioFace')) return patch;
+  const result = clockFaces.validateFace(patch.clockStudioFace);
+  const next = { ...patch };
+  if (!result.ok) { delete next.clockStudioFace; return next; }
+  next.clockStudioFace = result.face;
+  return { ...next, ...clockFaces.legacySettingsFromFace(result.face) };
+}
+
+function syncClockFace(appSection, patch) {
+  if (!appSection || typeof appSection !== 'object') return;
+  const touched = !patch || clockFaces.LEGACY_CLOCK_KEYS.some(key => Object.prototype.hasOwnProperty.call(patch, key));
+  const hasFace = patch && Object.prototype.hasOwnProperty.call(patch, 'clockStudioFace');
+  const current = clockFaces.validateFace(appSection.clockStudioFace);
+  if (hasFace && current.ok) { appSection.clockStudioFace = current.face; return; }
+  if (current.ok && !touched) { appSection.clockStudioFace = current.face; return; }
+  appSection.clockStudioFace = clockFaces.faceFromLegacySettings(appSection, current.ok ? current.face : null);
 }
 
 function getAll() {
@@ -905,12 +942,14 @@ function updateSection(section, patch, options = {}) {
   ensureLoaded();
   const previous = clone(cache[section]);
   const previousUnavailable = new Map(unavailableSecrets);
-  const { patch: effectivePatch, edited: secretEdited } = applySecretEdits(section, patch, options);
+  const { patch: secretPatch, edited: secretEdited } = applySecretEdits(section, patch, options);
+  const effectivePatch = section === 'app' ? normalizeClockPatch(secretPatch) : secretPatch;
   if (!cache[section] || typeof cache[section] !== 'object' || Array.isArray(cache[section])) {
     cache[section] = clone(effectivePatch);
   } else {
     cache[section] = deepMerge(cache[section], effectivePatch || {});
   }
+  if (section === 'app') syncClockFace(cache.app, effectivePatch || {});
   dropDetachedLocks(section);
   if (!save(options) && (options.requireSave || secretEdited || lastSaveErrorCode === 'CREDENTIAL_STORAGE_UNAVAILABLE')) {
     cache[section] = previous;
