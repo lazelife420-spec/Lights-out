@@ -77,10 +77,15 @@ async function firewallSnapshot() {
   return (Array.isArray(parsed) ? parsed : [parsed]).sort((a, b) => a.Name.localeCompare(b.Name));
 }
 
+// With a pid: the exact pair the running candidate owns. Rule names are per
+// executable (companionFirewall.ruleNamesForExecutable), so the pid only says
+// "the candidate is running"; without one: every rule scoped to the candidate.
 function ownedFirewallRules(rules, pid) {
+  const own = require('../companionFirewall').ruleNamesForExecutable(executable);
+  const ownNames = new Set([own.tcp, own.udp]);
   return rules.filter(rule =>
     path.normalize(rule.Program || '').toLowerCase() === path.normalize(executable).toLowerCase()
-    && (!pid || rule.Name.startsWith(`LightsOutCompanion-${pid}-`))
+    && (!pid || ownNames.has(rule.Name))
   );
 }
 

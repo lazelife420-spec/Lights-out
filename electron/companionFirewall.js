@@ -3,15 +3,40 @@
 const RULE_GROUP = 'Lights Out Companion';
 const TCP_RULE = 'Lights Out Companion TCP';
 const DISCOVERY_RULE = 'Lights Out Companion Discovery UDP';
-const ownerPid = process.pid;
-const ruleOwner = `${ownerPid}-${require('node:crypto').randomUUID()}`;
-const tcpRuleName = `LightsOutCompanion-${ruleOwner}-TCP`;
-const discoveryRuleName = `LightsOutCompanion-${ruleOwner}-UDP`;
+const crypto = require('node:crypto');
+const path = require('node:path');
 
-// Exact shape of the per-process rule names above (randomUUID() is lowercase
-// hex). Group 1 is the creating process id. .NET regex: case-sensitive, [0-9]
-// rather than \d (which matches non-ASCII digits), \z rather than $ (which
-// also matches before a trailing newline).
+const ownerPid = process.pid;
+
+// Rule names are deterministic per executable path (2026-11-28, audit M4):
+// LightsOutCompanion-x<16 hex of sha256(lowercased normalized path)>-TCP|UDP.
+// Configuring removes that exact pair, then creates it, so a pair leaked by a
+// process the nightly shutdown killed is replaced in place on the next start
+// instead of piling up one pair per night. The executable path stays the
+// scope: a QA/dev build at another path gets other names and never touches
+// the installed app's pair. Tradeoff: two live instances of the SAME exe
+// share one pair. The single-instance lock is per userData, so that only
+// happens in QA runs with an isolated userData.
+function executableRuleKey(executablePath) {
+  const normalized = path.win32.normalize(String(executablePath || '')).toLowerCase();
+  return `x${crypto.createHash('sha256').update(normalized, 'utf8').digest('hex').slice(0, 16)}`;
+}
+
+function ruleNamesForExecutable(executablePath) {
+  const key = executableRuleKey(executablePath);
+  return { tcp: `LightsOutCompanion-${key}-TCP`, udp: `LightsOutCompanion-${key}-UDP` };
+}
+
+// Shape of the per-executable names above.
+const EXECUTABLE_RULE_NAME_PATTERN = '^LightsOutCompanion-x[0-9a-f]{16}-(?:TCP|UDP)\\z';
+
+// Exact shape of the LEGACY per-process names (v11.2.0..v11.3.5:
+// LightsOutCompanion-<pid>-<uuid>-TCP|UDP; randomUUID() is lowercase hex).
+// Only the stale sweep uses it, to clear pairs older builds leaked. Group 1 is
+// the creating process id; it starts with [1-9], so a per-executable "x…" name
+// can never match. .NET regex: case-sensitive, [0-9] rather than \d (which
+// matches non-ASCII digits), \z rather than $ (which also matches before a
+// trailing newline).
 const OWNED_RULE_NAME_PATTERN = '^LightsOutCompanion-([1-9][0-9]{0,9})-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-(?:TCP|UDP)\\z';
 // Bounds for one stale-rule sweep; whatever is left is swept on the next configure.
 const STALE_CLEANUP_MAX_REMOVALS = 256;
@@ -29,8 +54,14 @@ function validatePort(value) {
   return port;
 }
 
-function removeOwnedRulesCommand() {
-  const names = `@(${quotePowerShell(tcpRuleName)}, ${quotePowerShell(discoveryRuleName)})`;
+function ownNamesList(executablePath) {
+  const names = ruleNamesForExecutable(executablePath);
+  return `@(${quotePowerShell(names.tcp)}, ${quotePowerShell(names.udp)})`;
+}
+
+// Removes exactly this executable's pair (and only inside RULE_GROUP).
+function removeOwnedRulesCommand(executablePath = process.execPath) {
+  const names = ownNamesList(executablePath);
   return `Get-NetFirewallRule -Name ${names} -ErrorAction SilentlyContinue | Where-Object { $_.Group -eq ${quotePowerShell(RULE_GROUP)} } | Remove-NetFirewallRule -ErrorAction Stop`;
 }
 
@@ -39,11 +70,15 @@ function boundedInteger(value, fallback, min, max) {
   return Number.isInteger(number) && number >= min && number <= max ? number : fallback;
 }
 
-// Rule pairs leak whenever a process dies without a clean exit (routinely: the
-// shutdown it triggers kills it). This sweep removes a rule only when ALL hold:
-//   - its Group is exactly RULE_GROUP (case-sensitive) and its Name has the exact OWNED_RULE_NAME_PATTERN shape
-//     (legacy names, other shapes and other groups are never candidates);
-//   - it is not this process's own pair (that is handled by removeOwnedRulesCommand);
+// Builds v11.2.0..v11.3.5 named pairs per process, so one leaked whenever a
+// process died without a clean exit (routinely: the shutdown it triggers kills
+// it). Current names are per executable and are replaced in place, so they
+// never accumulate; this sweep only clears those legacy leftovers. It removes a
+// rule only when ALL hold:
+//   - its Group is exactly RULE_GROUP (case-sensitive) and its Name has the exact
+//     legacy OWNED_RULE_NAME_PATTERN shape (per-executable names, other shapes and
+//     other groups are never candidates);
+//   - it is not this executable's own pair (that is handled by removeOwnedRulesCommand);
 //   - its Program is exactly this executable (case-insensitive), so a QA/dev build
 //     never touches the installed app's rules and vice versa (2026-10-05 class);
 //   - its creating PID is not running, or is running a readable, different
@@ -62,7 +97,7 @@ function staleRulesCleanupCommand(executablePath, limits = {}) {
   const budgetMs = boundedInteger(limits.budgetMs, STALE_CLEANUP_BUDGET_MS, 1, 60000);
   const program = quotePowerShell(executablePath);
   const group = quotePowerShell(RULE_GROUP);
-  const own = `@(${quotePowerShell(tcpRuleName)}, ${quotePowerShell(discoveryRuleName)})`;
+  const own = ownNamesList(executablePath);
   const same = (a, b) => `[string]::Equals(${a}, ${b}, [StringComparison]::OrdinalIgnoreCase)`;
   return [
     'try {',
@@ -117,15 +152,16 @@ function configureOwnedRulesCommand(executablePath, port) {
   const safePort = validatePort(port);
   const program = quotePowerShell(executablePath);
   const group = quotePowerShell(RULE_GROUP);
-  const remove = removeOwnedRulesCommand();
+  const names = ruleNamesForExecutable(executablePath);
+  const remove = removeOwnedRulesCommand(executablePath);
   const staleCleanup = staleRulesCleanupCommand(executablePath);
   return [
     "$ErrorActionPreference = 'Stop'",
     ...(staleCleanup ? [staleCleanup] : []),
     remove,
     'try {',
-    `New-NetFirewallRule -Name ${quotePowerShell(tcpRuleName)} -DisplayName ${quotePowerShell(TCP_RULE)} -Group ${group} -Direction Inbound -Action Allow -Protocol TCP -LocalPort ${safePort} -Program ${program} -Enabled True -Profile Private -ErrorAction Stop | Out-Null`,
-    `New-NetFirewallRule -Name ${quotePowerShell(discoveryRuleName)} -DisplayName ${quotePowerShell(DISCOVERY_RULE)} -Group ${group} -Direction Inbound -Action Allow -Protocol UDP -LocalPort 58733 -Program ${program} -Enabled True -Profile Private -ErrorAction Stop | Out-Null`,
+    `New-NetFirewallRule -Name ${quotePowerShell(names.tcp)} -DisplayName ${quotePowerShell(TCP_RULE)} -Group ${group} -Direction Inbound -Action Allow -Protocol TCP -LocalPort ${safePort} -Program ${program} -Enabled True -Profile Private -ErrorAction Stop | Out-Null`,
+    `New-NetFirewallRule -Name ${quotePowerShell(names.udp)} -DisplayName ${quotePowerShell(DISCOVERY_RULE)} -Group ${group} -Direction Inbound -Action Allow -Protocol UDP -LocalPort 58733 -Program ${program} -Enabled True -Profile Private -ErrorAction Stop | Out-Null`,
     '} catch {',
     remove,
     'throw',
@@ -158,6 +194,9 @@ module.exports = {
   TCP_RULE,
   DISCOVERY_RULE,
   OWNED_RULE_NAME_PATTERN,
+  EXECUTABLE_RULE_NAME_PATTERN,
+  executableRuleKey,
+  ruleNamesForExecutable,
   STALE_CLEANUP_MAX_REMOVALS,
   STALE_CLEANUP_BUDGET_MS,
   quotePowerShell,

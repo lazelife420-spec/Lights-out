@@ -2655,8 +2655,11 @@ function broadcastRemoteControlState() {
 // Removal is gated on it: a launch or quit with Phone Companion off must never
 // run a firewall change, and one Lights Out instance (e.g. a dev build) must
 // never delete rules another instance (e.g. the installed app) opened.
-// companionFirewall also scopes creation, rollback and removal to unique
-// per-process rule names, including when two instances use the same executable.
+// companionFirewall also scopes creation, rollback and removal to one rule
+// pair named per executable path, replaced in place on every configure, so a
+// pair leaked by a killed process is overwritten rather than accumulated.
+// Two live instances of the SAME exe share that pair; the single-instance lock
+// is per userData, so that only happens in QA runs with an isolated userData.
 let firewallRulesOpenedByThisProcess = false;
 
 async function configureFirewallRules(open, port = companion.PWA_PORT) {
@@ -4562,7 +4565,7 @@ app.on('before-quit', (event) => {
       stopRemoteControl().then(() => ({ success: !firewallRulesOpenedByThisProcess })),
       new Promise(resolve => setTimeout(() => resolve({ success: false, timedOut: true }), QUIT_FIREWALL_CLEANUP_TIMEOUT_MS))
     ]).then(result => {
-      if (!result || !result.success) writeStartupLog('Companion firewall rules not removed before quit; the next Same Wi-Fi start sweeps them', { timedOut: Boolean(result && result.timedOut) });
+      if (!result || !result.success) writeStartupLog('Companion firewall rules not removed before quit; the next Same Wi-Fi start replaces them', { timedOut: Boolean(result && result.timedOut) });
     }).catch(() => {}).finally(() => app.quit());
     return;
   }

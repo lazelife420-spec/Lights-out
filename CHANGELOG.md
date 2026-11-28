@@ -11,6 +11,13 @@
   partner a "cancelled" message.
 - First Light (wake alarm) is never created, replaced or removed by an
   automated QA or installer-verification launch.
+- Phone Companion firewall rules no longer pile up. Each copy of the app now
+  owns one fixed pair of rules (named from its install path), and every Same
+  Wi-Fi start replaces that pair in place. Before, a pair was left behind every
+  night the real shutdown closed the app, so a PC could collect dozens. Rules
+  left by older versions are still cleared on the next Same Wi-Fi start, and a
+  test or dev copy in another folder still never touches the installed app's
+  rules.
 
 ## v11.3.5 — 2026-11-27
 

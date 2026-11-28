@@ -2,11 +2,12 @@
 
 // Stale per-process firewall rule cleanup (companionFirewall.js).
 //
-// Every app process creates LightsOutCompanion-<pid>-<uuid>-(TCP|UDP) in the
-// "Lights Out Companion" group and removes only its own pair on a clean exit.
-// The shutdown the app triggers routinely kills it, so pairs leak. Configuring
-// rules now first sweeps stale pairs, and must never remove a pair whose PID is
-// a live process running that rule's program (2026-10-05 incident class).
+// Builds v11.2.0..v11.3.5 created LightsOutCompanion-<pid>-<uuid>-(TCP|UDP) in
+// the "Lights Out Companion" group and removed only their own pair on a clean
+// exit. The shutdown the app triggers routinely killed them, so pairs leaked.
+// Current builds name one pair per executable (replaced in place); configuring
+// still first sweeps those legacy pairs, and must never remove a pair whose PID
+// is a live process running that rule's program (2026-10-05 incident class).
 //
 // SAFETY: no real firewall cmdlet can run from this file.
 //   - Parse tests hand the generated text to the PowerShell *parser* only
@@ -31,11 +32,12 @@ const QA_EXE = 'C:\\QA\\dist-native-rc\\win-unpacked\\Lights Out.exe';
 const GROUP = firewall.RULE_GROUP;
 const OWNER_PID = process.pid;
 
-const ownNames = (() => {
-  const names = firewall.removeOwnedRulesCommand().match(/'(LightsOutCompanion-[^']+)'/g).map(value => value.slice(1, -1));
-  assert.equal(names.length, 2);
-  return { tcp: names.find(name => name.endsWith('-TCP')), udp: names.find(name => name.endsWith('-UDP')) };
-})();
+// Configure runs with EXE (or QA_EXE) as "this executable"; its own pair is
+// named per executable path.
+const ownNames = firewall.ruleNamesForExecutable(EXE);
+const qaOwnNames = firewall.ruleNamesForExecutable(QA_EXE);
+const ownPairNames = new Set([ownNames.tcp, ownNames.udp, qaOwnNames.tcp, qaOwnNames.udp]);
+const notOwn = name => !ownPairNames.has(name);
 
 let nextFakePid = 1999990000;
 function fakePid() {
@@ -239,7 +241,7 @@ test('configure sweeps stale rules inside the same PowerShell command, before re
   assert.ok(cleanup.length > 0);
   const at = command.indexOf(cleanup);
   assert.ok(at > 0, 'configure must embed the stale sweep verbatim');
-  assert.ok(at < command.indexOf(firewall.removeOwnedRulesCommand()), 'sweep must run before the owned-pair replace');
+  assert.ok(at < command.indexOf(firewall.removeOwnedRulesCommand(EXE)), 'sweep must run before the owned-pair replace');
   assert.ok(at < command.indexOf('New-NetFirewallRule'), 'sweep must run before creation');
   assert.ok(command.startsWith("$ErrorActionPreference = 'Stop'; try {"));
   assert.match(cleanup, /\} catch \{ \}$/, 'sweep failures must never block creating this process\'s pair');
@@ -251,15 +253,31 @@ test('configure sweeps stale rules inside the same PowerShell command, before re
   assert.doesNotMatch(command, /"/);
   assert.doesNotMatch(command, /NetSecurity\\|Invoke-Expression|\biex\b|Start-Process|Set-NetFirewall|Disable-NetFirewall/i);
   assert.doesNotMatch(command, /Public|Profile Any|-Program Any/i);
-  assert.equal(command.split(firewall.removeOwnedRulesCommand()).length - 1, 2, 'owned remove still appears exactly before create and on rollback');
+  assert.equal(command.split(firewall.removeOwnedRulesCommand(EXE)).length - 1, 2, 'owned remove still appears exactly before create and on rollback');
 });
 
-test('this process\'s own rule names have the exact shape other instances sweep', () => {
+test('own rule names are per executable and can never match the legacy sweep pattern', () => {
   const pattern = new RegExp(firewall.OWNED_RULE_NAME_PATTERN.replace(/\\z$/, '$'));
-  assert.match(ownNames.tcp, pattern);
-  assert.match(ownNames.udp, pattern);
-  assert.equal(pattern.exec(ownNames.tcp)[1], String(OWNER_PID));
+  const current = new RegExp(firewall.EXECUTABLE_RULE_NAME_PATTERN.replace(/\\z$/, '$'));
+  for (const name of [ownNames.tcp, ownNames.udp, qaOwnNames.tcp, qaOwnNames.udp]) {
+    assert.match(name, current, name);
+    assert.doesNotMatch(name, pattern, `${name} would be a legacy stale-sweep candidate`);
+  }
+  assert.ok(ownNames.tcp.endsWith('-TCP') && ownNames.udp.endsWith('-UDP'));
+  assert.equal(ownNames.tcp.slice(0, -4), ownNames.udp.slice(0, -4), 'one key per pair');
+  // Deterministic: the same path (any case, either separator, redundant
+  // segments) gives the same names, so the next launch replaces a leaked pair.
+  for (const same of [EXE, EXE.toUpperCase(), EXE.toLowerCase(),
+    'C:\\Program Files\\.\\Lights Out\\Lights Out.exe', 'C:/Program Files/Lights Out/Lights Out.exe']) {
+    assert.deepEqual(firewall.ruleNamesForExecutable(same), ownNames, same);
+  }
+  assert.doesNotMatch(ownNames.tcp, new RegExp(`-${OWNER_PID}-`), 'nothing process-specific in the name');
+  // Another executable path never shares the installed app's names.
+  assert.notEqual(qaOwnNames.tcp, ownNames.tcp);
+  assert.notEqual(firewall.ruleNamesForExecutable('C:\\Program Files\\Lights Out\\Lights Out2.exe').tcp, ownNames.tcp);
+  assert.match(`LightsOutCompanion-123-${crypto.randomUUID()}-TCP`, pattern, 'legacy names stay sweepable');
   for (const bad of [
+    'LightsOutCompanion-x0123456789abcdef-TCP',
     'Lights Out Companion TCP',
     `LightsOutCompanion-123-${crypto.randomUUID().toUpperCase()}-TCP`,
     `lightsoutcompanion-123-${crypto.randomUUID()}-TCP`,
@@ -423,7 +441,7 @@ test('a QA or dev build at another path never touches the installed app\'s rules
     id: 'qa', rules, procs: [self(QA_EXE), { Id: installedLivePid, Path: EXE }, { Id: qaLivePid, Path: QA_EXE }, { Id: secondInstalledPid, Path: EXE }]
   }]).qa;
   assert.equal(qa.error, null);
-  assert.deepEqual(list(qa.attempted).filter(name => !name.startsWith(`LightsOutCompanion-${OWNER_PID}-`)), [], 'QA build attempted to remove another executable\'s rules');
+  assert.deepEqual(list(qa.attempted).filter(notOwn), [], 'QA build attempted to remove another executable\'s rules');
   for (const rule of rules) assert.ok(list(qa.remaining).includes(rule.Name), `QA build removed ${rule.Name}`);
 
   // The installed app (this process runs EXE) configures: only its own leaked pairs go.
@@ -431,7 +449,7 @@ test('a QA or dev build at another path never touches the installed app\'s rules
     id: 'installed', rules, procs: [self(EXE), { Id: installedLivePid, Path: EXE }, { Id: qaLivePid, Path: QA_EXE }, { Id: secondInstalledPid, Path: EXE }]
   }]).installed;
   assert.equal(installed.error, null);
-  assert.deepEqual(sorted(list(installed.removed).filter(name => !name.startsWith(`LightsOutCompanion-${OWNER_PID}-`))), sorted(installedLeaked.map(rule => rule.Name)));
+  assert.deepEqual(sorted(list(installed.removed).filter(notOwn)), sorted(installedLeaked.map(rule => rule.Name)));
   for (const rule of [...installedLive, ...qaLive, ...secondInstalled]) {
     assert.ok(!list(installed.attempted).includes(rule.Name), `live instance rule ${rule.Name} was targeted`);
   }
@@ -460,7 +478,7 @@ test('the sweep fails closed when process or firewall data is missing, unreadabl
     { id: 'group-query-throws', ...base, procs: [self(), liveOther], groupQueryThrow: true }
   ];
   const results = runScenarios(firewall.configureOwnedRulesCommand(EXE, 58732), scenarios);
-  assert.deepEqual(sorted(list(results.control.removed).filter(name => !name.startsWith(`LightsOutCompanion-${OWNER_PID}-`))), sorted(leaked.map(rule => rule.Name)), 'control scenario must sweep the leaked pair');
+  assert.deepEqual(sorted(list(results.control.removed).filter(notOwn)), sorted(leaked.map(rule => rule.Name)), 'control scenario must sweep the leaked pair');
   for (const { id } of scenarios.slice(1)) {
     const result = results[id];
     assert.equal(result.error, null, `${id}: sweep failure leaked out of the command: ${result.error}`);
@@ -478,7 +496,7 @@ test('one failed stale removal neither stops the others nor blocks creating this
     id: 'partial', rules: [...first, ...second], procs: [self()], removeFail: [first[0].Name]
   }]).partial;
   assert.equal(result.error, null);
-  assert.deepEqual(sorted(list(result.removed).filter(name => !name.startsWith(`LightsOutCompanion-${OWNER_PID}-`))), sorted([first[1].Name, ...second.map(rule => rule.Name)]));
+  assert.deepEqual(sorted(list(result.removed).filter(notOwn)), sorted([first[1].Name, ...second.map(rule => rule.Name)]));
   assert.ok(list(result.remaining).includes(first[0].Name));
   assert.deepEqual(sorted(result.created), sorted([ownNames.tcp, ownNames.udp]));
 });
@@ -489,7 +507,7 @@ test('one sweep is bounded by a removal cap and a time budget', { skip: !isWindo
     id: 'cap', rules: [], bulk: { count: cap + 44, program: EXE }, procs: [self()]
   }]).cap;
   assert.equal(capped.error, null);
-  const sweptByCap = list(capped.removed).filter(name => !name.startsWith(`LightsOutCompanion-${OWNER_PID}-`));
+  const sweptByCap = list(capped.removed).filter(notOwn);
   assert.equal(sweptByCap.length, cap, 'removal cap not applied');
   assert.equal(list(capped.remaining).length, 44 + 2);
 
@@ -503,4 +521,27 @@ test('one sweep is bounded by a removal cap and a time budget', { skip: !isWindo
   assert.ok(attempts >= 1, 'budget scenario should start removing');
   assert.ok(attempts <= Math.ceil(budgetMs / delayMs) + 1, `time budget not applied: ${attempts} removals`);
   assert.ok(attempts < 30);
+});
+
+test('a pair left by a killed process is replaced in place, never accumulated, and another exe\'s pair is untouched (M4)', { skip: !isWindows }, () => {
+  // Nightly: the shutdown kills the app before it removes its pair. Next
+  // launch configures again. Simulate three such nights on one host.
+  const leakedOwn = [
+    { Name: ownNames.tcp, Group: GROUP, Program: EXE },
+    { Name: ownNames.udp, Group: GROUP, Program: EXE }
+  ];
+  const qaPair = [
+    { Name: qaOwnNames.tcp, Group: GROUP, Program: QA_EXE },
+    { Name: qaOwnNames.udp, Group: GROUP, Program: QA_EXE }
+  ];
+  const result = runScenarios(firewall.configureOwnedRulesCommand(EXE, 58732), [{
+    id: 'nights', rules: [...leakedOwn, ...qaPair], procs: [self()], runs: 3
+  }]).nights;
+  assert.equal(result.error, null);
+  const remaining = sorted(result.remaining);
+  assert.deepEqual(remaining, sorted([ownNames.tcp, ownNames.udp, qaOwnNames.tcp, qaOwnNames.udp]), 'exactly one pair per executable');
+  for (const name of [qaOwnNames.tcp, qaOwnNames.udp]) {
+    assert.ok(!list(result.attempted).includes(name), `another executable's pair ${name} was targeted`);
+  }
+  assert.deepEqual(sorted(result.created), sorted([ownNames.tcp, ownNames.udp, ownNames.tcp, ownNames.udp, ownNames.tcp, ownNames.udp]));
 });
