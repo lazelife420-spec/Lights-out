@@ -75,7 +75,9 @@ runtime checks and installer/portable verification before publication. Source on
 main alone does not establish that a release is published.
 
 - Latest release: https://github.com/lazelife420-spec/Lights-out/releases/latest
-- v11.3.5 release target: https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.3.5
+- v11.4.0 release target (not yet published): https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.4.0
+  ([release notes](docs/RELEASE_NOTES_11.4.0.md), [qualification record](docs/RELEASE_QUALIFICATION_11.4.0.md)).
+- v11.3.5: https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.3.5
   ([release notes](docs/RELEASE_NOTES_11.3.5.md), [qualification record](docs/RELEASE_QUALIFICATION_11.3.5.md)).
 - v11.3.4: https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.3.4
   ([release notes](docs/RELEASE_NOTES_11.3.4.md), [qualification record](docs/RELEASE_QUALIFICATION_11.3.4.md)).

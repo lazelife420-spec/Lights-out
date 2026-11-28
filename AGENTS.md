@@ -59,10 +59,10 @@ The important behavior is:
 - force shutdown is never the default launcher behavior; it must be chosen explicitly
 - "Run at login" means "start minimized and idle" — login startup never silently
   implies a force shutdown or an active countdown
-- the current source version is `v11.3.5` (the last published release before it is
-  `v11.3.4`); verify GitHub Releases before claiming publication — CI publishes
-  only when the `v11.3.5` tag is pushed. `docs/RELEASE_QUALIFICATION_11.3.5.md`
-  records the qualified scope and evidence (`docs/RELEASE_QUALIFICATION_11.3.4.md`
+- the current source version is `v11.4.0` (the last published release is
+  `v11.3.5`); verify GitHub Releases before claiming publication — CI publishes
+  only when the `v11.4.0` tag is pushed. `docs/RELEASE_QUALIFICATION_11.4.0.md`
+  records the qualified scope and evidence (`docs/RELEASE_QUALIFICATION_11.3.5.md`
   for the previous release). `electron/scripts/build-proof-foundry-kit.js` builds the
   Proof Foundry upload kit (product page, truth record) from the published release. Windows installer/portable publication and Android debug-source
   qualification remain separate from Android production signing and physical QA
@@ -97,7 +97,7 @@ The important behavior is:
 - QA/proof/installer-verification launches (`LIGHTS_OUT_QA_POWER_LOCK=1` or
   `LIGHTS_OUT_INSTALLER_QA=1`) never create or delete the per-user autopilot
   watchdog task, and a disarm only deletes the task when it launches this exe
-- Clock Studio (unreleased, after v11.3.5) designs the idle analog clock. A face
+- Clock Studio (v11.4.0) designs the idle analog clock. A face
   is appearance only: `clockFaces.js` validates every face in main (save, load,
   import, paste, file), and no face field reaches timer, power, lights or
   settings code. `app.clockStudioFace` and the `app.clock*` keys are kept in

@@ -4,8 +4,8 @@
 
 ## Current Truth
 
-**v11.3.5** is the current source release (safety and reliability fixes on the
-published v11.3.4; see [RELEASE_QUALIFICATION_11.3.5.md](RELEASE_QUALIFICATION_11.3.5.md)); it is
+**v11.4.0** is the current source release (Clock Studio and fixes on the
+published v11.3.5; see [RELEASE_QUALIFICATION_11.4.0.md](RELEASE_QUALIFICATION_11.4.0.md)); it is
 public only once its GitHub release is published.
 
 The **v11.2.0 release scope is qualified**. The five original product
@@ -100,7 +100,7 @@ Lights Out should feel like a nightly cockpit, not a generic timer.
 Proof gates: create profile, load profile, auto-start profile if enabled,
 export/import profiles, no layout break at normal window size.
 
-**Clock Studio v1** (unreleased, on `release/v11.3.0` after v11.3.5): design
+**Clock Studio v1** (v11.4.0): design
 the idle analog clock beside a live preview, save and share faces, night dim,
 and a face per Night Mode. Appearance only; faces are validated by
 `electron/clockFaces.js`. Plan and status: `docs/CLOCK_STUDIO_V1.md`.
