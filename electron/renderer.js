@@ -912,6 +912,7 @@ const state = {
   clockSecondShape: 'lollipop',
   clockStudioFace: null,
   clockFaceLibrary: [],
+  clockFaceByMode: {},
   clockSeconds: true,
   // Smooth sweeping second hand (premium watch glide) vs. a per-second tick.
   clockSweep: true,
@@ -3669,6 +3670,8 @@ function resolveClockDial() {
 // The night dim of the face in use (Clock Studio step 5). A face has no
 // clock* key for it, so it is read from the saved face.
 function idleClockDim() {
+  const modeFace = typeof modeFaceOverride === 'function' ? modeFaceOverride() : null;
+  if (modeFace) return modeFace.dim;
   const face = state.clockStudioFace;
   return face && typeof face === 'object' ? face.dim : null;
 }
@@ -3810,6 +3813,8 @@ async function persistArmedNightMode() {
 
 function clearArmedNightMode() {
   state.armedNightMode = null;
+  // A Night Mode's own clock face (Clock Studio) ends with it.
+  if (typeof applyClockStyle === 'function') applyClockStyle();
   renderArmedModeBanner();
   persistArmedNightMode();
 }
@@ -3826,6 +3831,8 @@ function armNightMode(mode) { // eslint-disable-line no-unused-vars -- called fr
     action: mode.action,
     ritualId: mode.ritualId || 'none'
   };
+  // Show this Night Mode's clock face, if one is attached (Clock Studio).
+  if (typeof applyClockStyle === 'function') applyClockStyle();
   releaseOutcomeHold();
   renderArmedModeBanner();
   persistArmedNightMode();

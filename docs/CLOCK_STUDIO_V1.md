@@ -1,8 +1,8 @@
 # Clock Studio v1 — plan
 
-Status: **steps 1–4 built**: the face validator, one saved face kept in step
-with the clock settings, per-part colours and second-hand shapes, and the
-Clock Studio dialog (Settings → Appearance & Sound → Open Clock Studio). Written 2026-11-28. Nothing here is in a release.
+Status: **v1 built (steps 1–7), not released.** Settings → Appearance & Sound →
+Open Clock Studio. Verified by unit and smoke tests and in the static browser
+preview; packaged-app checks are recorded in the commit history. Written 2026-11-28. Nothing here is in a release.
 
 Clock Studio lets people design their own idle clock face: pick a starter,
 adjust it beside a live preview, save it with a name, attach it to a Night
@@ -131,10 +131,13 @@ Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel
 
 ## Night Modes and dimming
 
-- A Night Mode may name a face (`faceId`). Choosing the mode shows that face
-  while idle. A missing face falls back to the global one, silently.
-- **Night dim:** after a set time the face dims its markers and hands toward a
-  dark, low-light look. This works like a watch's always-on mode. It is visual
+- A Night Mode may name a saved face (`app.clockFaceByMode`, set in Studio's
+  Night Modes group). While that mode is chosen for tonight, the idle clock
+  shows its look and night dim; size, date and sweep stay as set in
+  Appearance. A missing face falls back to the face in use, silently, and
+  deleting a saved face removes its Night Mode links.
+- **Night dim:** from a chosen time until 6:00 AM the whole face is drawn at a
+  chosen brightness (20–100%), like a watch's always-on mode. It is visual
   only and does not touch screen brightness or Windows settings.
 
 ## Sharing
@@ -162,7 +165,7 @@ Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel
 | 4 | Studio panel: preview, starter faces, controls, Save as / Revert — **done**: `renderer-clock-studio.js`, `app.clockFaceLibrary` (24 max) | M |
 | 5 | Time slider and night dim — **done**: dims from the chosen time until 6:00 AM (face opacity only) | M |
 | 6 | Export, import, copy and paste, with the ignored-fields preview — **done**: `clock-face-open` / `clock-face-export` / `clock-face-parse` in main | S |
-| 7 | `faceId` on Night Modes | S |
+| 7 | `faceId` on Night Modes — **done**: `app.clockFaceByMode` (`{ nightModeId: faceId }`), set in Studio | S |
 
 Each step ships on its own and is regression-tested. Step 1 also gets fuzz
 tests on hostile imports: oversized files, deep nesting, prototype keys

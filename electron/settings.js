@@ -394,6 +394,7 @@ const DEFAULTS = {
     clockMarkerColor: '',          // ticks, numerals and rim; '' = the style's own
     clockSecondShape: 'lollipop',  // 'needle' | 'lollipop' (tip + tail) | 'counterweight' | 'none'
     clockFaceLibrary: [],          // Clock Studio saved faces: [{ id, face }], validated (clockFaces.js)
+    clockFaceByMode: {},           // Clock Studio: { nightModeId: saved face id }, validated (clockFaces.js)
     clockSeconds: true,            // show the second hand
     clockSweep: true,              // smooth sweep vs per-second tick
     // Northstar UI state
@@ -771,6 +772,11 @@ function normalizeClockPatch(patch) {
     if (Array.isArray(patch.clockFaceLibrary)) next.clockFaceLibrary = clockFaces.validateFaceLibrary(patch.clockFaceLibrary);
     else delete next.clockFaceLibrary;
   }
+  if (Object.prototype.hasOwnProperty.call(patch, 'clockFaceByMode')) {
+    next = { ...next };
+    if (patch.clockFaceByMode && typeof patch.clockFaceByMode === 'object' && !Array.isArray(patch.clockFaceByMode)) next.clockFaceByMode = clockFaces.validateFaceByMode(patch.clockFaceByMode);
+    else delete next.clockFaceByMode;
+  }
   if (!Object.prototype.hasOwnProperty.call(patch, 'clockStudioFace')) return next;
   const result = clockFaces.validateFace(patch.clockStudioFace);
   next = { ...next };
@@ -796,6 +802,7 @@ function syncClockFace(appSection, patch) {
 function syncClockFaceOnLoad(appSection, fileApp) {
   if (!appSection || typeof appSection !== 'object') return;
   appSection.clockFaceLibrary = clockFaces.validateFaceLibrary(appSection.clockFaceLibrary);
+  appSection.clockFaceByMode = clockFaces.validateFaceByMode(appSection.clockFaceByMode);
   const current = clockFaces.validateFace(appSection.clockStudioFace);
   if (!current.ok) { syncClockFace(appSection, null); return; }
   const file = fileApp && typeof fileApp === 'object' ? fileApp : {};
@@ -986,7 +993,11 @@ function updateSection(section, patch, options = {}) {
   } else {
     cache[section] = deepMerge(cache[section], effectivePatch || {});
   }
-  if (section === 'app') syncClockFace(cache.app, effectivePatch || {});
+  if (section === 'app') {
+    // The per-mode map replaces whole (deepMerge would keep removed keys).
+    if (effectivePatch && Object.prototype.hasOwnProperty.call(effectivePatch, 'clockFaceByMode')) cache.app.clockFaceByMode = clone(effectivePatch.clockFaceByMode);
+    syncClockFace(cache.app, effectivePatch || {});
+  }
   dropDetachedLocks(section);
   if (!save(options) && (options.requireSave || secretEdited || lastSaveErrorCode === 'CREDENTIAL_STORAGE_UNAVAILABLE')) {
     cache[section] = previous;

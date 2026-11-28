@@ -357,6 +357,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   // Clock Studio: the face in use and the saved faces (validated by main).
   state.clockStudioFace = app.clockStudioFace && typeof app.clockStudioFace === 'object' ? app.clockStudioFace : null;
   state.clockFaceLibrary = Array.isArray(app.clockFaceLibrary) ? app.clockFaceLibrary : [];
+  state.clockFaceByMode = app.clockFaceByMode && typeof app.clockFaceByMode === 'object' && !Array.isArray(app.clockFaceByMode) ? app.clockFaceByMode : {};
   state.clockSeconds = app.clockSeconds !== false;
   state.clockSweep = app.clockSweep !== false;
   if (els.czClockStyle) els.czClockStyle.value = state.clockStyle;
@@ -457,6 +458,10 @@ function applyNightDim(svg, dim, date) {
 }
 
 function idleClockLook() {
+  // An armed Night Mode with its own face (Clock Studio step 7) wins for the
+  // look; size, date and sweep stay as set in Appearance.
+  const modeFace = typeof modeFaceOverride === 'function' ? modeFaceOverride() : null;
+  if (modeFace) return studioLookFromFace(modeFace);
   return {
     style: state.clockStyle || 'modern',
     dial: resolveClockDial(),

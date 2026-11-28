@@ -209,3 +209,45 @@ test('step 6: a face survives export -> parse unchanged (round trip through main
   assert.deepEqual(back.ignored, []);
   assert.deepEqual(back.face, checked.face);
 });
+
+test('step 7: the Night Mode -> face map is validated', () => {
+  const map = faces.validateFaceByMode({ 'quick-sleep': 'neon-1', 'Bad Key': 'x', 'full-shutdown': 'BAD ID', __proto__: 'x', 'lights-down': 7, constructor: 'ok-id' });
+  assert.deepEqual({ ...map }, { 'quick-sleep': 'neon-1', constructor: 'ok-id' });
+  assert.equal(Object.getPrototypeOf(map), Object.prototype);
+  assert.deepEqual(faces.validateFaceByMode(['x']), {});
+  assert.deepEqual(faces.validateFaceByMode(null), {});
+  const many = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`m-${i}`, 'f']));
+  assert.equal(Object.keys(faces.validateFaceByMode(many)).length, faces.MAX_MODE_FACES);
+});
+
+test('step 7: the armed Night Mode shows its saved face, else the face in use', () => {
+  const sandbox = { state: {} };
+  vm.createContext(sandbox);
+  vm.runInContext([
+    extractConst(studioSrc, 'STUDIO_DEFAULT_FACE'),
+    extract(studioSrc, 'studioClone'),
+    extract(studioSrc, 'studioMergeFace'),
+    extract(studioSrc, 'modeFaceOverride'),
+    'globalThis.f = modeFaceOverride;'
+  ].join('\n'), sandbox);
+  const neon = faces.validateFace({ lightsOutFace: 1, name: 'Neon', style: 'neon' }).face;
+  sandbox.state.clockFaceLibrary = [{ id: 'neon-1', face: neon }];
+  sandbox.state.clockFaceByMode = { 'quick-sleep': 'neon-1', 'lights-down': 'gone-1' };
+  sandbox.state.armedNightMode = null;
+  assert.equal(sandbox.f(), null, 'no armed mode');
+  sandbox.state.armedNightMode = { nightModeId: 'quick-sleep' };
+  assert.equal(sandbox.f().style, 'neon');
+  sandbox.state.armedNightMode = { nightModeId: 'lights-down' };
+  assert.equal(sandbox.f(), null, 'a deleted face falls back silently');
+  sandbox.state.armedNightMode = { nightModeId: 'toString' };
+  assert.equal(sandbox.f(), null, 'inherited keys are not links');
+  // The idle clock reads the override for its look and dim, and re-applies
+  // the look whenever the armed mode changes.
+  const renderer = read('renderer.js');
+  assert.match(read('renderer-settings.js'), /const modeFace = typeof modeFaceOverride === 'function' \? modeFaceOverride\(\) : null;\n {2}if \(modeFace\) return studioLookFromFace\(modeFace\);/);
+  assert.match(renderer, /function idleClockDim\(\) \{\n {2}const modeFace = typeof modeFaceOverride === 'function' \? modeFaceOverride\(\) : null;/);
+  assert.match(renderer, /function clearArmedNightMode\(\) \{\n {2}state\.armedNightMode = null;\n[^\n]*\n {2}if \(typeof applyClockStyle === 'function'\) applyClockStyle\(\);/);
+  assert.match(extract(renderer, 'armNightMode'), /applyClockStyle\(\)/);
+  // Deleting a saved face also drops the Night Mode links to it.
+  assert.match(extract(studioSrc, 'studioDelete'), /studioSaveApp\(\{ clockFaceLibrary: library, clockFaceByMode: map \}\)/);
+});

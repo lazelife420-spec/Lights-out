@@ -144,6 +144,81 @@ function studioSlug(name) {
   return `${base}-${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
 }
 
+// The armed Night Mode's own face, when one is attached and still saved.
+// A missing face falls back to the face in use, silently (step 7).
+function modeFaceOverride() {
+  const modeId = state.armedNightMode && state.armedNightMode.nightModeId;
+  const map = state.clockFaceByMode;
+  if (!modeId || !map || typeof map !== 'object' || !Object.prototype.hasOwnProperty.call(map, modeId)) return null;
+  const library = Array.isArray(state.clockFaceLibrary) ? state.clockFaceLibrary : [];
+  const entry = library.find(item => item && item.id === map[modeId]);
+  return entry ? studioMergeFace(entry.face) : null;
+}
+
+let studioModes = null; // the Night Modes catalogue, fetched once per open
+
+async function loadStudioModes() {
+  try {
+    const raw = await api.getNightModesCatalogue();
+    studioModes = (Array.isArray(raw) ? raw : []).filter(mode => mode && typeof mode.id === 'string' && typeof mode.title === 'string');
+  } catch {
+    studioModes = [];
+  }
+  renderClockStudioModes();
+}
+
+function renderClockStudioModes() {
+  const host = studioEl('cs-mode-faces');
+  if (!host) return;
+  host.textContent = '';
+  const library = Array.isArray(state.clockFaceLibrary) ? state.clockFaceLibrary : [];
+  if (!studioModes || !studioModes.length) {
+    const p = document.createElement('p');
+    p.className = 'set-hint';
+    p.textContent = studioModes ? 'No Night Modes to show.' : 'Loading Night Modes…';
+    host.appendChild(p);
+    return;
+  }
+  for (const mode of studioModes) {
+    const id = `cs-mode-${mode.id}`;
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.textContent = mode.title;
+    const select = document.createElement('select');
+    select.id = id;
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = 'The face in use';
+    select.appendChild(none);
+    for (const entry of library) {
+      const option = document.createElement('option');
+      option.value = entry.id;
+      option.textContent = entry.face.name;
+      select.appendChild(option);
+    }
+    const current = state.clockFaceByMode && Object.prototype.hasOwnProperty.call(state.clockFaceByMode, mode.id) ? state.clockFaceByMode[mode.id] : '';
+    select.value = library.some(entry => entry.id === current) ? current : '';
+    select.disabled = library.length === 0;
+    select.addEventListener('change', () => { void studioSetModeFace(mode, select.value); });
+    host.append(label, select);
+  }
+}
+
+async function studioSetModeFace(mode, faceId) {
+  const map = { ...(state.clockFaceByMode || {}) };
+  if (faceId) map[mode.id] = faceId;
+  else delete map[mode.id];
+  try {
+    const app = await studioSaveApp({ clockFaceByMode: map });
+    state.clockFaceByMode = app && app.clockFaceByMode && typeof app.clockFaceByMode === 'object' ? app.clockFaceByMode : map;
+    applyClockStyle();
+    render();
+    studioSetStatus(faceId ? `${mode.title} now has its own face.` : `${mode.title} uses the face in use.`);
+  } catch (error) {
+    studioSetStatus(`Could not save: ${error?.message || 'unknown error'}.`);
+  }
+}
+
 function studioEl(id) {
   return document.getElementById(id);
 }
@@ -337,6 +412,7 @@ async function studioSaveAs() {
     state.clockFaceLibrary = app && Array.isArray(app.clockFaceLibrary) ? app.clockFaceLibrary : library;
     studioSetStatus(`Saved ${face.name} to My faces.`);
     renderClockStudioLibrary();
+    renderClockStudioModes();
   } catch (error) {
     studioSetStatus(`Could not save: ${error?.message || 'unknown error'}.`);
   }
@@ -353,10 +429,15 @@ async function studioDelete(id) {
   clockStudio.deleteArmed = '';
   clearTimeout(clockStudio.deleteTimer);
   const library = (Array.isArray(state.clockFaceLibrary) ? state.clockFaceLibrary : []).filter(entry => entry.id !== id);
+  // Night Modes that showed this face go back to the face in use.
+  const map = Object.fromEntries(Object.entries(state.clockFaceByMode || {}).filter(([, faceId]) => faceId !== id));
   try {
-    const app = await studioSaveApp({ clockFaceLibrary: library });
+    const app = await studioSaveApp({ clockFaceLibrary: library, clockFaceByMode: map });
     state.clockFaceLibrary = app && Array.isArray(app.clockFaceLibrary) ? app.clockFaceLibrary : library;
+    state.clockFaceByMode = app && app.clockFaceByMode && typeof app.clockFaceByMode === 'object' ? app.clockFaceByMode : map;
+    applyClockStyle();
     studioSetStatus('Deleted from My faces. The face in use is unchanged.');
+    renderClockStudioModes();
   } catch (error) {
     studioSetStatus(`Could not delete: ${error?.message || 'unknown error'}.`);
   }
@@ -427,7 +508,10 @@ function openClockStudio() {
   clockStudio.original = studioCurrentFace();
   clockStudio.draft = studioClone(clockStudio.original);
   clockStudio.previewMinutes = null;
+  studioModes = null;
   renderClockStudioStarters();
+  renderClockStudioModes();
+  void loadStudioModes();
   studioSetStatus('');
   modal.classList.add('active');
   renderClockStudio();
@@ -518,4 +602,4 @@ if (typeof document !== 'undefined') {
   else setupClockStudio();
 }
 
-/* exported openClockStudio, closeClockStudio, isClockStudioOpen, studioLegacyFromFace, CLOCK_STUDIO_STARTERS */
+/* exported openClockStudio, closeClockStudio, isClockStudioOpen, studioLegacyFromFace, CLOCK_STUDIO_STARTERS, modeFaceOverride */

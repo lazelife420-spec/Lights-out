@@ -311,6 +311,26 @@ function validateFaceLibrary(input) {
   return out;
 }
 
+// -- A face per Night Mode (Clock Studio v1, step 7) --------------------------
+// app.clockFaceByMode: { [nightModeId]: faceId }. The face id names a saved
+// face; one that no longer exists simply falls back to the face in use.
+const MAX_MODE_FACES = 64;
+const MODE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+function validateFaceByMode(input) {
+  const out = {};
+  if (!isPlainObject(input)) return out;
+  let count = 0;
+  for (const key of Object.keys(input)) {
+    if (count >= MAX_MODE_FACES) break;
+    const value = input[key];
+    if (!MODE_ID_PATTERN.test(key) || typeof value !== 'string' || !FACE_ID_PATTERN.test(value)) continue;
+    out[key] = value;
+    count++;
+  }
+  return out;
+}
+
 // The export/copy form: a validated face, known keys only, compact JSON.
 function serializeFace(face) {
   const result = validateFace(face);
@@ -334,6 +354,8 @@ module.exports = {
   FACE_ID_PATTERN,
   validateFace,
   validateFaceLibrary,
+  validateFaceByMode,
+  MAX_MODE_FACES,
   faceFromLegacySettings,
   legacySettingsFromFace,
   parseFaceText,

@@ -13276,6 +13276,8 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
 .analog-clock.is-night-dimmed { opacity: var(--clock-dim-level, 0.45); }
 .cs-name { display: flex; flex-direction: column; gap: 4px; }
 .cs-share { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-mode-faces { display: grid; grid-template-columns: 1fr minmax(140px, 200px); gap: 6px 10px; align-items: center; }
+.cs-mode-faces select { min-width: 0; }
 .cs-paste { display: flex; flex-direction: column; gap: 6px; }
 .cs-paste[hidden] { display: none; }
 .cs-paste textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: 11px; resize: vertical; }

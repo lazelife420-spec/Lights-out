@@ -237,3 +237,15 @@ test('step 4: the saved-face library is validated on save and on load', () => {
     assert.deepEqual(settings.getSection('app').clockFaceLibrary, [], 'an empty list deletes them all');
   });
 });
+
+test('step 7: the per-mode map replaces whole and is cleaned on load', () => {
+  withFile({ app: { clockFaceByMode: { 'quick-sleep': 'a-1', 'Bad Key': 'x' } } }, () => {
+    assert.deepEqual(settings.getSection('app').clockFaceByMode, { 'quick-sleep': 'a-1' });
+    settings.updateSection('app', { clockFaceByMode: { 'lights-down': 'b-2' } });
+    assert.deepEqual(settings.getSection('app').clockFaceByMode, { 'lights-down': 'b-2' }, 'a removed mode does not linger');
+    settings.updateSection('app', { clockFaceByMode: 'nope' });
+    assert.deepEqual(settings.getSection('app').clockFaceByMode, { 'lights-down': 'b-2' }, 'a malformed value is ignored');
+    settings.updateSection('app', { clockFaceByMode: {} });
+    assert.deepEqual(settings.getSection('app').clockFaceByMode, {});
+  });
+});

@@ -49,6 +49,8 @@
   anything Lights Out does not know is skipped and listed, and it only
   becomes your clock when you press Use this face. A face file can hold
   colours and styles only: no images, links or scripts.
+- Give a Night Mode its own clock face in Clock Studio. While that mode is
+  chosen for tonight, the Tonight clock shows its face and night dim.
 - Fixed: the analog clock's second hand was drawn off-centre, by up to the
   clock's own radius, because its rotation was applied around the centre
   twice. This was in released versions since the smooth-sweep change.
