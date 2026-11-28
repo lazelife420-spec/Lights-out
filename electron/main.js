@@ -1245,6 +1245,7 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
   timerState.gracePeriod = Number.isFinite(graceOption) ? Math.max(0, graceOption)
     : Number.isFinite(graceSetting) ? Math.max(0, graceSetting) : 2;
   timerState.origin = typeof options.origin === 'string' ? options.origin : 'this-pc';
+  timerState.snoozesUsed = 0;
   timerState.routineOccurrenceKey = options.routineOccurrenceKey || null;
   timerState.profileId = identity.profileId;
   timerState.profileName = identity.profileName;
@@ -1397,6 +1398,12 @@ function resumeTimer() {
   return { success: true, state: { ...timerState } };
 }
 
+// app.snoozeLimit: whole snoozes per run, 0 (no limit) to 10.
+function clampSnoozeLimit(value) {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 10) : 0;
+}
+
 function snoozeTimer(seconds = 300, reason) {
   if (!timerState.running && !timerState.paused) return { success: false };
   const requested = Number(seconds);
@@ -1407,6 +1414,15 @@ function snoozeTimer(seconds = 300, reason) {
   const addSeconds = Math.min(60 * 60, 24 * 60 * 60 - Math.max(0, timerState.remainingSeconds),
     Math.max(1, Math.round(Number.isFinite(requested) && requested > 0 ? requested : 300)));
   if (addSeconds < 1) return { success: false, code: 'SNOOZE_LIMIT', error: 'This run already ends at the 24-hour limit.' };
+  // Opt-in snooze cap (app.snoozeLimit, 0 = none), counted per run from the
+  // run's receipt so a crash-resume keeps the count. Applies in Test Mode too,
+  // so a rehearsal shows the real limit. Cancel is never limited.
+  const snoozeLimit = clampSnoozeLimit((settingsStore.getSection('app') || {}).snoozeLimit);
+  const used = Math.max(Number(timerState.snoozesUsed) || 0,
+    activeReceiptId ? Number(runReceipts.getReceiptById(activeReceiptId)?.snoozeCount) || 0 : 0);
+  if (snoozeLimit > 0 && used >= snoozeLimit) {
+    return { success: false, code: 'SNOOZE_CAP', error: `You set a limit of ${snoozeLimit} snooze${snoozeLimit === 1 ? '' : 's'} a night. Cancel still works.` };
+  }
 
   // Override Tax: record snooze and apply escalating costs.
   const taxResult = timerState.dryRun ? { allowed: true, cost: 'free', level: 0, consequences: [] } : overrideTax.recordSnooze(reason);
@@ -1414,6 +1430,7 @@ function snoozeTimer(seconds = 300, reason) {
   timerState.totalSeconds += addSeconds;
   timerState.remainingSeconds += addSeconds;
   timerState.endsAt = new Date(Date.now() + timerState.remainingSeconds * 1000).toISOString();
+  timerState.snoozesUsed = used + 1;
   persistActiveTimer();
   emitTimerUpdate('snoozed', { addedSeconds: addSeconds, tax: taxResult });
   if (activeReceiptId) runReceipts.receiptSnoozed(activeReceiptId);
@@ -2564,11 +2581,13 @@ function familyCommandHandler(cmd) {
       if (!timerState.running || !timerState.paused) return { success: false, code: 'NOT_PAUSED', error: 'No paused timer to resume' };
       resumeTimer();
       return { success: true, code: 'RESUMED' };
-    case 'snooze':
+    case 'snooze': {
       if (!timerState.running) return { success: false, code: 'NOT_RUNNING', error: 'No running timer to snooze' };
-      if (!snoozeTimer(cmd.seconds || 300).success) return { success: false, code: 'NOT_RUNNING', error: 'No running timer to snooze' };
+      const snoozed = snoozeTimer(cmd.seconds || 300);
+      if (!snoozed.success) return { success: false, code: snoozed.code || 'NOT_RUNNING', error: snoozed.error || 'No running timer to snooze' };
       cueRemoteLight('snooze', 'family', timerState.dryRun);
       return { success: true, code: 'SNOOZED' };
+    }
     case 'cancel':
       if (!hasCancellableRun()) return { success: false, code: 'NOT_RUNNING', error: 'No running timer to cancel' };
       cancelTimer();

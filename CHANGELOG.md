@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Optional snooze limit per night (Settings → Accountability): after 1, 2, 3
+  or 5 snoozes, Snooze is refused for the rest of that night's run on this
+  PC, the phone, the tray and family control. Off by default; Cancel always
+  works; it applies in Test Mode too. The count comes from the night's receipt,
+  so a crash-resume keeps it.
+- A refused snooze now says why in the window instead of showing "Snoozed".
+
 ## v11.4.0 — 2026-11-28
 
 Clock Studio, a centred second hand, and safety fixes. See

@@ -338,7 +338,7 @@ function liftStatement(source, marker) {
 
 const WIRED = ['isCompletionInFlight', 'hasCancellableRun', 'refreshTrayMenu', 'snoozeMenuLabel', 'emitTimerUpdate',
   'setTaskbarProgress', 'applyTaskbarPresence', 'cancelFromTaskbar', 'refreshShellSurfaces', 'reapplyTaskbarAfterShow',
-  'pauseTimer', 'resumeTimer', 'snoozeTimer', 'cancelTimer', 'executePowerAction', 'completeTimer', 'formatAction'];
+  'pauseTimer', 'resumeTimer', 'clampSnoozeLimit', 'snoozeTimer', 'cancelTimer', 'executePowerAction', 'completeTimer', 'formatAction'];
 
 function mainSandbox({ qaPowerLock = false, dispatch } = {}) {
   const win = stubWindow();

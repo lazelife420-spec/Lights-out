@@ -4097,6 +4097,12 @@ async function snooze(seconds = 5 * 60) {
 
   try {
     // Override Tax: assess cost before allowing snooze.
+    // The night's snooze limit: say so before any Override Tax prompt.
+    const limit = Math.max(0, Math.floor(Number(state.snoozeLimit) || 0));
+    if (limit > 0 && (Number(state.snoozesUsed) || 0) >= limit) {
+      notify(`You set a limit of ${limit} snooze${limit === 1 ? '' : 's'} a night. Cancel still works.`, 'warning', 4500);
+      return;
+    }
     const cost = await api.assessSnoozeCost?.();
     if (cost && cost.level > 0) {
       // Show escalation warning — user must acknowledge cost.
@@ -4106,6 +4112,13 @@ async function snooze(seconds = 5 * 60) {
 
     const reason = cost?.requireReason ? state._snoozeTaxReason : undefined;
     const result = await api.snoozeTimer(seconds, reason);
+    // A refused snooze (the night's limit, the 24 h ceiling, no run) says why;
+    // it never reports "Snoozed".
+    if (!result || result.success === false) {
+      notify(result?.error || 'Snooze was not applied.', 'warning', 4500);
+      render();
+      return;
+    }
     if (result?.state) {
       applyTimerPayload({ type: 'snoozed', ...result.state });
     }
@@ -4459,6 +4472,8 @@ function applyTimerPayload(data) {
   }
   if (data.action) state.action = data.action;
   if (typeof data.dryRun === 'boolean') state.dryRun = data.dryRun;
+  // Snoozes used this run (main counts them; the night's limit reads it).
+  if (Number.isFinite(Number(data.snoozesUsed))) state.snoozesUsed = Number(data.snoozesUsed);
   if (data.endsAt !== undefined) state.endsAt = data.endsAt;
   // Display only: where the run started (P06/P11 show it).
   if (typeof data.origin === 'string') state.origin = data.origin;
@@ -5133,6 +5148,17 @@ async function hydrateOverrideTaxConfig() {
   } catch (e) {
     console.error('hydrateOverrideTaxConfig failed:', e);
   }
+}
+
+// Snooze limit per night (app.snoozeLimit; main enforces it).
+const snoozeLimitSelect = document.getElementById('snooze-limit');
+if (snoozeLimitSelect) {
+  snoozeLimitSelect.addEventListener('change', async () => {
+    const value = Math.max(0, Math.min(10, Math.floor(Number(snoozeLimitSelect.value) || 0)));
+    state.snoozeLimit = value;
+    try { await api.saveAppSettings({ app: { snoozeLimit: value } }); }
+    catch (error) { notify(`Snooze limit was not saved: ${error.message || error}`, 'error'); }
+  });
 }
 
 if (els.chkOverrideTax) {

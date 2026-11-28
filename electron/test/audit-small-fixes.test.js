@@ -54,7 +54,7 @@ test('main bounds every start to 1 s .. 24 h, and a non-finite duration never ge
   assert.doesNotThrow(() => new Date(Date.now() + normalize({ durationSeconds: 1e15 }).durationSeconds * 1000).toISOString());
 });
 
-function snoozer(timerState) {
+function snoozer(timerState, limit = 0) {
   const calls = { emitted: [], accountability: [] };
   const context = vm.createContext({
     timerState,
@@ -63,12 +63,13 @@ function snoozer(timerState) {
     persistActiveTimer() {},
     emitTimerUpdate: (type, data) => calls.emitted.push([type, data]),
     activeReceiptId: null,
-    runReceipts: { receiptSnoozed() {} },
+    runReceipts: { receiptSnoozed() {}, getReceiptById: () => null },
+    settingsStore: { getSection: () => ({ snoozeLimit: limit }) },
     sendAccountability: (...a) => calls.accountability.push(a),
     smartLights: { getConfig: () => ({ enabled: false }) },
     refreshShellSurfaces() {}, setTaskbarProgress() {}, applyTaskbarPresence() {}
   });
-  vm.runInContext(`${extractFunction(mainSource, 'snoozeTimer')}\nthis.snooze = snoozeTimer;`, context);
+  vm.runInContext(`${extractFunction(mainSource, 'clampSnoozeLimit')}\n${extractFunction(mainSource, 'snoozeTimer')}\nthis.snooze = snoozeTimer;`, context);
   return { snooze: context.snooze, calls };
 }
 
@@ -117,4 +118,31 @@ test('First Light is never created, replaced or deleted from a QA or installer-v
   // Reading the status stays allowed.
   const status = mainSource.slice(mainSource.indexOf("ipcMain.handle('get-wake-alarm-status'"), mainSource.indexOf("ipcMain.handle('get-wake-alarm-status'") + 120);
   assert.doesNotMatch(status, /firstLightHostIsolated/);
+});
+
+test('an opt-in snooze limit refuses the next snooze, counted per run, in Test Mode too', () => {
+  const state = { running: true, paused: false, dryRun: true, totalSeconds: 600, remainingSeconds: 600, endsAt: null, snoozesUsed: 0 };
+  const { snooze } = snoozer(state, 2);
+  assert.equal(snooze(300).success, true);
+  assert.equal(snooze(300).success, true);
+  assert.equal(state.snoozesUsed, 2);
+  const third = snooze(300);
+  assert.equal(third.success, false);
+  assert.equal(third.code, 'SNOOZE_CAP');
+  assert.match(third.error, /limit of 2 snoozes a night\. Cancel still works\./);
+  assert.equal(state.remainingSeconds, 1200, 'the refused snooze added nothing');
+  // 0 = no limit; junk values mean no limit; the cap tops out at 10.
+  const free = { running: true, paused: false, dryRun: true, totalSeconds: 600, remainingSeconds: 600, endsAt: null, snoozesUsed: 50 };
+  assert.equal(snoozer(free, 0).snooze(60).success, true);
+  const clamp = vm.runInNewContext(`(${extractFunction(mainSource, 'clampSnoozeLimit')})`);
+  assert.deepEqual([clamp(0), clamp(-3), clamp('x'), clamp(2.9), clamp(99)], [0, 0, 0, 2, 10]);
+});
+
+test('the snooze limit is counted from the run receipt, so a crash-resume keeps it', () => {
+  const fn = extractFunction(mainSource, 'snoozeTimer');
+  assert.match(fn, /runReceipts\.getReceiptById\(activeReceiptId\)\?\.snoozeCount/);
+  assert.ok(fn.indexOf("code: 'SNOOZE_CAP'") < fn.indexOf('overrideTax.recordSnooze'), 'a refused snooze is never taxed');
+  assert.ok(fn.indexOf("code: 'SNOOZE_CAP'") < fn.indexOf('receiptSnoozed'), 'or recorded');
+  const settings = fs.readFileSync(path.join(__dirname, '..', 'settings.js'), 'utf8');
+  assert.match(settings, /snoozeLimit: 0, {16}\/\/ snoozes allowed per run; 0 = no limit \(opt-in\)/);
 });

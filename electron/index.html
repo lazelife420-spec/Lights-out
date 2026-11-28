@@ -1947,6 +1947,18 @@
           <p class="help-text">Escalating cost for hitting snooze. Makes it harder to stay up the more you try.</p>
 
           <div class="option-group">
+            <label for="snooze-limit">Snooze limit per night <span class="set-live-tag">Applies now</span></label>
+            <select id="snooze-limit" data-live="1">
+              <option value="0">No limit</option>
+              <option value="1">1 snooze</option>
+              <option value="2">2 snoozes</option>
+              <option value="3">3 snoozes</option>
+              <option value="5">5 snoozes</option>
+            </select>
+            <p class="set-hint">After this many snoozes, Snooze is refused for the rest of that night's run, on this PC, the phone and the tray. Cancel always works. Each snooze is on the night's receipt.</p>
+          </div>
+
+          <div class="option-group">
             <label class="checkbox-label">
               <input type="checkbox" id="chk-override-tax" checked data-live="1">
               Enable Override Tax

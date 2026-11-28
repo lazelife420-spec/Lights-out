@@ -395,6 +395,7 @@ const DEFAULTS = {
     clockSecondShape: 'lollipop',  // 'needle' | 'lollipop' (tip + tail) | 'counterweight' | 'none'
     clockFaceLibrary: [],          // Clock Studio saved faces: [{ id, face }], validated (clockFaces.js)
     clockFaceByMode: {},           // Clock Studio: { nightModeId: saved face id }, validated (clockFaces.js)
+    snoozeLimit: 0,                // snoozes allowed per run; 0 = no limit (opt-in). Cancel is never limited
     clockSeconds: true,            // show the second hand
     clockSweep: true,              // smooth sweep vs per-second tick
     // Northstar UI state

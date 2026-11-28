@@ -357,6 +357,12 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   // Clock Studio: the face in use and the saved faces (validated by main).
   state.clockStudioFace = app.clockStudioFace && typeof app.clockStudioFace === 'object' ? app.clockStudioFace : null;
   state.clockFaceLibrary = Array.isArray(app.clockFaceLibrary) ? app.clockFaceLibrary : [];
+  state.snoozeLimit = Math.max(0, Math.min(10, Math.floor(Number(app.snoozeLimit) || 0)));
+  const snoozeLimitSelect = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('snooze-limit') : null;
+  if (snoozeLimitSelect) {
+    const option = [...snoozeLimitSelect.options].some(o => o.value === String(state.snoozeLimit));
+    snoozeLimitSelect.value = option ? String(state.snoozeLimit) : '0';
+  }
   state.clockFaceByMode = app.clockFaceByMode && typeof app.clockFaceByMode === 'object' && !Array.isArray(app.clockFaceByMode) ? app.clockFaceByMode : {};
   state.clockSeconds = app.clockSeconds !== false;
   state.clockSweep = app.clockSweep !== false;
