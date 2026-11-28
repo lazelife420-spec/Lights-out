@@ -160,7 +160,7 @@ Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel
 | 2 | Migrate today's `clock*` settings into one "My face" object, keeping the old keys readable — **done**: `app.clockStudioFace`, synced in `settings.js`; `test/clock-face-settings.test.js` | S |
 | 3 | Separate hour, minute and second colours, dial and marker colours, second-hand shapes — **done**: `clockHourColor`, `clockDialColor`, `clockMarkerColor`, `clockSecondShape` | M |
 | 4 | Studio panel: preview, starter faces, controls, Save as / Revert — **done**: `renderer-clock-studio.js`, `app.clockFaceLibrary` (24 max) | M |
-| 5 | Time slider and night dim | M |
+| 5 | Time slider and night dim — **done**: dims from the chosen time until 6:00 AM (face opacity only) | M |
 | 6 | Export, import, copy and paste, with the ignored-fields preview | S |
 | 7 | `faceId` on Night Modes | S |
 

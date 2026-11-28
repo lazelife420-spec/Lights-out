@@ -2362,6 +2362,13 @@
               <text class="analog-date" x="50" y="70" text-anchor="middle"></text>
             </svg>
           </div>
+          <div class="cs-time">
+            <div class="set-range-head"><label for="cs-time">Preview time</label><span id="cs-time-val">Now</span></div>
+            <div class="cs-time-row">
+              <input type="range" id="cs-time" min="0" max="1435" step="5" aria-describedby="cs-time-val">
+              <button type="button" class="btn-secondary btn-sm" id="cs-time-now" disabled>Now</button>
+            </div>
+          </div>
           <p class="cs-contrast" id="cs-contrast" role="status" hidden></p>
           <div class="cs-name">
             <label for="cs-name">Name</label>
@@ -2451,6 +2458,14 @@
             <label class="checkbox-label"><input type="checkbox" id="cs-show-date"> Show the date</label>
             <div class="set-range-head"><label for="cs-scale">Size on Tonight</label><span id="cs-scale-val">100%</span></div>
             <input type="range" id="cs-scale" min="0.8" max="1.35" step="0.05">
+          </fieldset>
+          <fieldset class="cs-group">
+            <legend>Night dim</legend>
+            <label class="checkbox-label"><input type="checkbox" id="cs-dim"> Dim the face at night</label>
+            <div class="cs-dim-row"><label for="cs-dim-after">From</label><input type="time" id="cs-dim-after" step="300"></div>
+            <div class="set-range-head"><label for="cs-dim-level">Brightness while dimmed</label><span id="cs-dim-level-val">45%</span></div>
+            <input type="range" id="cs-dim-level" min="0.2" max="1" step="0.05">
+            <p class="set-hint">Dims until 6:00 AM. Only the clock face dims; screen brightness and Windows settings are unchanged.</p>
           </fieldset>
         </div>
       </div>

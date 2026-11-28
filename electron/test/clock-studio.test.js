@@ -145,3 +145,28 @@ test('the second hand turns about the centre once (no CSS origin on top of rotat
   assert.doesNotMatch(rule, /transform-origin|transform-box/, 'a CSS origin doubles the attribute\'s centre offset');
   assert.match(read('renderer.js'), /els\.clockSecond\.setAttribute\('transform', `rotate\(\$\{secDeg\} 50 50\)`\)/);
 });
+
+test('step 5: night dim runs from its start time until 6:00 AM, appearance only', () => {
+  const settingsSrc = read('renderer-settings.js');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(`${extractConst(settingsSrc, 'NIGHT_DIM_END_MINUTES')}\n${extract(settingsSrc, 'nightDimActive')}\nglobalThis.f = nightDimActive;`, sandbox);
+  const active = (after, hh, mm, enabled = true) => sandbox.f({ enabled, after, level: 0.4 }, new Date(2026, 10, 28, hh, mm));
+  assert.equal(active('22:00', 21, 59), false);
+  assert.equal(active('22:00', 22, 0), true);
+  assert.equal(active('22:00', 23, 59), true);
+  assert.equal(active('22:00', 0, 0), true, 'carries past midnight');
+  assert.equal(active('22:00', 5, 59), true);
+  assert.equal(active('22:00', 6, 0), false, 'ends at 6:00');
+  assert.equal(active('22:00', 12, 0), false);
+  assert.equal(active('01:30', 1, 29), false, 'an after-midnight start runs to 6:00 the same morning');
+  assert.equal(active('01:30', 3, 0), true);
+  assert.equal(active('01:30', 23, 0), false);
+  assert.equal(active('06:00', 6, 0), false, 'a 6:00 start is an empty window');
+  assert.equal(active('22:00', 23, 0, false), false, 'off when disabled');
+  for (const bad of ['', '7:00', '24:00', null, 2200]) assert.equal(active(bad, 23, 0), false);
+  assert.equal(sandbox.f(null, new Date()), false);
+  // Only the face's opacity changes.
+  assert.match(cssSrc, /\.analog-clock\.is-night-dimmed \{ opacity: var\(--clock-dim-level, 0\.45\); \}/);
+  assert.doesNotMatch(settingsSrc.slice(settingsSrc.indexOf('function applyNightDim'), settingsSrc.indexOf('function idleClockLook')), /api\.|brightness|setBrightness/);
+});

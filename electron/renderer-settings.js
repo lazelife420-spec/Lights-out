@@ -433,6 +433,29 @@ function applyFaceLook(svg, look, groups) {
   }
 }
 
+// Night dim (Clock Studio step 5): from dim.after until 06:00 the face is
+// drawn at dim.level opacity. Shared by the idle clock and Studio's preview.
+const NIGHT_DIM_END_MINUTES = 6 * 60;
+function nightDimActive(dim, date) {
+  if (!dim || dim.enabled !== true || typeof dim.after !== 'string') return false;
+  const m = /^([01][0-9]|2[0-3]):([0-5][0-9])$/.exec(dim.after);
+  if (!m) return false;
+  const start = Number(m[1]) * 60 + Number(m[2]);
+  const now = date.getHours() * 60 + date.getMinutes();
+  if (start === NIGHT_DIM_END_MINUTES) return false;
+  return start < NIGHT_DIM_END_MINUTES
+    ? now >= start && now < NIGHT_DIM_END_MINUTES
+    : now >= start || now < NIGHT_DIM_END_MINUTES;
+}
+
+function applyNightDim(svg, dim, date) {
+  if (!svg) return;
+  const on = nightDimActive(dim, date);
+  svg.classList.toggle('is-night-dimmed', on);
+  if (on) svg.style.setProperty('--clock-dim-level', String(clamp(Number(dim.level) || 0.45, 0.2, 1)));
+  else svg.style.removeProperty('--clock-dim-level');
+}
+
 function idleClockLook() {
   return {
     style: state.clockStyle || 'modern',

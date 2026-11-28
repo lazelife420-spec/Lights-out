@@ -40,6 +40,10 @@
   save faces with a name (up to 24), and switch or delete them. A note warns
   when a hand or the markers are hard to see on the dial. Nothing changes on
   Tonight until you press Use this face.
+- Clock Studio can dim a face at night, from a time you choose until
+  6:00 AM, to a brightness you choose. Only the clock face dims; screen
+  brightness and Windows settings are not touched. A preview-time slider
+  shows the face at any hour.
 - Fixed: the analog clock's second hand was drawn off-centre, by up to the
   clock's own radius, because its rotation was applied around the centre
   twice. This was in released versions since the smooth-sweep change.

@@ -47,6 +47,7 @@ const clockStudio = {
   tick: null,       // preview clock interval
   opener: null,     // focus returns here on close
   deleteArmed: '',  // id waiting for a second Delete press
+  previewMinutes: null, // null = live time; else minutes after midnight
   deleteTimer: null
 };
 
@@ -155,9 +156,18 @@ function studioPreviewGroups(svg) {
   };
 }
 
-function studioDrawHands(now = new Date()) {
+function studioPreviewDate() {
+  const now = new Date();
+  if (clockStudio.previewMinutes === null) return now;
+  const d = new Date(now);
+  d.setHours(Math.floor(clockStudio.previewMinutes / 60), clockStudio.previewMinutes % 60, 0, 0);
+  return d;
+}
+
+function studioDrawHands(now = studioPreviewDate()) {
   const svg = studioEl('cs-preview');
   if (!svg) return;
+  applyNightDim(svg, clockStudio.draft?.dim, now);
   const sec = now.getSeconds();
   const min = now.getMinutes();
   const hr = now.getHours() % 12;
@@ -196,6 +206,19 @@ function renderClockStudio() {
   if (show) show.checked = face.secondHand.show;
   const date = studioEl('cs-show-date');
   if (date) date.checked = face.showDate;
+  const dim = studioEl('cs-dim');
+  if (dim) dim.checked = face.dim.enabled;
+  set('cs-dim-after', face.dim.after);
+  set('cs-dim-level', String(face.dim.level));
+  const dimVal = studioEl('cs-dim-level-val');
+  if (dimVal) dimVal.textContent = `${Math.round(face.dim.level * 100)}%`;
+  for (const id of ['cs-dim-after', 'cs-dim-level']) { const el = studioEl(id); if (el) el.disabled = !face.dim.enabled; }
+  const when = studioPreviewDate();
+  set('cs-time', String(when.getHours() * 60 + Math.floor(when.getMinutes() / 5) * 5));
+  const timeVal = studioEl('cs-time-val');
+  if (timeVal) timeVal.textContent = clockStudio.previewMinutes === null ? 'Now' : when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const nowBtn = studioEl('cs-time-now');
+  if (nowBtn) nowBtn.disabled = clockStudio.previewMinutes === null;
   for (const part of Object.keys(STUDIO_PICKER_FALLBACK)) {
     const input = studioEl(`cs-color-${part}`);
     const value = face.colors[part];
@@ -346,6 +369,7 @@ function openClockStudio() {
   clockStudio.opener = document.activeElement;
   clockStudio.original = studioCurrentFace();
   clockStudio.draft = studioClone(clockStudio.original);
+  clockStudio.previewMinutes = null;
   renderClockStudioStarters();
   studioSetStatus('');
   modal.classList.add('active');
@@ -381,6 +405,21 @@ function setupClockStudio() {
   studioEl('cs-second-show')?.addEventListener('change', edit(f => { f.secondHand.show = studioEl('cs-second-show').checked; }));
   studioEl('cs-show-date')?.addEventListener('change', edit(f => { f.showDate = studioEl('cs-show-date').checked; }));
   studioEl('cs-scale')?.addEventListener('input', edit(f => { f.scale = clamp(Number(studioEl('cs-scale').value) || 1, 0.8, 1.35); }));
+  studioEl('cs-dim')?.addEventListener('change', edit(f => { f.dim.enabled = studioEl('cs-dim').checked; }));
+  studioEl('cs-dim-after')?.addEventListener('change', edit(f => {
+    const value = studioEl('cs-dim-after').value;
+    if (/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)) f.dim.after = value;
+  }));
+  studioEl('cs-dim-level')?.addEventListener('input', edit(f => { f.dim.level = clamp(Number(studioEl('cs-dim-level').value) || 0.45, 0.2, 1); }));
+  // Preview time: moves the preview only, never the Tonight clock.
+  studioEl('cs-time')?.addEventListener('input', () => {
+    clockStudio.previewMinutes = clamp(Math.round(Number(studioEl('cs-time').value) || 0), 0, 1439);
+    renderClockStudio();
+  });
+  studioEl('cs-time-now')?.addEventListener('click', () => {
+    clockStudio.previewMinutes = null;
+    renderClockStudio();
+  });
   studioEl('cs-name')?.addEventListener('input', () => {
     if (!clockStudio.draft) return;
     clockStudio.draft.name = studioEl('cs-name').value.trim().slice(0, 60) || STUDIO_DEFAULT_FACE.name;

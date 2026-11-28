@@ -3654,6 +3654,13 @@ function resolveClockDial() {
   return state.clockDial || 'bars';
 }
 
+// The night dim of the face in use (Clock Studio step 5). A face has no
+// clock* key for it, so it is read from the saved face.
+function idleClockDim() {
+  const face = state.clockStudioFace;
+  return face && typeof face === 'object' ? face.dim : null;
+}
+
 // Build the analog dial markers for the current clock-dial mode. The
 // builders take any analog SVG's groups (Clock Studio's preview uses the same
 // code as the idle clock); with no argument they draw the idle clock.
@@ -3718,6 +3725,7 @@ function buildAnalogArabic(groups = idleDialGroups()) {
 
 // Rotate the analog clock hands to match the given time.
 function updateAnalogHands(now) {
+  if (typeof applyNightDim === 'function') applyNightDim(els.analogClock, idleClockDim(), now);
   buildAnalogTicks();
   buildAnalogNumerals();
   buildAnalogArabic();
