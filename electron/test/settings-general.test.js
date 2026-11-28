@@ -189,7 +189,7 @@ function collectClockMode(state, checkboxChecked) {
     settingsReturnTab: 'lib'
   };
   vm.createContext(box);
-  vm.runInContext(`${extractFunction(settingsJs, 'collectAppSettings')} this.out = collectAppSettings();`, box);
+  vm.runInContext(`${extractFunction(settingsJs, 'sanitizeClockSecondColor')} ${extractFunction(settingsJs, 'collectAppSettings')} this.out = collectAppSettings();`, box);
   return box.out.clockMode;
 }
 

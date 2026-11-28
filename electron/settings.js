@@ -384,6 +384,7 @@ const DEFAULTS = {
     clockScale: 1,                 // 0.8 - 1.35
     clockShowDate: false,
     clockHandColor: '#9b93d6',     // hand + cap accent color (violet; legacy #76c9ff maps to violet at render time)
+    clockSecondColor: '',          // second hand + run seconds tick; '' = the theme's colour
     clockSeconds: true,            // show the second hand
     clockSweep: true,              // smooth sweep vs per-second tick
     // Northstar UI state

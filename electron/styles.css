@@ -3526,14 +3526,24 @@ body.mini-mode .ll-line {
   stroke: var(--clock-hand-color);
   stroke-width: 2.4;
 }
+/* The second hand has its own colour: a chosen one, else the theme's
+   (--clock-second-auto), so it never blends into the violet minute hand. */
+.analog-clock { --clock-second-auto: #64fff0; }
+body[data-theme="dawn"] .analog-clock { --clock-second-auto: #0b8f7c; }
 .analog-hand.second {
-  stroke: var(--clock-hand-color);
-  stroke-width: 1.1;
-  opacity: 0.85;
+  stroke: var(--clock-second-color, var(--clock-second-auto));
+  stroke-width: 1.4;
+  opacity: 1;
   transform-box: view-box;
   transform-origin: 50px 50px;
 }
-.analog-clock.hide-seconds .analog-hand.second { display: none; }
+.analog-hand.second circle,
+.analog-cap-second {
+  fill: var(--clock-second-color, var(--clock-second-auto));
+  stroke: none;
+}
+.analog-clock.hide-seconds :is(.analog-hand.second, .analog-cap-second) { display: none; }
+.cz-second-color-row { display: flex; align-items: center; gap: 10px; }
 
 /* Smooth sweeping second hand: GPU-driven, continuous glide (premium watch feel).
    The per-frame angle is seeded once via animation-delay in renderer.js. */
@@ -3589,7 +3599,7 @@ body.mini-mode .ll-line {
 .analog-clock.style-neon .analog-hand { filter: drop-shadow(0 0 2.5px var(--clock-hand-color)); }
 .analog-clock.style-neon .analog-hand.hour { stroke: var(--clock-hand-color); stroke-width: 3.4; }
 .analog-clock.style-neon .analog-hand.minute { stroke-width: 2.6; }
-.analog-clock.style-neon .analog-hand.second { stroke-width: 1.3; opacity: 1; }
+.analog-clock.style-neon .analog-hand.second { stroke-width: 1.3; opacity: 1; filter: drop-shadow(0 0 2.5px var(--clock-second-color, var(--clock-second-auto))); }
 .analog-clock.style-neon .tick { stroke: var(--clock-hand-color); opacity: 0.4; }
 .analog-clock.style-neon .tick.major { stroke: var(--clock-hand-color); opacity: 0.85; }
 .analog-clock.style-neon .analog-cap { filter: drop-shadow(0 0 2px var(--clock-hand-color)); }
@@ -5339,6 +5349,14 @@ body.phase-lastlight .timer-ring { --ring-halo: rgba(255, 92, 122, 0.28); }
 }
 body.is-running .ring-head, body.is-paused .ring-head { opacity: 1; }
 .ring-head-particle { fill: #64fff0; stroke: rgba(0, 255, 209, 0.28); stroke-width: 4; paint-order: stroke; }
+/* Seconds tick of a run: steps once a second, so no transition (a tween
+   would spin backwards at the minute wrap). Hidden idle and when the user
+   turned the second hand off. */
+.ring-seconds { transform-box: view-box; transform-origin: 50% 50%; opacity: 0; pointer-events: none; }
+body.is-running:not(.hide-ring-seconds) .ring-seconds { opacity: 0.9; }
+body.is-paused:not(.hide-ring-seconds) .ring-seconds { opacity: 0.45; }
+.ring-seconds-dot { fill: var(--clock-second-color, #64fff0); }
+body[data-theme="dawn"] .ring-seconds-dot { fill: var(--clock-second-color, #0b8f7c); }
 body.is-paused .ring-head-particle { fill: var(--accent-amber); stroke: rgba(245, 184, 61, 0.22); }
 body.phase-lastlight .ring-head-particle { fill: #ffd0d9; }
 
@@ -12282,7 +12300,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 
 /* The analog face (body.bezel): its clock and labels fit inside the face;
    the pill above the console carries the mode there. */
-:root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle .analog-clock { width: 44cqw; height: 44cqw; }
+:root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle .analog-clock { width: min(calc(52cqw * var(--clock-scale, 1)), 56cqw); height: min(calc(52cqw * var(--clock-scale, 1)), 56cqw); }
 :root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display::after { display: none; }
 :root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-readout-label { margin: 2px 0 6px; }
 :root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-wall-clock { margin-top: 2px; }

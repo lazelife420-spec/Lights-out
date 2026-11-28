@@ -266,6 +266,7 @@ function collectAppSettings() {
     clockScale: Number.isFinite(Number(state.clockScale)) ? Number(state.clockScale) : Number(els.czClockScale?.value || 1),
     clockShowDate: Boolean(state.clockShowDate),
     clockHandColor: state.clockHandColor || els.czClockHands?.value || '#9b93d6',
+    clockSecondColor: sanitizeClockSecondColor(state.clockSecondColor),
     clockSeconds: state.clockSeconds !== false,
     clockSweep: state.clockSweep !== false,
     timerName: els.timerName?.textContent?.trim() || state.timerName || 'Last Call',
@@ -344,6 +345,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   state.clockScale = Number.isFinite(Number(app.clockScale)) ? clamp(Number(app.clockScale), 0.8, 1.35) : 1;
   state.clockShowDate = !!app.clockShowDate;
   state.clockHandColor = app.clockHandColor || '#9b93d6';
+  state.clockSecondColor = sanitizeClockSecondColor(app.clockSecondColor);
   state.clockSeconds = app.clockSeconds !== false;
   state.clockSweep = app.clockSweep !== false;
   if (els.czClockStyle) els.czClockStyle.value = state.clockStyle;
@@ -401,6 +403,15 @@ function applyClockStyle() {
   els.analogClock.classList.toggle('hide-seconds', state.clockSeconds === false);
   els.analogClock.dataset.dial = resolveClockDial();
   els.analogClock.style.setProperty('--clock-hand-color', effectiveClockHandColor(state.clockHandColor));
+  // On body: the analog second hand and the run's ring tick both read it.
+  // Empty = the theme's colour, so the property is removed, not set to ''.
+  const secondColor = sanitizeClockSecondColor(state.clockSecondColor);
+  if (secondColor) document.body.style.setProperty('--clock-second-color', secondColor);
+  else document.body.style.removeProperty('--clock-second-color');
+  document.body.classList.toggle('hide-ring-seconds', state.clockSeconds === false);
+  if (els.czClockSecondColor && secondColor) els.czClockSecondColor.value = secondColor;
+  if (els.czClockSecondAuto) els.czClockSecondAuto.disabled = !secondColor;
+  if (els.czClockSecondHint) els.czClockSecondHint.textContent = secondColor ? 'Your colour. Match theme goes back to the theme’s.' : 'Follows the theme.';
   const clockScale = String(clamp(Number(state.clockScale) || 1, 0.8, 1.35));
   els.analogClock.style.setProperty('--clock-scale', clockScale);
   els.timerDisplay?.style.setProperty('--clock-scale', clockScale);
@@ -745,6 +756,12 @@ function effectiveClockHandColor(value) {
   return value;
 }
 
+// The second hand's own colour: '' (follow the theme) or a #rrggbb value.
+// Anything else (a bad import, a hand-edited file) means ''.
+function sanitizeClockSecondColor(value) {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : '';
+}
+
 function hexToRgbTriplet(hex) {
   const n = normalizeHexColor(hex) || CUSTOMIZE_DEFAULTS.accent;
   return `${parseInt(n.slice(1, 3), 16)}, ${parseInt(n.slice(3, 5), 16)}, ${parseInt(n.slice(5, 7), 16)}`;
@@ -937,4 +954,4 @@ function setupWarningHandlers() {
     if (event.target === els.warningModal) hideWarningModal();
   });
 }
-/* exported sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */
+/* exported sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */

@@ -18,6 +18,17 @@
   left by older versions are still cleared on the next Same Wi-Fi start, and a
   test or dev copy in another folder still never touches the installed app's
   rules.
+- The analog clock's second hand is easier to see. It is thicker, has a
+  counterweight tail and a round tip, and has its own colour: by default the
+  theme's teal, so it no longer blends into the violet minute hand. Pick any
+  colour under Settings → Appearance & Sound → Second Hand Color, and use
+  Match theme to go back.
+- During a run, a small seconds tick goes once round the countdown ring each
+  minute. It reaches the top as the minute changes. It follows the Show second
+  hand setting.
+- On the default Midnight theme, the analog face is larger at small window
+  sizes (140 px instead of 119 px at the 900×640 minimum). It now follows the
+  Clock Size setting, which it used to ignore.
 
 ## v11.3.5 — 2026-11-27
 

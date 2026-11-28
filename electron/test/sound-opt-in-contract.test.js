@@ -210,6 +210,7 @@ test('persisted sound settings remain authoritative', async () => {
     return {
       console,
       normalizeClockFace: vm.runInNewContext('(' + extractFunction(settingsSource, 'normalizeClockFace') + ')'),
+      sanitizeClockSecondColor: vm.runInNewContext('(' + extractFunction(settingsSource, 'sanitizeClockSecondColor') + ')'),
       state: {
         running: false,
         action: 'shutdown',

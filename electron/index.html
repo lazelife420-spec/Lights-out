@@ -502,6 +502,10 @@
             <circle class="ring-segments" cx="100" cy="100" r="90"/>
             <circle class="ring-o" cx="100" cy="100" r="96"/>
             <circle class="ring-progress" cx="100" cy="100" r="90"/>
+            <!-- Seconds tick for a run: one turn a minute on the inner track,
+                 at 12 o'clock on each whole minute remaining (updateRingSeconds).
+                 The ring is turned -90deg, so 12 o'clock is x=180 here. -->
+            <g class="ring-seconds" id="ring-seconds"><circle class="ring-seconds-dot" cx="180" cy="100" r="2.4"/></g>
             <rect class="ring-station" x="98.6" y="194.6" width="2.8" height="2.8" transform="rotate(45 100 196)"/>
             <!-- The logo's flicker particle, riding the end of the arc. -->
             <g class="ring-head" id="ring-head"><rect class="ring-head-particle" x="186" y="96" width="8" height="8" rx="1.2" transform="rotate(45 190 100)"/></g>
@@ -516,8 +520,15 @@
               <g class="analog-arabic" id="analog-arabic"></g>
               <line class="analog-hand hour" id="clock-hour" x1="50" y1="50" x2="50" y2="30"/>
               <line class="analog-hand minute" id="clock-minute" x1="50" y1="50" x2="50" y2="20"/>
-              <line class="analog-hand second" id="clock-second" x1="50" y1="50" x2="50" y2="16"/>
+              <!-- Second hand: needle with a counterweight tail and a lollipop
+                   tip, in its own colour (--clock-second-color). -->
+              <g class="analog-hand second" id="clock-second">
+                <line class="second-needle" x1="50" y1="59" x2="50" y2="13"/>
+                <circle class="second-tip" cx="50" cy="21" r="1.8"/>
+                <circle class="second-weight" cx="50" cy="56.5" r="2"/>
+              </g>
               <circle class="analog-cap" cx="50" cy="50" r="2.4"/>
+              <circle class="analog-cap-second" cx="50" cy="50" r="1.1"/>
               <text class="analog-digital" id="analog-digital" x="50" y="68" text-anchor="middle"></text>
               <text class="analog-date" id="analog-date" x="50" y="78" text-anchor="middle"></text>
             </svg>
@@ -2115,10 +2126,19 @@
               <input type="color" id="cz-clock-hands" value="#9b93d6" data-live="1">
             </div>
             <div class="option-group">
+              <label for="cz-clock-second-color">Second Hand Color <span class="set-live-tag">Applies now</span></label>
+              <div class="cz-second-color-row">
+                <input type="color" id="cz-clock-second-color" value="#64fff0" data-live="1">
+                <button type="button" class="btn-secondary btn-sm" id="cz-clock-second-auto">Match theme</button>
+              </div>
+              <p class="set-hint" id="cz-clock-second-hint">Follows the theme.</p>
+            </div>
+            <div class="option-group">
               <label class="checkbox-label">
                 <input type="checkbox" id="cz-clock-seconds" checked data-live="1">
                 Show second hand <span class="set-live-tag">Applies now</span>
               </label>
+              <p class="set-hint">Also shows a seconds tick on the countdown ring during a run.</p>
             </div>
             <div class="option-group">
               <label class="checkbox-label">

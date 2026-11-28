@@ -473,6 +473,10 @@ const els = {
   czClockScale: document.getElementById('cz-clock-scale'),
   czClockScaleVal: document.getElementById('cz-clock-scale-val'),
   czClockHands: document.getElementById('cz-clock-hands'),
+  czClockSecondColor: document.getElementById('cz-clock-second-color'),
+  czClockSecondAuto: document.getElementById('cz-clock-second-auto'),
+  czClockSecondHint: document.getElementById('cz-clock-second-hint'),
+  ringSeconds: document.getElementById('ring-seconds'),
   czClockDate: document.getElementById('cz-clock-date'),
   czClockSeconds: document.getElementById('cz-clock-seconds'),
   czClockSweep: document.getElementById('cz-clock-sweep'),
@@ -887,6 +891,8 @@ const state = {
   clockScale: 1,
   clockShowDate: false,
   clockHandColor: '#9b93d6',
+  // '' = follow the theme (CSS --clock-second-auto); else a #rrggbb colour.
+  clockSecondColor: '',
   clockSeconds: true,
   // Smooth sweeping second hand (premium watch glide) vs. a per-second tick.
   clockSweep: true,
@@ -1182,7 +1188,7 @@ function actionLabel(action = state.action) {
 
 // The keys persistClockPrefs writes (a live clock control never carries the
 // rest of collectAppSettings()).
-const CLOCK_PREF_KEYS = ['clockFace', 'clockStyle', 'clockDial', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSeconds', 'clockSweep'];
+const CLOCK_PREF_KEYS = ['clockFace', 'clockStyle', 'clockDial', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockSeconds', 'clockSweep'];
 
 // -- What still runs in Test Mode (UI-R3 Fire 02) ------------------------------
 // Test Mode rehearses the in-app scene and skips automatic external effects (see
@@ -1357,6 +1363,19 @@ function updateRing(remaining, total) {
   for (const arc of [els.brandOLive, els.brandOHalo]) {
     if (arc && arc.dataset.dash !== oDash) { arc.dataset.dash = oDash; arc.style.strokeDasharray = oDash; }
   }
+}
+
+// The run's seconds tick: one turn a minute, at 12 o'clock whenever a whole
+// number of minutes remains (so it reaches the top as the minute readout
+// changes). CSS shows it only while running/paused and the second hand is on.
+let ringSecondsDeg = '';
+function updateRingSeconds(remaining) {
+  if (!els.ringSeconds) return;
+  const secs = Math.max(0, Math.ceil(Number(remaining) || 0));
+  const deg = String(((60 - (secs % 60)) % 60) * 6);
+  if (deg === ringSecondsDeg) return;
+  ringSecondsDeg = deg;
+  els.ringSeconds.style.transform = `rotate(${deg}deg)`;
 }
 
 // -- Idle bezel (UI-R3 P06) ---------------------------------------------------
@@ -3420,6 +3439,7 @@ function render() {
   } else {
     clearIdleBezel();
     updateRing(displaySeconds, totalSeconds);
+    updateRingSeconds(displaySeconds);
   }
   // The Tonight dial's drag preview on the countdown face: while a drag is in
   // progress the arc shows the planned duration (TonightDial.previewRatio).
@@ -5837,6 +5857,21 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
     });
     // Persist on commit (not on every drag frame).
     els.czClockHands.addEventListener('change', persistClockPrefs);
+  }
+
+  if (els.czClockSecondColor) {
+    els.czClockSecondColor.addEventListener('input', () => {
+      state.clockSecondColor = sanitizeClockSecondColor(els.czClockSecondColor.value);
+      applyClockStyle();
+    });
+    els.czClockSecondColor.addEventListener('change', persistClockPrefs);
+  }
+  if (els.czClockSecondAuto) {
+    els.czClockSecondAuto.addEventListener('click', () => {
+      state.clockSecondColor = '';
+      applyClockStyle();
+      persistClockPrefs();
+    });
   }
 
   if (els.czClockSeconds) {
