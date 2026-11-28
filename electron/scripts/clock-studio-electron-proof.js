@@ -103,7 +103,21 @@ async function main() {
     assert.equal(face.colors.minute, '#9b93d6', 'the old blue default shows as violet');
     pass('an earlier settings file gets a face derived from its clock keys');
     if (fs.readFileSync(settingsFile, 'utf8') === before) pass('loading alone did not rewrite the settings file');
-    else console.log('  NOTE  the settings file was re-saved at startup by another part of the app');
+    else {
+      const was = JSON.parse(before);
+      const now = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+      const changed = [];
+      for (const section of new Set([...Object.keys(was), ...Object.keys(now)])) {
+        const a = was[section] || {};
+        const b = now[section] || {};
+        if (typeof a !== 'object' || typeof b !== 'object') { if (JSON.stringify(a) !== JSON.stringify(b)) changed.push(section); continue; }
+        for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) if (JSON.stringify(a[key]) !== JSON.stringify(b[key])) changed.push(`${section}.${key}`);
+      }
+      results.startupSave = changed;
+      // Another startup save (not Clock Studio's load, which never writes)
+      // wrote the whole merged app section; the derived face goes with it.
+      console.log(`  NOTE  another startup save rewrote settings.json (${changed.length} keys, incl. the derived face: ${changed.includes('app.clockStudioFace')})`);
+    }
 
     // 2. The second hand turns about the centre on the real idle clock.
     const off = await evaluate(`(() => {
