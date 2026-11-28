@@ -125,7 +125,7 @@ function shortReceiptId(id) {
 }
 
 function receiptActionName(action) {
-  const names = { shutdown: 'Shutdown', restart: 'Restart', sleep: 'Sleep', hibernate: 'Hibernate', lock: 'Lock', logout: 'Log out' };
+  const names = { shutdown: 'Shutdown', restart: 'Restart', sleep: 'Sleep', hibernate: 'Hibernate', lock: 'Lock', logout: 'Log out', none: 'No PC action' };
   return typeof action === 'string' && Object.prototype.hasOwnProperty.call(names, action) ? names[action] : 'Power action';
 }
 

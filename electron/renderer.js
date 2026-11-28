@@ -1202,7 +1202,8 @@ function actionLabel(action = state.action) {
     sleep: 'Sleep',
     hibernate: 'Hibernate',
     lock: 'Lock',
-    logout: 'Log out'
+    logout: 'Log out',
+    none: 'No PC action'
   }[action] || 'Power action';
 }
 
@@ -1266,7 +1267,7 @@ function renderWindDownScope() {
 // UI-R3 P13: Settings › Power & Safety tells the truth about the end of the
 // timer. Reads only canonical state (dryRun, action, graceMinutes). Static:
 // the hero never animates (no transition on it in CSS either).
-const FORCE_SHUTDOWN_NO_EFFECT = ['sleep', 'hibernate', 'lock', 'logout'];
+const FORCE_SHUTDOWN_NO_EFFECT = ['sleep', 'hibernate', 'lock', 'logout', 'none'];
 function renderSafetyTruth() {
   // Until the saved settings are read, claim neither mode (as the footer).
   const known = state.settingsLoaded !== false;
@@ -1284,14 +1285,16 @@ function renderSafetyTruth() {
       ? 'Checking mode…'
       : state.dryRun
         ? 'On: rehearse the timer and ritual. Their automatic power, lighting, router, system and partner actions are skipped.'
-        : `Off: ${actionLabel()} will really run when the timer ends${warning}${state.action === 'sleep' || state.action === 'hibernate' ? ` ${actionLabel()} runs only if Windows offers it on this PC; otherwise it is blocked and nothing runs.` : ''}`;
+        : state.action === 'none'
+          ? 'Off: the timer just ends; no PC action runs. Lights, Wi-Fi Guard and other wind-down effects you set up still run.'
+          : `Off: ${actionLabel()} will really run when the timer ends${warning}${state.action === 'sleep' || state.action === 'hibernate' ? ` ${actionLabel()} runs only if Windows offers it on this PC; otherwise it is blocked and nothing runs.` : ''}`;
     if (els.setDryrunDesc.textContent !== text) els.setDryrunDesc.textContent = text;
   }
   els.setSafetyHero?.classList.toggle('is-real', real);
   if (els.setForceDesc) {
     const base = 'Shutdown and Restart close apps without waiting. Unsaved work can be lost.';
     const text = FORCE_SHUTDOWN_NO_EFFECT.includes(state.action)
-      ? `${base} No effect for Sleep, Hibernate, Lock or Log out (the action is ${actionLabel()}).`
+      ? `${base} No effect for Sleep, Hibernate, Lock, Log out or No PC action (the action is ${actionLabel()}).`
       : base;
     if (els.setForceDesc.textContent !== text) els.setForceDesc.textContent = text;
   }
@@ -1562,8 +1565,8 @@ function updateSessionHead(now = new Date()) {
   const endText = state.endsAt ? formatClockTarget(new Date(state.endsAt), now) : '';
   const known = Boolean(endText);
   const ends = state.paused ? 'On hold until you resume'
-    : !known ? (state.dryRun ? 'Test Mode session' : `${actionLabel()} at the end`)
-      : (state.dryRun ? `Test ends ${endText}` : `${actionLabel()} at ${endText}`);
+    : !known ? (state.dryRun ? 'Test Mode session' : state.action === 'none' ? 'Ends with no PC action' : `${actionLabel()} at the end`)
+      : (state.dryRun ? `Test ends ${endText}` : state.action === 'none' ? `Ends ${endText}` : `${actionLabel()} at ${endText}`);
   setTextIfChanged(document.getElementById('session-ends'), ends);
 }
 
@@ -1571,6 +1574,7 @@ function countdownRingLabel(now = new Date()) {
   if (state.paused) return 'On hold until you resume';
   const end = state.endsAt ? formatClockTarget(new Date(state.endsAt), now) : '';
   if (state.dryRun) return end ? `Test ends ${end}` : 'Test Mode · no power action';
+  if (state.action === 'none') return end ? `Ends ${end}` : 'Ends with no PC action';
   return end ? `${actionLabel()} at ${end}` : `${actionLabel()} when timer ends`;
 }
 
@@ -1798,7 +1802,10 @@ function closeSettingsPanel() {
 
 // Persist everything currently shown in the Settings panel to the desktop.
 async function saveSettingsPanel() {
-  state.action = els.selAction.value;
+  // Only a real choice from the select: a value it does not list reads as ''
+  // there, and an empty ending used to be saved and then run as Shutdown.
+  // Every ending the desktop timer accepts ('none' = No PC action).
+  if (['shutdown', 'restart', 'sleep', 'hibernate', 'lock', 'logout', 'none'].includes(els.selAction.value)) state.action = els.selAction.value;
   state.graceMinutes = clamp(Number(els.graceMinutes.value) || 0, 0, 10);
   state.forceShutdown = els.chkForceShutdown.checked;
   state.muteSystem = els.chkMute.checked;
@@ -3490,7 +3497,7 @@ function render() {
   if (snoozeGroup) snoozeGroup.style.display = finishingOnly ? 'none' : '';
   if (finishingOnly) {
     setTextIfChanged(document.getElementById('session-phase'), 'Finishing');
-    setTextIfChanged(document.getElementById('session-ends'), `${actionLabel()} is next. Cancel stops it.`);
+    setTextIfChanged(document.getElementById('session-ends'), state.action === 'none' ? 'Finishing; no PC action. Cancel stops it.' : `${actionLabel()} is next. Cancel stops it.`);
   }
 
   // Northstar lobby elements: show on idle, hide while running/paused.
@@ -3547,7 +3554,7 @@ function render() {
   // only when it changes. The bands carry no live region; the pill is the one.
   const truthText = state.dryRun
     ? 'TEST MODE · No PC power action will run'
-    : `REAL ACTION · ${actionLabel()} request at end`;
+    : state.action === 'none' ? 'NO PC ACTION · the timer just ends' : `REAL ACTION · ${actionLabel()} request at end`;
   const pillText = !state.settingsLoaded ? 'Checking mode…' : truthText;
   if (els.testmodePill) {
     if (els.testmodePill.textContent !== pillText) els.testmodePill.textContent = pillText;
@@ -4782,7 +4789,7 @@ function selectClockTarget(timeValue) {
   const target = String(timeValue || '').includes('T') ? new Date(timeValue) : null;
   if (target && !Number.isNaN(target.getTime()) && target > new Date()) {
     const when = formatScheduleWhen(target);
-    notify(state.dryRun ? `Test Mode countdown to ${when}` : `${actionLabel()} at ${when}`, 'info');
+    notify(state.dryRun ? `Test Mode countdown to ${when}` : state.action === 'none' ? `Timer ends at ${when}` : `${actionLabel()} at ${when}`, 'info');
   }
 }
 
@@ -4836,7 +4843,7 @@ function updateScheduleHint() {
     const when = formatScheduleWhen(target, now);
     hint = state.dryRun
       ? `Test Mode countdown to ${when}, in ${inText}. Nothing will power off.`
-      : `${actionLabel()} at ${when}, in ${inText}.`;
+      : state.action === 'none' ? `Timer ends at ${when}, in ${inText}; no PC action.` : `${actionLabel()} at ${when}, in ${inText}.`;
   }
   setTextIfChanged(els.schOnceAction, actionLabel());
   if (els.scheduleHint) {

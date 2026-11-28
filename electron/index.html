@@ -431,6 +431,7 @@
               <button class="action-chip" data-action="restart" aria-pressed="false">Restart</button>
               <button class="action-chip" data-action="hibernate" aria-pressed="false">Hibernate</button>
               <button class="action-chip" data-action="lock" aria-pressed="false">Lock</button>
+              <button class="action-chip" data-action="none" aria-pressed="false" title="No PC action: the timer just ends. Lights still dim and switch off if set up.">None</button>
             </div>
           </div>
           <button class="ns-play-btn" id="ns-play-btn" aria-label="Start prepared timer" aria-describedby="testmode-pill">
@@ -751,6 +752,7 @@
                 <option value="shutdown">Shutdown</option>
                 <option value="sleep">Sleep</option>
                 <option value="hibernate">Hibernate</option>
+                <option value="none">No PC action (lights only)</option>
               </select>
             </div>
               <label class="routine-test-choice"><input id="rule-test-mode" type="checkbox"> Always use Test Mode for this rule</label>
@@ -1262,7 +1264,9 @@
             <option value="restart">Restart</option>
             <option value="sleep">Sleep</option>
             <option value="hibernate">Hibernate</option>
+            <option value="lock">Lock</option>
             <option value="logout">Log Out</option>
+            <option value="none">No PC action</option>
           </select>
         </div>
         <div class="option-group">

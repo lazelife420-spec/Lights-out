@@ -104,7 +104,7 @@ system calls from the Electron main process, not as a separate app.) See
 
 ## Features
 
-- Countdown to shutdown, restart, sleep, hibernate, lock, or log out. Shutdown,
+- Countdown to shutdown, restart, sleep, hibernate, lock, or log out, or to **No PC action**: the timer just ends and your lights still dim and switch off (the same ending is available for Schedule rules). Shutdown,
   restart and log out use Windows' `shutdown.exe`; lock uses
   `LockWorkStation`. Sleep and Hibernate go through
   a bundled helper (`native/WindowsSuspend.exe`) that asks Windows first: if this

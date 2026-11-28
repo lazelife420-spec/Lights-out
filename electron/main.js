@@ -1346,7 +1346,8 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
     // or a fractional grace value cannot silently drop the warning. A run that
     // starts or resumes already inside the window does not warn again.
     const graceSeconds = timerState.gracePeriod * 60;
-    if (timerState.gracePeriod > 0 && previousRemaining > graceSeconds && timerState.remainingSeconds <= graceSeconds && timerState.remainingSeconds > 0) {
+    // No warning for the No PC action ending: nothing is about to happen to the PC.
+    if (timerState.action !== 'none' && timerState.gracePeriod > 0 && previousRemaining > graceSeconds && timerState.remainingSeconds <= graceSeconds && timerState.remainingSeconds > 0) {
       const warningMessage = timerState.dryRun
         ? `Test Mode: ${formatAction(timerState.action)} would run in ${timerState.gracePeriod} min. Nothing will power off.`
         : `${formatAction(timerState.action)} in ${timerState.gracePeriod} minutes`;
@@ -1458,6 +1459,7 @@ function isCompletionStale(endsAt) {
 }
 
 function missedRunMessage(action) {
+  if (action === 'none') return 'Lights Out: the timer\u2019s end passed while this PC was asleep. Nothing was run; start a new timer when you are ready.';
   return `Lights Out: the ${formatAction(action)} time passed while this PC was asleep. Nothing was run; start a new timer when you are ready.`;
 }
 
@@ -1570,9 +1572,11 @@ async function completeTimer() {
   // Sleep/Hibernate prepare) before dispatch. The window keeps Cancel until an
   // action-status, cancelled or started event ends it.
   emitTimerUpdate('complete', { message: 'Timer complete', finishing: !completionOptions.dryRun });
+  const noPcAction = completionOptions.action === 'none';
   showNativeNotification('Lights Out', completionOptions.dryRun
-    ? `Test Mode complete: ${formatAction(completionOptions.action)} skipped.`
-    : `Timer finished. Preparing ${formatAction(completionOptions.action)} request; Windows outcome is unverified.`);
+    ? (noPcAction ? 'Test Mode complete: the timer ended.' : `Test Mode complete: ${formatAction(completionOptions.action)} skipped.`)
+    : noPcAction ? 'Timer finished. No PC action.'
+      : `Timer finished. Preparing ${formatAction(completionOptions.action)} request; Windows outcome is unverified.`);
 
   let rec = null;
   try { rec = activeReceiptId ? runReceipts.getReceiptById(activeReceiptId) : null; } catch { /* best-effort */ }
@@ -1580,7 +1584,9 @@ async function completeTimer() {
   // Preserve the existing non-Test ritual calculation (timer endings here,
   // emergency overrides in emergencyOverride.js, plus historical entries).
   // These events do not verify a Windows power action or measure sleep.
-  if (!completionOptions.dryRun) {
+  // A No PC action timer (e.g. a lights timer) is not a night's ending:
+  // it adds no streak event and no bedtime estimate.
+  if (!completionOptions.dryRun && !noPcAction) {
     try { streaks.recordEvent(null, completionOptions.action, Boolean(rec && rec.snoozeCount > 0)); } catch (e) {
       console.error('Failed to record streak event:', e);
     }
@@ -1609,7 +1615,8 @@ async function completeTimer() {
   sendAccountability('TIMER_COMPLETE');
 
   // Unsaved work guardian: check for unsaved work before power action.
-  if (!completionOptions.dryRun) {
+  // No PC action closes nothing, so there is nothing to scan for.
+  if (!completionOptions.dryRun && !noPcAction) {
     const guardController = new globalThis.AbortController();
     completionGuardController = guardController;
     try {
@@ -1683,6 +1690,25 @@ async function completeTimer() {
   // LIGHT_OFF_TIMEOUT_MS, and the PC may have slept inside that wait.
   if (endIfStale()) return;
   await executePowerAction({ ...completionOptions, receiptId: completingReceiptId });
+}
+
+// The No PC action ending: the run is complete and Windows is never asked to
+// do anything. Called from executePowerAction, so no path can dispatch it.
+function finishWithoutPowerAction(action, receiptId) {
+  const message = 'Timer finished. No PC action.';
+  let saved = null;
+  if (receiptId) {
+    const receipt = runReceipts.updateRunReceipt(receiptId, {
+      result: 'completed',
+      endedAt: new Date().toISOString(),
+      notes: 'No PC action: the timer ended; Windows was not asked to do anything.'
+    });
+    saved = receipt?.persistence?.saved;
+  }
+  if (activeReceiptId === receiptId) activeReceiptId = null;
+  emitTimerUpdate('action-status', { receiptId, actionStatus: 'completed', proofSaved: saved !== false, message });
+  refreshShellSurfaces();
+  return { success: true, noPowerAction: true };
 }
 
 // The final light-off, bounded by LIGHT_OFF_TIMEOUT_MS. Never rejects.
@@ -2002,7 +2028,10 @@ function formatAction(action) {
     sleep: 'Sleep',
     hibernate: 'Hibernate',
     lock: 'Lock',
-    logout: 'Log out'
+    logout: 'Log out',
+    // The timer just ends: lights still dim and switch off if set up, and
+    // nothing is asked of Windows.
+    none: 'No PC action'
   };
   return labels[action] || 'Power action';
 }
@@ -2936,6 +2965,9 @@ async function executePowerAction(options = {}) {
     refreshShellSurfaces();
     return { success: true, dryRun: true };
   }
+
+  // No PC action never reaches the dispatcher, whatever path called this.
+  if (action === 'none') return finishWithoutPowerAction(action, receiptId);
 
   if (DESKTOP_UX_PROOF) {
     realPowerActionLog.push({

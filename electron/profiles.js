@@ -83,7 +83,7 @@ function normalizeProfile(raw) {
   const name = String(raw.name || '').trim();
   if (!name) return null;
 
-  const validActions = ['shutdown', 'restart', 'sleep', 'hibernate', 'logout', 'lock'];
+  const validActions = ['shutdown', 'restart', 'sleep', 'hibernate', 'logout', 'lock', 'none'];
   const action = validActions.includes(raw.action) ? raw.action : 'shutdown';
 
   const validModes = ['duration', 'clock', 'calendar'];

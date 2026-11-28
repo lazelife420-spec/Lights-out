@@ -1786,7 +1786,7 @@ check('P02 records: only real completions count; Test Mode never leaves as a suc
   const completeBody = mainSrc.match(/async function completeTimer\(\) \{[\s\S]*?\n\}\n/);
   assert(completeBody, 'completeTimer not found');
   const body = completeBody[0];
-  assertMatch(body, /if \(!completionOptions\.dryRun\) \{\s*try \{ streaks\.recordEvent\(null, completionOptions\.action, Boolean\(rec && rec\.snoozeCount > 0\)\)[\s\S]*?sleepDebt\.recordNight\([\s\S]*?\n {2}\}\n/, 'completeTimer guards ritual credit using the frozen completed run and retains its snooze flag');
+  assertMatch(body, /if \(!completionOptions\.dryRun && !noPcAction\) \{\s*try \{ streaks\.recordEvent\(null, completionOptions\.action, Boolean\(rec && rec\.snoozeCount > 0\)\)[\s\S]*?sleepDebt\.recordNight\([\s\S]*?\n {2}\}\n/, 'completeTimer guards ritual credit using the frozen completed run and retains its snooze flag');
   assert((body.match(/streaks\.recordEvent\(/g) || []).length === 1 && (body.match(/sleepDebt\.recordNight\(/g) || []).length === 1, 'completeTimer must record streak/deficit exactly once (inside the guard)');
   assertMatch(body, /runReceipts\.getReceiptById\(activeReceiptId\)/, 'completeTimer must read the receipt for the real snooze flag');
   assertMatch(body, /await playLastLightRitual\(completionOptions\.dryRun, completionOptions\.lastLight\);[\s\S]*?await executePowerAction\(\{ \.\.\.completionOptions, receiptId: completingReceiptId \}\);\s*\}\s*$/, 'Last Light precedes dispatch of the frozen completed run');
@@ -3657,7 +3657,7 @@ check('ux: disabled button styling defined', () => {
 check('warning: dialog timing and emergency cancel', () => {
   // v11.3: the warning fires when the countdown crosses the grace threshold,
   // so a skipped tick or fractional grace value cannot drop it.
-  assertMatch(mainSrc, /const graceSeconds = timerState\.gracePeriod \* 60;\s*if \(timerState\.gracePeriod > 0 && previousRemaining > graceSeconds && timerState\.remainingSeconds <= graceSeconds && timerState\.remainingSeconds > 0\) \{/, 'warning dialog trigger timing regressed');
+  assertMatch(mainSrc, /const graceSeconds = timerState\.gracePeriod \* 60;\s*(?:\/\/[^\n]*\n\s*)?if \(timerState\.action !== 'none' && timerState\.gracePeriod > 0 && previousRemaining > graceSeconds && timerState\.remainingSeconds <= graceSeconds && timerState\.remainingSeconds > 0\) \{/, 'warning dialog trigger timing regressed');
   // P01: a Test Mode run says so; the REAL wording is kept verbatim.
   assertMatch(mainSrc, /const warningMessage = timerState\.dryRun\s*\? `Test Mode: \$\{formatAction\(timerState\.action\)\} would run in \$\{timerState\.gracePeriod\} min\. Nothing will power off\.`\s*: `\$\{formatAction\(timerState\.action\)\} in \$\{timerState\.gracePeriod\} minutes`;/, 'warning message content regressed');
   assertMatch(mainSrc, /emitTimerUpdate\('warning', \{\s*message: warningMessage\s*\}\);/, 'warning must emit the mode-aware message');
@@ -5407,7 +5407,7 @@ check('Fire 09 schedule', () => {
   assert(/display:\s*none/.test((rule('#sch-once .schedule-controls:not(:has(#chk-schedule:checked)) #schedule-time') || {}).body || ''), '#schedule-time is hidden while #chk-schedule is unchecked');
   assertMatch(once, /One time only\. Not saved, starts nothing by itself\./, 'the One night only note');
   const sel = p03FnBody(coreSrc, 'selectClockTarget');
-  assert(!/Schedule target selected/.test(sel) && /state\.dryRun \? `Test Mode countdown to \$\{when\}` : `\$\{actionLabel\(\)\} at \$\{when\}`/.test(sel) && /target > new Date\(\)/.test(sel), 'the toast names Test Mode or the action, and skips a past target');
+  assert(!/Schedule target selected/.test(sel) && /state\.dryRun \? `Test Mode countdown to \$\{when\}` : state\.action === 'none' \? `Timer ends at \$\{when\}` : `\$\{actionLabel\(\)\} at \$\{when\}`/.test(sel) && /target > new Date\(\)/.test(sel), 'the toast names Test Mode or the action, and skips a past target');
 
   // Calendar checks: an additive, argument-free, read-only status channel.
   const preloadText = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');

@@ -8,6 +8,13 @@
   works; it applies in Test Mode too. The count comes from the night's receipt,
   so a crash-resume keeps it.
 - A refused snooze now says why in the window instead of showing "Snoozed".
+- New ending: **None** (No PC action). The timer just ends: lights you set up
+  still dim and switch off, and Windows is never asked to do anything. It has
+  no imminent-action warning, no unsaved-work scan, and adds no streak or
+  bedtime estimate. Available on Tonight, in Settings and for Schedule rules.
+- Fixed: choosing **Lock** on Tonight and then saving Settings stored an empty
+  ending, which then ran as **Shutdown**. The Settings list now has Lock (and
+  No PC action), and saving never writes an ending the list does not hold.
 
 ## v11.4.0 — 2026-11-28
 

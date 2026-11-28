@@ -755,13 +755,13 @@ function setupMonthPlanner() {
     const profile=(state.profiles || []).find(profile=>profile.id===event.target.value);if(!profile)return;
     document.getElementById('rule-label').value=profile.name;
     document.getElementById('rule-duration').value=String(Math.max(1,Math.min(1440,Math.round((profile.seconds || 3600)/60))));
-    if(['shutdown','sleep','hibernate'].includes(profile.action))document.getElementById('rule-action').value=profile.action;
+    if(['shutdown','sleep','hibernate','none'].includes(profile.action))document.getElementById('rule-action').value=profile.action;
     updateRuleActionPreview();
   });
   renderMonthPlanner();
 }
 
-const SCHEDULE_ACTION_LABELS = { shutdown: 'Shutdown', sleep: 'Sleep', hibernate: 'Hibernate' };
+const SCHEDULE_ACTION_LABELS = { shutdown: 'Shutdown', sleep: 'Sleep', hibernate: 'Hibernate', none: 'No PC action' };
 const SCHEDULE_DAY_ORDER = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const SCHEDULE_DAY_LABELS = { sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' };
 
@@ -975,7 +975,7 @@ function openRuleForm(ruleId, selectedDate) {
   document.getElementById('rule-date').value=selectedDate || rule?.date || CalendarRecurrence.dateKey(new Date());
   const profiles=document.getElementById('rule-profile');profiles.replaceChildren();
   const custom=document.createElement('option');custom.value='';custom.textContent='Custom timer';profiles.append(custom);
-  for(const profile of state.profiles || []) { if(!['shutdown','sleep','hibernate'].includes(profile.action))continue;const option=document.createElement('option');option.value=profile.id;option.textContent=profile.name;profiles.append(option); }
+  for(const profile of state.profiles || []) { if(!['shutdown','sleep','hibernate','none'].includes(profile.action))continue;const option=document.createElement('option');option.value=profile.id;option.textContent=profile.name;profiles.append(option); }
   if(rule?.profileId && !(state.profiles || []).some(profile=>profile.id===rule.profileId)) { const missing=document.createElement('option');missing.value=rule.profileId;missing.textContent='Routine unavailable — choose another';profiles.append(missing); }
   profiles.value=rule?.profileId || '';
   updateRuleActionPreview();

@@ -57,6 +57,7 @@ function extractFunction(source, name) {
 
 const executePowerActionSource = extractFunction(mainSource, 'executePowerAction');
 const formatActionSource = extractFunction(mainSource, 'formatAction');
+const finishWithoutPowerActionSource = extractFunction(mainSource, 'finishWithoutPowerAction');
 
 // Objects/arrays returned by code executed inside a vm context carry that
 // context's own Object/Array prototypes, distinct from this file's host
@@ -106,7 +107,7 @@ function createPowerActionSandbox({ desktopUxProof = false, qaPowerLock = deskto
 
   const context = vm.createContext(sandbox);
   vm.runInContext(
-    `${formatActionSource}\n${executePowerActionSource}\nthis.__power = { executePowerAction, formatAction };`,
+    `${finishWithoutPowerActionSource}${formatActionSource}\n${executePowerActionSource}\nthis.__power = { executePowerAction, formatAction };`,
     context
   );
 
@@ -245,7 +246,11 @@ test('Tonight\'s Plan Lock selection corresponds to an actually-executable actio
 
   // ...must be a subset of what executePowerAction can actually dispatch.
   const dispatchableActions = [...commandForAction.toString().matchAll(/case '([a-z]+)':/g)].map(m => m[1]);
-  for (const action of chipActions) {
+  // 'none' (No PC action) is the one ending that is meant to dispatch nothing:
+  // executePowerAction finishes it before the dispatcher, on every path.
+  assert.ok(chipActions.includes('none'), 'manual selector offers No PC action');
+  assert.ok(mainSource.includes("if (action === 'none') return finishWithoutPowerAction(action, receiptId);"), 'executePowerAction finishes No PC action before the dispatcher');
+  for (const action of chipActions.filter(a => a !== 'none')) {
     assert.ok(
       dispatchableActions.includes(action),
       `manual selector offers "${action}" but executePowerAction has no case for it -- visible plan would promise an action Start cannot execute`
@@ -300,4 +305,20 @@ test('safety invariant: no test in this file triggers a real spawn -- every exec
     /require\(\s*['"]child_process['"]\s*\)/,
     'executePowerAction must keep relying on the module-level `spawn` binding, not re-require child_process (which would bypass this sandbox\'s mock)'
   );
+});
+
+test('No PC action never reaches Windows, with Test Mode off and with the QA lock on or off', async () => {
+  for (const qaPowerLock of [false, true]) {
+    const { executePowerAction, spawnCalls, emitCalls, receiptUpdates, sandbox } = createPowerActionSandbox({ qaPowerLock });
+    sandbox.activeReceiptId = 'r_1_none';
+    const result = await executePowerAction({ action: 'none', dryRun: false, forceShutdown: true, receiptId: 'r_1_none' });
+    assert.deepEqual(plain(result), { success: true, noPowerAction: true });
+    assert.equal(spawnCalls.length, 0, 'nothing is spawned, even with force set');
+    assert.equal(receiptUpdates.length, 1);
+    assert.equal(receiptUpdates[0].patch.result, 'completed');
+    assert.match(receiptUpdates[0].patch.notes, /No PC action/);
+    assert.equal(emitCalls.at(-1).type, 'action-status');
+    assert.equal(emitCalls.at(-1).data.actionStatus, 'completed');
+    assert.equal(sandbox.activeReceiptId, null, 'the run is closed');
+  }
 });

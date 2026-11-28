@@ -175,7 +175,8 @@ function onboardRealActionSentence(action = state.action) {
     sleep: 'This PC really goes to sleep, if Windows offers Sleep here; otherwise nothing runs.',
     hibernate: 'This PC really hibernates, if hibernation is turned on in Windows; otherwise nothing runs.',
     lock: 'This PC really locks.',
-    logout: 'This PC really logs you out.'
+    logout: 'This PC really logs you out.',
+    none: 'The timer just ends; this PC does nothing.'
   }[action] || `This PC really runs ${actionLabel(action)}.`;
 }
 
