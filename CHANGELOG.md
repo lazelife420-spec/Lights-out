@@ -1,6 +1,6 @@
 # Changelog
 
-## v11.4.0 — 2026-11-28 (not yet published)
+## v11.4.0 — 2026-11-28
 
 Clock Studio, a centred second hand, and safety fixes. See
 [docs/RELEASE_NOTES_11.4.0.md](docs/RELEASE_NOTES_11.4.0.md).

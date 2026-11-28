@@ -98,6 +98,24 @@ shipped app files are identical.
   `46191869949`). The check now logs any unread notices first and asserts
   that two identical notices add exactly one; recorded below.
 
+## Published
+
+- Tag `v11.4.0` on `362e78c` (CI run `46196094639` green on that commit:
+  packaged-truth-smoke and the Night Modes proof passed, first arm 22 ms).
+- Release run `46196916162`: all four jobs passed, including Publish verified
+  release. Published 2026-11-28T22:40:00Z, not a draft or pre-release, and
+  marked latest.
+- CI-built assets (`SHA256SUMS.txt` on the release):
+  - `Lights-Out-Setup-v11.4.0.exe`
+    `7c0d375a0d62af6f34a63e7ad2eb43e40d693a911cc1857b163c399126e2076a`
+  - `Lights-Out-Portable-v11.4.0-win-x64.zip`
+    `925d728890501bc61ccb3eedede458b381ef2c80361e4a0e98ff6218620e6a35`
+- `WINDOWS-VERIFICATION.json`: passed; 1,423 installer files matched, 1,423
+  portable entries, QA install uninstalled, production registration untouched,
+  60 settings layout checks.
+- The CI hashes differ from the local clean build above (different machine and
+  commit); the local build is a pre-tag check, the CI assets are the release.
+
 ## Not covered
 
 - The native Export file / Open file dialogs are not driven; the validation

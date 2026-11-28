@@ -59,8 +59,10 @@ verify exactly what you downloaded. Builds are produced and published by CI, and
 each release is gated on `node --check`, unit tests, a smoke suite, and a verified package
 step.
 
-**Latest: v11.3.5** - safety and reliability fixes: a "tomorrow" end time fits in every theme, Family remote no longer shares the phone pairing code, and the last seconds before a shutdown stay cancellable ([RELEASE_QUALIFICATION_11.3.5.md](RELEASE_QUALIFICATION_11.3.5.md)).
-Release notes: https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.3.5
+**Latest: v11.4.0** - Clock Studio: design, save and share your own bedtime clock face, dim it at night, and give each Night Mode its own; plus the second hand is back on centre ([RELEASE_QUALIFICATION_11.4.0.md](RELEASE_QUALIFICATION_11.4.0.md)).
+Release notes: https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.4.0
+
+**v11.3.5** - safety and reliability fixes: a "tomorrow" end time fits in every theme, Family remote no longer shares the phone pairing code, and the last seconds before a shutdown stay cancellable ([RELEASE_QUALIFICATION_11.3.5.md](RELEASE_QUALIFICATION_11.3.5.md)).
 
 **v11.3.4** - the broken-O icon returns, a larger wordmark hero and a night-blue room ([RELEASE_QUALIFICATION_11.3.4.md](RELEASE_QUALIFICATION_11.3.4.md)).
 Release notes: https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.3.4
