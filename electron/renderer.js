@@ -898,6 +898,8 @@ const state = {
   clockDialColor: '',
   clockMarkerColor: '',
   clockSecondShape: 'lollipop',
+  clockStudioFace: null,
+  clockFaceLibrary: [],
   clockSeconds: true,
   // Smooth sweeping second hand (premium watch glide) vs. a per-second tick.
   clockSweep: true,
@@ -3652,13 +3654,19 @@ function resolveClockDial() {
   return state.clockDial || 'bars';
 }
 
-// Build the analog dial markers for the current clock-dial mode.
-function buildAnalogTicks() {
-  if (!els.analogTicks) return;
-  const dial = resolveClockDial();
-  if (els.analogTicks.dataset.variant === dial) return;
-  els.analogTicks.dataset.variant = dial;
-  els.analogTicks.innerHTML = '';
+// Build the analog dial markers for the current clock-dial mode. The
+// builders take any analog SVG's groups (Clock Studio's preview uses the same
+// code as the idle clock); with no argument they draw the idle clock.
+function idleDialGroups() {
+  return { ticks: els.analogTicks, numerals: els.analogNumerals, arabic: els.analogArabic };
+}
+
+function buildAnalogTicks(groups = idleDialGroups(), dial = resolveClockDial()) {
+  const ticks = groups.ticks;
+  if (!ticks) return;
+  if (ticks.dataset.variant === dial) return;
+  ticks.dataset.variant = dial;
+  ticks.innerHTML = '';
   if (dial === 'roman' || dial === 'arabic') return;
   const ns = 'http://www.w3.org/2000/svg';
   const count = dial === 'minutes' ? 60 : 12;
@@ -3675,18 +3683,16 @@ function buildAnalogTicks() {
     line.setAttribute('x2', (50 + outer * Math.sin(angle)).toFixed(2));
     line.setAttribute('y2', (50 - outer * Math.cos(angle)).toFixed(2));
     line.setAttribute('class', major ? 'tick major' : 'tick');
-    els.analogTicks.appendChild(line);
+    ticks.appendChild(line);
   }
-  buildAnalogNumerals();
-  buildAnalogArabic();
+  buildAnalogNumerals(groups);
+  buildAnalogArabic(groups);
 }
 
-// Build the 12 Roman numerals for the analog clock face once.
-function buildAnalogNumerals() {
-  if (!els.analogNumerals || els.analogNumerals.childNodes.length) return;
+// The 12 numerals of one set, built once per group. Index 0 = 12 o'clock.
+function buildNumeralSet(group, labels, className) {
+  if (!group || group.childNodes.length) return;
   const ns = 'http://www.w3.org/2000/svg';
-  // Index 0 = 12 o'clock, going clockwise. IIII (not IV) is the horological convention.
-  const roman = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   const r = 38;
   for (let i = 0; i < 12; i++) {
     const angle = (i * 30) * Math.PI / 180;
@@ -3695,28 +3701,19 @@ function buildAnalogNumerals() {
     t.setAttribute('y', (50 - r * Math.cos(angle)).toFixed(2));
     t.setAttribute('text-anchor', 'middle');
     t.setAttribute('dominant-baseline', 'central');
-    t.setAttribute('class', 'analog-numeral');
-    t.textContent = roman[i];
-    els.analogNumerals.appendChild(t);
+    t.setAttribute('class', className);
+    t.textContent = labels[i];
+    group.appendChild(t);
   }
 }
 
-function buildAnalogArabic() {
-  if (!els.analogArabic || els.analogArabic.childNodes.length) return;
-  const ns = 'http://www.w3.org/2000/svg';
-  const numbers = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
-  const r = 38;
-  for (let i = 0; i < 12; i++) {
-    const angle = (i * 30) * Math.PI / 180;
-    const t = document.createElementNS(ns, 'text');
-    t.setAttribute('x', (50 + r * Math.sin(angle)).toFixed(2));
-    t.setAttribute('y', (50 - r * Math.cos(angle)).toFixed(2));
-    t.setAttribute('text-anchor', 'middle');
-    t.setAttribute('dominant-baseline', 'central');
-    t.setAttribute('class', 'analog-arabic-numeral');
-    t.textContent = numbers[i];
-    els.analogArabic.appendChild(t);
-  }
+// Roman numerals. IIII (not IV) is the horological convention.
+function buildAnalogNumerals(groups = idleDialGroups()) {
+  buildNumeralSet(groups.numerals, ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'], 'analog-numeral');
+}
+
+function buildAnalogArabic(groups = idleDialGroups()) {
+  buildNumeralSet(groups.arabic, ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'], 'analog-arabic-numeral');
 }
 
 // Rotate the analog clock hands to match the given time.
@@ -5957,8 +5954,11 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
     }
 
     if (event.key === 'Escape') {
-      // Close the topmost active modal/drawer.
-      if (state.fullscreenClock) {
+      // Close the topmost active modal/drawer. Clock Studio opens over
+      // Settings, so it closes first.
+      if (typeof isClockStudioOpen === 'function' && isClockStudioOpen()) {
+        closeClockStudio();
+      } else if (state.fullscreenClock) {
         exitFullscreenClock();
       } else if (els.panelSet && els.panelSet.style.display !== 'none') {
         await discardSettingsPanelChanges();

@@ -56,6 +56,7 @@
       "renderer-family-remote.js",
       "renderer-ritual-focus.js",
       "renderer-settings.js",
+      "renderer-clock-studio.js",
       "renderer-lastlight-alarm.js",
       "renderer-onboarding-updater.js",
       "renderer.js",

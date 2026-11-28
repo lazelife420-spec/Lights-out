@@ -3530,12 +3530,14 @@ body.mini-mode .ll-line {
    (--clock-second-auto), so it never blends into the violet minute hand. */
 .analog-clock { --clock-second-auto: #64fff0; }
 body[data-theme="dawn"] .analog-clock { --clock-second-auto: #0b8f7c; }
+/* No CSS transform-origin here: renderer.js rotates the hand with the
+   attribute rotate(deg 50 50), which already turns it about the centre; a
+   CSS origin on top applied that offset a second time and moved the hand
+   off the dial. */
 .analog-hand.second {
   stroke: var(--clock-second-color, var(--clock-second-auto));
   stroke-width: 1.4;
   opacity: 1;
-  transform-box: view-box;
-  transform-origin: 50px 50px;
 }
 .analog-hand.second circle,
 .analog-cap-second {
@@ -13231,4 +13233,82 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 @media (max-width: 1000px) {
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card #plan-out-at { white-space: nowrap; }
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-facts { grid-template-columns: minmax(max-content, 1.2fr) 1fr 1fr; }
+}
+
+/* -- Clock Studio (v1 step 4) ------------------------------------------------
+   A two-column dialog: the live preview, name, starters and saved faces on
+   the left; the controls on the right. Scrolls inside at the 900x640 minimum. */
+.clock-studio-modal .clock-studio {
+  width: min(880px, 94vw);
+  max-width: none;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+.clock-studio .cs-body {
+  display: grid;
+  grid-template-columns: minmax(230px, 280px) 1fr;
+  gap: 22px;
+  overflow: auto;
+  min-height: 0;
+}
+.cs-stage { display: flex; flex-direction: column; gap: 10px; }
+.cs-preview-wrap {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 240px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.35) 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at 50% 40%, #fffaf2, #ece3d3 70%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.analog-clock.cs-preview { width: 88%; height: auto; aspect-ratio: 1; margin: 0; }
+.cs-contrast { margin: 0; font-size: 12px; color: var(--accent-amber); }
+.cs-name { display: flex; flex-direction: column; gap: 4px; }
+.cs-heading { margin: 6px 0 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+.cs-starters, .cs-library { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-library { flex-direction: column; flex-wrap: nowrap; }
+.cs-library-row { display: flex; align-items: center; gap: 6px; }
+.cs-library-row .cs-chip { flex: 1; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-chip {
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.cs-chip:hover, .cs-chip:focus-visible { border-color: rgba(var(--accent-rgb), 0.6); background: rgba(var(--accent-rgb), 0.12); }
+.cs-library-empty { margin: 0; }
+.cs-controls { display: flex; flex-direction: column; gap: 12px; }
+.cs-group {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+}
+.cs-group legend { padding: 0 6px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+.cs-color { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+.cs-color-row { display: flex; align-items: center; gap: 8px; }
+.cs-color-row input[type="color"] { width: 40px; height: 30px; padding: 0; border-radius: 8px; }
+.cs-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+}
+.cs-status { margin: 0 auto 0 0; font-size: 12.5px; color: var(--text-secondary); }
+@media (max-width: 760px) {
+  .clock-studio .cs-body { grid-template-columns: 1fr; }
 }

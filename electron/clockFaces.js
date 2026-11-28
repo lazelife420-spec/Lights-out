@@ -289,6 +289,28 @@ function legacySettingsFromFace(face) {
 
 const LEGACY_CLOCK_KEYS = Object.freeze(['clockStyle', 'clockDial', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep', 'clockShowDate', 'clockScale']);
 
+// -- Saved faces (Clock Studio v1, step 4) -----------------------------------
+// app.clockFaceLibrary: [{ id, face }], at most MAX_LIBRARY_FACES. Ids are
+// short lowercase slugs so a Night Mode can name one later (step 7). Invalid
+// entries and repeated ids are dropped, never repaired into something else.
+const MAX_LIBRARY_FACES = 24;
+const FACE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+function validateFaceLibrary(input) {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const entry of input) {
+    if (out.length >= MAX_LIBRARY_FACES) break;
+    if (!isPlainObject(entry) || typeof entry.id !== 'string' || !FACE_ID_PATTERN.test(entry.id) || seen.has(entry.id)) continue;
+    const result = validateFace(entry.face);
+    if (!result.ok) continue;
+    seen.add(entry.id);
+    out.push({ id: entry.id, face: result.face });
+  }
+  return out;
+}
+
 // The export/copy form: a validated face, known keys only, compact JSON.
 function serializeFace(face) {
   const result = validateFace(face);
@@ -308,7 +330,10 @@ module.exports = {
   COLOR_KEYS,
   DEFAULT_FACE,
   LEGACY_CLOCK_KEYS,
+  MAX_LIBRARY_FACES,
+  FACE_ID_PATTERN,
   validateFace,
+  validateFaceLibrary,
   faceFromLegacySettings,
   legacySettingsFromFace,
   parseFaceText,

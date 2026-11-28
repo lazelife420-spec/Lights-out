@@ -393,6 +393,7 @@ const DEFAULTS = {
     clockDialColor: '',            // analog dial fill; '' = none (the theme's face)
     clockMarkerColor: '',          // ticks, numerals and rim; '' = the style's own
     clockSecondShape: 'lollipop',  // 'needle' | 'lollipop' (tip + tail) | 'counterweight' | 'none'
+    clockFaceLibrary: [],          // Clock Studio saved faces: [{ id, face }], validated (clockFaces.js)
     clockSeconds: true,            // show the second hand
     clockSweep: true,              // smooth sweep vs per-second tick
     // Northstar UI state
@@ -760,9 +761,19 @@ function save(options = {}) {
 //     load and written with the next save, never by loading alone.
 // A face that fails validation is dropped from the patch; the saved one stays.
 function normalizeClockPatch(patch) {
-  if (!patch || typeof patch !== 'object' || !Object.prototype.hasOwnProperty.call(patch, 'clockStudioFace')) return patch;
+  if (!patch || typeof patch !== 'object') return patch;
+  let next = patch;
+  // Saved faces: an array replaces the library whole (deepMerge replaces
+  // arrays); every entry is validated, the rest dropped. Anything that is not
+  // an array is ignored, so a malformed value never wipes the saved faces.
+  if (Object.prototype.hasOwnProperty.call(patch, 'clockFaceLibrary')) {
+    next = { ...next };
+    if (Array.isArray(patch.clockFaceLibrary)) next.clockFaceLibrary = clockFaces.validateFaceLibrary(patch.clockFaceLibrary);
+    else delete next.clockFaceLibrary;
+  }
+  if (!Object.prototype.hasOwnProperty.call(patch, 'clockStudioFace')) return next;
   const result = clockFaces.validateFace(patch.clockStudioFace);
-  const next = { ...patch };
+  next = { ...next };
   if (!result.ok) { delete next.clockStudioFace; return next; }
   next.clockStudioFace = result.face;
   return { ...next, ...clockFaces.legacySettingsFromFace(result.face) };
@@ -784,6 +795,7 @@ function syncClockFace(appSection, patch) {
 // lacks are filled from the face, so the renderer shows the saved look.
 function syncClockFaceOnLoad(appSection, fileApp) {
   if (!appSection || typeof appSection !== 'object') return;
+  appSection.clockFaceLibrary = clockFaces.validateFaceLibrary(appSection.clockFaceLibrary);
   const current = clockFaces.validateFace(appSection.clockStudioFace);
   if (!current.ok) { syncClockFace(appSection, null); return; }
   const file = fileApp && typeof fileApp === 'object' ? fileApp : {};

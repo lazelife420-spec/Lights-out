@@ -2103,6 +2103,10 @@
 
           <div id="clock-style-group">
             <div class="option-group">
+              <button type="button" class="btn-secondary" id="btn-open-clock-studio">Open Clock Studio</button>
+              <p class="set-hint">Design a face beside a live preview, save it with a name, and switch between saved faces.</p>
+            </div>
+            <div class="option-group">
               <label for="cz-clock-style">Clock Style <span class="set-live-tag">Applies now</span></label>
               <select id="cz-clock-style" data-live="1">
                 <option value="modern">Modern</option>
@@ -2328,6 +2332,137 @@
   </div>
 
   <!-- Profiles Management Modal -->
+  <!-- Clock Studio (v1 step 4, docs/CLOCK_STUDIO_V1.md): design the idle
+       analog clock beside a live preview. Appearance only: nothing here can
+       start, stop or change a timer, a power action, lights or other settings. -->
+  <div class="modal clock-studio-modal" id="clock-studio" role="dialog" aria-modal="true" aria-labelledby="clock-studio-title">
+    <div class="modal-content modal-large clock-studio">
+      <div class="modal-header">
+        <h2 id="clock-studio-title" tabindex="-1">Clock Studio</h2>
+        <button class="modal-close" id="clock-studio-close" aria-label="Close Clock Studio">&times;</button>
+      </div>
+      <div class="modal-body cs-body">
+        <div class="cs-stage">
+          <div class="cs-preview-wrap">
+            <svg class="analog-clock cs-preview" id="cs-preview" viewBox="0 0 100 100" role="img" aria-label="Preview of this face">
+              <circle class="analog-dial" cx="50" cy="50" r="46.5"/>
+              <circle class="analog-rim" cx="50" cy="50" r="46.5"/>
+              <g class="analog-ticks"></g>
+              <g class="analog-numerals"></g>
+              <g class="analog-arabic"></g>
+              <line class="analog-hand hour" x1="50" y1="50" x2="50" y2="30"/>
+              <line class="analog-hand minute" x1="50" y1="50" x2="50" y2="20"/>
+              <g class="analog-hand second">
+                <line class="second-needle" x1="50" y1="59" x2="50" y2="13"/>
+                <circle class="second-tip" cx="50" cy="21" r="1.8"/>
+                <circle class="second-weight" cx="50" cy="56.5" r="2"/>
+              </g>
+              <circle class="analog-cap" cx="50" cy="50" r="2.4"/>
+              <circle class="analog-cap-second" cx="50" cy="50" r="1.1"/>
+              <text class="analog-date" x="50" y="70" text-anchor="middle"></text>
+            </svg>
+          </div>
+          <p class="cs-contrast" id="cs-contrast" role="status" hidden></p>
+          <div class="cs-name">
+            <label for="cs-name">Name</label>
+            <input type="text" id="cs-name" maxlength="60" spellcheck="false" placeholder="My face">
+          </div>
+          <h3 class="cs-heading">Start from</h3>
+          <div class="cs-starters" id="cs-starters" role="group" aria-label="Starter faces"></div>
+          <h3 class="cs-heading">My faces</h3>
+          <div class="cs-library" id="cs-library" role="list"></div>
+          <p class="set-hint cs-library-empty" id="cs-library-empty">Faces you save appear here.</p>
+        </div>
+        <div class="cs-controls">
+          <fieldset class="cs-group">
+            <legend>Look</legend>
+            <label for="cs-style">Style</label>
+            <select id="cs-style">
+              <option value="modern">Modern</option>
+              <option value="bold">Bold</option>
+              <option value="minimal">Minimal</option>
+              <option value="neon">Neon</option>
+              <option value="classic">Classic</option>
+            </select>
+            <label for="cs-dial">Dial</label>
+            <select id="cs-dial">
+              <option value="bars">Hour markers</option>
+              <option value="minutes">Minute rail</option>
+              <option value="arabic">Arabic numerals</option>
+              <option value="roman">Roman numerals</option>
+              <option value="auto">Match style</option>
+            </select>
+          </fieldset>
+          <fieldset class="cs-group">
+            <legend>Colours</legend>
+              <div class="cs-color">
+                <label for="cs-color-hour">Hour hand</label>
+                <div class="cs-color-row">
+                  <input type="color" id="cs-color-hour" data-part="hour">
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="hour">Theme</button>
+                </div>
+              </div>
+              <div class="cs-color">
+                <label for="cs-color-minute">Minute hand</label>
+                <div class="cs-color-row">
+                  <input type="color" id="cs-color-minute" data-part="minute">
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="minute">Default</button>
+                </div>
+              </div>
+              <div class="cs-color">
+                <label for="cs-color-second">Second hand</label>
+                <div class="cs-color-row">
+                  <input type="color" id="cs-color-second" data-part="second">
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="second">Theme</button>
+                </div>
+              </div>
+              <div class="cs-color">
+                <label for="cs-color-dial">Dial</label>
+                <div class="cs-color-row">
+                  <input type="color" id="cs-color-dial" data-part="dial">
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="dial">No fill</button>
+                </div>
+              </div>
+              <div class="cs-color">
+                <label for="cs-color-markers">Ticks and numerals</label>
+                <div class="cs-color-row">
+                  <input type="color" id="cs-color-markers" data-part="markers">
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="markers">Style</button>
+                </div>
+              </div>
+          </fieldset>
+          <fieldset class="cs-group">
+            <legend>Second hand</legend>
+            <label class="checkbox-label"><input type="checkbox" id="cs-second-show"> Show the second hand</label>
+            <label for="cs-second-motion">Motion</label>
+            <select id="cs-second-motion">
+              <option value="sweep">Smooth sweep</option>
+              <option value="tick">One tick a second</option>
+            </select>
+            <label for="cs-second-shape">Shape</label>
+            <select id="cs-second-shape">
+              <option value="lollipop">Round tip and tail</option>
+              <option value="counterweight">Tail only</option>
+              <option value="needle">Plain needle</option>
+            </select>
+          </fieldset>
+          <fieldset class="cs-group">
+            <legend>Extras</legend>
+            <label class="checkbox-label"><input type="checkbox" id="cs-show-date"> Show the date</label>
+            <div class="set-range-head"><label for="cs-scale">Size on Tonight</label><span id="cs-scale-val">100%</span></div>
+            <input type="range" id="cs-scale" min="0.8" max="1.35" step="0.05">
+          </fieldset>
+        </div>
+      </div>
+      <div class="cs-footer">
+        <p class="cs-status" id="cs-status" role="status"></p>
+        <button type="button" class="btn-secondary" id="cs-revert">Revert</button>
+        <button type="button" class="btn-secondary" id="cs-save-as">Save as new</button>
+        <button type="button" class="btn-primary" id="cs-use">Use this face</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="profiles-modal" role="dialog" aria-modal="true" aria-labelledby="profiles-modal-title">
     <div class="modal-content modal-large">
       <div class="modal-header">
@@ -2735,6 +2870,7 @@
   <script src="renderer-family-remote.js"></script>
   <script src="renderer-ritual-focus.js"></script>
   <script src="renderer-settings.js"></script>
+  <script src="renderer-clock-studio.js"></script>
   <script src="renderer-lastlight-alarm.js"></script>
   <script src="renderer-onboarding-updater.js"></script>
   <script src="renderer-night-modes.js"></script>

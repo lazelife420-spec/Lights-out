@@ -354,6 +354,9 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   state.clockDialColor = sanitizeClockSecondColor(app.clockDialColor);
   state.clockMarkerColor = sanitizeClockSecondColor(app.clockMarkerColor);
   state.clockSecondShape = sanitizeClockSecondShape(app.clockSecondShape);
+  // Clock Studio: the face in use and the saved faces (validated by main).
+  state.clockStudioFace = app.clockStudioFace && typeof app.clockStudioFace === 'object' ? app.clockStudioFace : null;
+  state.clockFaceLibrary = Array.isArray(app.clockFaceLibrary) ? app.clockFaceLibrary : [];
   state.clockSeconds = app.clockSeconds !== false;
   state.clockSweep = app.clockSweep !== false;
   if (els.czClockStyle) els.czClockStyle.value = state.clockStyle;
@@ -402,16 +405,53 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   render();
 }
 
+// The look of one analog SVG, from clock* values. Shared by the idle clock
+// and Clock Studio's preview, so the two cannot draw a face differently.
+// look: { style, dial (resolved), handColor, secondColor, hourColor,
+//         dialColor, markerColor, secondShape, showSeconds }
+const CLOCK_STYLES = ['modern', 'bold', 'minimal', 'neon', 'classic'];
+function applyFaceLook(svg, look, groups) {
+  if (!svg) return;
+  const style = CLOCK_STYLES.includes(look.style) ? look.style : 'modern';
+  svg.classList.remove(...CLOCK_STYLES.map(name => 'style-' + name));
+  svg.classList.add('style-' + style);
+  svg.classList.toggle('hide-seconds', look.showSeconds === false);
+  svg.dataset.dial = look.dial;
+  svg.style.setProperty('--clock-hand-color', effectiveClockHandColor(look.handColor));
+  const parts = [['secondColor', '--clock-second-color', null], ...CLOCK_PART_COLORS.map(f => [f.lookKey, f.cssVar, f.className])];
+  for (const [key, cssVar, className] of parts) {
+    const value = sanitizeClockSecondColor(look[key]);
+    if (className) svg.classList.toggle(className, Boolean(value));
+    if (value) svg.style.setProperty(cssVar, value);
+    else svg.style.removeProperty(cssVar);
+  }
+  svg.dataset.secondShape = sanitizeClockSecondShape(look.secondShape);
+  if (groups) {
+    buildAnalogTicks(groups, look.dial);
+    buildAnalogNumerals(groups);
+    buildAnalogArabic(groups);
+  }
+}
+
+function idleClockLook() {
+  return {
+    style: state.clockStyle || 'modern',
+    dial: resolveClockDial(),
+    handColor: state.clockHandColor,
+    secondColor: state.clockSecondColor,
+    hourColor: state.clockHourColor,
+    dialColor: state.clockDialColor,
+    markerColor: state.clockMarkerColor,
+    secondShape: state.clockSecondShape,
+    showSeconds: state.clockSeconds !== false
+  };
+}
+
 // Apply the clock style preset, hand color, and second-hand visibility to the analog SVG.
 function applyClockStyle() {
   if (!els.analogClock) return;
-  const style = state.clockStyle || 'modern';
-  els.analogClock.classList.remove('style-modern', 'style-bold', 'style-minimal', 'style-neon', 'style-classic');
-  els.analogClock.classList.add('style-' + style);
-  els.analogClock.classList.toggle('hide-seconds', state.clockSeconds === false);
-  els.analogClock.dataset.dial = resolveClockDial();
-  els.analogClock.style.setProperty('--clock-hand-color', effectiveClockHandColor(state.clockHandColor));
-  // On body: the analog second hand and the run's ring tick both read it.
+  applyFaceLook(els.analogClock, idleClockLook());
+  // On body too: the run's ring tick reads the second-hand colour.
   // Empty = the theme's colour, so the property is removed, not set to ''.
   const secondColor = sanitizeClockSecondColor(state.clockSecondColor);
   if (secondColor) document.body.style.setProperty('--clock-second-color', secondColor);
@@ -420,12 +460,9 @@ function applyClockStyle() {
   if (els.czClockSecondColor && secondColor) els.czClockSecondColor.value = secondColor;
   if (els.czClockSecondAuto) els.czClockSecondAuto.disabled = !secondColor;
   if (els.czClockSecondHint) els.czClockSecondHint.textContent = secondColor ? 'Your colour. Match theme goes back to the theme’s.' : 'Follows the theme.';
-  // Step 3: hour, dial and marker colours apply only when set (has-* class).
+  // Step 3 controls: hour, dial and marker colours (applied by applyFaceLook).
   for (const field of CLOCK_PART_COLORS) {
     const value = sanitizeClockSecondColor(state[field.key]);
-    els.analogClock.classList.toggle(field.className, Boolean(value));
-    if (value) els.analogClock.style.setProperty(field.cssVar, value);
-    else els.analogClock.style.removeProperty(field.cssVar);
     const input = document.getElementById(field.input);
     const reset = document.getElementById(field.reset);
     const hint = document.getElementById(field.hint);
@@ -434,7 +471,6 @@ function applyClockStyle() {
     if (hint) hint.textContent = value ? field.setText : field.unsetText;
   }
   const shape = sanitizeClockSecondShape(state.clockSecondShape);
-  els.analogClock.dataset.secondShape = shape;
   const shapeSelect = document.getElementById('cz-clock-second-shape');
   if (shapeSelect && shapeSelect.value !== shape && shape !== 'none') shapeSelect.value = shape;
   const clockScale = String(clamp(Number(state.clockScale) || 1, 0.8, 1.35));
@@ -794,9 +830,9 @@ function sanitizeClockSecondShape(value) {
 
 // The per-part colour controls (Clock Studio step 3). '' = not set.
 const CLOCK_PART_COLORS = [
-  { key: 'clockHourColor', input: 'cz-clock-hour-color', reset: 'cz-clock-hour-auto', hint: 'cz-clock-hour-hint', cssVar: '--clock-hour-color', className: 'has-hour-color', setText: 'Your colour. Match theme goes back to the theme’s.', unsetText: 'Follows the theme.' },
-  { key: 'clockDialColor', input: 'cz-clock-dial-color', reset: 'cz-clock-dial-auto', hint: 'cz-clock-dial-hint', cssVar: '--clock-dial-color', className: 'has-dial-color', setText: 'Your colour fills the dial. No fill lets the theme show through.', unsetText: 'No fill: the theme shows through.' },
-  { key: 'clockMarkerColor', input: 'cz-clock-marker-color', reset: 'cz-clock-marker-auto', hint: 'cz-clock-marker-hint', cssVar: '--clock-marker-color', className: 'has-marker-color', setText: 'Your colour for ticks, numerals and rim.', unsetText: 'Ticks and numerals follow the style.' }
+  { key: 'clockHourColor', lookKey: 'hourColor', input: 'cz-clock-hour-color', reset: 'cz-clock-hour-auto', hint: 'cz-clock-hour-hint', cssVar: '--clock-hour-color', className: 'has-hour-color', setText: 'Your colour. Match theme goes back to the theme’s.', unsetText: 'Follows the theme.' },
+  { key: 'clockDialColor', lookKey: 'dialColor', input: 'cz-clock-dial-color', reset: 'cz-clock-dial-auto', hint: 'cz-clock-dial-hint', cssVar: '--clock-dial-color', className: 'has-dial-color', setText: 'Your colour fills the dial. No fill lets the theme show through.', unsetText: 'No fill: the theme shows through.' },
+  { key: 'clockMarkerColor', lookKey: 'markerColor', input: 'cz-clock-marker-color', reset: 'cz-clock-marker-auto', hint: 'cz-clock-marker-hint', cssVar: '--clock-marker-color', className: 'has-marker-color', setText: 'Your colour for ticks, numerals and rim.', unsetText: 'Ticks and numerals follow the style.' }
 ];
 
 function hexToRgbTriplet(hex) {

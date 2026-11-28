@@ -35,6 +35,14 @@
   Each colour has a button that goes back to the theme's or style's own.
 - Behind the scenes, the whole clock look is now also saved as one face, the
   groundwork for Clock Studio (custom faces you can save and share).
+- **Clock Studio**: Settings → Appearance & Sound → Open Clock Studio. Design
+  the analog clock beside a live preview, start from one of six starter faces,
+  save faces with a name (up to 24), and switch or delete them. A note warns
+  when a hand or the markers are hard to see on the dial. Nothing changes on
+  Tonight until you press Use this face.
+- Fixed: the analog clock's second hand was drawn off-centre, by up to the
+  clock's own radius, because its rotation was applied around the centre
+  twice. This was in released versions since the smooth-sweep change.
 
 ## v11.3.5 — 2026-11-27
 

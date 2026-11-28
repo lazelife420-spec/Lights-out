@@ -221,3 +221,19 @@ test('step 3 keys round-trip through a clock-key change', () => {
     assert.equal(settings.getSection('app').clockStudioFace.secondHand.shape, 'counterweight', 'an unknown shape leaves the face value');
   });
 });
+
+test('step 4: the saved-face library is validated on save and on load', () => {
+  const good = faces.validateFace({ lightsOutFace: 1, name: 'Saved' }).face;
+  withFile({ app: { clockFaceLibrary: [{ id: 'ok-1', face: good }, { id: 'Bad Id', face: good }, 'junk'] } }, () => {
+    assert.deepEqual(settings.getSection('app').clockFaceLibrary.map(e => e.id), ['ok-1'], 'cleaned on load');
+    settings.updateSection('app', { clockFaceLibrary: [{ id: 'two', face: { ...good, name: 'Two', evil: 1 } }, { id: 'two', face: good }] });
+    const lib = settings.getSection('app').clockFaceLibrary;
+    assert.deepEqual(lib.map(e => e.id), ['two'], 'the array replaces the library; duplicates dropped');
+    assert.ok(!('evil' in lib[0].face));
+    assert.deepEqual(fileJson().app.clockFaceLibrary, lib);
+    settings.updateSection('app', { clockFaceLibrary: 'not a list' });
+    assert.deepEqual(settings.getSection('app').clockFaceLibrary, lib, 'a non-list never wipes the saved faces');
+    settings.updateSection('app', { clockFaceLibrary: [] });
+    assert.deepEqual(settings.getSection('app').clockFaceLibrary, [], 'an empty list deletes them all');
+  });
+});
