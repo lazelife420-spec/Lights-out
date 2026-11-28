@@ -51,6 +51,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getSystemInfo: () => ipcRenderer.invoke('get-system-info'),
   getAppSettings: () => ipcRenderer.invoke('get-app-settings'),
   saveAppSettings: (settings) => ipcRenderer.invoke('save-app-settings', settings),
+  // Clock Studio faces: validated in main (clockFaces.js), appearance only.
+  clockFaceParse: (text) => ipcRenderer.invoke('clock-face-parse', text),
+  clockFaceOpen: () => ipcRenderer.invoke('clock-face-open'),
+  clockFaceExport: (face) => ipcRenderer.invoke('clock-face-export', face),
   resumeRecoverableTimer: () => ipcRenderer.invoke('resume-recoverable-timer'),
   discardRecoverableTimer: () => ipcRenderer.invoke('discard-recoverable-timer'),
   

@@ -150,6 +150,18 @@ const fallbackApi = (() => {
       try { localStorage.setItem('lightsout-settings', JSON.stringify(stored)); } catch { /* ignore */ }
       return { runAtLogin: Boolean(settings.runAtLogin), startupBehavior: 'Starts minimized and idle', app: stored.app, customization: stored.customization };
     },
+    // Clock Studio in the browser preview: no main process, so no file
+    // dialogs; pasted text gets a shape check only (main validates for real).
+    clockFaceParse: async text => {
+      if (typeof text !== 'string' || text.length > 8192) return { ok: false, error: 'TOO_LARGE' };
+      let value;
+      try { value = JSON.parse(text); } catch { return { ok: false, error: 'NOT_JSON' }; }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, error: 'NOT_AN_OBJECT' };
+      if (!Number.isInteger(value.lightsOutFace) || value.lightsOutFace < 1) return { ok: false, error: 'NOT_A_FACE' };
+      return { ok: true, face: value, ignored: [], newerVersion: value.lightsOutFace > 1 };
+    },
+    clockFaceOpen: async () => ({ ok: false, error: 'PREVIEW_ONLY' }),
+    clockFaceExport: async () => ({ ok: false, error: 'PREVIEW_ONLY' }),
     resumeRecoverableTimer: async () => ({ success: false }),
     discardRecoverableTimer: async () => ({ success: true }),
     minimizeWindow: () => {},

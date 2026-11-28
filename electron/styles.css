@@ -13275,6 +13275,10 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
 .analog-clock { transition: opacity 1.2s ease; }
 .analog-clock.is-night-dimmed { opacity: var(--clock-dim-level, 0.45); }
 .cs-name { display: flex; flex-direction: column; gap: 4px; }
+.cs-share { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-paste { display: flex; flex-direction: column; gap: 6px; }
+.cs-paste[hidden] { display: none; }
+.cs-paste textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: 11px; resize: vertical; }
 .cs-heading { margin: 6px 0 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
 .cs-starters, .cs-library { display: flex; flex-wrap: wrap; gap: 6px; }
 .cs-library { flex-direction: column; flex-wrap: nowrap; }

@@ -170,3 +170,42 @@ test('step 5: night dim runs from its start time until 6:00 AM, appearance only'
   assert.match(cssSrc, /\.analog-clock\.is-night-dimmed \{ opacity: var\(--clock-dim-level, 0\.45\); \}/);
   assert.doesNotMatch(settingsSrc.slice(settingsSrc.indexOf('function applyNightDim'), settingsSrc.indexOf('function idleClockLook')), /api\.|brightness|setBrightness/);
 });
+
+test('step 6: faces cross into main only through validating handlers', () => {
+  const main = read('main.js');
+  const preload = read('preload.js');
+  const block = main.slice(main.indexOf("ipcMain.handle('clock-face-parse'"), main.indexOf("ipcMain.handle('get-companion-status'"));
+  assert.match(block, /ipcMain\.handle\('clock-face-parse', \(event, text\) => \{\n {2}if \(typeof text !== 'string'\) return \{ ok: false, error: 'NOT_TEXT' \};\n {2}return clockFaces\.parseFaceText\(text\);/);
+  // open: size checked from stat before any read, again on the bytes, strict UTF-8.
+  const open = block.slice(block.indexOf("'clock-face-open'"), block.indexOf("'clock-face-export'"));
+  assert.ok(open.indexOf('info.size > clockFaces.MAX_IMPORT_BYTES') < open.indexOf('fs.readFileSync'), 'size check before reading');
+  assert.match(open, /bytes\.length > clockFaces\.MAX_IMPORT_BYTES/);
+  assert.match(open, /new TextDecoder\('utf-8', \{ fatal: true \}\)/);
+  assert.match(open, /return clockFaces\.parseFaceText\(text\);/);
+  // export: validated first, written only to the path the user chose.
+  const exp = block.slice(block.indexOf("'clock-face-export'"));
+  assert.ok(exp.indexOf('clockFaces.validateFace(face)') < exp.indexOf('showSaveDialog'));
+  assert.match(exp, /writeTmpVerifyRename\(result\.filePath, JSON\.stringify\(checked\.face, null, 2\)\)/);
+  // No handler touches timers, power, lights or settings.
+  assert.doesNotMatch(block, /startTimer|dispatchPowerAction|settingsStore|smartLights|wizLights/);
+  for (const name of ['clockFaceParse', 'clockFaceOpen', 'clockFaceExport']) assert.match(preload, new RegExp(`${name}: `));
+});
+
+test('step 6: an opened or pasted face is only a draft until Use this face', () => {
+  const adopt = extract(studioSrc, 'studioAdoptOpened');
+  assert.match(adopt, /clockStudio\.draft = studioMergeFace\(result\.face\);/);
+  assert.doesNotMatch(adopt, /saveAppSettings|studioUse|state\./, 'opening never saves or changes the clock in use');
+  assert.match(htmlSrc, /<textarea id="cs-paste-text" rows="3" maxlength="8192" spellcheck="false"><\/textarea>/);
+  // Paste uses a text box, not clipboard-read (which the app's permission handler denies).
+  assert.doesNotMatch(studioSrc, /clipboard\.readText|clipboard\.read\(/);
+});
+
+test('step 6: a face survives export -> parse unchanged (round trip through main)', () => {
+  const face = studio.studioMergeFace({ ...studio.CLOCK_STUDIO_STARTERS[4].face, name: 'Round trip', dim: { enabled: true, after: '23:15', level: 0.3 } });
+  const checked = faces.validateFace(JSON.parse(JSON.stringify(face)));
+  const text = JSON.stringify(checked.face, null, 2);
+  const back = faces.parseFaceText(text);
+  assert.equal(back.ok, true);
+  assert.deepEqual(back.ignored, []);
+  assert.deepEqual(back.face, checked.face);
+});

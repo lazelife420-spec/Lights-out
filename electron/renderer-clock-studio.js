@@ -363,6 +363,63 @@ async function studioDelete(id) {
   renderClockStudioLibrary();
 }
 
+// -- Sharing (step 6) ----------------------------------------------------------
+const STUDIO_OPEN_ERRORS = {
+  TOO_LARGE: 'That is over 8 KB, so it is not a face file.',
+  NOT_TEXT: 'That is not a text face file.',
+  NOT_JSON: 'That is not a face file.',
+  NOT_AN_OBJECT: 'That is not a Lights Out face.',
+  NOT_A_FACE: 'That is not a Lights Out face.',
+  BAD_VERSION: 'That face file has an unknown version.',
+  PREVIEW_ONLY: 'Files open in the desktop app, not in this browser preview.',
+  WRITE_FAILED: 'Could not write the file.'
+};
+
+// Show an opened face as the draft. It is not in use until Use this face.
+function studioAdoptOpened(result) {
+  if (!result || result.cancelled) return;
+  if (!result.ok) {
+    studioSetStatus(STUDIO_OPEN_ERRORS[result.error] || 'Could not open that face.');
+    return;
+  }
+  clockStudio.draft = studioMergeFace(result.face);
+  const parts = [`Opened ${clockStudio.draft.name}.`];
+  if (result.newerVersion) parts.push('It was made by a newer Lights Out.');
+  const ignored = Array.isArray(result.ignored) ? result.ignored : [];
+  if (ignored.length) parts.push(`Skipped: ${ignored.slice(0, 6).map(i => i.path).join(', ')}${ignored.length > 6 ? ', …' : ''}.`);
+  parts.push('Not in use until you press Use this face.');
+  studioSetStatus(parts.join(' '));
+  renderClockStudio();
+}
+
+async function studioOpenFile() {
+  try { studioAdoptOpened(await api.clockFaceOpen()); } catch (error) { studioSetStatus(`Could not open: ${error?.message || 'unknown error'}.`); }
+}
+
+async function studioExportFile() {
+  try {
+    const result = await api.clockFaceExport(studioMergeFace(clockStudio.draft));
+    if (result?.cancelled) return;
+    studioSetStatus(result?.ok ? 'Exported.' : (STUDIO_OPEN_ERRORS[result?.error] || 'Could not export.'));
+  } catch (error) {
+    studioSetStatus(`Could not export: ${error?.message || 'unknown error'}.`);
+  }
+}
+
+async function studioCopy() {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(studioMergeFace(clockStudio.draft)));
+    studioSetStatus('Copied. Paste it into a message to share this face.');
+  } catch {
+    studioSetStatus('Could not copy to the clipboard.');
+  }
+}
+
+async function studioOpenPasted() {
+  const text = studioEl('cs-paste-text')?.value || '';
+  try { studioAdoptOpened(await api.clockFaceParse(text.trim())); } catch (error) { studioSetStatus(`Could not open: ${error?.message || 'unknown error'}.`); }
+}
+
 function openClockStudio() {
   const modal = studioEl('clock-studio');
   if (!modal) return;
@@ -442,6 +499,17 @@ function setupClockStudio() {
     renderClockStudio();
   });
   studioEl('cs-save-as')?.addEventListener('click', () => { void studioSaveAs(); });
+  studioEl('cs-export')?.addEventListener('click', () => { void studioExportFile(); });
+  studioEl('cs-import')?.addEventListener('click', () => { void studioOpenFile(); });
+  studioEl('cs-copy')?.addEventListener('click', () => { void studioCopy(); });
+  studioEl('cs-paste-toggle')?.addEventListener('click', () => {
+    const box = studioEl('cs-paste');
+    if (!box) return;
+    box.hidden = !box.hidden;
+    studioEl('cs-paste-toggle').setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) studioEl('cs-paste-text')?.focus();
+  });
+  studioEl('cs-paste-open')?.addEventListener('click', () => { void studioOpenPasted(); });
   studioEl('cs-use')?.addEventListener('click', () => { void studioUse(); });
 }
 

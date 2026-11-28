@@ -3331,6 +3331,36 @@ ipcMain.handle('routine-file-export', async (event, selection) => {
   if (!require('./durableJsonStore').writeTmpVerifyRename(result.filePath, text)) throw Error('Could not save the routine file');
   return { saved: true };
 });
+// Clock Studio faces (v1 step 6). Every face that crosses this boundary is
+// validated by clockFaces.js: a face is appearance only and can never reach
+// timer, power, lights or settings code. Files are read only after a size
+// check, and written only to a path the user picked in the save dialog.
+const clockFaces = require('./clockFaces');
+ipcMain.handle('clock-face-parse', (event, text) => {
+  if (typeof text !== 'string') return { ok: false, error: 'NOT_TEXT' };
+  return clockFaces.parseFaceText(text);
+});
+ipcMain.handle('clock-face-open', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, { title: 'Open a clock face', properties: ['openFile'], filters: [{ name: 'Lights Out face', extensions: ['json'] }] });
+  if (result.canceled || result.filePaths.length !== 1) return { ok: false, cancelled: true };
+  const file = result.filePaths[0];
+  const info = fs.statSync(file);
+  if (!info.isFile() || info.size > clockFaces.MAX_IMPORT_BYTES) return { ok: false, error: 'TOO_LARGE' };
+  const bytes = fs.readFileSync(file);
+  if (bytes.length > clockFaces.MAX_IMPORT_BYTES) return { ok: false, error: 'TOO_LARGE' };
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return { ok: false, error: 'NOT_TEXT' }; }
+  return clockFaces.parseFaceText(text);
+});
+ipcMain.handle('clock-face-export', async (event, face) => {
+  const checked = clockFaces.validateFace(face);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  const base = checked.face.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'clock-face';
+  const result = await dialog.showSaveDialog(mainWindow, { title: 'Export clock face', defaultPath: `${base}.lightsout-face.json`, filters: [{ name: 'Lights Out face', extensions: ['json'] }] });
+  if (result.canceled || !result.filePath) return { ok: false, cancelled: true };
+  if (!require('./durableJsonStore').writeTmpVerifyRename(result.filePath, JSON.stringify(checked.face, null, 2))) return { ok: false, error: 'WRITE_FAILED' };
+  return { ok: true };
+});
 ipcMain.handle('get-companion-status', async () => {
   return companion.getStatus();
 });

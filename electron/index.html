@@ -2374,6 +2374,17 @@
             <label for="cs-name">Name</label>
             <input type="text" id="cs-name" maxlength="60" spellcheck="false" placeholder="My face">
           </div>
+          <div class="cs-share" role="group" aria-label="Share faces">
+            <button type="button" class="btn-secondary btn-sm" id="cs-export">Export file</button>
+            <button type="button" class="btn-secondary btn-sm" id="cs-import">Open file</button>
+            <button type="button" class="btn-secondary btn-sm" id="cs-copy">Copy face</button>
+            <button type="button" class="btn-secondary btn-sm" id="cs-paste-toggle" aria-expanded="false" aria-controls="cs-paste">Paste face</button>
+          </div>
+          <div class="cs-paste" id="cs-paste" hidden>
+            <label for="cs-paste-text">Paste a face here</label>
+            <textarea id="cs-paste-text" rows="3" maxlength="8192" spellcheck="false"></textarea>
+            <button type="button" class="btn-secondary btn-sm" id="cs-paste-open">Open pasted face</button>
+          </div>
           <h3 class="cs-heading">Start from</h3>
           <div class="cs-starters" id="cs-starters" role="group" aria-label="Starter faces"></div>
           <h3 class="cs-heading">My faces</h3>

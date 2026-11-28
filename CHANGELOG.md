@@ -44,6 +44,11 @@
   6:00 AM, to a brightness you choose. Only the clock face dims; screen
   brightness and Windows settings are not touched. A preview-time slider
   shows the face at any hour.
+- Share faces from Clock Studio: export a `.lightsout-face.json` file, open
+  one, copy a face as text, or paste one. An opened face is checked first,
+  anything Lights Out does not know is skipped and listed, and it only
+  becomes your clock when you press Use this face. A face file can hold
+  colours and styles only: no images, links or scripts.
 - Fixed: the analog clock's second hand was drawn off-centre, by up to the
   clock's own radius, because its rotation was applied around the centre
   twice. This was in released versions since the smooth-sweep change.
