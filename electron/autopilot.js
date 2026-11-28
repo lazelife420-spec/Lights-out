@@ -189,7 +189,10 @@ function schedule(startTimerFn, win) {
       durationSeconds: duration,
       action,
       dryRun: Boolean(fireSettings.dryRun),
-      forceShutdown: Boolean(fireSettings.forceShutdown),
+      // Force shutdown is chosen per run, by a person. An unattended start
+      // never inherits a Force box ticked once for a manual run (calendar
+      // starts do the same).
+      forceShutdown: false,
       muteSystem: Boolean(fireSettings.muteSystem),
       gracePeriod: fireSettings.graceMinutes ?? 2,
       source: 'autopilot',

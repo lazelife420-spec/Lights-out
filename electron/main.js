@@ -967,6 +967,11 @@ function getRecoverableTimer() {
   return { ...snapshot, remainingSeconds };
 }
 
+// Timer bounds (MAX_TIMER_SECONDS = 24 h, MAX_SNOOZE_SECONDS = 1 h): the
+// longest legitimate run is a 24 h calendar rule (and the phone's own limit);
+// one snooze adds at most an hour. normalizeTimerOptions and snoozeTimer
+// write them out so each stays self-contained.
+
 function normalizeTimerOptions(input, legacyAction) {
   // Where a run came from, for display only (no behavior depends on it).
   // Inline on purpose: test/test-mode-inheritance.test.js runs this function
@@ -985,13 +990,18 @@ function normalizeTimerOptions(input, legacyAction) {
   }
 
   const options = input || {};
-  const durationSeconds = Number(options.durationSeconds)
+  const requestedSeconds = Number(options.durationSeconds)
     || (Number(options.minutes) * 60)
     || (Number(options.seconds))
     || 60;
+  // Bounded here for every origin (window, import, autopilot, calendar): a
+  // huge or non-finite value used to make the end-time ISO conversion throw
+  // after the run was marked running, leaving a stuck RUN_ACTIVE.
+  const durationSeconds = Number.isFinite(requestedSeconds) ? requestedSeconds : 60;
 
   return {
-    durationSeconds: Math.max(1, Math.round(durationSeconds)),
+    // 24 h = MAX_TIMER_SECONDS, written out so this function stays self-contained.
+    durationSeconds: Math.min(24 * 60 * 60, Math.max(1, Math.round(durationSeconds))),
     action: options.action || legacyAction || 'shutdown',
     // An omitted dryRun inherits the user's Test Mode setting. It used to
     // become false, so calendar auto-start, the Schedule "Start" buttons, the
@@ -1389,7 +1399,14 @@ function resumeTimer() {
 
 function snoozeTimer(seconds = 300, reason) {
   if (!timerState.running && !timerState.paused) return { success: false };
-  const addSeconds = Math.max(1, Math.round(Number(seconds) || 300));
+  const requested = Number(seconds);
+  // Bounded like a start: at most one hour per snooze, and never past the
+  // 24 h ceiling in total, so the end time always stays representable.
+  // 1 h = MAX_SNOOZE_SECONDS, 24 h = MAX_TIMER_SECONDS (written out so this
+  // function stays self-contained).
+  const addSeconds = Math.min(60 * 60, 24 * 60 * 60 - Math.max(0, timerState.remainingSeconds),
+    Math.max(1, Math.round(Number.isFinite(requested) && requested > 0 ? requested : 300)));
+  if (addSeconds < 1) return { success: false, code: 'SNOOZE_LIMIT', error: 'This run already ends at the 24-hour limit.' };
 
   // Override Tax: record snooze and apply escalating costs.
   const taxResult = timerState.dryRun ? { allowed: true, cost: 'free', level: 0, consequences: [] } : overrideTax.recordSnooze(reason);
@@ -1446,6 +1463,9 @@ function finishMissedRun() {
 }
 
 function cancelTimer({ result = 'cancelled', restoreReason = 'cancel', notes = null, accountabilityEvent = 'TIMER_CANCELLED', message = null } = {}) {
+  // Read before anything resets: a cancel with no run (a phone or Esc press
+  // after the run ended) still tidies up, but tells no partner it cancelled.
+  const hadRun = hasCancellableRun();
   completionGuardController?.abort();
   clearTimerInterval();
   timerState.running = false;
@@ -1482,7 +1502,7 @@ function cancelTimer({ result = 'cancelled', restoreReason = 'cancel', notes = n
   }
   // 'cancelled' was emitted while the receipt was still open.
   refreshShellSurfaces();
-  if (accountabilityEvent) sendAccountability(accountabilityEvent);
+  if (accountabilityEvent && hadRun) sendAccountability(accountabilityEvent);
   return { success: true };
 }
 
@@ -3117,11 +3137,21 @@ ipcMain.handle('get-open-browsers', async () => {
 });
 
 // Wake-up alarm IPC
+// First Light owns one per-user scheduled task (LightsOut_FirstLight), like
+// the autopilot watchdog and the login item. QA, proof and installer
+// verification launches never create, replace or delete it: it belongs to
+// the owner's real installation.
+const FIRST_LIGHT_QA_REFUSAL = Object.freeze({ success: false, code: 'QA_LAUNCH', error: 'First Light is not changed from a QA launch.' });
+function firstLightHostIsolated() {
+  return QA_POWER_LOCK || process.env.LIGHTS_OUT_INSTALLER_QA === '1';
+}
 ipcMain.handle('schedule-wake-alarm', async (event, alarmTime) => {
+  if (firstLightHostIsolated()) return { ...FIRST_LIGHT_QA_REFUSAL };
   const appExePath = process.execPath;
   return alarm.scheduleWakeAlarm(alarmTime, appExePath, app.getPath('userData'));
 });
 ipcMain.handle('remove-wake-alarm', async () => {
+  if (firstLightHostIsolated()) return { ...FIRST_LIGHT_QA_REFUSAL };
   return alarm.removeWakeAlarm();
 });
 ipcMain.handle('get-wake-alarm-status', async () => {

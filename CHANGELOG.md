@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Autopilot never forces a shutdown: a Force box ticked once for a manual
+  run no longer carries into unattended bedtime starts (calendar starts
+  already worked this way).
+- Timer lengths are capped at 24 hours and a snooze at one hour, in every
+  path. An out-of-range value used to leave the timer stuck as "running".
+- Pressing Cancel when no run is active no longer sends your accountability
+  partner a "cancelled" message.
+- First Light (wake alarm) is never created, replaced or removed by an
+  automated QA or installer-verification launch.
+
 ## v11.3.5 — 2026-11-27
 
 Safety and reliability fixes from the November engineering audit, plus the
