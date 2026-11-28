@@ -90,7 +90,13 @@ shipped app files are identical.
   arming waits for an IPC round trip; the first one on a cold runner took
   longer. Every later mode armed, and the same app passed in run
   `46191017231` and 3/3 locally (first arm about 20 ms). The proof now waits
-  for the arm (bounded at 3 s) and logs its latency; recorded below.
+  for the arm (bounded at 3 s) and logs its latency.
+- Run `46195330873` on `1abfd23`: the Night Modes proof passed (first arm
+  21 ms), but `packaged-truth-smoke` failed its notification check: the badge
+  read 2, not 1, because a notice the app raised on its own was already
+  unread (same app code passed this check in runs `46191017231` and
+  `46191869949`). The check now logs any unread notices first and asserts
+  that two identical notices add exactly one; recorded below.
 
 ## Not covered
 

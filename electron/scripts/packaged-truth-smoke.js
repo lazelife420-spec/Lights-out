@@ -768,18 +768,26 @@ async function main() {
     assert.deepEqual(widgetHidden, { success: true, visible: false });
 
     const notification = await cdp.evaluate(`(() => {
+      // Unread notices the app raised on its own before this step (timing-
+      // dependent; run 46195330873 had one). Logged, and the badge is checked
+      // relative to them: two identical notices must add exactly one.
+      const prior = Number(document.getElementById('notif-badge').textContent) || 0;
+      const priorTexts = [...document.querySelectorAll('#notif-list .notif-item')].map(el => el.textContent.trim().slice(0, 120));
       notify('Packaged gate event', 'info');
       notify('Packaged gate event', 'info');
       const before = document.getElementById('notif-badge').textContent;
       document.getElementById('btn-notif').click();
       return {
+        prior,
+        priorTexts,
         before,
         after: document.getElementById('notif-badge').textContent,
         active: document.getElementById('notif-drawer').classList.contains('active'),
         matches: [...document.querySelectorAll('#notif-list .notif-item')].filter(el => el.textContent.includes('Packaged gate event')).length
       };
     })()`);
-    assert.equal(notification.before, '1');
+    if (notification.prior) progress(`unread notices before the gate's own: ${JSON.stringify(notification.priorTexts)}`);
+    assert.equal(notification.before, String(notification.prior + 1), 'two identical notices add one unread');
     assert.equal(notification.after, '');
     assert.equal(notification.active, true);
     assert.equal(notification.matches, 1);
