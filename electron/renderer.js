@@ -893,6 +893,11 @@ const state = {
   clockHandColor: '#9b93d6',
   // '' = follow the theme (CSS --clock-second-auto); else a #rrggbb colour.
   clockSecondColor: '',
+  // Clock Studio step 3: '' = the theme's or style's own colour.
+  clockHourColor: '',
+  clockDialColor: '',
+  clockMarkerColor: '',
+  clockSecondShape: 'lollipop',
   clockSeconds: true,
   // Smooth sweeping second hand (premium watch glide) vs. a per-second tick.
   clockSweep: true,
@@ -1188,7 +1193,7 @@ function actionLabel(action = state.action) {
 
 // The keys persistClockPrefs writes (a live clock control never carries the
 // rest of collectAppSettings()).
-const CLOCK_PREF_KEYS = ['clockFace', 'clockStyle', 'clockDial', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockSeconds', 'clockSweep'];
+const CLOCK_PREF_KEYS = ['clockFace', 'clockStyle', 'clockDial', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep'];
 
 // -- What still runs in Test Mode (UI-R3 Fire 02) ------------------------------
 // Test Mode rehearses the in-app scene and skips automatic external effects (see
@@ -5869,6 +5874,35 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
   if (els.czClockSecondAuto) {
     els.czClockSecondAuto.addEventListener('click', () => {
       state.clockSecondColor = '';
+      applyClockStyle();
+      persistClockPrefs();
+    });
+  }
+
+  // Hour, dial and marker colours: a picker and a button that goes back to
+  // the theme's (or style's) own colour, the same pattern as the second hand.
+  for (const field of CLOCK_PART_COLORS) {
+    const input = document.getElementById(field.input);
+    const reset = document.getElementById(field.reset);
+    if (input) {
+      input.addEventListener('input', () => {
+        state[field.key] = sanitizeClockSecondColor(input.value);
+        applyClockStyle();
+      });
+      input.addEventListener('change', persistClockPrefs);
+    }
+    if (reset) {
+      reset.addEventListener('click', () => {
+        state[field.key] = '';
+        applyClockStyle();
+        persistClockPrefs();
+      });
+    }
+  }
+  const czSecondShape = document.getElementById('cz-clock-second-shape');
+  if (czSecondShape) {
+    czSecondShape.addEventListener('change', () => {
+      state.clockSecondShape = sanitizeClockSecondShape(czSecondShape.value);
       applyClockStyle();
       persistClockPrefs();
     });

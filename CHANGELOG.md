@@ -29,6 +29,12 @@
 - On the default Midnight theme, the analog face is larger at small window
   sizes (140 px instead of 119 px at the 900×640 minimum). It now follows the
   Clock Size setting, which it used to ignore.
+- More analog clock choices in Settings → Appearance & Sound: an hour hand
+  colour, a dial fill colour, a colour for the ticks, numerals and rim, and
+  a second-hand shape (round tip and tail, tail only, or a plain needle).
+  Each colour has a button that goes back to the theme's or style's own.
+- Behind the scenes, the whole clock look is now also saved as one face, the
+  groundwork for Clock Studio (custom faces you can save and share).
 
 ## v11.3.5 — 2026-11-27
 

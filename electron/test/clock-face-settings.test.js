@@ -193,3 +193,31 @@ test('every local module a shipped file requires is shipped too', () => {
   }
   assert.deepEqual(missing, [], 'add these to package.json build.files');
 });
+
+test('step 3 keys: a file saved before they existed keeps the face\'s colours and shape', () => {
+  // A step-2 file: the face holds an hour colour and a shape, but the file has
+  // no clockHourColor / clockSecondShape keys yet (defaults fill them on load).
+  const face = { ...faces.faceFromLegacySettings({}), colors: { hour: '#f2f7f8', minute: '#9b93d6', second: '', dial: '#0b0f14', markers: '#8a96a3' }, secondHand: { show: true, motion: 'sweep', shape: 'needle' } };
+  withFile({ app: { clockStyle: 'modern', clockStudioFace: face } }, () => {
+    const app = settings.getSection('app');
+    assert.deepEqual(app.clockStudioFace.colors, face.colors);
+    assert.equal(app.clockStudioFace.secondHand.shape, 'needle');
+    assert.equal(app.clockHourColor, '#f2f7f8', 'the renderer key is filled from the face');
+    assert.equal(app.clockDialColor, '#0b0f14');
+    assert.equal(app.clockMarkerColor, '#8a96a3');
+    assert.equal(app.clockSecondShape, 'needle');
+  });
+});
+
+test('step 3 keys round-trip through a clock-key change', () => {
+  withFile(undefined, () => {
+    settings.updateSection('app', { clockHourColor: '#ABCDEF', clockDialColor: '#000000', clockMarkerColor: 'oops', clockSecondShape: 'counterweight' });
+    const app = settings.getSection('app');
+    assert.equal(app.clockStudioFace.colors.hour, '#abcdef');
+    assert.equal(app.clockStudioFace.colors.dial, '#000000');
+    assert.equal(app.clockStudioFace.colors.markers, '', 'an invalid colour leaves the face value');
+    assert.equal(app.clockStudioFace.secondHand.shape, 'counterweight');
+    settings.updateSection('app', { clockSecondShape: 'arrow' });
+    assert.equal(settings.getSection('app').clockStudioFace.secondHand.shape, 'counterweight', 'an unknown shape leaves the face value');
+  });
+});

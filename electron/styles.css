@@ -3545,6 +3545,20 @@ body[data-theme="dawn"] .analog-clock { --clock-second-auto: #0b8f7c; }
 .analog-clock.hide-seconds :is(.analog-hand.second, .analog-cap-second) { display: none; }
 .cz-second-color-row { display: flex; align-items: center; gap: 10px; }
 
+/* Clock Studio step 3: per-part colours and second-hand shapes. A colour
+   applies only when set (the has-* class); otherwise each style and theme
+   keeps its own. Selectors start at :root body so they outrank the Dawn and
+   style rules, which come later in this file. */
+.analog-dial { fill: none; stroke: none; }
+:root body .analog-clock.has-dial-color .analog-dial { fill: var(--clock-dial-color); }
+:root body .analog-clock.has-hour-color .analog-hand.hour { stroke: var(--clock-hour-color); }
+:root body .analog-clock.has-marker-color .analog-ticks .tick { stroke: var(--clock-marker-color); }
+:root body .analog-clock.has-marker-color :is(.analog-numeral, .analog-arabic-numeral) { fill: var(--clock-marker-color); stroke: none; }
+:root body .analog-clock.has-marker-color .analog-rim { stroke: var(--clock-marker-color); opacity: 0.6; }
+.analog-clock[data-second-shape="needle"] :is(.second-tip, .second-weight) { display: none; }
+.analog-clock[data-second-shape="counterweight"] .second-tip { display: none; }
+.analog-clock[data-second-shape="none"] :is(.analog-hand.second, .analog-cap-second) { display: none; }
+
 /* Smooth sweeping second hand: GPU-driven, continuous glide (premium watch feel).
    The per-frame angle is seeded once via animation-delay in renderer.js. */
 @keyframes clock-sweep { to { transform: rotate(360deg); } }

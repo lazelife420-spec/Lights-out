@@ -267,6 +267,10 @@ function collectAppSettings() {
     clockShowDate: Boolean(state.clockShowDate),
     clockHandColor: state.clockHandColor || els.czClockHands?.value || '#9b93d6',
     clockSecondColor: sanitizeClockSecondColor(state.clockSecondColor),
+    clockHourColor: sanitizeClockSecondColor(state.clockHourColor),
+    clockDialColor: sanitizeClockSecondColor(state.clockDialColor),
+    clockMarkerColor: sanitizeClockSecondColor(state.clockMarkerColor),
+    clockSecondShape: sanitizeClockSecondShape(state.clockSecondShape),
     clockSeconds: state.clockSeconds !== false,
     clockSweep: state.clockSweep !== false,
     timerName: els.timerName?.textContent?.trim() || state.timerName || 'Last Call',
@@ -346,6 +350,10 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   state.clockShowDate = !!app.clockShowDate;
   state.clockHandColor = app.clockHandColor || '#9b93d6';
   state.clockSecondColor = sanitizeClockSecondColor(app.clockSecondColor);
+  state.clockHourColor = sanitizeClockSecondColor(app.clockHourColor);
+  state.clockDialColor = sanitizeClockSecondColor(app.clockDialColor);
+  state.clockMarkerColor = sanitizeClockSecondColor(app.clockMarkerColor);
+  state.clockSecondShape = sanitizeClockSecondShape(app.clockSecondShape);
   state.clockSeconds = app.clockSeconds !== false;
   state.clockSweep = app.clockSweep !== false;
   if (els.czClockStyle) els.czClockStyle.value = state.clockStyle;
@@ -412,6 +420,23 @@ function applyClockStyle() {
   if (els.czClockSecondColor && secondColor) els.czClockSecondColor.value = secondColor;
   if (els.czClockSecondAuto) els.czClockSecondAuto.disabled = !secondColor;
   if (els.czClockSecondHint) els.czClockSecondHint.textContent = secondColor ? 'Your colour. Match theme goes back to the theme’s.' : 'Follows the theme.';
+  // Step 3: hour, dial and marker colours apply only when set (has-* class).
+  for (const field of CLOCK_PART_COLORS) {
+    const value = sanitizeClockSecondColor(state[field.key]);
+    els.analogClock.classList.toggle(field.className, Boolean(value));
+    if (value) els.analogClock.style.setProperty(field.cssVar, value);
+    else els.analogClock.style.removeProperty(field.cssVar);
+    const input = document.getElementById(field.input);
+    const reset = document.getElementById(field.reset);
+    const hint = document.getElementById(field.hint);
+    if (input && value) input.value = value;
+    if (reset) reset.disabled = !value;
+    if (hint) hint.textContent = value ? field.setText : field.unsetText;
+  }
+  const shape = sanitizeClockSecondShape(state.clockSecondShape);
+  els.analogClock.dataset.secondShape = shape;
+  const shapeSelect = document.getElementById('cz-clock-second-shape');
+  if (shapeSelect && shapeSelect.value !== shape && shape !== 'none') shapeSelect.value = shape;
   const clockScale = String(clamp(Number(state.clockScale) || 1, 0.8, 1.35));
   els.analogClock.style.setProperty('--clock-scale', clockScale);
   els.timerDisplay?.style.setProperty('--clock-scale', clockScale);
@@ -762,6 +787,18 @@ function sanitizeClockSecondColor(value) {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : '';
 }
 
+const CLOCK_SECOND_SHAPES = ['needle', 'lollipop', 'counterweight', 'none'];
+function sanitizeClockSecondShape(value) {
+  return CLOCK_SECOND_SHAPES.includes(value) ? value : 'lollipop';
+}
+
+// The per-part colour controls (Clock Studio step 3). '' = not set.
+const CLOCK_PART_COLORS = [
+  { key: 'clockHourColor', input: 'cz-clock-hour-color', reset: 'cz-clock-hour-auto', hint: 'cz-clock-hour-hint', cssVar: '--clock-hour-color', className: 'has-hour-color', setText: 'Your colour. Match theme goes back to the theme’s.', unsetText: 'Follows the theme.' },
+  { key: 'clockDialColor', input: 'cz-clock-dial-color', reset: 'cz-clock-dial-auto', hint: 'cz-clock-dial-hint', cssVar: '--clock-dial-color', className: 'has-dial-color', setText: 'Your colour fills the dial. No fill lets the theme show through.', unsetText: 'No fill: the theme shows through.' },
+  { key: 'clockMarkerColor', input: 'cz-clock-marker-color', reset: 'cz-clock-marker-auto', hint: 'cz-clock-marker-hint', cssVar: '--clock-marker-color', className: 'has-marker-color', setText: 'Your colour for ticks, numerals and rim.', unsetText: 'Ticks and numerals follow the style.' }
+];
+
 function hexToRgbTriplet(hex) {
   const n = normalizeHexColor(hex) || CUSTOMIZE_DEFAULTS.accent;
   return `${parseInt(n.slice(1, 3), 16)}, ${parseInt(n.slice(3, 5), 16)}, ${parseInt(n.slice(5, 7), 16)}`;
@@ -954,4 +991,4 @@ function setupWarningHandlers() {
     if (event.target === els.warningModal) hideWarningModal();
   });
 }
-/* exported sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */
+/* exported sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */

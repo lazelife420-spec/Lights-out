@@ -318,6 +318,7 @@ test('applyAppSettings with preserveTonightPlan keeps Tonight duration while rev
     clamp: (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
     effectiveClockHandColor: (v) => v || '#9b93d6',
     sanitizeClockSecondColor: (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : ''),
+    sanitizeClockSecondShape: (v) => (['needle', 'lollipop', 'counterweight', 'none'].includes(v) ? v : 'lollipop'),
     applyClockStyle: () => {},
     updateClockStyleVisibility: () => {},
     handleSidebarNavigation: () => {},

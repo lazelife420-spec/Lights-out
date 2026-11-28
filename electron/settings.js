@@ -389,6 +389,10 @@ const DEFAULTS = {
     clockShowDate: false,
     clockHandColor: '#9b93d6',     // hand + cap accent color (violet; legacy #76c9ff maps to violet at render time)
     clockSecondColor: '',          // second hand + run seconds tick; '' = the theme's colour
+    clockHourColor: '',            // hour hand; '' = the theme's text colour
+    clockDialColor: '',            // analog dial fill; '' = none (the theme's face)
+    clockMarkerColor: '',          // ticks, numerals and rim; '' = the style's own
+    clockSecondShape: 'lollipop',  // 'needle' | 'lollipop' (tip + tail) | 'counterweight' | 'none'
     clockSeconds: true,            // show the second hand
     clockSweep: true,              // smooth sweep vs per-second tick
     // Northstar UI state
@@ -567,7 +571,7 @@ function load() {
       cache = deepMerge(DEFAULTS, migrateLegacySettings(parsed));
       pruneSmartLightsSection(cache);
       transformSecrets(cache, decryptSecret);
-      syncClockFace(cache.app, null);
+      syncClockFaceOnLoad(cache.app, parsed.app);
       return cache;
     }
   } catch (error) {
@@ -582,7 +586,7 @@ function load() {
       cache = deepMerge(DEFAULTS, migrateLegacySettings(parsed));
       pruneSmartLightsSection(cache);
       transformSecrets(cache, decryptSecret);
-      syncClockFace(cache.app, null);
+      syncClockFaceOnLoad(cache.app, parsed.app);
       save();
       return cache;
     }
@@ -772,6 +776,27 @@ function syncClockFace(appSection, patch) {
   if (hasFace && current.ok) { appSection.clockStudioFace = current.face; return; }
   if (current.ok && !touched) { appSection.clockStudioFace = current.face; return; }
   appSection.clockStudioFace = clockFaces.faceFromLegacySettings(appSection, current.ok ? current.face : null);
+}
+
+// On load the face follows only the clock* keys the FILE holds (an older
+// build may have changed them after the face was saved), never a default the
+// merge filled in for a key that build did not know. Clock* keys the file
+// lacks are filled from the face, so the renderer shows the saved look.
+function syncClockFaceOnLoad(appSection, fileApp) {
+  if (!appSection || typeof appSection !== 'object') return;
+  const current = clockFaces.validateFace(appSection.clockStudioFace);
+  if (!current.ok) { syncClockFace(appSection, null); return; }
+  const file = fileApp && typeof fileApp === 'object' ? fileApp : {};
+  const fromFile = {};
+  for (const key of clockFaces.LEGACY_CLOCK_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(file, key)) fromFile[key] = file[key];
+  }
+  const face = clockFaces.faceFromLegacySettings(fromFile, current.face);
+  appSection.clockStudioFace = face;
+  const fromFace = clockFaces.legacySettingsFromFace(face);
+  for (const key of clockFaces.LEGACY_CLOCK_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(fromFile, key)) appSection[key] = fromFace[key];
+  }
 }
 
 function getAll() {

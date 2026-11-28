@@ -236,7 +236,8 @@ function parseFaceText(text) {
 // The app.clock* keys stay the keys the renderer reads. A face built from them
 // keeps every face-only field (name, licence, dial/marker/hour colours, hand
 // shape, night dim) from `base`, so re-deriving after a settings change never
-// erases what Studio saved.
+// erases what Studio saved. A clock* key that is missing or invalid leaves the
+// face's value as it was.
 
 const LEGACY_DEFAULT_HAND = '#76c9ff'; // the pre-R3 default; renders violet
 
@@ -249,10 +250,13 @@ function faceFromLegacySettings(app, base) {
   const hand = typeof src.clockHandColor === 'string' ? src.clockHandColor.toLowerCase() : '';
   if (hand === LEGACY_DEFAULT_HAND) face.colors.minute = DEFAULT_FACE.colors.minute;
   else if (/^#[0-9a-f]{6}$/.test(hand)) face.colors.minute = hand;
-  if (Object.prototype.hasOwnProperty.call(src, 'clockSecondColor')) {
-    const second = cleanColor(src.clockSecondColor);
-    if (second !== null) face.colors.second = second;
+  // Step 3: '' = the theme's colour, as for the second hand.
+  for (const [key, colorKey] of [['clockSecondColor', 'second'], ['clockHourColor', 'hour'], ['clockDialColor', 'dial'], ['clockMarkerColor', 'markers']]) {
+    if (!Object.prototype.hasOwnProperty.call(src, key)) continue;
+    const color = cleanColor(src[key]);
+    if (color !== null) face.colors[colorKey] = color;
   }
+  if (SECOND_SHAPES.includes(src.clockSecondShape)) face.secondHand.shape = src.clockSecondShape;
   if (Object.prototype.hasOwnProperty.call(src, 'clockSeconds')) face.secondHand.show = src.clockSeconds !== false;
   if (Object.prototype.hasOwnProperty.call(src, 'clockSweep')) face.secondHand.motion = src.clockSweep !== false ? 'sweep' : 'tick';
   if (Object.prototype.hasOwnProperty.call(src, 'clockShowDate')) face.showDate = Boolean(src.clockShowDate);
@@ -263,7 +267,7 @@ function faceFromLegacySettings(app, base) {
 }
 
 // The app.clock* keys a face sets, so the current renderer shows it. Face-only
-// fields have no legacy key and are not returned.
+// fields (name, author, licence, night dim) have no clock* key.
 function legacySettingsFromFace(face) {
   const result = validateFace(face);
   const f = result.ok ? result.face : validateFace({ lightsOutFace: FACE_FORMAT_VERSION }).face;
@@ -272,6 +276,10 @@ function legacySettingsFromFace(face) {
     clockDial: f.dial,
     clockHandColor: f.colors.minute || DEFAULT_FACE.colors.minute,
     clockSecondColor: f.colors.second,
+    clockHourColor: f.colors.hour,
+    clockDialColor: f.colors.dial,
+    clockMarkerColor: f.colors.markers,
+    clockSecondShape: f.secondHand.shape,
     clockSeconds: f.secondHand.show,
     clockSweep: f.secondHand.motion === 'sweep',
     clockShowDate: f.showDate,
@@ -279,7 +287,7 @@ function legacySettingsFromFace(face) {
   };
 }
 
-const LEGACY_CLOCK_KEYS = Object.freeze(['clockStyle', 'clockDial', 'clockHandColor', 'clockSecondColor', 'clockSeconds', 'clockSweep', 'clockShowDate', 'clockScale']);
+const LEGACY_CLOCK_KEYS = Object.freeze(['clockStyle', 'clockDial', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep', 'clockShowDate', 'clockScale']);
 
 // The export/copy form: a validated face, known keys only, compact JSON.
 function serializeFace(face) {

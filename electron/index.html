@@ -514,6 +514,7 @@
             <div class="timer-name" id="timer-name" contenteditable="true" spellcheck="false" data-placeholder="Name this session" title="Name this session">Last Call</div>
             <div class="timer-readout-label" id="timer-readout-label">Ready · not started</div>
             <svg class="analog-clock" id="analog-clock" viewBox="0 0 100 100" style="display:none" aria-hidden="true">
+              <circle class="analog-dial" cx="50" cy="50" r="46.5"/>
               <circle class="analog-rim" cx="50" cy="50" r="46.5"/>
               <g class="analog-ticks" id="analog-ticks"></g>
               <g class="analog-numerals" id="analog-numerals"></g>
@@ -2132,6 +2133,38 @@
                 <button type="button" class="btn-secondary btn-sm" id="cz-clock-second-auto">Match theme</button>
               </div>
               <p class="set-hint" id="cz-clock-second-hint">Follows the theme.</p>
+            </div>
+            <div class="option-group">
+              <label for="cz-clock-second-shape">Second Hand Shape <span class="set-live-tag">Applies now</span></label>
+              <select id="cz-clock-second-shape" data-live="1">
+                <option value="lollipop">Round tip and tail</option>
+                <option value="counterweight">Tail only</option>
+                <option value="needle">Plain needle</option>
+              </select>
+            </div>
+            <div class="option-group">
+              <label for="cz-clock-hour-color">Hour Hand Color <span class="set-live-tag">Applies now</span></label>
+              <div class="cz-second-color-row">
+                <input type="color" id="cz-clock-hour-color" value="#f2f7f8" data-live="1">
+                <button type="button" class="btn-secondary btn-sm" id="cz-clock-hour-auto">Match theme</button>
+              </div>
+              <p class="set-hint" id="cz-clock-hour-hint">Follows the theme.</p>
+            </div>
+            <div class="option-group">
+              <label for="cz-clock-dial-color">Dial Color <span class="set-live-tag">Applies now</span></label>
+              <div class="cz-second-color-row">
+                <input type="color" id="cz-clock-dial-color" value="#0b0f14" data-live="1">
+                <button type="button" class="btn-secondary btn-sm" id="cz-clock-dial-auto">No fill</button>
+              </div>
+              <p class="set-hint" id="cz-clock-dial-hint">No fill: the theme shows through.</p>
+            </div>
+            <div class="option-group">
+              <label for="cz-clock-marker-color">Marker Color <span class="set-live-tag">Applies now</span></label>
+              <div class="cz-second-color-row">
+                <input type="color" id="cz-clock-marker-color" value="#8a96a3" data-live="1">
+                <button type="button" class="btn-secondary btn-sm" id="cz-clock-marker-auto">Match style</button>
+              </div>
+              <p class="set-hint" id="cz-clock-marker-hint">Ticks and numerals follow the style.</p>
             </div>
             <div class="option-group">
               <label class="checkbox-label">

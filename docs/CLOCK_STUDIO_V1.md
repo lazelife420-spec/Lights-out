@@ -1,7 +1,8 @@
 # Clock Studio v1 — plan
 
-Status: **steps 1–2 built** (the face validator, and one saved face kept in
-step with today's clock settings). No Studio UI yet. Written 2026-11-28. Nothing here is in a release.
+Status: **steps 1–3 built** (the face validator; one saved face kept in step
+with the clock settings; per-part colours and second-hand shapes, set from
+Settings → Appearance & Sound). No Studio panel yet. Written 2026-11-28. Nothing here is in a release.
 
 Clock Studio lets people design their own idle clock face: pick a starter,
 adjust it beside a live preview, save it with a name, attach it to a Night
@@ -106,6 +107,9 @@ writer, keeps the two in step:
 - Import validates a backup's face; an older backup gets one derived. Export
   includes the face.
 - `clockFace` (countdown ring or analog) is not part of a face.
+- On load the face follows only the `clock*` keys the file actually holds,
+  and fills keys the file lacks from the face. A default for a key an older
+  build did not know never overwrites a saved face colour or shape.
 
 ## The editor
 
@@ -154,7 +158,7 @@ Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel
 | --- | --- | --- |
 | 1 | Face schema and validator in main, with unit tests for every refusal — **done**: `clockFaces.js`, `test/clock-faces.test.js` | S |
 | 2 | Migrate today's `clock*` settings into one "My face" object, keeping the old keys readable — **done**: `app.clockStudioFace`, synced in `settings.js`; `test/clock-face-settings.test.js` | S |
-| 3 | Separate hour, minute and second colours, dial and marker colours, second-hand shapes | M |
+| 3 | Separate hour, minute and second colours, dial and marker colours, second-hand shapes — **done**: `clockHourColor`, `clockDialColor`, `clockMarkerColor`, `clockSecondShape` | M |
 | 4 | Studio panel: preview, starter faces, controls, Save as / Revert | M |
 | 5 | Time slider and night dim | M |
 | 6 | Export, import, copy and paste, with the ignored-fields preview | S |

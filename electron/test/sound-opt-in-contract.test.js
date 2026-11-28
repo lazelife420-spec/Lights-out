@@ -211,6 +211,7 @@ test('persisted sound settings remain authoritative', async () => {
       console,
       normalizeClockFace: vm.runInNewContext('(' + extractFunction(settingsSource, 'normalizeClockFace') + ')'),
       sanitizeClockSecondColor: vm.runInNewContext('(' + extractFunction(settingsSource, 'sanitizeClockSecondColor') + ')'),
+      sanitizeClockSecondShape: v => (['needle', 'lollipop', 'counterweight', 'none'].includes(v) ? v : 'lollipop'),
       state: {
         running: false,
         action: 'shutdown',

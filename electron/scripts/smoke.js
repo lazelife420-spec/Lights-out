@@ -4247,7 +4247,7 @@ check('P13 settings: safety hero, honest saves, smart lights truth, dark fields,
   assert(/No effect for Sleep/.test(truthBox.els.setForceDesc.textContent), 'Force shutdown says it has no effect for Sleep');
 
   // Honest save model: data-live + "Applies now", a dirty note, one delegated listener.
-  const liveIds = ['chk-dryrun', 'chk-forceshutdown', 'chk-mute', 'grace-minutes', 'cz-clockface', 'cz-clock-style', 'cz-clock-dial', 'cz-clock-format', 'cz-clock-scale', 'cz-clock-hands', 'cz-clock-second-color', 'cz-clock-seconds', 'cz-clock-date', 'cz-clock-sweep', 'chk-idle-detect', 'chk-bedtime-reminder', 'chk-calendar-autostart', 'chk-override-tax', 'tax-free-snoozes', 'tax-tighten-min', 'tax-max-tighten', 'tax-reason-after', 'chk-autopilot', 'autopilot-override-time', 'cb-schedules-list'];
+  const liveIds = ['chk-dryrun', 'chk-forceshutdown', 'chk-mute', 'grace-minutes', 'cz-clockface', 'cz-clock-style', 'cz-clock-dial', 'cz-clock-format', 'cz-clock-scale', 'cz-clock-hands', 'cz-clock-second-color', 'cz-clock-second-shape', 'cz-clock-hour-color', 'cz-clock-dial-color', 'cz-clock-marker-color', 'cz-clock-seconds', 'cz-clock-date', 'cz-clock-sweep', 'chk-idle-detect', 'chk-bedtime-reminder', 'chk-calendar-autostart', 'chk-override-tax', 'tax-free-snoozes', 'tax-tighten-min', 'tax-max-tighten', 'tax-reason-after', 'chk-autopilot', 'autopilot-override-time', 'cb-schedules-list'];
   for (const id of liveIds) {
     const tag = (htmlSrc.match(new RegExp(`<[a-z]+ [^>]*id="${id}"[^>]*>`)) || [''])[0];
     assert(/data-live="1"/.test(tag), `#${id} must be marked data-live`);
@@ -4424,14 +4424,14 @@ checkAsync('P13 settings fix: live writes carry only their own keys; Save drops 
     else if (rendererJs[ci] === '}' && --depth === 0) break;
   }
   const clockBox = { sent: [], notes: [] };
-  clockBox.collectAppSettings = () => ({ action: 'restart', focusBlocklist: ['x.example'], nightLightOnDim: true, pauseMediaOnDim: true, lockoutOnDim: true, dryRun: false, clockFace: 'analog', clockStyle: 'modern', clockDial: 'bars', clockFormat: '12h', clockScale: 1.1, clockShowDate: true, clockHandColor: '#9b93d6', clockSecondColor: '', clockSeconds: true, clockSweep: false });
+  clockBox.collectAppSettings = () => ({ action: 'restart', focusBlocklist: ['x.example'], nightLightOnDim: true, pauseMediaOnDim: true, lockoutOnDim: true, dryRun: false, clockFace: 'analog', clockStyle: 'modern', clockDial: 'bars', clockFormat: '12h', clockScale: 1.1, clockShowDate: true, clockHandColor: '#9b93d6', clockSecondColor: '', clockHourColor: '', clockDialColor: '', clockMarkerColor: '', clockSecondShape: 'lollipop', clockSeconds: true, clockSweep: false });
   clockBox.api = { saveAppSettings: async payload => { clockBox.sent.push(payload); return {}; } };
   clockBox.notify = msg => clockBox.notes.push(msg);
   vm.createContext(clockBox);
   vm.runInContext(`${rendererJs.match(/const CLOCK_PREF_KEYS = [^\n]*\n/)[0]} this.run = async () => ${rendererJs.slice(clockStart, ci + 1)};`, clockBox);
   await clockBox.run();
   const clockApp = clockBox.sent[0]?.app || {};
-  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 10, 'persistClockPrefs sends only the ten clock keys');
+  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 14, 'persistClockPrefs sends only the fourteen clock keys');
   assert(!('action' in clockApp) && !('focusBlocklist' in clockApp) && !Object.keys(clockApp).some(k => /OnDim$/.test(k)), 'persistClockPrefs never sends action, focusBlocklist or *OnDim');
   clockBox.api.saveAppSettings = async () => { throw new Error('disk full'); };
   await clockBox.run();

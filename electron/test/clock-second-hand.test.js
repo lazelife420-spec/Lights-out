@@ -90,3 +90,21 @@ test('the colour is saved with the other clock preferences and defaults to the t
   const settingsModule = read('settings.js');
   assert.match(settingsModule, /clockSecondColor: '',/);
 });
+
+test('step 3: hour, dial and marker colours and the second-hand shape', () => {
+  assert.match(htmlSrc, /<circle class="analog-dial" cx="50" cy="50" r="46.5"\/>\s*<circle class="analog-rim"/, 'the dial fill sits under everything');
+  for (const id of ['cz-clock-second-shape', 'cz-clock-hour-color', 'cz-clock-dial-color', 'cz-clock-marker-color']) {
+    assert.match(htmlSrc, new RegExp(`id="${id}"[^>]*data-live="1"`), id);
+  }
+  for (const id of ['cz-clock-hour-auto', 'cz-clock-dial-auto', 'cz-clock-marker-auto']) assert.match(htmlSrc, new RegExp(`id="${id}"`));
+  // A colour applies only when set, and outranks the Dawn and style rules.
+  assert.match(cssSrc, /:root body \.analog-clock\.has-hour-color \.analog-hand\.hour \{ stroke: var\(--clock-hour-color\); \}/);
+  assert.match(cssSrc, /:root body \.analog-clock\.has-dial-color \.analog-dial \{ fill: var\(--clock-dial-color\); \}/);
+  assert.match(cssSrc, /:root body \.analog-clock\.has-marker-color \.analog-ticks \.tick \{ stroke: var\(--clock-marker-color\); \}/);
+  assert.match(cssSrc, /\.analog-clock\[data-second-shape="needle"\] :is\(\.second-tip, \.second-weight\) \{ display: none; \}/);
+  assert.match(cssSrc, /\.analog-clock\[data-second-shape="counterweight"\] \.second-tip \{ display: none; \}/);
+  const { sanitizeClockSecondShape } = run(`const CLOCK_SECOND_SHAPES = ['needle', 'lollipop', 'counterweight', 'none'];\n${extractFunction(settingsSrc, 'sanitizeClockSecondShape')}`, '{ sanitizeClockSecondShape }');
+  assert.equal(sanitizeClockSecondShape('needle'), 'needle');
+  assert.equal(sanitizeClockSecondShape('arrow'), 'lollipop');
+  assert.equal(sanitizeClockSecondShape(undefined), 'lollipop');
+});
