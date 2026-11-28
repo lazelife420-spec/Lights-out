@@ -12,7 +12,9 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// CRLF-safe: the Windows CI checkout converts line endings, and these
+// tests match source text across lines.
+const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const settingsSrc = read('renderer-settings.js');
 const rendererSrc = read('renderer.js');
 const htmlSrc = read('index.html');
