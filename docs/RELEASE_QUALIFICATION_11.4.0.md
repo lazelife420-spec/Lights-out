@@ -84,6 +84,13 @@ shipped app files are identical.
 - Run `46191017231` on `334c8f0`: **success** (Lint & Smoke, Android debug
   qualification, Package (Windows) passed; publish skipped because no tag was
   pushed). Started 21:19:47Z, finished 21:28:57Z on 2026-11-28.
+- Run `46191869949` on `98cf90e` (docs only, same app): Package (Windows)
+  failed one check in `night-modes-electron-proof`: "Quick Sleep not armed".
+  The proof clicked Use Tonight and read the state after a fixed 80 ms, but
+  arming waits for an IPC round trip; the first one on a cold runner took
+  longer. Every later mode armed, and the same app passed in run
+  `46191017231` and 3/3 locally (first arm about 20 ms). The proof now waits
+  for the arm (bounded at 3 s) and logs its latency; recorded below.
 
 ## Not covered
 

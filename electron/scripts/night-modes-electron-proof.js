@@ -96,9 +96,19 @@ windowReady.then(async mainWindow => {
       const card = document.querySelector(\${JSON.stringify(selector)});
       if (!card) throw new Error('mode card missing: ' + \${JSON.stringify(id)});
       card.click();
+      const clickedAt = performance.now();
       document.getElementById('nm-btn-use-tonight').click();
+      // Use Tonight arms after an IPC round trip; on a cold CI runner the
+      // first one can exceed a fixed 80 ms (run 46191869949). Wait for the
+      // arm itself (bounded), then the same 80 ms for anything that follows.
+      const target = \${JSON.stringify(id)};
+      while (performance.now() - clickedAt < 3000 && !(state.armedNightMode && state.armedNightMode.nightModeId === target)) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      const armMs = Math.round(performance.now() - clickedAt);
       await new Promise(resolve => setTimeout(resolve, 80));
       return {
+        armMs,
         armed: state.armedNightMode ? { ...state.armedNightMode } : null,
         running: state.running,
         duration: document.getElementById('timer-input').value,
@@ -149,6 +159,7 @@ windowReady.then(async mainWindow => {
 
   await check('Quick Sleep arms through real DOM without auto-start', async () => {
     const stateAfterArm = await armMode('quick-sleep');
+    console.log('  first arm took ' + stateAfterArm.armMs + ' ms');
     assert(stateAfterArm.armed?.nightModeId === 'quick-sleep', 'Quick Sleep not armed');
     assert(stateAfterArm.duration === '15', 'Quick Sleep duration not loaded');
     assert(stateAfterArm.action === 'sleep', 'Quick Sleep action not loaded');
