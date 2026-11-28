@@ -13325,3 +13325,14 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
 @media (max-width: 760px) {
   .clock-studio .cs-body { grid-template-columns: 1fr; }
 }
+
+/* -- UI scan fixes (2026-11-28) ---------------------------------------------
+   Small buttons reach a 32 px target; the first-run bedtime step keeps its
+   "pick your own time" row clear of the pinned Back/Continue bar on short
+   windows (the 900x640 minimum). */
+.device-link { display: inline-flex; align-items: center; min-height: 32px; padding: 6px 4px; }
+.trend-toggle-btn { min-height: 32px; padding: 7px 12px; }
+@media (max-height: 720px) {
+  .onboard-choice { padding: 10px 12px; }
+  .onboarding-choice-grid { gap: 8px; margin-bottom: 2px; }
+}

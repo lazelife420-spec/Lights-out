@@ -64,6 +64,11 @@ automatic `postinstall` hook.
 - `Ctrl+Shift+Space` pause/resume, `Ctrl+Shift+Z` snooze, `Ctrl+Shift+S` show/hide the window, `Ctrl+Shift+P` preview Last Light, `Ctrl+Shift+W` widget. There is no global alarm shortcut: set First Light in Settings > Automations
 - The quick-start hotkeys `Ctrl+Shift+L` and `Ctrl+Shift+1`..`4` start real timers from inside other apps, so they are off by default (`app.globalQuickStartShortcuts: false` in settings.json; read at launch). Quit Lights Out (tray > Quit) before editing settings.json, then start it again: the app rewrites the file from memory while it runs, so an edit made while it is open is lost. Portable builds keep it at `<extracted folder>\user-data\settings.json`
 
+### Clock Studio
+- Settings > Appearance & Sound > **Open Clock Studio**: design the idle analog clock beside a live preview, start from a starter face, save up to 24 named faces, dim the face at night, give a Night Mode its own face, and export, open, copy or paste faces
+- A face is appearance only. `clockFaces.js` is the one validator: known fields and values only, `#rrggbb` colours, plain text, 8 KB import limit, no images, links or scripts. Nothing in a face reaches timer, power, lights or settings code
+- Proof in the real app: `node scripts/clock-studio-electron-proof.js --source` (or packaged, without `--source`)
+
 ### Data and network safety
 - **Export all data** writes settings, streaks and modes without credentials, the companion pairing token or an in-flight timer (`settings.js` `exportSnapshot`); import keeps this PC's credentials and pairing token and never restores a timer
 - **Wi-Fi Guard** is experimental and off by default. `wifiGuardLifecycle.js` writes a credential-free recovery record (provider + adapter GUID, `userData\wifi-guard-recovery.json`) before any network change and clears it only after a confirmed restore; if the record cannot be written, no change is requested. Quit restores first (bounded to 8 s) and startup restores a block a crashed session left, or notifies when the user chose to keep it. This is unit-tested only; physical router/adapter behaviour is not qualified
@@ -77,8 +82,10 @@ electron/
 ├── main.js               # Main process (window, tray, IPC)
 ├── preload.js            # Secure IPC bridge
 ├── index.html            # Main UI
-├── styles.css            # Dark cockpit theme
+├── styles.css            # Themes and layout for every view
 ├── renderer.js           # Frontend logic
+├── renderer-clock-studio.js # Clock Studio dialog (custom idle clock faces)
+├── clockFaces.js         # Clock Studio face validator (appearance only)
 ├── native/               # WindowsSuspend.cs (Sleep/Hibernate helper source)
 ├── run-electron.bat      # Easy launcher
 └── README.md             # This file

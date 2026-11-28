@@ -97,6 +97,11 @@ The important behavior is:
 - QA/proof/installer-verification launches (`LIGHTS_OUT_QA_POWER_LOCK=1` or
   `LIGHTS_OUT_INSTALLER_QA=1`) never create or delete the per-user autopilot
   watchdog task, and a disarm only deletes the task when it launches this exe
+- Clock Studio (unreleased, after v11.3.5) designs the idle analog clock. A face
+  is appearance only: `clockFaces.js` validates every face in main (save, load,
+  import, paste, file), and no face field reaches timer, power, lights or
+  settings code. `app.clockStudioFace` and the `app.clock*` keys are kept in
+  step by `settings.js`; see `docs/CLOCK_STUDIO_V1.md`
 - "Export all data" never contains credentials, the pairing token or an in-flight
   timer; import keeps this PC's credentials
 

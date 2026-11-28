@@ -297,7 +297,7 @@ test('a run’s end returns the window to the user’s opacity and keeps mini mo
 
 // ------------------------------------------------------------------ CT-01..CT-06
 test('the Idle clock explanation is not a click target', () => {
-  const at = html.indexOf('<span class="set-row-title">Idle clock</span>');
+  const at = html.indexOf('<span class="set-row-title">Local time until you start</span>');
   const open = html.lastIndexOf('<', html.lastIndexOf('<span class="set-row-text">', at) - 1);
   assert.match(html.slice(open, open + 60), /^<div class="checkbox-label set-row-static">/);
   assert.match(read('styles.css'), /\.settings-categories \.set-row-static \{ cursor: default; \}/);

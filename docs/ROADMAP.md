@@ -100,6 +100,12 @@ Lights Out should feel like a nightly cockpit, not a generic timer.
 Proof gates: create profile, load profile, auto-start profile if enabled,
 export/import profiles, no layout break at normal window size.
 
+**Clock Studio v1** (unreleased, on `release/v11.3.0` after v11.3.5): design
+the idle analog clock beside a live preview, save and share faces, night dim,
+and a face per Night Mode. Appearance only; faces are validated by
+`electron/clockFaces.js`. Plan and status: `docs/CLOCK_STUDIO_V1.md`.
+Proof: `electron/scripts/clock-studio-electron-proof.js`.
+
 ### 3. Streaks And Accountability
 
 The streak UI should make the habit visible without pretending to be

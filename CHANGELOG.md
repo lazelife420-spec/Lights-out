@@ -51,6 +51,11 @@
   colours and styles only: no images, links or scripts.
 - Give a Night Mode its own clock face in Clock Studio. While that mode is
   chosen for tonight, the Tonight clock shows its face and night dim.
+- Small fixes from a layout scan at the 900×640 minimum window: the first-run
+  "Or pick your own time" row is no longer half hidden behind Back/Continue;
+  the Devices "Power & Safety" links and the Proof Weekly/Monthly toggle are
+  easier to hit (32 px); Settings → General no longer shows "Idle clock"
+  twice in a row.
 - Fixed: the analog clock's second hand was drawn off-centre, by up to the
   clock's own radius, because its rotation was applied around the centre
   twice. This was in released versions since the smooth-sweep change.
