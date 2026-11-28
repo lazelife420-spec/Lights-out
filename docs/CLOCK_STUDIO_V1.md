@@ -1,6 +1,7 @@
 # Clock Studio v1 — plan
 
-Status: **plan, not built.** Written 2026-11-28. Nothing here is in a release.
+Status: **step 1 built** (the face validator, `electron/clockFaces.js`, not yet
+wired to any UI). Written 2026-11-28. Nothing here is in a release.
 
 Clock Studio lets people design their own idle clock face: pick a starter,
 adjust it beside a live preview, save it with a name, attach it to a Night
@@ -64,7 +65,7 @@ One face is one JSON object. Version 1:
     "dial": "#0b0f14",
     "markers": "#8a96a3"
   },
-  "secondHand": { "show": true, "motion": "tick", "shape": "lollipop" },
+  "secondHand": { "show": true, "motion": "tick", "shape": "counterweight" },
   "showDate": false,
   "scale": 1,
   "dim": { "enabled": true, "after": "22:00", "level": 0.45 }
@@ -81,6 +82,10 @@ Rules, enforced by one validator in main (like `nightModes.js`):
 - **No images, fonts, URLs, scripts or file paths** in v1. That removes the
   licensing problem (brand logos, fonts) and the malware problem together.
 - **Size limit:** an import over 8 KB is refused before parsing.
+- **Licence** is one of: none, `CC0`, `CC BY 4.0`, `All rights reserved`.
+- **A newer face** (`lightsOutFace` above 1) still opens with the fields this
+  version knows; the rest are listed as ignored. Text that is not JSON, not an
+  object, or has no `lightsOutFace` marker is refused.
 - **No route to behaviour.** The validator's output only reaches the renderer's
   clock-drawing code. Nothing in a face is passed to timer, power, lights,
   network or settings code.
@@ -130,7 +135,7 @@ Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel
 
 | Step | What | Size |
 | --- | --- | --- |
-| 1 | Face schema and validator in main, with unit tests for every refusal | S |
+| 1 | Face schema and validator in main, with unit tests for every refusal — **done**: `clockFaces.js`, `test/clock-faces.test.js` | S |
 | 2 | Migrate today's `clock*` settings into one "My face" object, keeping the old keys readable | S |
 | 3 | Separate hour, minute and second colours, dial and marker colours, second-hand shapes | M |
 | 4 | Studio panel: preview, starter faces, controls, Save as / Revert | M |
