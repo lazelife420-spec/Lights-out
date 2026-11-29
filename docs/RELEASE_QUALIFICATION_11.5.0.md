@@ -1,7 +1,20 @@
 # Lights Out v11.5.0 release qualification
 
-Status: **prepared, not published.** CI publishes only when the `v11.5.0` tag
-is pushed.
+Status: **published** 2026-11-29T06:53:57Z (see Published).
+
+## Published
+
+- Tag `v11.5.0` on `eb002ac`. Release run `46234768176`: all jobs green
+  (Lint & Smoke, Android debug qualification, Package (Windows), Publish
+  verified release). Not a draft or pre-release, and marked latest.
+- CI-built assets (these are the release; the local build was a pre-tag check):
+  - `Lights-Out-Setup-v11.5.0.exe`
+    `ad3e5dc0ad89d6b4d6348bbda6e91a37f25b0b9bc5d6ea4b7dfc2772af315c74`
+  - `Lights-Out-Portable-v11.5.0-win-x64.zip`
+    `d3c951d2348884ab9ef01ec619125900ba70bfc3c1fa394b7084de0dad6293dd`
+- `WINDOWS-VERIFICATION.json`: passed. 1,423 installer files matched and 1,423
+  portable entries; the QA install was uninstalled; the production
+  registration was untouched; 60 settings layout checks.
 
 ## Scope
 
@@ -91,7 +104,7 @@ the release commit.
    - **Real Lock after a Settings save** (QA lock off). The stored ending stayed
      `lock` after Save. The real 5 s run locked Windows (LogonUI.exe present),
      and the PC did not shut down.
-4. Push the `v11.5.0` tag; then refresh the Proof Foundry record (it still
+4. Done: tag pushed and published. Still to do: refresh the Proof Foundry record (it still
    says v11.2.0) with `electron/scripts/build-proof-foundry-kit.js`.
 
 ## Not covered

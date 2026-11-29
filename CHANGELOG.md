@@ -1,6 +1,6 @@
 # Changelog
 
-## v11.5.0 — 2026-11-29 (not yet published)
+## v11.5.0 — 2026-11-29
 
 A new lights-only ending, a snooze limit, and a safety fix for Lock. See
 [docs/RELEASE_NOTES_11.5.0.md](docs/RELEASE_NOTES_11.5.0.md).
