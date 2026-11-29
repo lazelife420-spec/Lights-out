@@ -3509,6 +3509,7 @@ function render() {
   if (nsHero) nsHero.style.display = isIdle && !finishingOnly ? '' : 'none';
   document.body.classList.toggle('ns-lobby', isIdle);
   renderTonightHero();
+  renderNextAutoRun(); // after the title is set, so a long title can be fitted beside it
   renderArmedModeBanner();
 
   // Focused active-run screen: while a run is active, hide the idle-only
@@ -3864,6 +3865,73 @@ function armNightMode(mode) { // eslint-disable-line no-unused-vars -- called fr
 // keeps that credit honest: the moment the lobby no longer matches the
 // loaded profile's saved values, the profile identity is cleared before
 // this function ever runs again.
+// ── Next automatic run (Tonight) ────────────────────────────────────────────
+// Tonight says what will happen, when, and where to change it. Autopilot and
+// an armed Schedule rule both start runs by themselves; the plan card names
+// the first one, its ending and whether it is real. Autopilot's ending,
+// length and Test Mode come from its own status (autopilot.getStatus reads
+// the same saved settings and defaults its fire uses), never from Tonight's
+// unsaved controls.
+let tonightAutopilotStatus = null;
+/* exported noteAutopilotStatus */ // called by refreshAutopilotStatus (renderer-family-remote.js)
+function noteAutopilotStatus(status) {
+  tonightAutopilotStatus = status && typeof status === 'object' ? status : null;
+  renderNextAutoRun();
+}
+
+function nextAutoRun(now = new Date()) {
+  const runs = [];
+  const ap = tonightAutopilotStatus;
+  if (ap && ap.enabled && ap.scheduled && ap.nextFireAt) {
+    const startAt = new Date(ap.nextFireAt);
+    const seconds = Math.max(0, Number(ap.durationSeconds) || 0);
+    if (startAt > now) runs.push({ kind: 'autopilot', startAt, endAt: new Date(startAt.getTime() + seconds * 1000), action: ap.action || 'shutdown', dryRun: Boolean(ap.dryRun) });
+  }
+  if (typeof calNextEvent !== 'undefined' && calNextEvent && typeof calendarArmed === 'function' && calendarArmed()) {
+    const startAt = new Date(calNextEvent.start);
+    const builtin = typeof calBuiltinAction !== 'undefined' ? calBuiltinAction : null;
+    if (startAt > now) runs.push({ kind: 'schedule', startAt, endAt: typeof eventEnd === 'function' ? eventEnd(calNextEvent) : null, action: calNextEvent.action || builtin || 'shutdown', dryRun: Boolean(state.dryRun) });
+  }
+  return runs.sort((a, b) => a.startAt - b.startAt)[0] || null;
+}
+
+// In compact windows the plan label is hidden and the link shares the title's
+// row: the title then reserves the link's width and ends in an ellipsis
+// (full name on hover) instead of running under it or wrapping taller.
+function fitTitleBesideNextAuto(btn) {
+  const title = document.getElementById('ns-hero-title');
+  if (!title) return;
+  title.classList.remove('beside-next-auto');
+  if (btn.hidden) { title.removeAttribute('title'); return; }
+  const b = btn.getBoundingClientRect();
+  const t = title.getBoundingClientRect();
+  const sameRow = b.height > 0 && t.height > 0 && Math.min(b.bottom, t.bottom) - Math.max(b.top, t.top) > 1;
+  if (!sameRow) { title.removeAttribute('title'); return; }
+  title.style.setProperty('--next-auto-w', `${Math.ceil(b.width) + 12}px`);
+  title.classList.add('beside-next-auto');
+  if (title.scrollWidth > title.clientWidth + 1) title.title = title.textContent; else title.removeAttribute('title');
+}
+
+function renderNextAutoRun() {
+  const btn = document.getElementById('plan-next-auto');
+  const textEl = document.getElementById('plan-next-auto-text');
+  if (!btn || !textEl) return;
+  const run = state.settingsLoaded ? nextAutoRun() : null;
+  btn.hidden = !run;
+  fitTitleBesideNextAuto(btn);
+  if (!run) { delete btn.dataset.kind; return; }
+  const who = run.kind === 'autopilot' ? 'Autopilot' : 'Schedule';
+  const ending = run.dryRun ? 'Test' : actionLabel(run.action);
+  setTextIfChanged(textEl, `${who} ${formatClock(run.startAt)} · ${ending}`);
+  btn.dataset.kind = run.kind;
+  btn.dataset.tone = run.dryRun || run.action === 'none' ? 'test' : 'real';
+  const endPhrase = !run.endAt ? '' : run.dryRun ? ` Test ends ${formatClockTarget(run.endAt)}; no PC power action.`
+    : run.action === 'none' ? ` It ends ${formatClockTarget(run.endAt)}; Windows is not asked to do anything.`
+    : ` ${actionLabel(run.action)} at ${formatClockTarget(run.endAt)}.`;
+  const full = `${who} starts a countdown by itself at ${formatClockTarget(run.startAt)}.${endPhrase} Open ${run.kind === 'autopilot' ? 'Autopilot settings' : 'Schedule'} to change it.`;
+  if (btn.title !== full) { btn.title = full; btn.setAttribute('aria-label', full); }
+}
+
 function renderTonightHero() {
   const titleEl = document.getElementById('ns-hero-title');
   const previewEl = document.getElementById('ns-preview-time');
@@ -5208,7 +5276,8 @@ if (els.chkAutopilot) {
     if (els.autopilotConfig) els.autopilotConfig.style.display = enabled ? '' : 'none';
     try {
       await api.enableAutopilot?.(enabled);
-      if (enabled) refreshAutopilotStatus();
+      // Refresh both ways: Tonight's next-run line must also clear on Off.
+      refreshAutopilotStatus();
     } catch (e) {
       notify(`Could not update Autopilot: ${e?.message || e}`, 'error');
     }
@@ -5246,6 +5315,14 @@ if (els.autopilotOverrideTime) {
   });
 }
 refreshAutopilotStatus();
+// Tonight's next-run line: the saved ending/length/Test Mode can change from
+// Settings at any time and a passed run must drop off, so re-read once a minute.
+setInterval(() => { refreshAutopilotStatus(); }, 60000);
+document.getElementById('plan-next-auto')?.addEventListener('click', (event) => {
+  const kind = event.currentTarget.dataset.kind;
+  if (kind === 'autopilot') openSettingsCategory('automations');
+  else if (kind === 'schedule') handleSidebarNavigation('sch');
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Ritual Mode: guided bedtime ritual flow
@@ -6696,6 +6773,7 @@ els.timerName?.addEventListener('input', () => {
   try { api.saveAppSettings({ app: { timerName: state.timerName } }); } catch (_) {}
   // Tonight's plan title follows the typed name as you type.
   renderTonightHero();
+  renderNextAutoRun();
   // UI-R3 Fire 04: is-default follows the name (skipped while focused; the
   // blur below settles it once the edit ends).
   syncTimerNameDefault();

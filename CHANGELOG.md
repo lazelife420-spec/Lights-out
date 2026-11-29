@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Tonight now says what will start by itself. When Autopilot or an armed
+  Schedule rule is next, the plan card shows it, for example "Autopilot
+  1:40 AM · Shutdown" (or "· Test" in Test Mode), with the full countdown and
+  ending on hover. Clicking it opens Autopilot settings or Schedule. Autopilot's
+  ending, length and Test Mode are read from the same saved settings its run
+  will use. Before this, Tonight showed only the manual plan, even when
+  Autopilot was about to start a real Shutdown.
+
 ## v11.5.0 — 2026-11-29
 
 A new lights-only ending, a snooze limit, and a safety fix for Lock. See

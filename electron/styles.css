@@ -13339,3 +13339,35 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
   .onboard-choice { padding: 10px 12px; }
   .onboarding-choice-grid { gap: 8px; margin-bottom: 2px; }
 }
+
+/* Tonight: the next automatic run (Autopilot or an armed Schedule rule),
+   pinned top-right of the plan card so it adds no height at 900x640.
+   Opens the place where that run is changed. */
+#ns-hero-card .plan-next-auto {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  max-width: 58%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  font: 500 11.5px/1.4 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#ns-hero-card .plan-next-auto[hidden] { display: none; }
+#ns-hero-card .plan-next-auto-text { overflow: hidden; text-overflow: ellipsis; }
+#ns-hero-card .plan-next-auto[data-tone="real"] { border-color: rgba(var(--red-rgb), 0.45); color: var(--text-primary); }
+#ns-hero-card .plan-next-auto:hover { color: var(--text-primary); border-color: rgba(var(--accent-rgb), 0.55); }
+#ns-hero-card .plan-next-auto:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#ns-hero-card .ns-hero-title.beside-next-auto {
+  padding-right: var(--next-auto-w, 200px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

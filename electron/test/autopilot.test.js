@@ -117,6 +117,28 @@ test('getStatus reports the same effective bedtime the schedule will use', () =>
   autopilot.cancel();
 });
 
+test('getStatus reports the ending, length and Test Mode the next fire will use', () => {
+  const saved = loadAutopilot({ bedtime: '22:00', action: 'lock', durationSeconds: 600, dryRun: true });
+  withFakeTimers((timers) => {
+    const starts = [];
+    saved.schedule((opts) => { starts.push(opts); return { success: true }; }, fakeWindow());
+    const status = saved.getStatus();
+    assert.equal(status.scheduled, true);
+    assert.ok(status.nextFireAt, 'an armed autopilot reports when its countdown starts');
+    assert.deepEqual({ action: status.action, durationSeconds: status.durationSeconds, dryRun: status.dryRun },
+      { action: 'lock', durationSeconds: 600, dryRun: true });
+    timers[timers.length - 1].cb();
+    assert.deepEqual({ action: starts[0].action, durationSeconds: starts[0].durationSeconds, dryRun: starts[0].dryRun },
+      { action: status.action, durationSeconds: status.durationSeconds, dryRun: status.dryRun },
+      'the reported plan is exactly what the fire starts');
+  });
+  saved.cancel();
+
+  const defaults = loadAutopilot({ bedtime: '22:00' }).getStatus();
+  assert.deepEqual({ action: defaults.action, durationSeconds: defaults.durationSeconds, dryRun: defaults.dryRun },
+    { action: 'shutdown', durationSeconds: 28 * 60, dryRun: false });
+});
+
 test('a fired autopilot re-arms for the next night instead of going spent', () => {
   const autopilot = loadAutopilot({ bedtime: '22:00', durationSeconds: 600 }, daysAt('02:00', '02:00', '02:00'));
   const starts = [];

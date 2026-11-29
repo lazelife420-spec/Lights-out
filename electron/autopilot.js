@@ -235,7 +235,14 @@ function getStatus() {
   return {
     enabled: Boolean(appSettings.autopilotEnabled),
     bedtime: appSettings.autopilotBedtime || learned?.bedtime || appSettings.bedtime || null,
+    // When the countdown STARTS (the action follows after durationSeconds).
     nextFireAt: appSettings.autopilotNextFireAt || null,
+    // What the fire will start, read from the same saved settings and with
+    // the same defaults the fire callback uses, so Tonight never promises a
+    // different ending, length or Test Mode than the one that runs.
+    action: appSettings.action || 'shutdown',
+    durationSeconds: appSettings.durationSeconds || 28 * 60,
+    dryRun: Boolean(appSettings.dryRun),
     learned,
     scheduled: autopilotTimeout !== null
   };

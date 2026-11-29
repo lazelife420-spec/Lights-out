@@ -5562,6 +5562,28 @@ check('compact window: all six endings (with None) stay one row so the readiness
   assert(chips.length <= 6, `the Ending row has ${chips.length} chips; re-measure the 900x640 fit before adding more`);
 });
 
+check('Tonight names the next automatic run (Autopilot or an armed Schedule rule) and where to change it', () => {
+  const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const rendererSrc = fs.readFileSync(path.join(root, 'renderer.js'), 'utf8');
+  const familySrc = fs.readFileSync(path.join(root, 'renderer-family-remote.js'), 'utf8');
+  const autopilotSrc = fs.readFileSync(path.join(root, 'autopilot.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const card = htmlSrc.slice(htmlSrc.indexOf('id="ns-hero-card"'), htmlSrc.indexOf('class="plan-facts"'));
+  assertMatch(card, /<button type="button" class="plan-next-auto" id="plan-next-auto" hidden>/, 'the plan card carries the next-run link, hidden until something is armed');
+  // Autopilot's ending, length and Test Mode come from its own status, built
+  // from the same saved settings and defaults the fire uses.
+  assertMatch(autopilotSrc, /action: appSettings\.action \|\| 'shutdown',\s*durationSeconds: appSettings\.durationSeconds \|\| 28 \* 60,\s*dryRun: Boolean\(appSettings\.dryRun\)/, 'getStatus reports the plan the fire will start');
+  assertMatch(familySrc, /noteAutopilotStatus\(status\)/, 'the Autopilot status refresh feeds Tonight');
+  assertMatch(rendererSrc, /ap\.enabled && ap\.scheduled && ap\.nextFireAt/, 'only an armed, scheduled Autopilot is shown');
+  assertMatch(rendererSrc, /calendarArmed\(\)/, 'a Schedule rule is shown only when Schedule is armed');
+  assertMatch(rendererSrc, /run\.dryRun \? 'Test' : actionLabel\(run\.action\)/, 'it says Test or the real ending');
+  assertMatch(rendererSrc, /kind === 'autopilot'\) openSettingsCategory\('automations'\)/, 'Autopilot opens its settings');
+  assertMatch(rendererSrc, /handleSidebarNavigation\('sch'\)/, 'a Schedule rule opens Schedule');
+  // Pinned, so it never adds height at 900x640; a long title truncates beside it.
+  assertMatch(cssSrc, /#ns-hero-card \.plan-next-auto \{\s*position: absolute;/, 'the link adds no height to the plan card');
+  assertMatch(cssSrc, /\.ns-hero-title\.beside-next-auto \{[^}]*white-space: nowrap;[^}]*\}/, 'a title beside the link stays one line');
+});
+
 // Cleanup.
 try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
 

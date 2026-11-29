@@ -502,6 +502,8 @@ async function refreshAutopilotStatus() {
   try {
     const status = await api.getAutopilotStatus?.();
     if (!status) return;
+    // Tonight's "next automatic run" reads this same status (renderer.js).
+    if (typeof noteAutopilotStatus === 'function') noteAutopilotStatus(status);
     if (els.chkAutopilot) els.chkAutopilot.checked = status.enabled;
     if (els.autopilotConfig) els.autopilotConfig.style.display = status.enabled ? '' : 'none';
     if (status.learned) {
