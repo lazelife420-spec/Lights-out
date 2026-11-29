@@ -458,9 +458,15 @@ function nightDimActive(dim, date) {
 function applyNightDim(svg, dim, date) {
   if (!svg) return;
   const on = nightDimActive(dim, date);
+  const level = on ? String(clamp(Number(dim.level) || 0.45, 0.2, 1)) : '';
   svg.classList.toggle('is-night-dimmed', on);
-  if (on) svg.style.setProperty('--clock-dim-level', String(clamp(Number(dim.level) || 0.45, 0.2, 1)));
+  if (on) svg.style.setProperty('--clock-dim-level', level);
   else svg.style.removeProperty('--clock-dim-level');
+  // Keep the concentric idle dial backdrop in step with the hands when dimmed.
+  if (svg === els.analogClock && els.timerDisplay) {
+    if (on) els.timerDisplay.style.setProperty('--clock-dim-level', level);
+    else els.timerDisplay.style.removeProperty('--clock-dim-level');
+  }
 }
 
 function idleClockLook() {
@@ -484,7 +490,18 @@ function idleClockLook() {
 // Apply the clock style preset, hand color, and second-hand visibility to the analog SVG.
 function applyClockStyle() {
   if (!els.analogClock) return;
-  applyFaceLook(els.analogClock, idleClockLook());
+  const look = idleClockLook();
+  applyFaceLook(els.analogClock, look);
+  if (els.timerDisplay) {
+    const dialColor = sanitizeClockSecondColor(look.dialColor);
+    if (dialColor) {
+      els.timerDisplay.style.setProperty('--clock-dial-color', dialColor);
+      els.timerDisplay.dataset.dialTone = hexContrast(dialColor, '#ffffff') >= hexContrast(dialColor, '#14110d') ? 'dark' : 'light';
+    } else {
+      els.timerDisplay.style.removeProperty('--clock-dial-color');
+      delete els.timerDisplay.dataset.dialTone;
+    }
+  }
   // On body too: the run's ring tick reads the second-hand colour.
   // Empty = the theme's colour, so the property is removed, not set to ''.
   const secondColor = sanitizeClockSecondColor(state.clockSecondColor);

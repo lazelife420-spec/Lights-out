@@ -103,9 +103,11 @@ function createTonightsPlanSandbox({ state, elsOverrides = {}, actionButtons = [
     'ns-hero-source-name': createElement(),
     'ns-meta-ending': createElement(),
     'plan-finale': createElement(),
+    'plan-suspend-warning': createElement(),
     ...(elsOverrides.elements || {})
   };
   elements['plan-finale'].hidden = true;
+  elements['plan-suspend-warning'].hidden = true;
 
   const document = {
     getElementById: id => elements[id] || null,
@@ -152,10 +154,11 @@ function createTonightsPlanSandbox({ state, elsOverrides = {}, actionButtons = [
     extractFunction(rendererSource, 'checkArmedModeMatch'),
     extractFunction(rendererSource, 'checkProfileMatch'),
     extractFunction(rendererSource, 'clearCurrentProfile'),
+    extractFunction(rendererSource, 'suspendActionWarning'),
     extractFunction(rendererSource, 'renderTonightHero')
   ].join('\n');
   vm.runInContext(
-    `${source}\nthis.__contract = { setAction, checkArmedModeMatch, checkProfileMatch, clearCurrentProfile, renderTonightHero, actionLabel, inputSeconds };`,
+    `${source}\nthis.__contract = { setAction, checkArmedModeMatch, checkProfileMatch, clearCurrentProfile, suspendActionWarning, renderTonightHero, actionLabel, inputSeconds };`,
     context
   );
 
@@ -779,4 +782,63 @@ test('Lock behaves identically to the other four actions for aria-pressed', () =
   for (const btn of otherButtons) {
     assert.equal(btn.getAttribute('aria-pressed'), 'false');
   }
+});
+
+test('suspendActionWarning warns only for unavailable sleep/hibernate with known probe capabilities', () => {
+  const { suspendActionWarning } = createTonightsPlanSandbox({ state: baseState() });
+  const noHibernate = { ok: true, known: true, capabilities: { sleep: true, hibernate: false, modernStandby: false } };
+  const noSleep = { ok: true, known: true, capabilities: { sleep: false, hibernate: true, modernStandby: false } };
+
+  assert.match(suspendActionWarning({ action: 'hibernate', suspendCapabilities: noHibernate, dryRun: false }), /Hibernate is unavailable.*block/);
+  assert.match(suspendActionWarning({ action: 'hibernate', suspendCapabilities: noHibernate, dryRun: true }), /Hibernate is unavailable.*Test Mode/);
+  assert.match(suspendActionWarning({ action: 'sleep', suspendCapabilities: noSleep, dryRun: false }), /Sleep is unavailable.*block/);
+  assert.match(suspendActionWarning({ action: 'sleep', suspendCapabilities: noSleep, dryRun: true }), /Sleep is unavailable.*Test Mode/);
+
+  assert.equal(suspendActionWarning({ action: 'sleep', suspendCapabilities: noHibernate, dryRun: false }), '');
+  assert.equal(suspendActionWarning({ action: 'hibernate', suspendCapabilities: noSleep, dryRun: false }), '');
+  for (const action of ['shutdown', 'restart', 'lock', 'none']) {
+    assert.equal(suspendActionWarning({ action, suspendCapabilities: { ok: true, known: true, capabilities: { sleep: false, hibernate: false } }, dryRun: false }), '');
+  }
+  for (const caps of [null, undefined, { ok: false, known: false, preview: true, capabilities: null, reason: 'preview-mode' }, { ok: false, known: false, capabilities: null, reason: 'probe-timeout' }]) {
+    assert.equal(suspendActionWarning({ action: 'hibernate', suspendCapabilities: caps, dryRun: false }), '');
+  }
+});
+
+test('renderTonightHero shows #plan-suspend-warning for unavailable sleep/hibernate (manual and armed Night Mode) and never blocks Start', () => {
+  const state = baseState({
+    action: 'hibernate',
+    dryRun: true,
+    suspendCapabilities: { ok: true, known: true, capabilities: { sleep: true, hibernate: false, modernStandby: false } }
+  });
+  const { elements, setAction, renderTonightHero } = createTonightsPlanSandbox({
+    state,
+    actionButtons: ['sleep', 'shutdown', 'restart', 'hibernate', 'lock', 'none'].map(a => actionButton(a))
+  });
+
+  renderTonightHero();
+  assert.equal(elements['plan-suspend-warning'].hidden, false);
+  assert.match(elements['plan-suspend-warning'].textContent, /Hibernate is unavailable/);
+  assert.notEqual(elements['ns-play-btn'].disabled, true);
+
+  for (const action of ['sleep', 'shutdown', 'restart', 'lock', 'none']) {
+    setAction(action);
+    renderTonightHero();
+    assert.equal(elements['plan-suspend-warning'].hidden, true, `${action} must hide suspend warning`);
+    assert.equal(elements['plan-suspend-warning'].textContent, '');
+  }
+
+  // Armed Night Mode overrides state.action: if the Night Mode uses Sleep while Sleep is unavailable, warn even if state.action is Shutdown.
+  state.action = 'shutdown';
+  state.suspendCapabilities = { ok: true, known: true, capabilities: { sleep: false, hibernate: true, modernStandby: false } };
+  state.armedNightMode = { nightModeId: 'quick-sleep', nightModeTitle: 'Quick Sleep', durationSeconds: 900, action: 'sleep', ritualId: 'none' };
+  renderTonightHero();
+  assert.equal(elements['plan-suspend-warning'].hidden, false);
+  assert.match(elements['plan-suspend-warning'].textContent, /Sleep is unavailable/);
+  assert.notEqual(elements['ns-play-btn'].disabled, true);
+
+  // Unknown probe (e.g. fallbackApi preview mode or probe failure) hides the warning.
+  state.suspendCapabilities = { ok: false, known: false, preview: true, capabilities: null, reason: 'preview-mode' };
+  renderTonightHero();
+  assert.equal(elements['plan-suspend-warning'].hidden, true);
+  assert.equal(elements['plan-suspend-warning'].textContent, '');
 });

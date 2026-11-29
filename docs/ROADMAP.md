@@ -65,10 +65,6 @@ them out of release claims until each has its own evidence:
 - Phone First Light wake and WiZ sunrise on physical phones and bulbs; Android
   production signing and physical-device QA.
 
-Next UX candidate: warn before Start when this PC cannot Sleep or Hibernate. The
-helper's read-only `--probe` is not exposed to the UI yet, so today an
-unsupported choice is only reported as blocked when the timer ends.
-
 ## Product Pillars
 
 ### 1. Reliable Shutdown

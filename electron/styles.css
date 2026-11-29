@@ -6642,13 +6642,13 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #readiness-stri
    Keep readiness in view and scroll only the plan; preserve full text, control
    sizes, the instrument and the existing active/mini/fullscreen layouts. */
 @media (min-width: 761px) {
-  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib:has(#plan-finale:not([hidden])) {
+  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib:has(:is(#plan-finale, #plan-suspend-warning):not([hidden])) {
     flex: 1 1 0;
     min-height: 0;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: 'banner banner' 'ring truth' 'ring plan' 'ready ready';
   }
-  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(#plan-finale:not([hidden])) {
+  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(:is(#plan-finale, #plan-suspend-warning):not([hidden])) {
     min-height: 0;
     max-height: 100%;
     overflow-y: auto;
@@ -6656,12 +6656,12 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #readiness-stri
        thumb for the classic bar with arrow buttons. */
     scroll-padding-block: 12px;
   }
-  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib:has(#plan-finale:not([hidden])) > #readiness-strip {
+  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib:has(:is(#plan-finale, #plan-suspend-warning):not([hidden])) > #readiness-strip {
     margin-top: var(--tonight-gap);
   }
 }
 @media (min-width: 761px) and (min-height: 801px) {
-  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(#plan-finale:not([hidden])) { gap: 8px; }
+  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(:is(#plan-finale, #plan-suspend-warning):not([hidden])) { gap: 8px; }
 }
 
 /* The instrument: one size rule at every window height (the old 214px
@@ -9726,6 +9726,19 @@ body[data-view="lib"]:not(.mini-mode):not(.fullscreen-clock-mode) #toast-contain
 #plan-scope-note { margin: -4px 0 0; }
 #set-testmode-scope[hidden],
 #plan-scope-note[hidden] { display: none; }
+
+/* Tonight pre-start Sleep/Hibernate availability note. Static amber, never
+   animated or transitioned; sits inside Ending below the chips and never
+   blocks Start. */
+#plan-suspend-warning {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--accent-amber);
+  text-wrap: balance;
+}
+#plan-suspend-warning[hidden] { display: none; }
 
 /* My Modes: the Ctrl+N hint, revealed on hover / focus only. Its own flex
    column, so it never sits over the chips or the pin flag. */
@@ -13371,3 +13384,104 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* Analog face, concentric (2026-11-29). The face used to be one centred
+   column (name, readout, clock, "Now" line), so the clock sat above the
+   bezel's centre by half the caption height (27 px at 1280x800). Now only
+   the clock defines the centre: it is pinned to the face centre, the name
+   sits in the upper dial above the hub and the "Now" / date lines in the
+   lower dial, the way a watch places its name and date window. The hands
+   draw over the text while any custom dial fill sits behind it, and SVG
+   clicks pass through so #timer-name stays editable in every theme. In
+   every theme the idle Ready line is spoken, not drawn, the "Now" line
+   names the time, and the duplicate SVG .analog-date stays hidden so it
+   never collides with #timer-sub. Mini mode and fullscreen keep their own. */
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) {
+  --concentric-clock-size: min(calc(64cqw * var(--clock-scale, 1)), 72cqw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  top: 50%;
+  transform: translate(-50%, 0);
+  padding-top: calc(var(--concentric-clock-size) * 0.095);
+}
+:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) {
+  --concentric-clock-size: min(calc(52cqw * var(--clock-scale, 1)), 56cqw);
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock.has-dial-color:not([style*="none"]))::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(var(--concentric-clock-size) * 0.93);
+  height: calc(var(--concentric-clock-size) * 0.93);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--clock-dial-color);
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock.has-dial-color.is-night-dimmed:not([style*="none"]))::before {
+  opacity: var(--clock-dim-level, 0.45);
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .analog-clock {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .analog-clock.has-dial-color .analog-dial { fill: none; }
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .analog-clock .analog-date { display: none; }
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .timer-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + var(--concentric-clock-size) * 0.11);
+  width: fit-content;
+  max-width: calc(var(--concentric-clock-size) * 0.56);
+  margin: 0 auto;
+  pointer-events: auto;
+  font-size: clamp(9.5px, calc(var(--concentric-clock-size) * 0.056), 12px);
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .timer-wall-clock {
+  margin-top: 0;
+  font-size: clamp(9.5px, calc(var(--concentric-clock-size) * 0.068), 14px);
+  line-height: 1.2;
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .time-sub {
+  margin-top: 2px;
+  max-width: calc(var(--concentric-clock-size) * 0.48);
+  font-size: clamp(7.5px, calc(var(--concentric-clock-size) * 0.045), 9.5px);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  line-height: 1.18;
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle[data-dial-tone="light"]:has(> .analog-clock.has-dial-color:not([style*="none"])) > .timer-wall-clock,
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle[data-dial-tone="light"]:has(> .analog-clock.has-dial-color:not([style*="none"])) > .timer-name { color: #2b2622; }
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle[data-dial-tone="light"]:has(> .analog-clock.has-dial-color:not([style*="none"])) > .time-sub { color: #5c4f42; }
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle[data-dial-tone="light"]:has(> .analog-clock.has-dial-color:not([style*="none"])) > .timer-name.is-default:not(:focus):not(:hover):not(:focus-visible) {
+  color: #5c4f42;
+  text-decoration-color: rgba(43, 38, 34, 0.45);
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle[data-dial-tone="dark"]:has(> .analog-clock.has-dial-color:not([style*="none"])) > .timer-wall-clock,
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle[data-dial-tone="dark"]:has(> .analog-clock.has-dial-color:not([style*="none"])) > .timer-name { color: #e8eef4; }
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle[data-dial-tone="dark"]:has(> .analog-clock.has-dial-color:not([style*="none"])) > .time-sub { color: #9aa7b4; }
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle[data-dial-tone="dark"]:has(> .analog-clock.has-dial-color:not([style*="none"])) > .timer-name.is-default:not(:focus):not(:hover):not(:focus-visible) {
+  color: #9aa7b4;
+  text-decoration-color: rgba(232, 238, 244, 0.45);
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .timer-readout-label.is-ready {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .time-label { display: none; }

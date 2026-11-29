@@ -40,6 +40,7 @@ async function scenario(name, action, expected, { mode = name, cancel = false, q
     DESKTOP_UX_PROOF: false, QA_POWER_LOCK: qaLock, activeReceiptId: 'receipt-' + name,
     completionGuardController: null, dispatchPowerAction: dispatcher,
     emitTimerUpdate(type, data) { updates.push({ type, data }); if (cancel && data.actionStatus === 'action_requested') context.completionGuardController.abort(); },
+    refreshShellSurfaces() {},
     writeStartupLog() {}, showNativeNotification() {}, runReceipts: {
       updateRunReceipt() {}, recordActionEvent(id, event) { events.push({ id, ...event }); return { persistence: { saved: true } }; }
     } });

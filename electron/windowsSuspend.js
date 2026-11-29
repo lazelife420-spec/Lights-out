@@ -103,4 +103,90 @@ function createSuspendDispatcher({ spawn, helperPath, platform = process.platfor
     });
   };
 }
-module.exports = { createSuspendDispatcher };
+
+function createSuspendProber({ spawn, helperPath, platform = process.platform, timeoutMs = 3000, maxBytes = 16384 } = {}) {
+  if (typeof spawn !== 'function' || typeof helperPath !== 'string' || !helperPath) {
+    throw new TypeError('Explicit suspend helper executor and path required');
+  }
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 30000) {
+    throw new TypeError('Bounded suspend probe timeout required');
+  }
+  if (!Number.isFinite(maxBytes) || maxBytes <= 0 || maxBytes > 1024 * 1024) {
+    throw new TypeError('Bounded suspend probe output limit required');
+  }
+  return function probe({ signal } = {}) {
+    if (signal?.aborted) {
+      return Promise.resolve({ ok: false, known: false, capabilities: null, reason: 'probe-aborted', errorCode: null });
+    }
+    if (platform !== 'win32') {
+      return Promise.resolve({ ok: false, known: false, capabilities: null, reason: 'unsupported-platform' });
+    }
+    return new Promise(resolve => {
+      let child, deadline, settled = false, output = '', bytes = 0;
+      const done = (result, kill = false) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(deadline);
+        signal?.removeEventListener('abort', onAbort);
+        if (kill) { try { child?.kill(); } catch { /* process already gone */ } }
+        resolve(result);
+      };
+      const fail = (reason, errorCode = null, kill = false) =>
+        done({ ok: false, known: false, capabilities: null, reason, errorCode }, kill);
+      const onAbort = () => fail('probe-aborted', null, true);
+      try {
+        child = spawn(helperPath, ['--probe'], { windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+        child.stdout?.on('data', chunk => {
+          if (settled) return;
+          bytes += chunk.length;
+          if (bytes > maxBytes) { fail('probe-output-limit', null, true); return; }
+          output += chunk.toString('utf8');
+        });
+        child.stderr?.on('data', chunk => {
+          if (settled) return;
+          bytes += chunk.length;
+          if (bytes > maxBytes) { fail('probe-output-limit', null, true); }
+        });
+        child.on('error', error => fail('probe-spawn-failed', error?.code || 'UNKNOWN'));
+        child.on('close', (code, signalName) => {
+          if (settled) return;
+          const line = output.trim().split(/\r?\n/).filter(Boolean).pop() || '';
+          let msg = null;
+          if (line) {
+            try { msg = JSON.parse(line); } catch { msg = null; }
+          }
+          if (msg?.type === 'error') {
+            fail(msg.reason || 'helper-error', msg.errorCode ?? code ?? null);
+            return;
+          }
+          if (code !== 0 || signalName) {
+            fail('probe-failed', code ?? null);
+            return;
+          }
+          if (msg?.type === 'capabilities' && msg?.version === 1 && msg?.capabilities &&
+              typeof msg.capabilities.sleep === 'boolean' && typeof msg.capabilities.hibernate === 'boolean') {
+            done({
+              ok: true,
+              known: true,
+              capabilities: {
+                sleep: msg.capabilities.sleep,
+                hibernate: msg.capabilities.hibernate,
+                modernStandby: Boolean(msg.capabilities.modernStandby)
+              },
+              reason: null
+            });
+            return;
+          }
+          fail('invalid-probe-response', null);
+        });
+        signal?.addEventListener('abort', onAbort, { once: true });
+        deadline = setTimeout(() => fail('probe-timeout', null, true), timeoutMs);
+        if (signal?.aborted) onAbort();
+      } catch (error) {
+        fail('probe-spawn-failed', error?.code || 'UNKNOWN', true);
+      }
+    });
+  };
+}
+
+module.exports = { createSuspendDispatcher, createSuspendProber };

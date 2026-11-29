@@ -97,6 +97,7 @@ const fallbackApi = (() => {
       return { success: true };
     },
     getSystemInfo: async () => ({ battery: 'N/A', powerPlan: 'Preview' }),
+    getSuspendCapabilities: async () => ({ ok: false, known: false, preview: true, capabilities: null, reason: 'preview-mode' }),
     getSmartLightConfig: async () => ({ enabled: false, provider: 'none', mode: 'gradual_dim', dimMinutes: 10 }),
     saveSmartLightConfig: async () => ({ saved: true, config: { enabled: false, provider: 'none', mode: 'gradual_dim', dimMinutes: 10 } }),
     discoverHueBridge: async () => null,
@@ -854,6 +855,7 @@ const state = {
   runAtLogin: false,
   miniMode: false,
   endsAt: null,
+  suspendCapabilities: null,
   // Smart Lights state
   smartLights: {
     enabled: false,
@@ -3150,6 +3152,7 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
     if (typeof updateReadiness === 'function') void updateReadiness(true);
     // Fire 02: Tonight's Test Mode note re-reads what the wind-down will do.
     if (typeof refreshWindDownFacts === 'function') void refreshWindDownFacts();
+    if (typeof refreshSuspendCapabilities === 'function') void refreshSuspendCapabilities(false);
     handled = true;
   }
   if (tab === 'modes') {
@@ -3425,7 +3428,7 @@ function render() {
       setTextIfChanged(els.timerLabel, 'Local time');
       if (els.timerLabel) els.timerLabel.title = idleBezelLabel(planSeconds, now);
       const past = planEndsPastBedtime(new Date(now.getTime() + planSeconds * 1000), state.bedtime);
-      setTextIfChanged(els.timerSub, [dateText, past ? 'past bedtime' : ''].filter(Boolean).join(' · '));
+      setTextIfChanged(els.timerSub, [compactDateText, past ? 'past bedtime' : ''].filter(Boolean).join(' · '));
     } else {
       if (els.timerSub) els.timerSub.textContent = dateText;
       setTextIfChanged(els.timerLabel, 'Local time');
@@ -3932,6 +3935,33 @@ function renderNextAutoRun() {
   if (btn.title !== full) { btn.title = full; btn.setAttribute('aria-label', full); }
 }
 
+function suspendActionWarning({ action, suspendCapabilities, dryRun } = {}) {
+  if (action !== 'sleep' && action !== 'hibernate') return '';
+  if (suspendCapabilities?.known !== true) return '';
+  if (suspendCapabilities.capabilities?.[action] !== false) return '';
+  const label = action === 'hibernate' ? 'Hibernate' : 'Sleep';
+  return dryRun
+    ? `This PC reports ${label} is unavailable. Test Mode runs safely anyway.`
+    : `This PC reports ${label} is unavailable; Windows will block it when the timer ends.`;
+}
+
+let suspendCapsSeq = 0;
+async function refreshSuspendCapabilities(force = false) {
+  if (typeof api.getSuspendCapabilities !== 'function') return null;
+  const seq = ++suspendCapsSeq;
+  try {
+    const next = await api.getSuspendCapabilities({ force: Boolean(force) });
+    if (seq !== suspendCapsSeq || !next || typeof next !== 'object') return next || null;
+    const prevJson = JSON.stringify(state.suspendCapabilities);
+    const nextJson = JSON.stringify(next);
+    state.suspendCapabilities = next;
+    if (prevJson !== nextJson) renderTonightHero();
+    return next;
+  } catch {
+    return null;
+  }
+}
+
 function renderTonightHero() {
   const titleEl = document.getElementById('ns-hero-title');
   const previewEl = document.getElementById('ns-preview-time');
@@ -3991,6 +4021,15 @@ function renderTonightHero() {
     btn.classList.toggle('selected', isSelected);
     btn.setAttribute('aria-pressed', String(isSelected));
   });
+
+  const suspendWarnEl = document.getElementById('plan-suspend-warning');
+  if (suspendWarnEl) {
+    const warningText = typeof suspendActionWarning === 'function'
+      ? suspendActionWarning({ action: effectiveAction, suspendCapabilities: state.suspendCapabilities, dryRun: state.dryRun })
+      : '';
+    if (suspendWarnEl.hidden !== !warningText) suspendWarnEl.hidden = !warningText;
+    if (suspendWarnEl.textContent !== warningText) suspendWarnEl.textContent = warningText;
+  }
 }
 
 function renderArmedModeBanner() {
@@ -6691,6 +6730,7 @@ async function loadInitialData() {
         applySystemInfo(previewMode ? { battery: 'N/A', powerPlan: 'Preview' } : null);
       }
     })();
+    void refreshSuspendCapabilities(false);
     if (appSettings.customization) {
       state.customization = { ...state.customization, ...appSettings.customization };
     }
@@ -6950,6 +6990,9 @@ void (async function initializeRenderer() {
     lastRefreshAt = now;
     if (state.running || state.paused) return;
     refreshProofSurfaces();
+    if (!els.panelLib || els.panelLib.style.display !== 'none') {
+      void refreshSuspendCapabilities(true);
+    }
   });
   // Timers resume after the PC wakes, so the one-line morning note (a single
   // receipt read) is also re-checked every two minutes while idle.

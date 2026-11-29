@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   // System info
   getSystemInfo: () => ipcRenderer.invoke('get-system-info'),
+  getSuspendCapabilities: (options) => ipcRenderer.invoke('get-suspend-capabilities', options),
   getAppSettings: () => ipcRenderer.invoke('get-app-settings'),
   saveAppSettings: (settings) => ipcRenderer.invoke('save-app-settings', settings),
   // Clock Studio faces: validated in main (clockFaces.js), appearance only.

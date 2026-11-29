@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { PassThrough } = require('node:stream');
-const { createSuspendDispatcher } = require('../windowsSuspend');
+const { createSuspendDispatcher, createSuspendProber } = require('../windowsSuspend');
 const { createDispatcher } = require('../powerActionDispatcher');
 
 function harness(behavior = () => {}, options = {}) {
@@ -95,4 +95,130 @@ test('outer dispatcher cannot run legacy suspend commands if native adapter is m
   let spawns = 0; const dispatch = createDispatcher({ spawn() { spawns++; } });
   for (const action of ['sleep', 'hibernate']) assert.equal((await dispatch({ action })).status, 'blocked');
   assert.equal(spawns, 0);
+});
+
+function probeHarness(behavior = () => {}, options = {}) {
+  const calls = [];
+  let child;
+  const probe = createSuspendProber({
+    platform: 'win32',
+    helperPath: 'FAKE.exe',
+    timeoutMs: 40,
+    maxBytes: 256,
+    spawn(file, args, opts) {
+      calls.push({ file, args, opts });
+      child = new EventEmitter();
+      child.stdout = new PassThrough();
+      child.stderr = new PassThrough();
+      child.kills = 0;
+      child.kill = () => { child.kills++; queueMicrotask(() => child.emit('close', 1, null)); };
+      const close = (code = 0, sig = null) => queueMicrotask(() => child.emit('close', code, sig));
+      queueMicrotask(() => behavior({ child, close }));
+      return child;
+    },
+    ...options
+  });
+  return { calls, get child() { return child; }, probe };
+}
+
+test('suspend prober validates explicit executor, helperPath, and bounded limits', () => {
+  assert.throws(() => createSuspendProber(), /Explicit/);
+  assert.throws(() => createSuspendProber({ spawn() {}, helperPath: '' }), /Explicit/);
+  assert.throws(() => createSuspendProber({ spawn() {}, helperPath: 'x', timeoutMs: 0 }), /Bounded/);
+  assert.throws(() => createSuspendProber({ spawn() {}, helperPath: 'x', timeoutMs: 30001 }), /Bounded/);
+  assert.throws(() => createSuspendProber({ spawn() {}, helperPath: 'x', maxBytes: 0 }), /Bounded/);
+});
+
+test('suspend prober spawns helper with --probe and shell: false and parses valid capabilities', async () => {
+  const h = probeHarness(({ child, close }) => {
+    child.stdout.write(JSON.stringify({
+      type: 'capabilities',
+      version: 1,
+      capabilities: { sleep: true, hibernate: false, modernStandby: false },
+      realPowerCalls: 0,
+      privilegeAdjusted: false
+    }) + '\n');
+    close(0);
+  });
+  const r = await h.probe();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].file, 'FAKE.exe');
+  assert.deepEqual(h.calls[0].args, ['--probe']);
+  assert.equal(h.calls[0].opts.shell, false);
+  assert.equal(h.calls[0].opts.windowsHide, true);
+  assert.deepEqual(h.calls[0].opts.stdio, ['ignore', 'pipe', 'pipe']);
+  assert.deepEqual(r, {
+    ok: true,
+    known: true,
+    capabilities: { sleep: true, hibernate: false, modernStandby: false },
+    reason: null
+  });
+});
+
+test('suspend prober returns unsupported-platform on non-win32 without spawning', async () => {
+  const h = probeHarness(() => {}, { platform: 'linux' });
+  const r = await h.probe();
+  assert.equal(h.calls.length, 0);
+  assert.deepEqual(r, { ok: false, known: false, capabilities: null, reason: 'unsupported-platform' });
+});
+
+test('suspend prober handles ENOENT, timeout, output limit, helper error JSON, non-zero exit, and malformed JSON', async () => {
+  const enoentEmit = probeHarness(({ child }) => {
+    child.emit('error', Object.assign(new Error('missing'), { code: 'ENOENT' }));
+  });
+  assert.deepEqual(await enoentEmit.probe(), {
+    ok: false, known: false, capabilities: null, reason: 'probe-spawn-failed', errorCode: 'ENOENT'
+  });
+
+  const enoentThrow = probeHarness(() => {}, {
+    spawn() { throw Object.assign(new Error('missing'), { code: 'ENOENT' }); }
+  });
+  assert.deepEqual(await enoentThrow.probe(), {
+    ok: false, known: false, capabilities: null, reason: 'probe-spawn-failed', errorCode: 'ENOENT'
+  });
+
+  const timedOut = probeHarness(() => {});
+  const timeoutResult = await timedOut.probe();
+  assert.equal(timeoutResult.ok, false);
+  assert.equal(timeoutResult.known, false);
+  assert.equal(timeoutResult.reason, 'probe-timeout');
+  assert.equal(timedOut.child.kills, 1);
+
+  const oversized = probeHarness(({ child }) => {
+    child.stdout.write('x'.repeat(300));
+  });
+  const oversizedResult = await oversized.probe();
+  assert.equal(oversizedResult.ok, false);
+  assert.equal(oversizedResult.known, false);
+  assert.equal(oversizedResult.reason, 'probe-output-limit');
+  assert.equal(oversized.child.kills, 1);
+
+  const helperErr = probeHarness(({ child, close }) => {
+    child.stdout.write(JSON.stringify({ type: 'error', reason: 'helper-initialization-failed', errorCode: 5 }) + '\n');
+    close(1);
+  });
+  assert.deepEqual(await helperErr.probe(), {
+    ok: false, known: false, capabilities: null, reason: 'helper-initialization-failed', errorCode: 5
+  });
+
+  const nonZero = probeHarness(({ close }) => { close(2); });
+  assert.deepEqual(await nonZero.probe(), {
+    ok: false, known: false, capabilities: null, reason: 'probe-failed', errorCode: 2
+  });
+
+  const malformed = probeHarness(({ child, close }) => {
+    child.stdout.write('not-json\n');
+    close(0);
+  });
+  assert.deepEqual(await malformed.probe(), {
+    ok: false, known: false, capabilities: null, reason: 'invalid-probe-response', errorCode: null
+  });
+
+  const wrongVersion = probeHarness(({ child, close }) => {
+    child.stdout.write(JSON.stringify({ type: 'capabilities', version: 2, capabilities: { sleep: true, hibernate: true } }) + '\n');
+    close(0);
+  });
+  assert.deepEqual(await wrongVersion.probe(), {
+    ok: false, known: false, capabilities: null, reason: 'invalid-probe-response', errorCode: null
+  });
 });

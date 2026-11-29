@@ -14,6 +14,8 @@ const { spawn } = require('child_process');
 const dispatchPowerAction = require('./powerActionDispatcher').createDispatcher({ spawn,
   suspend: require('./windowsSuspend').createSuspendDispatcher({ spawn,
     helperPath: path.join(__dirname, 'native', 'WindowsSuspend.exe') }) });
+const probeSuspendCapabilities = require('./windowsSuspend').createSuspendProber({ spawn,
+  helperPath: path.join(__dirname, 'native', 'WindowsSuspend.exe') });
 const smartLights = require('./smartLights');
 const lightCues = require('./lightCues');
 const wizLights = require('./wizLights');
@@ -3083,7 +3085,34 @@ let systemInfoCache = null;
 let systemInfoCachedAt = 0;
 const SYSTEM_INFO_TTL_MS = 15000;
 
+let suspendCapsCache = null;
+let suspendCapsCachedAt = 0;
+let suspendCapsRefresh = null;
+const SUSPEND_CAPS_TTL_MS = 15000;
+
+function refreshSuspendCapabilities({ force = false } = {}) {
+  if (!force && suspendCapsCache?.known && Date.now() - suspendCapsCachedAt < SUSPEND_CAPS_TTL_MS) {
+    return Promise.resolve(suspendCapsCache);
+  }
+  if (suspendCapsRefresh) return suspendCapsRefresh;
+  suspendCapsRefresh = (async () => {
+    const result = await probeSuspendCapabilities();
+    if (result?.known) {
+      suspendCapsCache = result;
+      suspendCapsCachedAt = Date.now();
+    } else {
+      suspendCapsCache = null;
+      suspendCapsCachedAt = 0;
+    }
+    return result;
+  })().finally(() => { suspendCapsRefresh = null; });
+  return suspendCapsRefresh;
+}
+
 ipcMain.handle('get-system-info', () => refreshSystemInfo());
+ipcMain.handle('get-suspend-capabilities', (event, options) =>
+  refreshSuspendCapabilities(options && typeof options === 'object' ? { force: options.force === true } : {})
+);
 
 ipcMain.on('set-window-opacity', (event, value) => {
   if (!mainWindow || mainWindow.isDestroyed()) return;

@@ -9,6 +9,15 @@
   ending, length and Test Mode are read from the same saved settings its run
   will use. Before this, Tonight showed only the manual plan, even when
   Autopilot was about to start a real Shutdown.
+- Refined the idle analog clock on Tonight: the watch dial now sits centred in
+  the ring with the session name in the upper dial and the time and date below,
+  any custom dial fill paints behind the text with automatic light or dark ink
+  contrast, clicks pass through the hands to rename the session, and the
+  duplicate date inside the dial face is removed.
+- Tonight now checks whether this PC can Sleep or Hibernate before you press
+  Start and shows an informational note when the selected Sleep or Hibernate
+  ending is unavailable on this machine, while still allowing Start (including
+  in Test Mode).
 
 ## v11.5.0 — 2026-11-29
 

@@ -253,3 +253,82 @@ test('step 7: the armed Night Mode shows its saved face, else the face in use', 
   // Deleting a saved face also drops the Night Mode links to it.
   assert.match(extract(studioSrc, 'studioDelete'), /studioSaveApp\(\{ clockFaceLibrary: library, clockFaceByMode: map \}\)/);
 });
+
+test('concentric idle clock syncs dial fill tone and night-dim level to timerDisplay', () => {
+  const settingsSrc = read('renderer-settings.js');
+  const makeEl = () => {
+    const props = new Map();
+    const classes = new Set();
+    return {
+      dataset: {},
+      classList: {
+        toggle: (k, on) => (on ? classes.add(k) : classes.delete(k)),
+        add: (...k) => k.forEach(x => classes.add(x)),
+        remove: (...k) => k.forEach(x => classes.delete(x)),
+        has: k => classes.has(k)
+      },
+      style: {
+        setProperty: (k, v) => props.set(k, v),
+        removeProperty: k => props.delete(k),
+        getPropertyValue: k => props.get(k) || ''
+      }
+    };
+  };
+  const analogClock = makeEl();
+  const timerDisplay = makeEl();
+  const bodyEl = makeEl();
+  const sandbox = {
+    els: { analogClock, timerDisplay },
+    state: { clockStyle: 'modern', clockDial: 'bars', clockDialColor: '#f4efe6', clockScale: 1, clockSeconds: true },
+    document: { body: bodyEl, getElementById: () => null },
+    clamp: (n, lo, hi) => Math.min(hi, Math.max(lo, n)),
+    resolveClockDial: () => sandbox.state.clockDial,
+    buildAnalogTicks: () => {},
+    buildAnalogNumerals: () => {},
+    buildAnalogArabic: () => {},
+    modeFaceOverride: () => null,
+    CLOCK_STYLES: ['modern', 'classic', 'bold', 'minimal', 'neon'],
+    CLOCK_SECOND_SHAPES: ['needle', 'lollipop', 'counterweight', 'none'],
+    CLOCK_PART_COLORS: [
+      { key: 'clockHourColor', lookKey: 'hourColor', cssVar: '--clock-hour-color', className: 'has-hour-color', input: 'x', reset: 'y', hint: 'z', setText: '', unsetText: '' },
+      { key: 'clockDialColor', lookKey: 'dialColor', cssVar: '--clock-dial-color', className: 'has-dial-color', input: 'x', reset: 'y', hint: 'z', setText: '', unsetText: '' },
+      { key: 'clockMarkerColor', lookKey: 'markerColor', cssVar: '--clock-marker-color', className: 'has-marker-color', input: 'x', reset: 'y', hint: 'z', setText: '', unsetText: '' }
+    ]
+  };
+  vm.createContext(sandbox);
+  vm.runInContext([
+    extractConst(settingsSrc, 'NIGHT_DIM_END_MINUTES'),
+    extract(settingsSrc, 'normalizeHexColor'),
+    extract(settingsSrc, 'hexContrast'),
+    extract(settingsSrc, 'effectiveClockHandColor'),
+    extract(settingsSrc, 'sanitizeClockSecondColor'),
+    extract(settingsSrc, 'sanitizeClockSecondShape'),
+    extract(settingsSrc, 'applyFaceLook'),
+    extract(settingsSrc, 'nightDimActive'),
+    extract(settingsSrc, 'applyNightDim'),
+    extract(settingsSrc, 'idleClockLook'),
+    extract(settingsSrc, 'applyClockStyle'),
+    'globalThis.runStyle = applyClockStyle; globalThis.runDim = applyNightDim;'
+  ].join('\n'), sandbox);
+
+  sandbox.runStyle();
+  assert.equal(timerDisplay.style.getPropertyValue('--clock-dial-color'), '#f4efe6');
+  assert.equal(timerDisplay.dataset.dialTone, 'light');
+
+  sandbox.state.clockDialColor = '#14110d';
+  sandbox.runStyle();
+  assert.equal(timerDisplay.style.getPropertyValue('--clock-dial-color'), '#14110d');
+  assert.equal(timerDisplay.dataset.dialTone, 'dark');
+
+  sandbox.state.clockDialColor = '';
+  sandbox.runStyle();
+  assert.equal(timerDisplay.style.getPropertyValue('--clock-dial-color'), '');
+  assert.equal('dialTone' in timerDisplay.dataset, false);
+
+  sandbox.runDim(analogClock, { enabled: true, after: '22:00', level: 0.35 }, new Date(2026, 10, 28, 23, 0));
+  assert.equal(analogClock.style.getPropertyValue('--clock-dim-level'), '0.35');
+  assert.equal(timerDisplay.style.getPropertyValue('--clock-dim-level'), '0.35');
+
+  sandbox.runDim(analogClock, { enabled: false, after: '22:00', level: 0.35 }, new Date(2026, 10, 28, 23, 0));
+  assert.equal(timerDisplay.style.getPropertyValue('--clock-dim-level'), '');
+});

@@ -5584,6 +5584,47 @@ check('Tonight names the next automatic run (Autopilot or an armed Schedule rule
   assertMatch(cssSrc, /\.ns-hero-title\.beside-next-auto \{[^}]*white-space: nowrap;[^}]*\}/, 'a title beside the link stays one line');
 });
 
+check('concentric analog face centers the dial, keeps custom dial fills behind text, passes clicks through and drops duplicate SVG date', () => {
+  const cssSrc = fs.readFileSync(path.join(root, 'styles.css'), 'utf8').replace(/\r\n/g, '\n');
+  const rendererSrc = fs.readFileSync(path.join(root, 'renderer.js'), 'utf8').replace(/\r\n/g, '\n');
+  const settingsSrc = fs.readFileSync(path.join(root, 'renderer-settings.js'), 'utf8').replace(/\r\n/g, '\n');
+  const marker = cssSrc.indexOf('/* Analog face, concentric (2026-11-29).');
+  assert(marker > 0, 'the concentric analog face CSS block must exist');
+  const block = cssSrc.slice(marker);
+  assertMatch(block, /:not\(\.mini-mode\):not\(\.fullscreen-clock-mode\) \.timer-section \.timer-display\.clock-idle:has\(> \.analog-clock:not\(\[style\*="none"\]\)\)/, 'scoped to normal idle analog mode');
+  assertMatch(block, /> \.analog-clock \{[^}]*z-index:\s*1;[^}]*pointer-events:\s*none;/, 'hands draw over text while clicks pass through to #timer-name');
+  assertMatch(block, /> \.timer-name \{[^}]*pointer-events:\s*auto;/, '#timer-name stays directly clickable in every theme');
+  assertMatch(block, /\.has-dial-color:not\(\[style\*="none"\]\)\)::before \{[^}]*background:\s*var\(--clock-dial-color\);[^}]*z-index:\s*-1;/, 'custom dial fill paints behind text');
+  assertMatch(block, /> \.analog-clock\.has-dial-color \.analog-dial \{ fill: none; \}/, 'SVG dial fill yields to ::before backdrop on Tonight');
+  assertMatch(block, /> \.analog-clock \.analog-date \{ display: none; \}/, 'duplicate SVG .analog-date is suppressed when #timer-sub is inside the dial');
+  assertMatch(rendererSrc, /setTextIfChanged\(els\.timerSub, \[compactDateText, past \? 'past bedtime' : ''\]\.filter\(Boolean\)\.join\(' · '\)\);/, 'analog mode uses compact date inside the dial');
+  assertMatch(settingsSrc, /els\.timerDisplay\.dataset\.dialTone = hexContrast\(dialColor, '#ffffff'\) >= hexContrast\(dialColor, '#14110d'\) \? 'dark' : 'light';/, 'custom dial tone selects contrasting watch ink');
+});
+
+check('Tonight pre-start suspend capability probe is exposed read-only and #plan-suspend-warning stays static before Start', () => {
+  const preloadSrc = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
+  const mainSrc = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+  const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(root, 'styles.css'), 'utf8').replace(/\r\n/g, '\n');
+  const rendererSrc = fs.readFileSync(path.join(root, 'renderer.js'), 'utf8');
+
+  assertMatch(preloadSrc, /getSuspendCapabilities:\s*\(options\)\s*=>\s*ipcRenderer\.invoke\('get-suspend-capabilities',\s*options\)/, 'preload exposes getSuspendCapabilities');
+  assertMatch(mainSrc, /createSuspendProber/, 'main instantiates createSuspendProber');
+  assertMatch(mainSrc, /ipcMain\.handle\('get-suspend-capabilities'/, 'main handles get-suspend-capabilities');
+  assertMatch(rendererSrc, /getSuspendCapabilities:\s*async\s*\(\)\s*=>\s*\(\{\s*ok:\s*false,\s*known:\s*false,\s*preview:\s*true/, 'fallbackApi returns unknown preview probe');
+
+  const heroBeforeStart = htmlSrc.slice(htmlSrc.indexOf('id="ns-hero-card"'), htmlSrc.indexOf('id="ns-play-btn"'));
+  assert(heroBeforeStart.includes('id="action-chips-row"') && heroBeforeStart.includes('id="plan-suspend-warning"'), '#plan-suspend-warning is placed inside #ns-hero-card before #ns-play-btn');
+  assert(heroBeforeStart.indexOf('id="action-chips-row"') < heroBeforeStart.indexOf('id="plan-suspend-warning"'), '#plan-suspend-warning follows #action-chips-row');
+
+  const warnRuleStart = cssSrc.indexOf('#plan-suspend-warning {');
+  assert(warnRuleStart > 0, '#plan-suspend-warning style rule must exist');
+  const warnRule = cssSrc.slice(warnRuleStart, cssSrc.indexOf('}', warnRuleStart) + 1);
+  assert(!/(^|;)\s*(transition|animation)(-[a-z-]+)?\s*:/.test(warnRule), '#plan-suspend-warning carries no transition or animation');
+  assertMatch(warnRule, /color:\s*var\(--accent-amber\)/, '#plan-suspend-warning uses static amber token');
+  assertMatch(cssSrc, /#ns-panel-lib:has\(:is\(#plan-finale,\s*#plan-suspend-warning\):not\(\[hidden\]\)\)/, '#ns-panel-lib scrolls plan internally when suspend warning is shown');
+});
+
 // Cleanup.
 try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
 

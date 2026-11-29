@@ -191,14 +191,16 @@ test('electron/README names no Ctrl+Shift+A alarm shortcut, and main registers n
 // probe) are not this roadmap line's concern and must not trip it.
 const SUSPEND_PROBE_SURFACE = /(?:suspend|hibernat)[\w-]*(?:probe|capabilit)|probe[\w-]*(?:suspend|hibernat)|WindowsSuspend/i;
 
-test('ROADMAP lists the unqualified surfaces and the missing pre-Start suspend check', () => {
+test('ROADMAP lists the unqualified surfaces and preload exposes only the read-only suspend probe', () => {
   const open = flat(roadmap.slice(roadmap.indexOf('## Open Qualification'), roadmap.indexOf('## Product Pillars')));
   assert.match(open, /native\/WindowsSuspend\.exe/);
   assert.match(open, /Wi-Fi Guard durable recovery .* unit-tested only/);
-  assert.match(open, /`--probe` is not exposed to the UI yet/);
-  // If a capability probe reaches the renderer, this roadmap line (and the
-  // README/onboarding wording) must be revisited.
-  assert.doesNotMatch(read('electron/preload.js'), SUSPEND_PROBE_SURFACE);
+  assert.doesNotMatch(open, /--probe`? is not exposed to the UI yet/);
+  const preloadSrc = read('electron/preload.js');
+  assert.match(preloadSrc, SUSPEND_PROBE_SURFACE);
+  assert.match(preloadSrc, /getSuspendCapabilities:\s*\(options\)\s*=>\s*ipcRenderer\.invoke\('get-suspend-capabilities',\s*options\)/);
+  assert.doesNotMatch(preloadSrc, /--serve|executePowerAction|SetSuspendState/);
+  assert.match(read('electron/windowsSuspend.js'), /spawn\(helperPath,\s*\['--probe'\]/);
   assert.match(read('electron/native/WindowsSuspend.cs'), /--probe\s*(?:\/\/\s*)?only reads capabilities/);
 });
 
