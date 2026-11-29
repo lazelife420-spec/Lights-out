@@ -82,10 +82,15 @@ the release commit.
 
 1. Done: rebuild and installer matrix (above).
 2. Done: upgrade from the published v11.4.0 and v11.2.0 installers (above).
-3. Physical checks, with the owner's rules for the real bulb: one real **Lock**
-   run started after saving Settings, which must lock and not shut down; and
-   one **No PC action** run with the WiZ bulb, where the lights dim and switch
-   off and Windows does nothing.
+3. Done (owner-approved, 2026-11-29, local `dist-native-v1150` build of
+   `d0ba1b8`, isolated profiles):
+   - **No PC action with the owner's WiZ bulb** (QA lock on as a backstop). A
+     real 75 s run, read directly over UDP: the bulb dimmed 100 → 10 % over the
+     last minute and switched off at the end. Receipt `completed`, action
+     `none`, real, no power request. The bulb was restored to its saved state.
+   - **Real Lock after a Settings save** (QA lock off). The stored ending stayed
+     `lock` after Save. The real 5 s run locked Windows (LogonUI.exe present),
+     and the PC did not shut down.
 4. Push the `v11.5.0` tag; then refresh the Proof Foundry record (it still
    says v11.2.0) with `electron/scripts/build-proof-foundry-kit.js`.
 
