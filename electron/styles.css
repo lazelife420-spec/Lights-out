@@ -11718,6 +11718,9 @@ body .nm-card-body .nm-card-subtitle, body .device-card .device-off-hint { line-
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-field-label { font-size: 13px; }
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-field { padding-block: 4px; gap: 4px; }
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .ns-play-btn { min-height: 44px; height: 44px; margin-block: 2px 4px; }
+  /* Six endings (with None) must stay one row beside the label at 900 px wide,
+     or the readiness strip is pushed under the footer. */
+  body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .action-chip { padding-inline: 6px; }
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-field:first-child,
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-field:has(#action-chips-row) {
     display: grid;

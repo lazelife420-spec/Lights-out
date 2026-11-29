@@ -5544,6 +5544,24 @@ check('narrow window, every theme: a "tomorrow" end time stays on one line so th
   assertMatch(block, /body:not\(\.mini-mode\):not\(\.fullscreen-clock-mode\) #ns-hero-card \.plan-facts \{\s*grid-template-columns:\s*minmax\(max-content,\s*1\.2fr\) 1fr 1fr;/, 'its column widens instead of overlapping Ends with, in every theme');
 });
 
+check('compact window: all six endings (with None) stay one row so the readiness strip clears the footer', () => {
+  const cssSrc = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const row = htmlSrc.slice(htmlSrc.indexOf('id="action-chips-row"'), htmlSrc.indexOf('</div>', htmlSrc.indexOf('id="action-chips-row"')));
+  const chips = row.match(/class="action-chip"/g) || [];
+  // At 10px side padding six chips need ~387px beside the label but get ~347px
+  // at 900x640, wrap to two rows and push the strip 28px under the footer in
+  // five themes (packaged-truth-smoke, CI run 46208527272 on 3afe924).
+  const marker = cssSrc.indexOf('/* Six endings (with None) must stay one row');
+  assert(marker > 0, 'the compact six-ending rule must exist');
+  const media = cssSrc.lastIndexOf('@media (max-height: 800px)', marker);
+  assert(media > 0 && cssSrc.slice(media, marker).split('{').length - cssSrc.slice(media, marker).split('}').length === 1, 'the rule must sit inside the max-height: 800px block');
+  const rule = cssSrc.slice(marker, cssSrc.indexOf('}', marker) + 1);
+  const pad = Number((rule.match(/#ns-hero-card \.action-chip \{\s*padding-inline:\s*(\d+)px/) || [])[1]);
+  assert(Number.isFinite(pad) && pad <= 6, `compact ending chips must use at most 6px side padding (got ${pad})`);
+  assert(chips.length <= 6, `the Ending row has ${chips.length} chips; re-measure the 900x640 fit before adding more`);
+});
+
 // Cleanup.
 try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
 
