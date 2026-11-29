@@ -69,6 +69,11 @@ the release commit.
   - H: an upgrade from the published **v11.3.4** installer (hash checked
     against its release SHA256SUMS), uninstall leaving nothing.
 
+  Two more full matrix runs (8/8 each) took scenario H from the published
+  **v11.4.0** and **v11.2.0** installers. Both were downloaded from the GitHub
+  releases and checked against each release's SHA256SUMS. Both upgrades
+  succeeded, and the uninstall left nothing behind (v11.2.0 installed 690
+  files, v11.4.0 1,629).
   The owner's real install (v11.2.0) and its registration were untouched.
   Scenario I (`-TestRegistration`) was not run, because a production
   registration exists on this PC.
@@ -76,8 +81,7 @@ the release commit.
 ## Before publishing (owner)
 
 1. Done: rebuild and installer matrix (above).
-2. Upgrade from the published **v11.4.0** and **v11.2.0** installers
-   (scenario H with `-PreviousSetupExe`). Neither installer is on this PC yet.
+2. Done: upgrade from the published v11.4.0 and v11.2.0 installers (above).
 3. Physical checks, with the owner's rules for the real bulb: one real **Lock**
    run started after saving Settings, which must lock and not shut down; and
    one **No PC action** run with the WiZ bulb, where the lights dim and switch
