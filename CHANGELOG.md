@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## v11.5.0 — 2026-11-29 (not yet published)
+
+A new lights-only ending, a snooze limit, and a safety fix for Lock. See
+[docs/RELEASE_NOTES_11.5.0.md](docs/RELEASE_NOTES_11.5.0.md).
 
 - Optional snooze limit per night (Settings → Accountability): after 1, 2, 3
   or 5 snoozes, Snooze is refused for the rest of that night's run on this

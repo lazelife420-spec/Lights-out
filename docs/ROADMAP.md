@@ -4,8 +4,9 @@
 
 ## Current Truth
 
-**v11.4.0** is the current source release (Clock Studio and fixes on the
-published v11.3.5; see [RELEASE_QUALIFICATION_11.4.0.md](RELEASE_QUALIFICATION_11.4.0.md)); it is
+**v11.5.0** is the current source release (the No PC action ending, a
+per-night snooze limit and the Lock-became-Shutdown fix on the published
+v11.4.0; see [RELEASE_QUALIFICATION_11.5.0.md](RELEASE_QUALIFICATION_11.5.0.md)); it is
 public only once its GitHub release is published.
 
 The **v11.2.0 release scope is qualified**. The five original product

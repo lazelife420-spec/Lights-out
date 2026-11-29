@@ -75,6 +75,8 @@ runtime checks and installer/portable verification before publication. Source on
 main alone does not establish that a release is published.
 
 - Latest release: https://github.com/lazelife420-spec/Lights-out/releases/latest
+- v11.5.0 (prepared 2026-11-29, not yet published): No PC action ending, snooze limit, Lock fix
+  ([release notes](docs/RELEASE_NOTES_11.5.0.md), [qualification record](docs/RELEASE_QUALIFICATION_11.5.0.md)).
 - v11.4.0 (published 2026-11-28): https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.4.0
   ([release notes](docs/RELEASE_NOTES_11.4.0.md), [qualification record](docs/RELEASE_QUALIFICATION_11.4.0.md)).
 - v11.3.5: https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.3.5
