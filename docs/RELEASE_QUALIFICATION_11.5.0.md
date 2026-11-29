@@ -47,12 +47,37 @@ the release commit.
 - Details and receipt ids: `review/CANDIDATE-3b641fe-20261129/HANDOFF.md`
   (local review record).
 
+## Release commit `d0ba1b8`
+
+- **CI** run `46227441979`: success (Lint & Smoke, Android debug
+  qualification, Package (Windows)); publish skipped because no tag was pushed.
+- **Local build** (`dist-native-v1150`): version 11.5.0, `sourceCommit`
+  `d0ba1b8`, clean. This is a local build; CI builds the published assets
+  from the tag.
+  - `Lights-Out-Setup-v11.5.0.exe`
+    `b56b5ff922f8db64ed4a70bb6a5f08c026b0b0a13e4718942e876dacd635d938`
+  - `Lights-Out-Portable-v11.5.0-win-x64.zip`
+    `cb3e3788fc1ddb08b58100d7f1bd59bcb69dd6acb5c749c4fbe4326ac5f0674c`
+- **Installer matrix** (`scripts/uninstall-matrix.ps1`, QA-isolated, QA
+  power lock): **8/8 passed**, scenarios A–H:
+  - install, launch and clean quit;
+  - uninstall refused while running;
+  - killed process;
+  - reinstall;
+  - unrelated sibling files kept;
+  - upgrade over older app-owned files;
+  - H: an upgrade from the published **v11.3.4** installer (hash checked
+    against its release SHA256SUMS), uninstall leaving nothing.
+
+  The owner's real install (v11.2.0) and its registration were untouched.
+  Scenario I (`-TestRegistration`) was not run, because a production
+  registration exists on this PC.
+
 ## Before publishing (owner)
 
-1. Rebuild from the release commit and run `release-artifacts verify --release`.
-   Or let CI build it from the tag.
-2. Installer cases: a fresh install; an upgrade from v11.4.0 and from v11.2.0
-   (the version installed on the owner's PC); the uninstall matrix.
+1. Done: rebuild and installer matrix (above).
+2. Upgrade from the published **v11.4.0** and **v11.2.0** installers
+   (scenario H with `-PreviousSetupExe`). Neither installer is on this PC yet.
 3. Physical checks, with the owner's rules for the real bulb: one real **Lock**
    run started after saving Settings, which must lock and not shut down; and
    one **No PC action** run with the WiZ bulb, where the lights dim and switch
