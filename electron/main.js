@@ -3340,7 +3340,7 @@ function rehydrateAfterImport() {
   }
 }
 
-function rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel, message }) {
+function rollbackImportChanges({ settingsChanged = false, priorSettingsSnapshot = null, persistedSettingsSections = [], priorSettings = {}, profilesChanged = false, priorProfiles = null, stageLabel, message }) {
   const stillPersisted = [];
   if (profilesChanged && priorProfiles !== null) {
     const restoredProfiles = profiles.import(JSON.stringify(priorProfiles));
@@ -3348,11 +3348,21 @@ function rollbackImportChanges({ persistedSettingsSections, priorSettings, profi
       stillPersisted.push('modes');
     }
   }
-  for (const section of [...persistedSettingsSections].reverse()) {
-    try {
-      settingsStore.updateSection(section, priorSettings[section], { requireSave: true });
-    } catch {
-      stillPersisted.push(`settings.${section}`);
+  if (settingsChanged) {
+    if (priorSettingsSnapshot && typeof settingsStore.restoreRollbackSnapshot === 'function') {
+      try {
+        settingsStore.restoreRollbackSnapshot(priorSettingsSnapshot, { requireSave: true });
+      } catch {
+        stillPersisted.push('settings');
+      }
+    } else {
+      for (const section of [...persistedSettingsSections].reverse()) {
+        try {
+          settingsStore.updateSection(section, priorSettings[section], { requireSave: true });
+        } catch {
+          stillPersisted.push(`settings.${section}`);
+        }
+      }
     }
   }
   rehydrateAfterImport();
@@ -3375,10 +3385,24 @@ function rollbackImportChanges({ persistedSettingsSections, priorSettings, profi
 }
 
 ipcMain.handle('import-all-data', async (event, jsonData, options = {}) => {
+  const priorSettingsSnapshot = typeof settingsStore.captureRollbackSnapshot === 'function'
+    ? settingsStore.captureRollbackSnapshot()
+    : null;
   const persistedSettingsSections = [];
   const priorSettings = {};
+  let settingsChanged = false;
   let priorProfiles = null;
   let profilesChanged = false;
+  const rollbackOpts = (stageLabel, message) => ({
+    settingsChanged,
+    priorSettingsSnapshot,
+    persistedSettingsSections,
+    priorSettings,
+    profilesChanged,
+    priorProfiles,
+    stageLabel,
+    message
+  });
   try {
     const parsed = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
     if (!parsed || typeof parsed !== 'object') return { success: false, error: 'Invalid data format' };
@@ -3408,8 +3432,9 @@ ipcMain.handle('import-all-data', async (event, jsonData, options = {}) => {
             settingsStore.updateSection(section, value, { requireSave: true });
           }
           persistedSettingsSections.push(section);
+          settingsChanged = true;
         } catch (err) {
-          return rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel: 'Failed to save imported settings', message: err?.message || String(err) });
+          return rollbackImportChanges(rollbackOpts('Failed to save imported settings', err?.message || String(err)));
         }
       }
     }
@@ -3417,20 +3442,22 @@ ipcMain.handle('import-all-data', async (event, jsonData, options = {}) => {
       priorProfiles = profiles.getAll();
       const importedProfiles = profiles.import(JSON.stringify(parsed.profiles), mergeProfiles ? { merge: true } : undefined);
       if (!importedProfiles.success) {
-        return rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel: 'Failed to save imported modes', message: importedProfiles.error || 'Unknown error' });
+        return rollbackImportChanges(rollbackOpts('Failed to save imported modes', importedProfiles.error || 'Unknown error'));
       }
       profilesChanged = true;
-      settingsStore.remapProfileReferences(profiles.getIdMigrations());
-      profileIdentity.reconcilePersistedSelection(settingsStore, profiles);
+      const beforeSelected = (settingsStore.getSection('app') || {}).lastSelectedProfileId ?? null;
+      const remapped = settingsStore.remapProfileReferences(profiles.getIdMigrations());
+      const afterSelected = profileIdentity.reconcilePersistedSelection(settingsStore, profiles);
+      if (remapped > 0 || afterSelected !== beforeSelected) settingsChanged = true;
     }
     if (parsed.streaks && typeof parsed.streaks === 'object') streaks.replaceAll(parsed.streaks);
     if (parsed.streaks && typeof parsed.streaks === 'object' && typeof streaks.lastSaveSucceeded === 'function' && !streaks.lastSaveSucceeded()) {
-      return rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel: 'Failed to save imported streaks', message: 'Could not write streaks.json' });
+      return rollbackImportChanges(rollbackOpts('Failed to save imported streaks', 'Could not write streaks.json'));
     }
     rehydrateAfterImport();
     return { success: true };
   } catch (err) {
-    return rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel: 'Import failed', message: err?.message || String(err) });
+    return rollbackImportChanges(rollbackOpts('Import failed', err?.message || String(err)));
   }
 });
 

@@ -838,6 +838,34 @@ function getAll() {
   return clone(ensureLoaded());
 }
 
+function captureRollbackSnapshot() {
+  return {
+    settings: clone(ensureLoaded()),
+    unavailableSecrets: new Map(unavailableSecrets)
+  };
+}
+
+function restoreRollbackSnapshot(snapshot, options = {}) {
+  if (!snapshot || typeof snapshot !== 'object' || !snapshot.settings || typeof snapshot.settings !== 'object') {
+    throw new Error('Invalid settings rollback snapshot.');
+  }
+  const previousCache = cache;
+  const previousUnavailable = new Map(unavailableSecrets);
+  cache = clone(snapshot.settings);
+  unavailableSecrets.clear();
+  if (snapshot.unavailableSecrets instanceof Map) {
+    for (const [key, value] of snapshot.unavailableSecrets) unavailableSecrets.set(key, value);
+  }
+  if (!save(options) && options.requireSave) {
+    cache = previousCache;
+    unavailableSecrets.clear();
+    for (const [key, value] of previousUnavailable) unavailableSecrets.set(key, value);
+    if (lastSaveErrorCode === 'CREDENTIAL_STORAGE_UNAVAILABLE') throw storageUnavailable();
+    throw new Error('Could not restore prior settings on disk.');
+  }
+  return clone(cache);
+}
+
 function getSection(section) {
   return clone(ensureLoaded()[section]);
 }
@@ -1070,6 +1098,8 @@ module.exports = {
   load,
   save,
   getAll,
+  captureRollbackSnapshot,
+  restoreRollbackSnapshot,
   getSection,
   updateSection,
   setActiveTimer,

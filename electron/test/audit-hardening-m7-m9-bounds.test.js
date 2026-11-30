@@ -175,7 +175,39 @@ test('M7: main import-all-data checks settings, profiles, and streaks write fail
   assert.match(block, /profiles\.import\(JSON\.stringify\(parsed\.profiles\),\s*mergeProfiles \? \{ merge: true \} : undefined\)/);
   assert.match(block, /Failed to save imported settings/);
   assert.match(block, /Failed to save imported streaks/);
-  assert.match(block, /rollbackImportChanges/);
+  assert.match(mainSource.slice(
+    mainSource.indexOf('function rollbackImportChanges'),
+    mainSource.indexOf("ipcMain.handle('import-all-data'")
+  ), /restoreRollbackSnapshot/);
+});
+
+test('M7: settings captureRollbackSnapshot/restoreRollbackSnapshot removes newly added keys absent from baseline', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lightsout-m7-settings-rollback-'));
+  try {
+    withMockUserData(dir, () => {
+      delete require.cache[require.resolve('../settings')];
+      const settings = require('../settings');
+      settings.load();
+      settings.updateSection('app', { bedtime: '22:30' }, { requireSave: true });
+      const snapshot = settings.captureRollbackSnapshot();
+      const baseline = settings.getAll();
+      assert.equal(Object.prototype.hasOwnProperty.call(baseline.app, 'addedImportKey'), false);
+
+      settings.updateSection('app', { bedtime: '23:45', addedImportKey: 'imported-val' }, { requireSave: true });
+      settings.updateSection('customization', { theme: 'dusk', addedCustomKey: 42 }, { requireSave: true });
+      assert.equal(settings.getSection('app').addedImportKey, 'imported-val');
+
+      settings.restoreRollbackSnapshot(snapshot, { requireSave: true });
+      assert.deepEqual(settings.getAll(), baseline, 'in-memory settings must match baseline with no extra keys');
+      const disk = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8'));
+      assert.equal(Object.prototype.hasOwnProperty.call(disk.app, 'addedImportKey'), false);
+      assert.equal(Object.prototype.hasOwnProperty.call(disk.customization, 'addedCustomKey'), false);
+      assert.deepEqual(disk, baseline, 'settings.json on disk must match exact pre-import baseline');
+    });
+  } finally {
+    delete require.cache[require.resolve('../settings')];
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('M7: summarizeBackupImport detects sections, same-ID replacements, counts, and protected arming flags', () => {
