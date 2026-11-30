@@ -2595,6 +2595,29 @@
     </div>
   </div>
 
+  <!-- Backup import preview & confirmation dialog -->
+  <div class="modal" id="import-backup-preview-modal" role="dialog" aria-modal="true" aria-labelledby="import-backup-title" aria-describedby="import-backup-summary">
+    <div class="modal-content ov-narrow">
+      <div class="modal-header">
+        <h2 id="import-backup-title" tabindex="-1">Import backup preview</h2>
+        <button class="modal-close" id="btn-close-import-backup" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="backup-preview-summary" id="import-backup-summary"></p>
+        <p class="setting-hint" id="import-backup-safety-note">Credentials, pairing codes, active timers, and safe PC arming defaults remain protected on this PC.</p>
+        <label class="checkbox-label backup-preview-merge">
+          <input type="checkbox" id="import-backup-merge-profiles" checked>
+          <span>Merge imported modes into your existing library (recommended)</span>
+        </label>
+        <p class="setting-hint" id="import-backup-mode-impact"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-cancel-import-backup">Cancel</button>
+        <button class="btn-primary" id="btn-confirm-import-backup">Import backup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Imminent-action warning dialog -->
   <!-- The heads-up instrument (UI-R3 P05): the countdown, the ring and the
        copy are rendered from the live timer state by render() while this is

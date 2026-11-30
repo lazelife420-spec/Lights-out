@@ -663,9 +663,14 @@ function replaceAll(nextData) {
   normalized.streak = currentStreak(normalized.events);
   normalized.bestStreak = longestRun(normalized.events);
   normalized.achievements = checkAchievements(normalized);
+  const previousCache = cache;
   cache = normalized;
   const saved = save();
-  return { ...getSummary(), saved };
+  if (!saved) {
+    cache = previousCache;
+    return { ...getSummary(), saved: false };
+  }
+  return { ...getSummary(), saved: true };
 }
 
 function formatTime() {

@@ -160,7 +160,7 @@ check('profiles: display-only accents normalize and round-trip through profile i
   assert(exported.find(p => p.name === 'Accent Legacy')?.accent === null, 'legacy accent default changed');
 
   const mainSrc = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
-  assertMatch(mainSrc, /const importedProfiles = profiles\.import\(JSON\.stringify\(parsed\.profiles\)\);/, 'full-data import bypasses profile normalization');
+  assertMatch(mainSrc, /const importedProfiles = profiles\.import\(JSON\.stringify\(parsed\.profiles\),\s*mergeProfiles \? \{ merge: true \} : undefined\);/, 'full-data import bypasses profile normalization');
 });
 
 check('profiles: accent presentation stays element-scoped and selection stays inert', () => {
@@ -615,7 +615,7 @@ check('settings: save-app-settings persists the auxiliary protection sections', 
 check('backup: export/import all-data uses the live profile API and restores streaks', () => {
   assertMatch(mainSrc, /streaks: streaks\.exportData\(\),/, 'streak export missing');
   assertMatch(mainSrc, /profiles: profiles\.getAll\(\)/, 'profile export should use public getAll API');
-  assertMatch(mainSrc, /const importedProfiles = profiles\.import\(JSON\.stringify\(parsed\.profiles\)\);/, 'profile import should replace from exported array');
+  assertMatch(mainSrc, /const importedProfiles = profiles\.import\(JSON\.stringify\(parsed\.profiles\),\s*mergeProfiles \? \{ merge: true \} : undefined\);/, 'profile import should handle exported array via live profile API');
   assertMatch(mainSrc, /if \(parsed\.streaks && typeof parsed\.streaks === 'object'\) streaks\.replaceAll\(parsed\.streaks\);/, 'streak import missing');
 });
 

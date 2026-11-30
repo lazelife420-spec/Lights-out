@@ -3340,10 +3340,49 @@ function rehydrateAfterImport() {
   }
 }
 
-ipcMain.handle('import-all-data', async (event, jsonData) => {
+function rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel, message }) {
+  const stillPersisted = [];
+  if (profilesChanged && priorProfiles !== null) {
+    const restoredProfiles = profiles.import(JSON.stringify(priorProfiles));
+    if (!restoredProfiles || !restoredProfiles.success) {
+      stillPersisted.push('modes');
+    }
+  }
+  for (const section of [...persistedSettingsSections].reverse()) {
+    try {
+      settingsStore.updateSection(section, priorSettings[section], { requireSave: true });
+    } catch {
+      stillPersisted.push(`settings.${section}`);
+    }
+  }
+  rehydrateAfterImport();
+  if (stillPersisted.length > 0) {
+    return {
+      success: false,
+      partialPersist: true,
+      rehydrated: true,
+      persisted: stillPersisted,
+      error: `${stageLabel} (${message}). Note: earlier changes to ${stillPersisted.join(', ')} could not be rolled back.`
+    };
+  }
+  return {
+    success: false,
+    rolledBack: true,
+    rehydrated: true,
+    persisted: [],
+    error: `${stageLabel}: ${message}`
+  };
+}
+
+ipcMain.handle('import-all-data', async (event, jsonData, options = {}) => {
+  const persistedSettingsSections = [];
+  const priorSettings = {};
+  let priorProfiles = null;
+  let profilesChanged = false;
   try {
     const parsed = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
     if (!parsed || typeof parsed !== 'object') return { success: false, error: 'Invalid data format' };
+    const mergeProfiles = Boolean(options && options.mergeProfiles === true);
     if (parsed.settings) {
       const ALLOWED_SECTIONS = new Set([
         'window', 'app', 'calendar', 'smartLights', 'customization', 'lastLight',
@@ -3356,36 +3395,42 @@ ipcMain.handle('import-all-data', async (event, jsonData) => {
         // Credentials and the pairing token never come from a file; fields
         // the backup omits keep this PC's current values.
         const value = settingsStore.importableSection(section, raw);
+        priorSettings[section] = settingsStore.getSection(section);
         // Credential-bearing destinations go through the same sanitizers as
         // the save paths, applied to the merged result so a redacted backup
         // cannot disable a configured provider.
-        if (section === 'wifiGuard') {
-          if (settingsStore.updateSection(section, capabilityTruth.sanitizeWifiGuard({ ...settingsStore.getSection(section), ...value })) === false) {
-            return { success: false, error: 'Failed to save imported settings' };
+        try {
+          if (section === 'wifiGuard') {
+            settingsStore.updateSection(section, capabilityTruth.sanitizeWifiGuard({ ...settingsStore.getSection(section), ...value }), { requireSave: true });
+          } else if (section === 'accountability') {
+            settingsStore.updateSection(section, capabilityTruth.sanitizeAccountability({ ...settingsStore.getSection(section), ...value }), { requireSave: true });
+          } else {
+            settingsStore.updateSection(section, value, { requireSave: true });
           }
-        } else if (section === 'accountability') {
-          if (settingsStore.updateSection(section, capabilityTruth.sanitizeAccountability({ ...settingsStore.getSection(section), ...value })) === false) {
-            return { success: false, error: 'Failed to save imported settings' };
-          }
-        } else if (settingsStore.updateSection(section, value) === false) {
-          return { success: false, error: 'Failed to save imported settings' };
+          persistedSettingsSections.push(section);
+        } catch (err) {
+          return rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel: 'Failed to save imported settings', message: err?.message || String(err) });
         }
       }
     }
     if (parsed.profiles && Array.isArray(parsed.profiles)) {
-      const importedProfiles = profiles.import(JSON.stringify(parsed.profiles));
-      if (!importedProfiles.success) return importedProfiles;
+      priorProfiles = profiles.getAll();
+      const importedProfiles = profiles.import(JSON.stringify(parsed.profiles), mergeProfiles ? { merge: true } : undefined);
+      if (!importedProfiles.success) {
+        return rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel: 'Failed to save imported modes', message: importedProfiles.error || 'Unknown error' });
+      }
+      profilesChanged = true;
       settingsStore.remapProfileReferences(profiles.getIdMigrations());
       profileIdentity.reconcilePersistedSelection(settingsStore, profiles);
     }
     if (parsed.streaks && typeof parsed.streaks === 'object') streaks.replaceAll(parsed.streaks);
     if (parsed.streaks && typeof parsed.streaks === 'object' && typeof streaks.lastSaveSucceeded === 'function' && !streaks.lastSaveSucceeded()) {
-      return { success: false, error: 'Failed to save imported streaks' };
+      return rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel: 'Failed to save imported streaks', message: 'Could not write streaks.json' });
     }
     rehydrateAfterImport();
     return { success: true };
   } catch (err) {
-    return { success: false, error: err.message };
+    return rollbackImportChanges({ persistedSettingsSections, priorSettings, profilesChanged, priorProfiles, stageLabel: 'Import failed', message: err?.message || String(err) });
   }
 });
 

@@ -299,7 +299,7 @@ function twoStepNext(pending, key, now, windowMs = 4000) {
 const LO_DIALOG_IDS = Object.freeze([
   'onboarding', 'last-light-overlay',
   'warning-modal', 'override-modal', 'snooze-tax-modal', 'ritual-overlay',
-  'profiles-modal', 'lan-warning-modal', 'receipts-modal',
+  'profiles-modal', 'import-backup-preview-modal', 'lan-warning-modal', 'receipts-modal',
   'about-modal', 'notif-drawer', 'streak-celebration-modal'
 ]);
 const loDialogStack = [];
@@ -433,6 +433,68 @@ function showContextMenu(x, y, items) {
   menu.style.visibility = 'visible';
   contextMenuEl = menu;
 }
+function summarizeBackupImport(jsonData, existingProfiles = []) {
+  const ALLOWED_SECTIONS = [
+    'window', 'app', 'calendar', 'smartLights', 'customization', 'lastLight',
+    'wifiGuard', 'contentBlocker', 'accountability', 'remoteControl', 'ritual'
+  ];
+  let parsed;
+  try {
+    parsed = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
+  } catch (err) {
+    return { valid: false, error: err && err.message ? err.message : 'Invalid JSON backup' };
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { valid: false, error: 'Invalid data format' };
+  }
+  const settingsObj = parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings) ? parsed.settings : {};
+  const sections = ALLOWED_SECTIONS.filter(s => settingsObj[s] !== undefined);
+  const appSec = settingsObj.app && typeof settingsObj.app === 'object' ? settingsObj.app : {};
+  const calSec = settingsObj.calendar && typeof settingsObj.calendar === 'object' ? settingsObj.calendar : {};
+  const armingFlagsProtected = Boolean(
+    appSec.forceShutdown === true ||
+    appSec.autopilotEnabled === true ||
+    appSec.dryRun === false ||
+    appSec.globalQuickStartShortcuts === true ||
+    calSec.autoStartFromEvents === true
+  );
+  const incomingProfiles = Array.isArray(parsed.profiles) ? parsed.profiles : [];
+  const existingList = Array.isArray(existingProfiles) ? existingProfiles : [];
+  const existingById = new Map();
+  for (const existing of existingList) {
+    if (existing && typeof existing.id === 'string' && existing.id) {
+      existingById.set(existing.id, existing.name || existing.id);
+    }
+  }
+  const replacedProfiles = [];
+  const seenIncomingIds = new Set();
+  for (const incoming of incomingProfiles) {
+    if (!incoming || typeof incoming !== 'object') continue;
+    const rawId = typeof incoming.id === 'string' ? incoming.id.trim()
+      : (typeof incoming.id === 'number' && Number.isFinite(incoming.id) ? String(incoming.id) : '');
+    if (rawId && existingById.has(rawId) && !seenIncomingIds.has(rawId)) {
+      seenIncomingIds.add(rawId);
+      replacedProfiles.push({
+        id: rawId,
+        existingName: existingById.get(rawId),
+        incomingName: typeof incoming.name === 'string' && incoming.name.trim() ? incoming.name.trim() : rawId
+      });
+    }
+  }
+  const newProfileCount = Math.max(0, incomingProfiles.length - replacedProfiles.length);
+  const streakEvents = parsed.streaks && typeof parsed.streaks === 'object' && Array.isArray(parsed.streaks.events) ? parsed.streaks.events.length : 0;
+  return {
+    valid: true,
+    sections,
+    profileCount: incomingProfiles.length,
+    existingProfileCount: existingList.length,
+    replacedProfiles,
+    newProfileCount,
+    streakEvents,
+    armingFlagsProtected
+  };
+}
+
 // This script loads at the end of <body>, after every dialog container.
 initDialogLayers();
-/* exported clamp, formatTimeAgo, hexToRgba, escapeHtml, showContextMenu, LO_GLYPHS, loGlyph, ORIGIN_LABELS, nightKey, nightKeyDate, nightKeyShift, formatIdleClockTime, formatClock, formatClockTarget, DEFAULT_TIMER_NAME, sessionDisplayName, pickWindDownFacts, windDownEffects, twoStepNext */
+/* exported clamp, formatTimeAgo, hexToRgba, escapeHtml, showContextMenu, LO_GLYPHS, loGlyph, ORIGIN_LABELS, nightKey, nightKeyDate, nightKeyShift, formatIdleClockTime, formatClock, formatClockTarget, DEFAULT_TIMER_NAME, sessionDisplayName, pickWindDownFacts, windDownEffects, summarizeBackupImport, twoStepNext */

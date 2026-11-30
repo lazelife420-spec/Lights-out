@@ -144,13 +144,21 @@ test('M7: profiles.import merges existing profiles when merge:true and surfaces 
       assert.ok(all.some(p => p.name === 'Existing Night'), 'existing PC profile is preserved on merge');
       assert.ok(all.some(p => p.name === 'Imported Night'), 'imported profile is added on merge');
 
-      // Simulate write failure by replacing profiles.json with a directory.
+      // Simulate write failure by replacing profiles.json with a directory and verify
+      // both merge:true and merge:false roll back the live in-memory profile library.
+      const beforeFail = profiles.getAll().map(p => ({ ...p }));
       const profilesFile = path.join(dir, 'profiles.json');
       fs.rmSync(profilesFile, { force: true });
       fs.mkdirSync(profilesFile);
-      const failed = profiles.import(JSON.stringify(incoming), { merge: true });
-      assert.equal(failed.success, false);
-      assert.match(failed.error, /Failed to save imported profiles/);
+      const failedMerge = profiles.import(JSON.stringify([{ id: 'should-not-stick', name: 'Ghost', action: 'sleep', mode: 'duration', seconds: 900 }]), { merge: true });
+      assert.equal(failedMerge.success, false);
+      assert.match(failedMerge.error, /Failed to save imported profiles/);
+      assert.deepEqual(profiles.getAll(), beforeFail, 'failed merge import preserves live in-memory profiles');
+
+      const failedReplace = profiles.import(JSON.stringify([{ id: 'should-not-replace', name: 'Ghost 2', action: 'sleep', mode: 'duration', seconds: 900 }]), { merge: false });
+      assert.equal(failedReplace.success, false);
+      assert.match(failedReplace.error, /Failed to save imported profiles/);
+      assert.deepEqual(profiles.getAll(), beforeFail, 'failed replace import preserves live in-memory profiles');
     });
   } finally {
     delete require.cache[require.resolve('../profiles')];
@@ -158,12 +166,63 @@ test('M7: profiles.import merges existing profiles when merge:true and surfaces 
   }
 });
 
-test('M7: main import-all-data checks settings, profiles, and streaks write failures', () => {
+test('M7: main import-all-data checks settings, profiles, and streaks write failures and supports mergeProfiles', () => {
   const block = mainSource.slice(
     mainSource.indexOf("ipcMain.handle('import-all-data'"),
-    mainSource.indexOf("ipcMain.handle('import-all-data'") + 3200
+    mainSource.indexOf("ipcMain.handle('import-all-data'") + 4200
   );
-  assert.match(block, /profiles\.import\(JSON\.stringify\(parsed\.profiles\)\)/);
+  assert.match(block, /requireSave: true/);
+  assert.match(block, /profiles\.import\(JSON\.stringify\(parsed\.profiles\),\s*mergeProfiles \? \{ merge: true \} : undefined\)/);
   assert.match(block, /Failed to save imported settings/);
   assert.match(block, /Failed to save imported streaks/);
+  assert.match(block, /rollbackImportChanges/);
+});
+
+test('M7: summarizeBackupImport detects sections, same-ID replacements, counts, and protected arming flags', () => {
+  const utilsSrc = fs.readFileSync(path.join(__dirname, '..', 'renderer-utils.js'), 'utf8');
+  const fnSource = extractFunction(utilsSrc, 'summarizeBackupImport');
+  const ctx = { JSON, Object, Array, Boolean, Map, Set, Number, Math, String };
+  vm.runInNewContext(`${fnSource}; this.summarize = summarizeBackupImport;`, ctx);
+
+  assert.equal(ctx.summarize('{not-json').valid, false);
+  assert.equal(ctx.summarize('[]').valid, false);
+
+  const existing = [
+    { id: 'keep-me', name: 'Keep Mode' },
+    { id: 'shared-id', name: 'Original Shared Mode' }
+  ];
+  const safeSummary = ctx.summarize(JSON.stringify({
+    settings: { app: { dryRun: true }, customization: {}, activeTimer: { running: true }, unknownSection: {} },
+    profiles: [{ id: 'shared-id', name: 'Updated Shared Mode' }, { id: 'new-id', name: 'Brand New Mode' }],
+    streaks: { events: [{ date: '2026-11-29' }] }
+  }), existing);
+  assert.equal(safeSummary.valid, true);
+  assert.deepEqual([...safeSummary.sections], ['app', 'customization']);
+  assert.equal(safeSummary.profileCount, 2);
+  assert.equal(safeSummary.existingProfileCount, 2);
+  assert.equal(safeSummary.newProfileCount, 1);
+  assert.equal(safeSummary.replacedProfiles.length, 1);
+  assert.equal(safeSummary.replacedProfiles[0].id, 'shared-id');
+  assert.equal(safeSummary.replacedProfiles[0].existingName, 'Original Shared Mode');
+  assert.equal(safeSummary.streakEvents, 1);
+  assert.equal(safeSummary.armingFlagsProtected, false);
+
+  const armedSummary = ctx.summarize(JSON.stringify({
+    settings: { app: { forceShutdown: true, dryRun: false }, calendar: { autoStartFromEvents: true } },
+    profiles: [],
+    streaks: { events: [] }
+  }), existing);
+  assert.equal(armedSummary.armingFlagsProtected, true);
+});
+
+test('M7: backup preview modal markup, same-ID impact text, Escape close, and confirm gating exist', () => {
+  const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const rendererSrc = fs.readFileSync(path.join(__dirname, '..', 'renderer.js'), 'utf8');
+  assert.match(htmlSrc, /id="import-backup-preview-modal"/);
+  assert.match(htmlSrc, /id="import-backup-merge-profiles" checked/);
+  assert.match(htmlSrc, /id="import-backup-mode-impact"/);
+  assert.match(htmlSrc, /id="btn-confirm-import-backup"/);
+  assert.match(rendererSrc, /importBackupPreviewModal\?\.classList\.contains\('active'\)\)\s*\{\s*closeImportBackupPreview\(\);/);
+  assert.match(rendererSrc, /matching IDs/);
+  assert.match(rendererSrc, /btnConfirmImportBackup\?\.addEventListener\('click'/);
 });

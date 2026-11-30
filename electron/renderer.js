@@ -807,6 +807,14 @@ const els = {
   btnExportAllData: document.getElementById('btn-export-all-data'),
   btnImportAllData: document.getElementById('btn-import-all-data'),
   importAllDataInput: document.getElementById('import-all-data-input'),
+  importBackupPreviewModal: document.getElementById('import-backup-preview-modal'),
+  importBackupSummary: document.getElementById('import-backup-summary'),
+  importBackupSafetyNote: document.getElementById('import-backup-safety-note'),
+  importBackupModeImpact: document.getElementById('import-backup-mode-impact'),
+  importBackupMergeProfiles: document.getElementById('import-backup-merge-profiles'),
+  btnCloseImportBackup: document.getElementById('btn-close-import-backup'),
+  btnCancelImportBackup: document.getElementById('btn-cancel-import-backup'),
+  btnConfirmImportBackup: document.getElementById('btn-confirm-import-backup'),
   // Onboarding
   onboarding: document.getElementById('onboarding'),
   onboardBack: document.getElementById('onboard-back'),
@@ -6139,6 +6147,8 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
       } else if (els.panelSet && els.panelSet.style.display !== 'none') {
         await discardSettingsPanelChanges();
         closeSettingsPanel();
+      } else if (els.importBackupPreviewModal?.classList.contains('active')) {
+        closeImportBackupPreview();
       } else if (els.profilesModal?.classList.contains('active')) {
         els.profilesModal.classList.remove('active');
       } else if (els.receiptsModal?.classList.contains('active')) {
@@ -6526,6 +6536,35 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
       notify('Export failed: ' + (result.error || 'Unknown error'), 'error');
     }
   });
+  let pendingImportBackupText = null;
+  let pendingImportBackupPreview = null;
+  function updateImportBackupModeImpact() {
+    if (!els.importBackupModeImpact || !pendingImportBackupPreview) return;
+    const preview = pendingImportBackupPreview;
+    const merge = els.importBackupMergeProfiles ? Boolean(els.importBackupMergeProfiles.checked) : true;
+    if (preview.profileCount === 0) {
+      els.importBackupModeImpact.textContent = `No modes in backup; your ${preview.existingProfileCount} existing mode${preview.existingProfileCount === 1 ? '' : 's'} remain untouched.`;
+      return;
+    }
+    if (merge) {
+      const replacedCount = preview.replacedProfiles.length;
+      const keptCount = Math.max(0, preview.existingProfileCount - replacedCount);
+      if (replacedCount > 0) {
+        const names = preview.replacedProfiles.slice(0, 3).map(r => r.existingName).join(', ');
+        const suffix = replacedCount > 3 ? ` (+${replacedCount - 3} more)` : '';
+        els.importBackupModeImpact.textContent = `Merging adds ${preview.newProfileCount} new mode${preview.newProfileCount === 1 ? '' : 's'}, keeps ${keptCount} existing mode${keptCount === 1 ? '' : 's'}, and replaces ${replacedCount} existing mode${replacedCount === 1 ? '' : 's'} with matching IDs (${names}${suffix}).`;
+      } else {
+        els.importBackupModeImpact.textContent = `Merging adds ${preview.newProfileCount} new mode${preview.newProfileCount === 1 ? '' : 's'} and keeps all ${preview.existingProfileCount} existing mode${preview.existingProfileCount === 1 ? '' : 's'}.`;
+      }
+    } else {
+      els.importBackupModeImpact.textContent = `Replacing deletes all ${preview.existingProfileCount} existing mode${preview.existingProfileCount === 1 ? '' : 's'} and keeps only the ${preview.profileCount} imported mode${preview.profileCount === 1 ? '' : 's'}.`;
+    }
+  }
+  function closeImportBackupPreview() {
+    pendingImportBackupText = null;
+    pendingImportBackupPreview = null;
+    els.importBackupPreviewModal?.classList.remove('active');
+  }
   els.btnImportAllData?.addEventListener('click', () => {
     els.importAllDataInput?.click();
   });
@@ -6534,19 +6573,67 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
     if (!file) return;
     try {
       const text = await file.text();
-      const result = await api.importAllData(text);
-      if (result.success) {
-        // Show what was imported now, so a later Save cannot write the old
-        // form values back over it.
-        await reloadAfterImport();
-        notify('Data imported. Settings, modes and streaks now show the imported values.', 'success');
+      const existingProfiles = await (api.getAllProfiles?.().catch(() => []));
+      const preview = summarizeBackupImport(text, Array.isArray(existingProfiles) ? existingProfiles : []);
+      if (!preview.valid) {
+        notify('Import failed: ' + (preview.error || 'Invalid data format'), 'error');
+        e.target.value = '';
+        return;
+      }
+      pendingImportBackupText = text;
+      pendingImportBackupPreview = preview;
+      if (els.importBackupSummary) {
+        const sCount = preview.sections.length;
+        const pCount = preview.profileCount;
+        const eCount = preview.streakEvents;
+        els.importBackupSummary.textContent = `Backup contains ${sCount} settings section${sCount === 1 ? '' : 's'}, ${pCount} mode${pCount === 1 ? '' : 's'}, and ${eCount} streak event${eCount === 1 ? '' : 's'}.`;
+      }
+      if (els.importBackupSafetyNote) {
+        els.importBackupSafetyNote.textContent = preview.armingFlagsProtected
+          ? 'This backup contains auto-start or power-arming flags. They will NOT be enabled automatically; credentials, pairing codes, and active timers stay on this PC.'
+          : 'Credentials, pairing codes, active timers, and safe PC arming defaults remain protected on this PC.';
+      }
+      if (els.importBackupMergeProfiles) els.importBackupMergeProfiles.checked = true;
+      updateImportBackupModeImpact();
+      if (els.importBackupPreviewModal) {
+        els.importBackupPreviewModal.classList.add('active');
       } else {
-        notify('Import failed: ' + (result.error || 'Unknown error'), 'error');
+        const result = await api.importAllData(text, { mergeProfiles: true });
+        if (result.success) {
+          await reloadAfterImport();
+          notify('Data imported. Settings, modes and streaks now show the imported values.', 'success');
+        } else {
+          notify('Import failed: ' + (result.error || 'Unknown error'), 'error');
+        }
       }
     } catch (err) {
       notify('Import error: ' + err.message, 'error');
     }
     e.target.value = '';
+  });
+  els.importBackupMergeProfiles?.addEventListener('change', updateImportBackupModeImpact);
+  els.btnCloseImportBackup?.addEventListener('click', closeImportBackupPreview);
+  els.btnCancelImportBackup?.addEventListener('click', closeImportBackupPreview);
+  els.importBackupPreviewModal?.addEventListener('click', (e) => {
+    if (e.target === els.importBackupPreviewModal) closeImportBackupPreview();
+  });
+  els.btnConfirmImportBackup?.addEventListener('click', async () => {
+    const text = pendingImportBackupText;
+    const mergeProfiles = els.importBackupMergeProfiles ? Boolean(els.importBackupMergeProfiles.checked) : true;
+    closeImportBackupPreview();
+    if (!text) return;
+    try {
+      const result = await api.importAllData(text, { mergeProfiles });
+      if (result.success) {
+        await reloadAfterImport();
+        notify('Data imported. Settings, modes and streaks now show the imported values.', 'success');
+      } else {
+        if (result.rehydrated || result.partialPersist) await reloadAfterImport();
+        notify('Import failed: ' + (result.error || 'Unknown error'), 'error');
+      }
+    } catch (err) {
+      notify('Import error: ' + err.message, 'error');
+    }
   });
 
   // My Modes shortcuts: Ctrl+1..9 loads the card in that position (pinned

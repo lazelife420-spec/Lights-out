@@ -399,6 +399,8 @@ function exportProfiles() {
 }
 
 function importProfiles(jsonString, { merge = false } = {}) {
+  const previousCache = profilesCache;
+  const previousMigrations = lastIdMigrations;
   try {
     const parsed = JSON.parse(jsonString);
     if (!Array.isArray(parsed)) {
@@ -407,7 +409,7 @@ function importProfiles(jsonString, { merge = false } = {}) {
 
     const normalized = normalizeAll(parsed);
     if (merge) {
-      const merged = [...profilesCache];
+      const merged = [...previousCache];
       for (const incoming of normalized) {
         const existingIndex = merged.findIndex(p => p.id === incoming.id);
         if (existingIndex >= 0) {
@@ -422,10 +424,14 @@ function importProfiles(jsonString, { merge = false } = {}) {
     }
     const saved = saveProfilesToDisk();
     if (!saved) {
+      profilesCache = previousCache;
+      lastIdMigrations = previousMigrations;
       return { success: false, error: 'Failed to save imported profiles' };
     }
     return { success: true, count: normalized.length, total: profilesCache.length };
   } catch (error) {
+    profilesCache = previousCache;
+    lastIdMigrations = previousMigrations;
     return { success: false, error: `Import failed: ${error.message}` };
   }
 }

@@ -200,7 +200,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Data export/import
   exportAllData: () => ipcRenderer.invoke('export-all-data'),
-  importAllData: (jsonData) => ipcRenderer.invoke('import-all-data', jsonData),
+  importAllData: (jsonData, options) => ipcRenderer.invoke('import-all-data', jsonData, options),
 
   // Calendar providers
   getCalendarProviders: () => ipcRenderer.invoke('get-calendar-providers'),
