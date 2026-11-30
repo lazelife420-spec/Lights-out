@@ -56,7 +56,7 @@ test('auto asks Intl for the region locale the preload bridge exposes', () => {
 test('main validates the region locale and the preload only accepts a BCP 47 tag', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
   const preload = fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf8');
-  assert.match(main, /additionalArguments: \[`--lo-region-locale=\$\{regionLocaleArg\(\)\}`\]/);
+  assert.match(main, /additionalArguments: \[`--lo-region-locale=\$\{regionLocaleArg\(\)\}`/);
   assert.match(main, /app\.getSystemLocale\(\)/);
   const re = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,4}$/;
   assert.ok(preload.includes(re.source));

@@ -8,7 +8,8 @@ param(
     [string]$Version = (Get-Content (Join-Path $SourceRoot 'package.json') | ConvertFrom-Json).version,
     [switch]$DryRun,
     [switch]$SkipZip,
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    [switch]$QaBuild
 )
 
 $ErrorActionPreference = 'Stop'
@@ -137,6 +138,12 @@ $dependencyExit = $LASTEXITCODE
 Pop-Location
 if ($dependencyExit -ne 0) { throw "Production dependency installation failed: $dependencyExit" }
 Remove-Item (Join-Path $AppDir 'package-lock.json') -ErrorAction SilentlyContinue
+$qaStampPath = Join-Path $AppDir '.qa-build.json'
+Remove-Item $qaStampPath -Force -ErrorAction SilentlyContinue
+if ($QaBuild) {
+    @{ qaBuild = $true } | ConvertTo-Json -Compress | Set-Content -LiteralPath $qaStampPath -Encoding UTF8
+    Write-Host "QA build stamp written: $qaStampPath" -ForegroundColor Yellow
+}
 
 # 4b. Remove non-runtime package artifacts from production node_modules
 $nodeModulesDir = Join-Path $AppDir 'node_modules'
@@ -162,6 +169,14 @@ if (Test-Path $exe) {
     throw 'electron.exe not found in staged runtime; cannot produce launcher.'
 }
 
+# 6b. Flip Electron production fuses before stamping/signing
+$fusesScript = Join-Path $PSScriptRoot 'electron-fuses.js'
+if (-not (Test-Path $fusesScript)) {
+    throw 'electron-fuses.js not found; refusing to package unfused Electron binary.'
+}
+& node $fusesScript --apply $newExe
+if ($LASTEXITCODE -ne 0) { throw "Electron fuse application failed: $LASTEXITCODE" }
+
 # 7. Stamp Lights Out Windows identity on the staged executable
 $stampScript = Join-Path $PSScriptRoot 'stamp-windows-identity.ps1'
 if (Test-Path $stampScript) {
@@ -170,11 +185,13 @@ if (Test-Path $stampScript) {
     throw 'stamp-windows-identity.ps1 not found; refusing to package unbranded executable.'
 }
 
-# 8. Verify the executable identity
+# 8. Verify the executable identity and final fuse state
 $verifyScript = Join-Path $PSScriptRoot 'verify-windows-identity.ps1'
 if (Test-Path $verifyScript) {
     & $verifyScript -ExePath $newExe
 }
+& node $fusesScript --verify $newExe
+if ($LASTEXITCODE -ne 0) { throw "Electron fuse verification failed on stamped executable: $LASTEXITCODE" }
 
 # 9. Produce deterministic distribution artifacts.
 Normalize-ZipTimestamps -Root $UnpackedDir

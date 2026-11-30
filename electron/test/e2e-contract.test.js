@@ -12,9 +12,9 @@ const E2E_RUNNER_SRC = fs.readFileSync(path.join(ELECTRON_ROOT, 'scripts', 'e2e-
 const DESKTOP_GATE_SRC = fs.readFileSync(path.join(ELECTRON_ROOT, 'scripts', 'desktop-ux-functional-gate.js'), 'utf8');
 
 test('package.json exposes distinct test:e2e:ci and test:e2e:desktop script targets', () => {
-  assert.equal(PACKAGE_JSON.scripts['test:e2e:ci'], 'npm run build && node scripts/e2e-runner.js --ci');
+  assert.equal(PACKAGE_JSON.scripts['test:e2e:ci'], 'npm run build:qa && node scripts/e2e-runner.js --ci');
   assert.equal(PACKAGE_JSON.scripts['test:e2e:desktop'], 'node scripts/desktop-ux-functional-gate.js --desktop-ux-proof');
-  assert.equal(PACKAGE_JSON.scripts['test:e2e'], 'npm run build && node scripts/e2e-runner.js');
+  assert.equal(PACKAGE_JSON.scripts['test:e2e'], 'npm run build:qa && node scripts/e2e-runner.js');
 });
 
 test('CI lane (--ci) runs packaged-truth-smoke as required and skips interactive native input', () => {

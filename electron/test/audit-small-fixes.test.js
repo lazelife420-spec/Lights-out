@@ -108,7 +108,7 @@ test('autopilot never inherits a saved Force setting', () => {
 
 test('First Light is never created, replaced or deleted from a QA or installer-verification launch', () => {
   const isolated = extractFunction(mainSource, 'firstLightHostIsolated');
-  assert.match(isolated, /return QA_POWER_LOCK \|\| process\.env\.LIGHTS_OUT_INSTALLER_QA === '1';/);
+  assert.match(isolated, /return QA_POWER_LOCK \|\| INSTALLER_QA_MODE;/);
   for (const channel of ['schedule-wake-alarm', 'remove-wake-alarm']) {
     const start = mainSource.indexOf(`ipcMain.handle('${channel}'`);
     const block = mainSource.slice(start, mainSource.indexOf('});', start));

@@ -283,10 +283,10 @@ test('Desktop UX proof mode records the attempt AND blocks it (never power-cycle
   assert.equal(spawnCalls.length, 0);
 });
 
-test('main.js derives QA_POWER_LOCK from the proof flag or an explicit env opt-in only', () => {
+test('main.js derives QA_POWER_LOCK from QA_BUILD_ALLOWED and the proof flag or explicit env opt-in only', () => {
   assert.match(
     mainSource,
-    /const QA_POWER_LOCK = DESKTOP_UX_PROOF \|\| process\.env\.LIGHTS_OUT_QA_POWER_LOCK === '1';/
+    /const QA_POWER_LOCK = QA_BUILD_ALLOWED && \(DESKTOP_UX_PROOF \|\| process\.env\.LIGHTS_OUT_QA_POWER_LOCK === '1'\);/
   );
   const lockIndex = executePowerActionSource.indexOf('if (QA_POWER_LOCK)');
   const dispatchIndex = executePowerActionSource.indexOf('dispatchPowerAction(');

@@ -121,7 +121,11 @@ jobs:
         run: npm run test:geometry
       - name: Build installer and portable ZIP
         run: npm run build
+      - name: Build QA-stamped runtime for CI E2E
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-native-windows.ps1 -OutputRoot ..\dist-native-qa -QaBuild -SkipInstaller
       - name: Unattended packaged and Night Modes qualification
+        env:
+          LIGHTS_OUT_PACKAGED_EXE: ${{ github.workspace }}\dist-native-qa\win-unpacked\Lights Out.exe
         run: node scripts/e2e-runner.js --ci
       - name: Verify installer, portable contents and checksums
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-windows-release.ps1

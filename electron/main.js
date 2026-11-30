@@ -89,14 +89,28 @@ if (releaseGates.HANDOFF_PAIRING) {
   app.on('before-quit', () => handoffService.close());
 }
 
-// Desktop UX Functional Gate instrumentation: only active when an explicit
-// proof flag is supplied. Never records in normal production runs.
-const DESKTOP_UX_PROOF = process.argv.includes('--desktop-ux-proof') || process.env.LIGHTS_OUT_DESKTOP_UX_GATE === '1';
+// Desktop UX Functional Gate & QA power lock: in packaged builds, only
+// honoured when the package carries a QA build stamp (.qa-build.json). Dev
+// launches (!app.isPackaged) always allow QA isolation flags.
+function isQaBuildAllowed() {
+  if (!app.isPackaged) return true;
+  try {
+    const stampPath = path.join(__dirname, '.qa-build.json');
+    if (!fs.existsSync(stampPath)) return false;
+    const stamp = JSON.parse(fs.readFileSync(stampPath, 'utf8'));
+    return Boolean(stamp && stamp.qaBuild === true);
+  } catch {
+    return false;
+  }
+}
+const QA_BUILD_ALLOWED = isQaBuildAllowed();
+const DESKTOP_UX_PROOF = QA_BUILD_ALLOWED && (process.argv.includes('--desktop-ux-proof') || process.env.LIGHTS_OUT_DESKTOP_UX_GATE === '1');
 const SUPPRESS_AUTOMATION_TRAY = DESKTOP_UX_PROOF || process.env.LIGHTS_OUT_SUPPRESS_TRAY === '1';
 // QA power lock: automated proof/QA launches must never power-cycle the host,
 // even if a run reaches executePowerAction with Test Mode off. It can only
 // remove capability (block a real action); it never enables one.
-const QA_POWER_LOCK = DESKTOP_UX_PROOF || process.env.LIGHTS_OUT_QA_POWER_LOCK === '1';
+const QA_POWER_LOCK = QA_BUILD_ALLOWED && (DESKTOP_UX_PROOF || process.env.LIGHTS_OUT_QA_POWER_LOCK === '1');
+const INSTALLER_QA_MODE = QA_BUILD_ALLOWED && process.env.LIGHTS_OUT_INSTALLER_QA === '1';
 const startInvocationLog = [];
 const realPowerActionLog = [];
 
@@ -134,7 +148,7 @@ function writeStartupLog(message, extra) {
 watchdog.setLogger(writeStartupLog);
 // Isolated QA/proof/installer-verification launches never touch the per-user
 // scheduled task that belongs to the owner's real installation.
-watchdog.setEnabled(!(QA_POWER_LOCK || process.env.LIGHTS_OUT_INSTALLER_QA === '1'));
+watchdog.setEnabled(!(QA_POWER_LOCK || INSTALLER_QA_MODE));
 
 // Keep enough local lifecycle evidence to explain an interrupted unattended run.
 // Only timer metadata is written: no settings, window titles or device details.
@@ -549,7 +563,7 @@ function createWindow() {
       // The Windows regional format (not the app language), so the
       // Automatic time format follows the user's region clock. A BCP 47 tag
       // only; anything else is dropped.
-      additionalArguments: [`--lo-region-locale=${regionLocaleArg()}`]
+      additionalArguments: [`--lo-region-locale=${regionLocaleArg()}`, ...(DESKTOP_UX_PROOF ? ['--lo-qa-proof=1'] : [])]
     }
   });
 
@@ -3051,7 +3065,7 @@ function setRunAtLogin(enabled) {
   // ('electron.app.Lights Out'), whatever exe it points at. An isolated QA,
   // proof or installer-verification launch must never add or delete the
   // owner's login item, so it only reports the current state.
-  if (QA_POWER_LOCK || process.env.LIGHTS_OUT_INSTALLER_QA === '1') return getLoginSettings();
+  if (QA_POWER_LOCK || (typeof INSTALLER_QA_MODE === 'boolean' ? INSTALLER_QA_MODE : process.env.LIGHTS_OUT_INSTALLER_QA === '1')) return getLoginSettings();
   app.setLoginItemSettings({
     openAtLogin: Boolean(enabled),
     openAsHidden: false,
@@ -3227,7 +3241,7 @@ ipcMain.handle('get-open-browsers', async () => {
 // the owner's real installation.
 const FIRST_LIGHT_QA_REFUSAL = Object.freeze({ success: false, code: 'QA_LAUNCH', error: 'First Light is not changed from a QA launch.' });
 function firstLightHostIsolated() {
-  return QA_POWER_LOCK || process.env.LIGHTS_OUT_INSTALLER_QA === '1';
+  return QA_POWER_LOCK || INSTALLER_QA_MODE;
 }
 ipcMain.handle('schedule-wake-alarm', async (event, alarmTime) => {
   if (firstLightHostIsolated()) return { ...FIRST_LIGHT_QA_REFUSAL };

@@ -116,5 +116,5 @@ test('QA and proof launches never touch the scheduled task', async (t) => {
   assert.equal(disarmed.skipped, true);
   assert.equal(calls.length, 0);
   const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'main.js'), 'utf8');
-  assert.ok(main.includes("watchdog.setEnabled(!(QA_POWER_LOCK || process.env.LIGHTS_OUT_INSTALLER_QA === '1'));"), 'main gates the watchdog for QA launches');
+  assert.ok(main.includes('watchdog.setEnabled(!(QA_POWER_LOCK || INSTALLER_QA_MODE));'), 'main gates the watchdog for QA launches');
 });
