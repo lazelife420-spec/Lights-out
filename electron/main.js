@@ -1837,14 +1837,24 @@ function applyDimPhase(remainingSeconds, totalSeconds, { dryRun = typeof timerSt
   }
   const appSettings = settingsStore.getSection('app') || {};
   if (appSettings.nightLightOnDim === true && !windDownChanges.nightLightAttempt) {
-    // Enable Windows Night Light (blue-light filter) during dim phase only when
-    // the CloudStore key exists and the write succeeds; nightLightAttempt resolves
-    // to true only on confirmed write so restoreAfterTimer never removes a
-    // user's own Night Light setting after an unavailable or failed attempt.
+    // Enable Windows Night Light (blue-light filter) during dim phase using a
+    // single-quoted PowerShell path (so $windows is never expanded) and capture
+    // any pre-existing Data bytes so restoreAfterTimer puts them back rather than
+    // deleting the user's prior value.
     const nightLightRegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default$windows.data.bluelightreduction\\windows.data.bluelightreduction.bluelightreductionstate';
     windDownChanges.nightLightAttempt = executePowerShell(
-      `if (Test-Path -LiteralPath "${nightLightRegPath}") { Set-ItemProperty -LiteralPath "${nightLightRegPath}" -Name "Data" -Value ([byte[]](2,0,0,0)) -ErrorAction Stop } else { throw "NIGHT_LIGHT_UNAVAILABLE" }`
-    ).then(out => String(out || '').trim() !== 'UNAVAILABLE').catch(() => false);
+      `$p = '${nightLightRegPath}'; if (-not (Test-Path -LiteralPath $p)) { throw 'NIGHT_LIGHT_UNAVAILABLE' }; $prev = (Get-ItemProperty -LiteralPath $p -Name 'Data' -ErrorAction SilentlyContinue).Data; Set-ItemProperty -LiteralPath $p -Name 'Data' -Value ([byte[]](2,0,0,0)) -ErrorAction Stop; if ($null -ne $prev -and $prev.Length -gt 0) { 'PREV:' + [Convert]::ToBase64String([byte[]]$prev) } else { 'NONE' }`
+    ).then(out => {
+      const trimmed = String(out || '').trim();
+      if (trimmed === 'UNAVAILABLE') return { applied: false };
+      if (trimmed.startsWith('PREV:')) {
+        const b64 = trimmed.slice(5).trim();
+        if (/^[A-Za-z0-9+/=]+$/.test(b64)) {
+          return { applied: true, hadPrior: true, priorBase64: b64 };
+        }
+      }
+      return { applied: true, hadPrior: false, priorBase64: null };
+    }).catch(() => ({ applied: false }));
   }
   // Focus mode: close distracting apps during dim phase.
   applyFocusMode(true);
@@ -1912,15 +1922,21 @@ function restoreAfterTimer({ reason = 'cancel' } = {}) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setOpacity(userWindowOpacity());
   // Tell renderer to end dim phase.
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('dim-phase-ended');
-  // Disable Windows Night Light, only if this run's wind-down confirmed it turned it on.
+  // Restore Windows Night Light only if this run's wind-down confirmed it wrote it,
+  // restoring any prior Data bytes when present rather than deleting the user's value.
   const nightLightAttempt = windDownChanges.nightLightAttempt;
   windDownChanges.nightLightAttempt = null;
   if (nightLightAttempt) {
     const nightLightRegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default$windows.data.bluelightreduction\\windows.data.bluelightreduction.bluelightreductionstate';
-    nightLightAttempt.then(applied => {
-      if (!applied) return;
+    nightLightAttempt.then(state => {
+      if (!state || !state.applied) return;
+      if (state.hadPrior && state.priorBase64 && /^[A-Za-z0-9+/=]+$/.test(state.priorBase64)) {
+        return executePowerShell(
+          `$p = '${nightLightRegPath}'; if (Test-Path -LiteralPath $p) { Set-ItemProperty -LiteralPath $p -Name 'Data' -Value ([Convert]::FromBase64String('${state.priorBase64}')) -ErrorAction SilentlyContinue }`
+        );
+      }
       return executePowerShell(
-        `if (Test-Path -LiteralPath "${nightLightRegPath}") { Remove-ItemProperty -LiteralPath "${nightLightRegPath}" -Name "Data" -ErrorAction SilentlyContinue }`
+        `$p = '${nightLightRegPath}'; if (Test-Path -LiteralPath $p) { Remove-ItemProperty -LiteralPath $p -Name 'Data' -ErrorAction SilentlyContinue }`
       );
     }).catch(() => {});
   }

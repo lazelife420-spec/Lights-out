@@ -52,7 +52,7 @@ function extractStatement(source, startsWith) {
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function createSandbox({ app = {}, pausedCount = 0, holdPause = false, failNightLight = false } = {}) {
+function createSandbox({ app = {}, pausedCount = 0, holdPause = false, failNightLight = false, priorNightLightBase64 = null, nightLightStdout = '' } = {}) {
   const calls = { resume: 0, pause: 0, ps: [], sent: [] };
   let releasePause = null;
   const sandbox = {
@@ -74,7 +74,10 @@ function createSandbox({ app = {}, pausedCount = 0, holdPause = false, failNight
     executePowerShell: async command => {
       calls.ps.push(command);
       if (failNightLight && /bluelightreduction/.test(command)) throw new Error('NIGHT_LIGHT_UNAVAILABLE');
-      return '';
+      if (priorNightLightBase64 && /Set-ItemProperty/.test(command) && /bluelightreduction/.test(command) && !/FromBase64String/.test(command)) {
+        return `PREV:${priorNightLightBase64}\n`;
+      }
+      return nightLightStdout;
     },
     applyFocusMode: () => {},
     wifiGuard: { blockInternet: async () => ({ success: false }), unblockInternet: async () => ({ success: false }) },
@@ -173,7 +176,7 @@ test('a run whose dim phase did not touch Night Light leaves the user\'s Night L
   assert.equal(nightLightRemovals(calls), 0);
 });
 
-test('when Night Light write fails or is unavailable, restoreAfterTimer never removes the registry property', async () => {
+test('when Night Light write fails or is unavailable, restoreAfterTimer leaves registry alone', async () => {
   const { sandbox, calls } = createSandbox({ app: { nightLightOnDim: true }, failNightLight: true });
   sandbox.applyDimPhase(60, 240);
   sandbox.applyDimPhase(30, 240);
@@ -181,5 +184,33 @@ test('when Night Light write fails or is unavailable, restoreAfterTimer never re
   sandbox.restoreAfterTimer();
   await flush();
   await flush();
+  assert.equal(calls.ps.length, 1, 'failed write triggers no restore write or removal');
   assert.equal(nightLightRemovals(calls), 0, 'failed/unavailable Night Light is never removed on restore');
+});
+
+test('when Night Light Data was originally absent (NONE), cleanup removes Data once without writing prior bytes', async () => {
+  const { sandbox, calls } = createSandbox({ app: { nightLightOnDim: true }, nightLightStdout: 'NONE\n' });
+  sandbox.applyDimPhase(60, 240);
+  assert.equal(nightLightWrites(calls), 1);
+  sandbox.restoreAfterTimer();
+  await flush();
+  await flush();
+  assert.equal(nightLightRemovals(calls), 1, 'originally absent Data is removed once on cleanup');
+  assert.equal(calls.ps.filter(c => /FromBase64String/.test(c)).length, 0);
+});
+
+test('Night Light PowerShell path is single-quoted and restores prior Data bytes instead of deleting Data', async () => {
+  const prior = Buffer.from([1, 2, 3, 4]).toString('base64');
+  const { sandbox, calls } = createSandbox({ app: { nightLightOnDim: true }, priorNightLightBase64: prior });
+  sandbox.applyDimPhase(60, 240);
+  assert.equal(nightLightWrites(calls), 1);
+  assert.match(calls.ps[0], /'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default\$windows\.data\.bluelightreduction\\windows\.data\.bluelightreduction\.bluelightreductionstate'/, 'registry path is single-quoted so $windows is never expanded');
+  sandbox.restoreAfterTimer();
+  await flush();
+  await flush();
+  assert.equal(nightLightRemovals(calls), 0, 'prior Data property is not deleted');
+  const restoreCmd = calls.ps.find(c => /FromBase64String/.test(c));
+  assert.ok(restoreCmd, 'restore command writes back prior Data bytes');
+  assert.match(restoreCmd, new RegExp(`FromBase64String\\('${prior}'\\)`));
+  assert.match(restoreCmd, /'HKCU:\\[^']*default\$windows/);
 });
