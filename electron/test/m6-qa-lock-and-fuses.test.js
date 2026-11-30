@@ -99,6 +99,10 @@ test('M6: packaged QA-stamped build and dev launches honour QA_POWER_LOCK, DESKT
       INSTALLER_QA_MODE: true
     });
 
+    // Tolerate a UTF-8 BOM if written externally, while package-native-windows.ps1 writes BOM-free UTF-8.
+    fs.writeFileSync(path.join(dir, '.qa-build.json'), '\uFEFF' + JSON.stringify({ qaBuild: true }), 'utf8');
+    assert.equal(evalQaPolicy({ isPackaged: true, appDir: dir, env: { LIGHTS_OUT_QA_POWER_LOCK: '1' } }).QA_POWER_LOCK, true);
+
     const devRes = evalQaPolicy({
       isPackaged: false,
       appDir: dir,

@@ -141,7 +141,8 @@ Remove-Item (Join-Path $AppDir 'package-lock.json') -ErrorAction SilentlyContinu
 $qaStampPath = Join-Path $AppDir '.qa-build.json'
 Remove-Item $qaStampPath -Force -ErrorAction SilentlyContinue
 if ($QaBuild) {
-    @{ qaBuild = $true } | ConvertTo-Json -Compress | Set-Content -LiteralPath $qaStampPath -Encoding UTF8
+    $qaJson = (@{ qaBuild = $true } | ConvertTo-Json -Compress)
+    [System.IO.File]::WriteAllText($qaStampPath, $qaJson, (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "QA build stamp written: $qaStampPath" -ForegroundColor Yellow
 }
 

@@ -97,7 +97,7 @@ function isQaBuildAllowed() {
   try {
     const stampPath = path.join(__dirname, '.qa-build.json');
     if (!fs.existsSync(stampPath)) return false;
-    const stamp = JSON.parse(fs.readFileSync(stampPath, 'utf8'));
+    const stamp = JSON.parse(fs.readFileSync(stampPath, 'utf8').replace(/^\uFEFF/, ''));
     return Boolean(stamp && stamp.qaBuild === true);
   } catch {
     return false;
