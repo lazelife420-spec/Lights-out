@@ -53,11 +53,17 @@ function load() {
   return cache;
 }
 
+let lastSaveOk = true;
+
 function save() {
-  if (!cache) return;
+  if (!cache) { lastSaveOk = false; return false; }
   try {
-    writeTmpVerifyRename(getConfigPath(), cache);
-  } catch { /* best-effort */ }
+    lastSaveOk = Boolean(writeTmpVerifyRename(getConfigPath(), cache));
+    return lastSaveOk;
+  } catch {
+    lastSaveOk = false;
+    return false;
+  }
 }
 
 const FORBIDDEN_MERGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -658,8 +664,8 @@ function replaceAll(nextData) {
   normalized.bestStreak = longestRun(normalized.events);
   normalized.achievements = checkAchievements(normalized);
   cache = normalized;
-  save();
-  return getSummary();
+  const saved = save();
+  return { ...getSummary(), saved };
 }
 
 function formatTime() {
@@ -681,6 +687,7 @@ module.exports = {
   getTrend,
   exportData,
   replaceAll,
+  lastSaveSucceeded: () => lastSaveOk,
   // Testing helpers.
   _longestRun: longestRun,
   _countedNights: countedNights,

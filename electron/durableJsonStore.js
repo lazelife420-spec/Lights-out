@@ -84,8 +84,20 @@ function writeTmpVerifyRename(file, data) {
   }
 }
 
+function quarantineCorruptFile(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const target = `${filePath}.corrupt-${Date.now()}`;
+    fs.copyFileSync(filePath, target, fs.constants.COPYFILE_EXCL);
+    return target;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Safely loads JSON from primary file with automatic backup recovery if primary is corrupt/missing.
+ * Quarantines corrupt primary/backup bytes before recovery or fallback.
  * @param {string} file - Target file path
  * @param {function} [validator] - Optional function(parsed) returning boolean
  * @returns {{ data: any, recovered: boolean }} Result object with parsed data or null
@@ -115,9 +127,11 @@ function safeLoadJson(file, validator = null) {
       if (parsed !== null) {
         return { data: parsed, recovered: false };
       }
+      quarantineCorruptFile(file);
     }
   } catch (err) {
     console.warn(`durableJsonStore: primary file ${file} corrupt or unreadable:`, err.message);
+    quarantineCorruptFile(file);
   }
 
   // 2. Try backup file.
@@ -129,9 +143,11 @@ function safeLoadJson(file, validator = null) {
         console.warn(`durableJsonStore: primary file ${file} corrupt/missing; successfully recovered from backup.`);
         return { data: parsed, recovered: true };
       }
+      quarantineCorruptFile(bakFile);
     }
   } catch (err) {
     console.warn(`durableJsonStore: backup file ${bakFile} corrupt or unreadable:`, err.message);
+    quarantineCorruptFile(bakFile);
   }
 
   return { data: null, recovered: false };

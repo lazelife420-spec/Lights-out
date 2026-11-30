@@ -982,8 +982,9 @@ function normalizeTimerOptions(input, legacyAction) {
   if (typeof input === 'number') {
     // The legacy numeric form follows the same Test Mode rule as an object
     // that omits dryRun: it inherits the persisted setting, never REAL by default.
+    const requestedMinutes = Number.isFinite(input) ? input : 1;
     return {
-      durationSeconds: Math.max(1, Math.round(input * 60)),
+      durationSeconds: Math.min(24 * 60 * 60, Math.max(1, Math.round(requestedMinutes * 60))),
       action: legacyAction || 'shutdown',
       dryRun: Boolean((settingsStore.getSection('app') || {}).dryRun),
       forceShutdown: false,
@@ -1018,7 +1019,7 @@ function normalizeTimerOptions(input, legacyAction) {
     // user's graceMinutes setting (quick starts and calendar auto-start used to
     // get a fixed 2 min here, while Begin Ritual and autopilot honoured it).
     gracePeriod: options.gracePeriod !== undefined && options.gracePeriod !== null && Number.isFinite(Number(options.gracePeriod))
-      ? Math.max(0, Number(options.gracePeriod))
+      ? Math.min(60, Math.max(0, Number(options.gracePeriod)))
       : undefined,
     profileId: typeof options.profileId === 'string' ? options.profileId : null,
     source: options.source === 'remote' ? 'remote' : 'local',
@@ -1244,8 +1245,8 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
   }
   const graceOption = options.gracePeriod === undefined || options.gracePeriod === null ? NaN : Number(options.gracePeriod);
   const graceSetting = appSettings.graceMinutes === undefined || appSettings.graceMinutes === null ? NaN : Number(appSettings.graceMinutes);
-  timerState.gracePeriod = Number.isFinite(graceOption) ? Math.max(0, graceOption)
-    : Number.isFinite(graceSetting) ? Math.max(0, graceSetting) : 2;
+  timerState.gracePeriod = Number.isFinite(graceOption) ? Math.min(60, Math.max(0, graceOption))
+    : Number.isFinite(graceSetting) ? Math.min(60, Math.max(0, graceSetting)) : 2;
   timerState.origin = typeof options.origin === 'string' ? options.origin : 'this-pc';
   timerState.snoozesUsed = 0;
   timerState.routineOccurrenceKey = options.routineOccurrenceKey || null;
@@ -2017,7 +2018,7 @@ function playFirstLight(requestId) {
         mainWindow.webContents.send('first-light-ended');
       }
       // Clean up the scheduled task after it fires.
-      alarm.removeWakeAlarm(requestId).catch(() => {});
+      if (!firstLightHostIsolated()) alarm.removeWakeAlarm(requestId).catch(() => {});
       firstLightDelivery.flush();
     }
   }, 1000);
@@ -3320,9 +3321,17 @@ ipcMain.handle('import-all-data', async (event, jsonData) => {
         // Credential-bearing destinations go through the same sanitizers as
         // the save paths, applied to the merged result so a redacted backup
         // cannot disable a configured provider.
-        if (section === 'wifiGuard') settingsStore.updateSection(section, capabilityTruth.sanitizeWifiGuard({ ...settingsStore.getSection(section), ...value }));
-        else if (section === 'accountability') settingsStore.updateSection(section, capabilityTruth.sanitizeAccountability({ ...settingsStore.getSection(section), ...value }));
-        else settingsStore.updateSection(section, value);
+        if (section === 'wifiGuard') {
+          if (settingsStore.updateSection(section, capabilityTruth.sanitizeWifiGuard({ ...settingsStore.getSection(section), ...value })) === false) {
+            return { success: false, error: 'Failed to save imported settings' };
+          }
+        } else if (section === 'accountability') {
+          if (settingsStore.updateSection(section, capabilityTruth.sanitizeAccountability({ ...settingsStore.getSection(section), ...value })) === false) {
+            return { success: false, error: 'Failed to save imported settings' };
+          }
+        } else if (settingsStore.updateSection(section, value) === false) {
+          return { success: false, error: 'Failed to save imported settings' };
+        }
       }
     }
     if (parsed.profiles && Array.isArray(parsed.profiles)) {
@@ -3332,6 +3341,9 @@ ipcMain.handle('import-all-data', async (event, jsonData) => {
       profileIdentity.reconcilePersistedSelection(settingsStore, profiles);
     }
     if (parsed.streaks && typeof parsed.streaks === 'object') streaks.replaceAll(parsed.streaks);
+    if (parsed.streaks && typeof parsed.streaks === 'object' && typeof streaks.lastSaveSucceeded === 'function' && !streaks.lastSaveSucceeded()) {
+      return { success: false, error: 'Failed to save imported streaks' };
+    }
     rehydrateAfterImport();
     return { success: true };
   } catch (err) {

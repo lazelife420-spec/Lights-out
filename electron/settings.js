@@ -543,6 +543,17 @@ function clone(value) {
     : JSON.parse(JSON.stringify(value));
 }
 
+function quarantineCorruptFile(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const target = `${filePath}.corrupt-${Date.now()}`;
+    fs.copyFileSync(filePath, target, fs.constants.COPYFILE_EXCL);
+    return target;
+  } catch {
+    return null;
+  }
+}
+
 function tryParseSettingsFile(filePath) {
   if (!fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, 'utf8');
@@ -577,8 +588,10 @@ function load() {
       syncClockFaceOnLoad(cache.app, parsed.app);
       return cache;
     }
+    if (fs.existsSync(file)) quarantineCorruptFile(file);
   } catch (error) {
     console.error('Failed to load settings (primary):', error.message);
+    quarantineCorruptFile(file);
   }
 
   // PRIMARY_CORRUPT_BACKUP_VALID: recover from backup.
@@ -593,8 +606,10 @@ function load() {
       save();
       return cache;
     }
+    if (fs.existsSync(bakFile)) quarantineCorruptFile(bakFile);
   } catch (error) {
     console.error('Failed to load settings (backup):', error.message);
+    quarantineCorruptFile(bakFile);
   }
 
   // PRIMARY_AND_BACKUP_CORRUPT or FIRST_RUN: use DEFAULTS.
