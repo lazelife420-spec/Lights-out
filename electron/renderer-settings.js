@@ -1078,4 +1078,4 @@ function setupWarningHandlers() {
     if (event.target === els.warningModal) hideWarningModal();
   });
 }
-/* exported sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */
+/* exported sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, applyNightDim, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */

@@ -46,6 +46,38 @@ test('pair-check distinguishes a valid token from missing or expired pairing', (
   assert.equal(companion.pairCheckStatus('current-token', ''), 401);
 });
 
+test('shortPairExchange accepts a valid 6-char hex short code case-insensitively and enforces lockout', () => {
+  const fullToken = 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788';
+  assert.deepEqual(companion.shortPairExchange(' a1b2c3 ', fullToken, 0), {
+    statusCode: 200,
+    token: fullToken
+  });
+  assert.deepEqual(companion.shortPairExchange('A1B2C3', fullToken, companion.SHORT_CODE_MAX_FAILURES - 1), {
+    statusCode: 200,
+    token: fullToken
+  });
+  assert.deepEqual(companion.shortPairExchange('ffffff', fullToken, 0), {
+    statusCode: 403,
+    error: 'INVALID_SHORT_CODE'
+  });
+  assert.deepEqual(companion.shortPairExchange('a1b2c', fullToken, 0), {
+    statusCode: 403,
+    error: 'INVALID_SHORT_CODE'
+  });
+  assert.deepEqual(companion.shortPairExchange('a1b2c3', fullToken, companion.SHORT_CODE_MAX_FAILURES), {
+    statusCode: 429,
+    error: 'SHORT_CODE_LOCKED'
+  });
+  assert.deepEqual(companion.shortPairExchange('a1b2c3', '', 0), {
+    statusCode: 401,
+    error: 'COMPANION_NOT_READY'
+  });
+  assert.deepEqual(companion.shortPairExchange('not-hex', 'not-hex-token', 0), {
+    statusCode: 403,
+    error: 'SHORT_CODE_UNAVAILABLE'
+  });
+});
+
 // Failed-pairing-attempt visibility: purely informational (see the comment
 // above recordFailedAttempt in companion.js for why this is not a lockout).
 // Tests use relative deltas rather than absolute counts since the counter

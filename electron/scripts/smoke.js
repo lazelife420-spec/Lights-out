@@ -1109,6 +1109,16 @@ check('companion: reconnects cannot let stale sockets replace a healthy connecti
   assert((companionHtml.match(/function showToast\(msg\)/g) || []).length === 1, 'companion page must not contain duplicate function declarations');
 });
 
+check('companion: short pairing code exchanges via POST /pair-short and fails closed', () => {
+  const companionSrc = fs.readFileSync(path.join(root, 'companion.js'), 'utf8');
+  const companionHtml = fs.readFileSync(path.join(root, 'companion.html'), 'utf8');
+  assert(companionSrc.includes("pathOnly === '/pair-short'"), 'companion server missing /pair-short route');
+  assert(companionSrc.includes('SHORT_CODE_MAX_FAILURES'), 'short-code exchange must enforce failure lockout');
+  assert(companionSrc.includes('isSameOriginRequest'), '/pair-short must enforce same-origin check when Origin is sent');
+  assert(companionHtml.includes("fetch('/pair-short'"), 'companion.html must exchange 6-char short code via POST /pair-short');
+  assert(companionHtml.includes('429'), 'companion.html must surface locked-out short-code errors cleanly');
+});
+
 check('companion: host query cannot override location.host for the pairing token', () => {
   const companionHtml = fs.readFileSync(path.join(root, 'companion.html'), 'utf8');
   // location.host must be checked and returned before the URL `host` param is

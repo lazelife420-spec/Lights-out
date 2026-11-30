@@ -248,6 +248,99 @@ test('Companion integration: sendToClient encodes a text frame for a client', ()
   assert.deepEqual(parsed.modes, [{ id: 'quick-sleep' }]);
 });
 
+function postJson(url, body, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const raw = typeof body === 'string' ? body : JSON.stringify(body);
+    const req = http.request(url, {
+      method: 'POST',
+      agent: false,
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(raw),
+        ...headers
+      }
+    }, (res) => {
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(text); } catch {}
+        resolve({ statusCode: res.statusCode, headers: res.headers, text, json });
+      });
+    });
+    req.on('error', reject);
+    req.write(raw);
+    req.end();
+  });
+}
+
+serialTest('Companion integration: POST /pair-short exchanges valid code, locks after 5 misses, and preserves full-token pairing', async () => {
+  const tokenA = 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788';
+  const tokenB = '0f1e2d3c4b5a69788796a5b4c3d2e1f00123456789abcdef';
+  const port = await freePort();
+
+  await companion.stop();
+  try {
+    await companion.start({ token: tokenA, host: '127.0.0.1', port });
+
+    const getRejected = await getResponse(`http://127.0.0.1:${port}/pair-short?code=A1B2C3`);
+    assert.equal(getRejected.statusCode, 405, 'GET /pair-short must be rejected');
+
+    const crossOrigin = await postJson(
+      `http://127.0.0.1:${port}/pair-short`,
+      { code: 'A1B2C3' },
+      { Origin: 'http://evil.example:9999' }
+    );
+    assert.equal(crossOrigin.statusCode, 403, 'Cross-origin short-code exchange must be rejected');
+
+    const valid = await postJson(
+      `http://127.0.0.1:${port}/pair-short`,
+      { code: ' a1b2c3 ' },
+      { Origin: `http://127.0.0.1:${port}` }
+    );
+    assert.equal(valid.statusCode, 200);
+    assert.equal(valid.headers['cache-control'], 'no-store');
+    assert.equal(valid.headers['x-content-type-options'], 'nosniff');
+    assert.equal(valid.json?.ok, true);
+    assert.equal(valid.json?.token, tokenA);
+
+    const preflight = await getResponse(`http://127.0.0.1:${port}/pair-check?t=${valid.json.token}`);
+    assert.equal(preflight.statusCode, 204, 'Exchanged token must pass /pair-check');
+
+    const oversized = await postJson(`http://127.0.0.1:${port}/pair-short`, 'x'.repeat(600));
+    assert.equal(oversized.statusCode, 413);
+
+    const beforeAttempts = companion.getStatus().failedAttempts;
+    for (let i = 0; i < companion.SHORT_CODE_MAX_FAILURES; i++) {
+      const miss = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: '000000' });
+      assert.equal(miss.statusCode, 403, `Attempt ${i + 1} should return 403`);
+      assert.equal(miss.json?.locked, i === companion.SHORT_CODE_MAX_FAILURES - 1);
+    }
+    assert.equal(
+      companion.getStatus().failedAttempts,
+      beforeAttempts + companion.SHORT_CODE_MAX_FAILURES,
+      'Failed short-code guesses must surface in desktop failedAttempts'
+    );
+
+    const locked = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: 'A1B2C3' });
+    assert.equal(locked.statusCode, 429, 'Locked out short-code guesses must refuse even the valid code');
+    assert.equal(locked.json?.error, 'SHORT_CODE_LOCKED');
+
+    const fullStillWorks = await getResponse(`http://127.0.0.1:${port}/pair-check?t=${tokenA}`);
+    assert.equal(fullStillWorks.statusCode, 204, 'Short-code lockout must never break full 48-char QR/link token pairing');
+
+    // Token regeneration restarts the companion listener and clears short-code lockout.
+    await companion.stop();
+    await companion.start({ token: tokenB, host: '127.0.0.1', port });
+    const afterRegen = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: '0F1E2D' });
+    assert.equal(afterRegen.statusCode, 200);
+    assert.equal(afterRegen.json?.token, tokenB);
+  } finally {
+    await companion.stop();
+  }
+});
+
 test('Companion integration: sendToClient marks client dead on socket write error', () => {
   const mockClient = { alive: true, socket: { write: () => { throw new Error('boom'); } } };
   const result = companion.sendToClient(mockClient, { type: 'nightModes', modes: [] });

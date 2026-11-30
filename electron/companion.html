@@ -2065,16 +2065,64 @@
       pairStatus.textContent = message;
       pairStatus.style.display = message ? '' : 'none';
       pairError.style.display = 'none';
-      try { hostInput.value = pairHost || ''; } catch {}
+      try { hostInput.value = pairHost || location.host || ''; } catch {}
       setTimeout(() => { try { pairInput.focus(); } catch {} }, 80);
     }
     function hidePairing() {
       setPairingVisible(false);
     }
-    function applyPairToken() {
+    let pairExchangeInFlight = false;
+    async function applyPairToken() {
+      if (pairExchangeInFlight) return;
       const host = location.host ? location.host : (hostInput.value || '').trim();
       const entered = (pairInput.value || '').trim();
       if (!host || !isValidHost(host) || !entered) { pairError.style.display = ''; try { (host && isValidHost(host) ? pairInput : hostInput).focus(); } catch {} return; }
+      pairError.style.display = 'none';
+      if (/^[0-9a-f]{6}$/i.test(entered) && location.host) {
+        pairExchangeInFlight = true;
+        pairSubmit.disabled = true;
+        pairStatus.textContent = '';
+        pairStatus.style.display = 'none';
+        try {
+          const response = await fetch('/pair-short', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: entered.toUpperCase() }),
+            cache: 'no-store',
+            signal: AbortSignal.timeout(5000)
+          });
+          let payload = null;
+          try { payload = await response.json(); } catch {}
+          if (response.ok && payload && typeof payload.token === 'string' && payload.token) {
+            try { localStorage.setItem(HOST_KEY, host); } catch {}
+            try { localStorage.setItem(TOKEN_KEY, payload.token); } catch {}
+            pairHost = host;
+            pairToken = payload.token;
+            pairInput.value = '';
+            hidePairing();
+            connect();
+            return;
+          }
+          if (response.status === 429 || (payload && payload.locked)) {
+            pairStatus.textContent = 'Too many incorrect short-code attempts. Click Regenerate on your PC or scan the QR code.';
+          } else if (response.status === 403) {
+            pairStatus.textContent = 'Invalid pairing code. Check the 6-character code shown on your PC.';
+          } else if (response.status === 401) {
+            pairStatus.textContent = 'PC pairing is not ready right now. Check Phone Companion on your PC.';
+          } else {
+            pairStatus.textContent = 'Could not verify pairing code.';
+          }
+          pairStatus.style.display = '';
+          try { pairInput.focus(); } catch {}
+        } catch {
+          pairStatus.textContent = 'Could not reach this PC. Check Wi-Fi and try again.';
+          pairStatus.style.display = '';
+        } finally {
+          pairExchangeInFlight = false;
+          pairSubmit.disabled = false;
+        }
+        return;
+      }
       try { localStorage.setItem(HOST_KEY, host); } catch {}
       try { localStorage.setItem(TOKEN_KEY, entered); } catch {}
       pairHost = host;

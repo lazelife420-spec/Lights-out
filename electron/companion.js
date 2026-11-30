@@ -58,6 +58,11 @@ let lastFailedIp = '';
 let failedEmitTimer = null;
 let lastFailedEmitAt = 0;
 const FAILED_ATTEMPT_EMIT_THROTTLE_MS = 500;
+const SHORT_CODE_LENGTH = 6;
+const SHORT_CODE_PATTERN = /^[0-9A-F]{6}$/;
+const SHORT_CODE_MAX_FAILURES = 5;
+const SHORT_CODE_BODY_MAX_BYTES = 512;
+let shortCodeFailedAttempts = 0;
 
 // Computes the RFC 6455 Sec-WebSocket-Accept value for a client key. The magic
 // GUID must be exactly this string — a wrong GUID produces an accept that every
@@ -79,6 +84,36 @@ function pairCheckStatus(provided, expected) {
   if (!expected) return 401;
   if (!provided || !remoteControl.tokensMatch(provided, expected)) return 403;
   return 204;
+}
+
+function isSameOriginRequest(req) {
+  const origin = req && req.headers ? req.headers.origin : '';
+  if (!origin) return true;
+  let originHost = '';
+  try { originHost = new URL(origin).host.toLowerCase(); } catch { originHost = ''; }
+  const reqHost = String((req && req.headers && req.headers.host) || '').toLowerCase();
+  return Boolean(originHost && reqHost && originHost === reqHost);
+}
+
+function normalizeShortCode(code) {
+  return String(code || '').trim().toUpperCase();
+}
+
+function expectedShortCode(expected) {
+  const prefix = String(expected || '').trim().slice(0, SHORT_CODE_LENGTH).toUpperCase();
+  return SHORT_CODE_PATTERN.test(prefix) ? prefix : '';
+}
+
+function shortPairExchange(code, expected, failedCount = shortCodeFailedAttempts) {
+  if (!expected) return { statusCode: 401, error: 'COMPANION_NOT_READY' };
+  const shortCode = expectedShortCode(expected);
+  if (!shortCode) return { statusCode: 403, error: 'SHORT_CODE_UNAVAILABLE' };
+  if (failedCount >= SHORT_CODE_MAX_FAILURES) return { statusCode: 429, error: 'SHORT_CODE_LOCKED' };
+  const normalized = normalizeShortCode(code);
+  if (!SHORT_CODE_PATTERN.test(normalized) || !remoteControl.tokensMatch(normalized, shortCode)) {
+    return { statusCode: 403, error: 'INVALID_SHORT_CODE' };
+  }
+  return { statusCode: 200, token: expected };
 }
 
 function computeStatus(patch = {}) {
@@ -144,16 +179,10 @@ function upgradeHandler(req, socket, head) {
   // different host should never be allowed to drive the control plane. Non-
   // browser clients (health probes, the Android WebView without an Origin)
   // send none and are unaffected.
-  const origin = req.headers.origin;
-  if (origin) {
-    let originHost = '';
-    try { originHost = new URL(origin).host.toLowerCase(); } catch { originHost = ''; }
-    const reqHost = String(req.headers.host || '').toLowerCase();
-    if (!originHost || !reqHost || originHost !== reqHost) {
-      recordFailedAttempt(socket);
-      writeHttpResponse(socket, '403 Forbidden', {}, 'Forbidden');
-      return;
-    }
+  if (!isSameOriginRequest(req)) {
+    recordFailedAttempt(socket);
+    writeHttpResponse(socket, '403 Forbidden', {}, 'Forbidden');
+    return;
   }
 
   const token = tokenFromUrl(req.url);
@@ -611,6 +640,91 @@ function sendToClient(client, data) {
 // HTTP server for the PWA page
 // ─────────────────────────────────────────────────────────────────────────────
 
+function sendJsonResponse(res, statusCode, payload, closeSocket = false) {
+  const body = JSON.stringify(payload);
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Length': Buffer.byteLength(body)
+  };
+  if (closeSocket) headers.Connection = 'close';
+  res.writeHead(statusCode, headers);
+  res.end(body, () => {
+    if (closeSocket) {
+      try { res.socket?.destroy(); } catch {}
+    }
+  });
+}
+
+function readShortPairBody(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    let total = 0;
+    let settled = false;
+    const finish = (outcome) => {
+      if (settled) return;
+      settled = true;
+      resolve(outcome);
+    };
+    req.on('data', (chunk) => {
+      if (settled) return;
+      total += chunk.length;
+      if (total > SHORT_CODE_BODY_MAX_BYTES) {
+        chunks.length = 0;
+        req.pause();
+        finish({ statusCode: 413, error: 'PAYLOAD_TOO_LARGE', closeSocket: true });
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          finish({ statusCode: 400, error: 'INVALID_REQUEST' });
+          return;
+        }
+        finish({ statusCode: 200, code: parsed.code });
+      } catch {
+        finish({ statusCode: 400, error: 'INVALID_REQUEST' });
+      }
+    });
+    req.on('error', () => finish({ statusCode: 400, error: 'INVALID_REQUEST' }));
+  });
+}
+
+async function handleShortPairRequest(req, res) {
+  if (req.method !== 'POST') {
+    sendJsonResponse(res, 405, { ok: false, error: 'METHOD_NOT_ALLOWED' });
+    return;
+  }
+  if (!isSameOriginRequest(req)) {
+    recordFailedAttempt(req.socket || {});
+    sendJsonResponse(res, 403, { ok: false, error: 'FORBIDDEN' });
+    return;
+  }
+  const bodyResult = await readShortPairBody(req);
+  if (bodyResult.statusCode !== 200) {
+    if (!res.writableEnded) sendJsonResponse(res, bodyResult.statusCode, { ok: false, error: bodyResult.error }, Boolean(bodyResult.closeSocket));
+    return;
+  }
+  const result = shortPairExchange(bodyResult.code, expectedToken, shortCodeFailedAttempts);
+  if (result.statusCode === 200) {
+    shortCodeFailedAttempts = 0;
+    sendJsonResponse(res, 200, { ok: true, token: result.token });
+    return;
+  }
+  if (result.statusCode === 403 || result.statusCode === 429) {
+    if (result.statusCode === 403) shortCodeFailedAttempts += 1;
+    recordFailedAttempt(req.socket || {});
+    const locked = result.statusCode === 429 || shortCodeFailedAttempts >= SHORT_CODE_MAX_FAILURES;
+    sendJsonResponse(res, result.statusCode, { ok: false, error: result.error, locked });
+    return;
+  }
+  sendJsonResponse(res, result.statusCode, { ok: false, error: result.error });
+}
+
 function requestHandler(req, res) {
   const pathOnly = String(req.url || '').split('?')[0];
   if (pathOnly === '/health') {
@@ -626,6 +740,8 @@ function requestHandler(req, res) {
     if (statusCode !== 204) recordFailedAttempt(req.socket || {});
     res.writeHead(statusCode, { 'Cache-Control': 'no-store' });
     res.end();
+  } else if (pathOnly === '/pair-short') {
+    void handleShortPairRequest(req, res);
   } else if (pathOnly === '/' || pathOnly === '/index.html') {
     // Serve the static shell as an inert pairing-only view. It contains no
     // secrets and all controls are disabled until the WebSocket control plane
@@ -781,6 +897,7 @@ function start(opts = {}) {
   // Fresh start (including a regenerated token) clears the failed-attempt
   // count -- see recordFailedAttempt's comment for why this isn't a lockout.
   failedAttempts = 0;
+  shortCodeFailedAttempts = 0;
   lastFailedIp = '';
   // Never expose a listener without a pairing token.
   if (!expectedToken) return Promise.resolve(getStatus());
@@ -855,6 +972,7 @@ function stop() {
   const instance = server;
   server = null;
   expectedToken = '';
+  shortCodeFailedAttempts = 0;
   stopHeartbeat();
   for (const client of clients) {
     cleanupClientWaiters(client);
@@ -916,6 +1034,8 @@ module.exports = {
   // Exposed for unit testing the WebSocket handshake.
   computeAccept,
   pairCheckStatus,
+  shortPairExchange,
+  SHORT_CODE_MAX_FAILURES,
   // Exposed for unit testing the hand-rolled RFC 6455 frame codec. These are
   // pure with respect to the (test-supplied) client object; consumeFrames /
   // dispatchFrame only read/write client.buf, client.alive, and client.socket.
