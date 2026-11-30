@@ -96,15 +96,16 @@ function isSameOriginRequest(req) {
 }
 
 function normalizeShortCode(code) {
-  return String(code || '').trim().toUpperCase();
+  return typeof code === 'string' ? code.trim().toUpperCase() : '';
 }
 
 function expectedShortCode(expected) {
-  const prefix = String(expected || '').trim().slice(0, SHORT_CODE_LENGTH).toUpperCase();
+  const prefix = typeof expected === 'string' ? expected.trim().slice(0, SHORT_CODE_LENGTH).toUpperCase() : '';
   return SHORT_CODE_PATTERN.test(prefix) ? prefix : '';
 }
 
 function shortPairExchange(code, expected, failedCount = shortCodeFailedAttempts) {
+  if (typeof code !== 'string') return { statusCode: 400, error: 'INVALID_REQUEST' };
   if (!expected) return { statusCode: 401, error: 'COMPANION_NOT_READY' };
   const shortCode = expectedShortCode(expected);
   if (!shortCode) return { statusCode: 403, error: 'SHORT_CODE_UNAVAILABLE' };
@@ -681,7 +682,7 @@ function readShortPairBody(req) {
     req.on('end', () => {
       try {
         const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.code !== 'string') {
           finish({ statusCode: 400, error: 'INVALID_REQUEST' });
           return;
         }
@@ -695,34 +696,46 @@ function readShortPairBody(req) {
 }
 
 async function handleShortPairRequest(req, res) {
-  if (req.method !== 'POST') {
-    sendJsonResponse(res, 405, { ok: false, error: 'METHOD_NOT_ALLOWED' });
-    return;
+  try {
+    if (req.method !== 'POST') {
+      sendJsonResponse(res, 405, { ok: false, error: 'METHOD_NOT_ALLOWED' });
+      return;
+    }
+    if (!isSameOriginRequest(req)) {
+      recordFailedAttempt(req.socket || {});
+      sendJsonResponse(res, 403, { ok: false, error: 'FORBIDDEN' });
+      return;
+    }
+    const bodyResult = await readShortPairBody(req);
+    if (bodyResult.statusCode !== 200) {
+      if (!res.writableEnded && !res.destroyed) {
+        sendJsonResponse(res, bodyResult.statusCode, { ok: false, error: bodyResult.error }, Boolean(bodyResult.closeSocket));
+      }
+      return;
+    }
+    const result = shortPairExchange(bodyResult.code, expectedToken, shortCodeFailedAttempts);
+    if (result.statusCode === 200) {
+      shortCodeFailedAttempts = 0;
+      sendJsonResponse(res, 200, { ok: true, token: result.token });
+      return;
+    }
+    if (result.statusCode === 403 || result.statusCode === 429) {
+      if (result.statusCode === 403) shortCodeFailedAttempts += 1;
+      recordFailedAttempt(req.socket || {});
+      const locked = result.statusCode === 429 || shortCodeFailedAttempts >= SHORT_CODE_MAX_FAILURES;
+      sendJsonResponse(res, result.statusCode, { ok: false, error: result.error, locked });
+      return;
+    }
+    sendJsonResponse(res, result.statusCode, { ok: false, error: result.error });
+  } catch {
+    if (!res.writableEnded && !res.destroyed) {
+      try {
+        sendJsonResponse(res, 500, { ok: false, error: 'INTERNAL_ERROR' }, true);
+      } catch {
+        try { res.destroy(); } catch {}
+      }
+    }
   }
-  if (!isSameOriginRequest(req)) {
-    recordFailedAttempt(req.socket || {});
-    sendJsonResponse(res, 403, { ok: false, error: 'FORBIDDEN' });
-    return;
-  }
-  const bodyResult = await readShortPairBody(req);
-  if (bodyResult.statusCode !== 200) {
-    if (!res.writableEnded) sendJsonResponse(res, bodyResult.statusCode, { ok: false, error: bodyResult.error }, Boolean(bodyResult.closeSocket));
-    return;
-  }
-  const result = shortPairExchange(bodyResult.code, expectedToken, shortCodeFailedAttempts);
-  if (result.statusCode === 200) {
-    shortCodeFailedAttempts = 0;
-    sendJsonResponse(res, 200, { ok: true, token: result.token });
-    return;
-  }
-  if (result.statusCode === 403 || result.statusCode === 429) {
-    if (result.statusCode === 403) shortCodeFailedAttempts += 1;
-    recordFailedAttempt(req.socket || {});
-    const locked = result.statusCode === 429 || shortCodeFailedAttempts >= SHORT_CODE_MAX_FAILURES;
-    sendJsonResponse(res, result.statusCode, { ok: false, error: result.error, locked });
-    return;
-  }
-  sendJsonResponse(res, result.statusCode, { ok: false, error: result.error });
 }
 
 function requestHandler(req, res) {
@@ -741,7 +754,11 @@ function requestHandler(req, res) {
     res.writeHead(statusCode, { 'Cache-Control': 'no-store' });
     res.end();
   } else if (pathOnly === '/pair-short') {
-    void handleShortPairRequest(req, res);
+    handleShortPairRequest(req, res).catch(() => {
+      if (!res.writableEnded && !res.destroyed) {
+        try { res.destroy(); } catch {}
+      }
+    });
   } else if (pathOnly === '/' || pathOnly === '/index.html') {
     // Serve the static shell as an inert pairing-only view. It contains no
     // secrets and all controls are disabled until the WebSocket control plane

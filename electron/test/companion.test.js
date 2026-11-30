@@ -78,6 +78,20 @@ test('shortPairExchange accepts a valid 6-char hex short code case-insensitively
   });
 });
 
+test('shortPairExchange rejects non-string code arguments with 400 instead of throwing or coercing', () => {
+  const fullToken = 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788';
+  for (const invalidCode of [{ toString: null }, ['a1b2c3'], null, undefined, 123456, true]) {
+    assert.deepEqual(companion.shortPairExchange(invalidCode, fullToken, 0), {
+      statusCode: 400,
+      error: 'INVALID_REQUEST'
+    });
+  }
+  assert.deepEqual(companion.shortPairExchange('a1b2c3', fullToken, 0), {
+    statusCode: 200,
+    token: fullToken
+  });
+});
+
 // Failed-pairing-attempt visibility: purely informational (see the comment
 // above recordFailedAttempt in companion.js for why this is not a lockout).
 // Tests use relative deltas rather than absolute counts since the counter

@@ -341,6 +341,45 @@ serialTest('Companion integration: POST /pair-short exchanges valid code, locks 
   }
 });
 
+serialTest('Companion integration: POST /pair-short rejects malformed/non-string inputs with 400 and still accepts valid code after', async () => {
+  const token = 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788';
+  const port = await freePort();
+
+  await companion.stop();
+  try {
+    await companion.start({ token, host: '127.0.0.1', port });
+    const beforeAttempts = companion.getStatus().failedAttempts;
+
+    const malformedBodies = [
+      '{"code":{"toString":null}}',
+      '{"code":["a1b2c3"]}',
+      '{"code":null}',
+      '{"code":123456}',
+      '{}',
+      '{not-json'
+    ];
+    for (const raw of malformedBodies) {
+      const res = await postJson(`http://127.0.0.1:${port}/pair-short`, raw);
+      assert.equal(res.statusCode, 400, `Expected controlled 400 for body ${raw}`);
+      assert.equal(res.json?.ok, false);
+      assert.equal(res.json?.error, 'INVALID_REQUEST');
+    }
+
+    assert.equal(
+      companion.getStatus().failedAttempts,
+      beforeAttempts,
+      'Malformed 400 requests must not consume attempts or poison subsequent valid pairing'
+    );
+
+    const validAfter = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: 'a1b2c3' });
+    assert.equal(validAfter.statusCode, 200);
+    assert.equal(validAfter.json?.ok, true);
+    assert.equal(validAfter.json?.token, token);
+  } finally {
+    await companion.stop();
+  }
+});
+
 test('Companion integration: sendToClient marks client dead on socket write error', () => {
   const mockClient = { alive: true, socket: { write: () => { throw new Error('boom'); } } };
   const result = companion.sendToClient(mockClient, { type: 'nightModes', modes: [] });
