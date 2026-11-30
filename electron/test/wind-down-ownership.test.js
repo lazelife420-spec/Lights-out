@@ -52,7 +52,7 @@ function extractStatement(source, startsWith) {
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function createSandbox({ app = {}, pausedCount = 0, holdPause = false } = {}) {
+function createSandbox({ app = {}, pausedCount = 0, holdPause = false, failNightLight = false } = {}) {
   const calls = { resume: 0, pause: 0, ps: [], sent: [] };
   let releasePause = null;
   const sandbox = {
@@ -71,7 +71,11 @@ function createSandbox({ app = {}, pausedCount = 0, holdPause = false } = {}) {
       },
       resumeAllMedia: async () => { calls.resume++; }
     },
-    executePowerShell: async command => { calls.ps.push(command); return ''; },
+    executePowerShell: async command => {
+      calls.ps.push(command);
+      if (failNightLight && /bluelightreduction/.test(command)) throw new Error('NIGHT_LIGHT_UNAVAILABLE');
+      return '';
+    },
     applyFocusMode: () => {},
     wifiGuard: { blockInternet: async () => ({ success: false }), unblockInternet: async () => ({ success: false }) },
     contentBlocker: { DEFAULT_BLOCKLIST: [], blockSites: async () => ({ success: false }), unblockSites: async () => {}, isAnyScheduleActive: () => false },
@@ -167,4 +171,15 @@ test('a run whose dim phase did not touch Night Light leaves the user\'s Night L
   await flush();
   assert.equal(nightLightWrites(calls), 0);
   assert.equal(nightLightRemovals(calls), 0);
+});
+
+test('when Night Light write fails or is unavailable, restoreAfterTimer never removes the registry property', async () => {
+  const { sandbox, calls } = createSandbox({ app: { nightLightOnDim: true }, failNightLight: true });
+  sandbox.applyDimPhase(60, 240);
+  sandbox.applyDimPhase(30, 240);
+  assert.equal(nightLightWrites(calls), 1, 'only one Night Light attempt per run');
+  sandbox.restoreAfterTimer();
+  await flush();
+  await flush();
+  assert.equal(nightLightRemovals(calls), 0, 'failed/unavailable Night Light is never removed on restore');
 });

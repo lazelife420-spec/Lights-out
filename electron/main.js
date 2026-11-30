@@ -1818,7 +1818,7 @@ function playLastLightRitual(dryRun, runLastLight = null) {
 // it paused whatever the user was playing. Removing the Night Light value when
 // this app never set it could likewise switch off the user's own Night Light.
 // mediaPause holds this run's pause attempt (resolves to { count }).
-const windDownChanges = { mediaPause: null, nightLightSet: false, wifiSession: null, lockoutApplied: false };
+const windDownChanges = { mediaPause: null, nightLightAttempt: null, wifiSession: null, lockoutApplied: false };
 
 // Appearance > Opacity (customization.opacity), the value a run's end and
 // First Light return the window to, instead of a hard-coded 1.
@@ -1836,12 +1836,15 @@ function applyDimPhase(remainingSeconds, totalSeconds, { dryRun = typeof timerSt
     return;
   }
   const appSettings = settingsStore.getSection('app') || {};
-  if (appSettings.nightLightOnDim === true) {
-    windDownChanges.nightLightSet = true;
-    // Enable Windows Night Light (blue-light filter) during dim phase.
-    executePowerShell(
-      'Set-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default$windows.data.bluelightreduction\\windows.data.bluelightreduction.bluelightreductionstate" -Name "Data" -Value ([byte[]](2,0,0,0) ) -ErrorAction SilentlyContinue'
-    ).catch(() => { /* Night Light registry path may not exist on all systems */ });
+  if (appSettings.nightLightOnDim === true && !windDownChanges.nightLightAttempt) {
+    // Enable Windows Night Light (blue-light filter) during dim phase only when
+    // the CloudStore key exists and the write succeeds; nightLightAttempt resolves
+    // to true only on confirmed write so restoreAfterTimer never removes a
+    // user's own Night Light setting after an unavailable or failed attempt.
+    const nightLightRegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default$windows.data.bluelightreduction\\windows.data.bluelightreduction.bluelightreductionstate';
+    windDownChanges.nightLightAttempt = executePowerShell(
+      `if (Test-Path -LiteralPath "${nightLightRegPath}") { Set-ItemProperty -LiteralPath "${nightLightRegPath}" -Name "Data" -Value ([byte[]](2,0,0,0)) -ErrorAction Stop } else { throw "NIGHT_LIGHT_UNAVAILABLE" }`
+    ).then(out => String(out || '').trim() !== 'UNAVAILABLE').catch(() => false);
   }
   // Focus mode: close distracting apps during dim phase.
   applyFocusMode(true);
@@ -1909,12 +1912,17 @@ function restoreAfterTimer({ reason = 'cancel' } = {}) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setOpacity(userWindowOpacity());
   // Tell renderer to end dim phase.
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('dim-phase-ended');
-  // Disable Windows Night Light, only if this run's wind-down turned it on.
-  if (windDownChanges.nightLightSet) {
-    windDownChanges.nightLightSet = false;
-    executePowerShell(
-      'Remove-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default$windows.data.bluelightreduction\\windows.data.bluelightreduction.bluelightreductionstate" -Name "Data" -ErrorAction SilentlyContinue'
-    ).catch(() => {});
+  // Disable Windows Night Light, only if this run's wind-down confirmed it turned it on.
+  const nightLightAttempt = windDownChanges.nightLightAttempt;
+  windDownChanges.nightLightAttempt = null;
+  if (nightLightAttempt) {
+    const nightLightRegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default$windows.data.bluelightreduction\\windows.data.bluelightreduction.bluelightreductionstate';
+    nightLightAttempt.then(applied => {
+      if (!applied) return;
+      return executePowerShell(
+        `if (Test-Path -LiteralPath "${nightLightRegPath}") { Remove-ItemProperty -LiteralPath "${nightLightRegPath}" -Name "Data" -ErrorAction SilentlyContinue }`
+      );
+    }).catch(() => {});
   }
   // Resume media only if this run's wind-down actually paused a player, and
   // only when the user is staying up (cancel). On completion the play/pause
