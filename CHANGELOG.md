@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v11.5.1 — Candidate
+
+See [docs/RELEASE_NOTES_11.5.1.md](docs/RELEASE_NOTES_11.5.1.md).
 
 - Tonight now says what will start by itself. When Autopilot or an armed
   Schedule rule is next, the plan card shows it, for example "Autopilot
@@ -18,6 +20,15 @@
   Start and shows an informational note when the selected Sleep or Hibernate
   ending is unavailable on this machine, while still allowing Start (including
   in Test Mode).
+
+- Backups now open with an import preview. It flags Night Modes with matching
+  IDs that would replace existing entries. If saving fails, Lights Out restores
+  the settings from before import.
+- The Phone Companion web page can pair using the six-character code shown on
+  the PC. Repeated incorrect attempts are limited.
+- Wind-down tracks confirmed Windows Night Light changes and restores the prior
+  setting. This candidate also hardens timer inputs, recovery from damaged
+  settings files, and First Light cleanup.
 
 ## v11.5.0 — 2026-11-29
 

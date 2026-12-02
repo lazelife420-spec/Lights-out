@@ -42,6 +42,15 @@
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Lights Out v11.5.1 Windows candidate",
+    "softwareVersion": "11.5.1",
+    "description": "Unpublished Windows source candidate."
+  }
+  </script>
 
   <style>
     :root {
@@ -675,6 +684,8 @@
             <div>
               <p><strong style="color: var(--text);">Check your download.</strong> In PowerShell, compare the result with the SHA-256 above or with <code>SHA256SUMS.txt</code> on the release page.</p>
               <pre class="terminal">Get-FileHash .\Lights-Out-Setup-v11.5.0.exe -Algorithm SHA256</pre>
+              <p>For a locally built v11.5.1 candidate, compare its installer hash with the checksum file from that build.</p>
+              <pre class="terminal">Get-FileHash .\Lights-Out-Setup-v11.5.1.exe -Algorithm SHA256</pre>
             </div>
             <div>
               <p><strong style="color: var(--text);">Why Windows may ask first.</strong> Lights Out isn't code-signed yet, so SmartScreen can show "Windows protected your PC". Check the hash, then choose More info → Run anyway.</p>

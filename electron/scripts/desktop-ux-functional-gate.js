@@ -141,13 +141,13 @@ class CdpSession {
     });
   }
   eval(expr) { return this.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }).then(r => r.result.value); }
-  async measureNativeTarget(sel) {
+  async measureNativeTarget(sel, { scroll = true, hitWaitMs = 0 } = {}) {
     const ownerSel = /^\.ns-nav-item > span$/.test(sel) || /^#nav-\w+ > span$/.test(sel) ? sel.split(' > ')[0] : sel;
-    const measured = await this.eval(`(() => {
+    const sampleTarget = `(shouldScroll) => {
       const requested = document.querySelector(${JSON.stringify(sel)});
       const owner = document.querySelector(${JSON.stringify(ownerSel)});
       if (!requested || !owner) return false;
-      owner.scrollIntoView({ block: 'center', inline: 'center' });
+      if (shouldScroll) owner.scrollIntoView({ block: 'center', inline: 'center' });
       const rect = owner.getBoundingClientRect();
       const requestedRect = requested.getBoundingClientRect();
       const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
@@ -290,7 +290,15 @@ class CdpSession {
         };
       }
       return measurement;
-    })()`);
+    }`;
+    let measured = await this.eval(`(${sampleTarget})(${scroll})`);
+    if (hitWaitMs > 0 && !measured?.hitAccepted) {
+      // Let the initial scroll and the Settings layout settle without scrolling again.
+      measured = await this.condition(`(() => {
+        const target = (${sampleTarget})(false);
+        return target?.hitAccepted ? target : false;
+      })()`, hitWaitMs, `native click point owned by ${sel}`);
+    }
     if (!measured) return false;
     measured.identity.targetId = this.targetId;
     measured.identity.sessionId = this.sessionId;
@@ -321,7 +329,7 @@ class CdpSession {
     validateHit(measured);
     return measured;
   }
-  async click(sel) {
+  async click(sel, { hitWaitMs = 0 } = {}) {
     // Observability only (TOPMENU-STABILITY-01): gestureRequestId/timing let a
     // future failure be attributed to exactly this activation and distinguish
     // "no event captured" from "wrong-ancestry event captured" -- neither
@@ -333,8 +341,8 @@ class CdpSession {
     let initial;
     let current;
     try {
-      initial = await this.measureNativeTarget(sel);
-      current = await this.measureNativeTarget(sel);
+      initial = await this.measureNativeTarget(sel, { hitWaitMs });
+      current = await this.measureNativeTarget(sel, { scroll: hitWaitMs === 0 });
     } catch (measurementError) {
       if (measurementError.geometryDiagnostic) {
         try {
@@ -1149,7 +1157,7 @@ async function runShellNavGate() {
     requireGate(state.testmodePill && state.testmodePill.includes('TEST MODE'), 'TEST MODE pill absent in dry-run', state.testmodePill);
     await s.click('#nav-set');
     await waitFor(`getComputedStyle(document.getElementById('ns-panel-set')).display !== 'none'`, 'Settings open for Test Mode toggle');
-    await s.click('.settings-rail-btn[data-settings-category="power-safety"]');
+    await s.click('.settings-rail-btn[data-settings-category="power-safety"]', { hitWaitMs: 3000 });
     await s.condition(`document.querySelector('.settings-rail-btn.active')?.dataset.settingsCategory === 'power-safety'`, 3000, 'Power & Safety category selected');
     await s.click('#chk-dryrun');
     await waitFor(`state.dryRun === false`, 'Test Mode checkbox disabled dry run');

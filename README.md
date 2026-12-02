@@ -74,6 +74,7 @@ pipeline requires desktop tests, isolated Android debug qualification, Windows
 runtime checks and installer/portable verification before publication. Source on
 main alone does not establish that a release is published.
 
+- Source candidate v11.5.1: [Windows release notes](docs/RELEASE_NOTES_11.5.1.md).
 - Latest release: https://github.com/lazelife420-spec/Lights-out/releases/latest
 - v11.5.0 (published 2026-11-29): https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.5.0
   ([release notes](docs/RELEASE_NOTES_11.5.0.md), [qualification record](docs/RELEASE_QUALIFICATION_11.5.0.md)).
