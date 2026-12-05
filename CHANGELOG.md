@@ -1,6 +1,6 @@
 # Changelog
 
-## v11.5.1 — Candidate
+## v11.5.1 — 2026-12-05
 
 See [docs/RELEASE_NOTES_11.5.1.md](docs/RELEASE_NOTES_11.5.1.md).
 
@@ -27,7 +27,7 @@ See [docs/RELEASE_NOTES_11.5.1.md](docs/RELEASE_NOTES_11.5.1.md).
 - The Phone Companion web page can pair using the six-character code shown on
   the PC. Repeated incorrect attempts are limited.
 - Wind-down tracks confirmed Windows Night Light changes and restores the prior
-  setting. This candidate also hardens timer inputs, recovery from damaged
+  setting. This release also hardens timer inputs, recovery from damaged
   settings files, and First Light cleanup.
 
 ## v11.5.0 — 2026-11-29

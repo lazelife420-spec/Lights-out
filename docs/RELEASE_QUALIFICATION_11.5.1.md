@@ -1,0 +1,108 @@
+# Lights Out v11.5.1 release qualification
+
+Status: **published** 2026-12-05T18:31:38Z (see Published).
+
+## Published
+
+- Annotated tag `v11.5.1` on `833992a`, pushed at the owner's instruction on
+  2026-12-05. Release run `47553217123`: all jobs green (Lint & Smoke, Android
+  debug qualification, Package (Windows), Publish verified release). Not a
+  draft or pre-release, and marked latest. The `main` push run `47553206132`
+  was green too (publish skipped, as it is for branch pushes).
+- CI-built assets (these are the release; the Sandbox builds below were
+  pre-tag checks of the same commit, so their bytes differ):
+  - `Lights-Out-Setup-v11.5.1.exe` (110,654,598 bytes)
+    `0795ea86406bd2a048caeae01fc9dfccbfa935ebb164e69d2bd27d8abb17777a`
+  - `Lights-Out-Portable-v11.5.1-win-x64.zip` (154,628,166 bytes)
+    `33393af260b5421a31a52a830aee109e6b4b62260270fc658e4faddedf1f6176`
+  - Both match the published `SHA256SUMS.txt` and GitHub's own asset digests.
+- `BUILD-MANIFEST.json`: `sourceCommit` `833992a`, no tracked or uncommitted
+  source changes, Electron 43.8.4, package lock
+  `eab9633cc2bd3d60b2af3bdf05f659799eac89b9846e56fcf503e51d6c7d0783`.
+- `WINDOWS-VERIFICATION.json`: passed. 1,423 installer files matched and 1,423
+  portable entries; the QA install was uninstalled; the production
+  registration was untouched; 60 settings layout checks.
+
+## Scope
+
+On top of the published v11.5.0 (`eb002ac`):
+
+- `864765d`: Tonight's plan card names the next automatic run (Autopilot or
+  an armed Schedule rule), its ending and Test Mode.
+- `69239cf`: the idle analog dial is centred in the ring; Tonight warns before
+  Start when the selected Sleep or Hibernate ending is unavailable.
+- `09b36db`, `6c5b05d`: bounded timer inputs, quarantine of corrupt settings
+  JSON, guarded First Light cleanup, surfaced import write failures; QA flags
+  only work in QA-stamped builds, and the Electron production fuses are set.
+- `e660e16`, `d7ff622`: Night Light changes are confirmed before Lights Out
+  takes restore ownership, and the prior setting is restored byte for byte.
+- `120334c`: BOM-free `.qa-build.json` under Windows PowerShell 5.1.
+- `2297d62`, `ffc37ef`: backup import preview with ID-collision warnings, and
+  an exact rollback to the pre-import settings if saving fails.
+- `c30ac37`, `c5e8d98`: Phone Companion pairing with the six-character code,
+  rate-limited, with malformed requests rejected.
+- `833992a`: the release commit (version 11.5.1 in package metadata, the app's
+  version labels, README.txt, AGENTS.md, the site page, the changelog and the
+  release notes) plus the desktop UX gate's Power & Safety hit-test fix.
+
+Android: no source change since v11.5.0.
+
+## Evidence on `833992a` (before the tag)
+
+The evidence below was produced on 2026-12-02 and is kept in the local
+qualification folder `Projects\Qualification\Lights-Out\Lights-Out-v11.5.1-833992a\`
+(outside this repo): `qualification-report.md`, `source-profiles.json` and the
+two guest report captures.
+
+- **Reality Gate source profiles** (Codex Headless Live Wire principal, grant
+  `5125d70a-fe02-4b3b-ac0c-5ec76ca89bb2`, run-only, no editable files). Each
+  profile ran once at the pinned commit, tree, Node binary, package lock and
+  test-input hashes (`source-profiles.json`
+  `5d8cd269dc2fde81623635bec1486dc9a2e7ff8a4791e0c792940d27fb49793c`).
+  All 207 checks passed, exit code 0, finalized receipts:
+
+  | Profile | Checks | Receipt |
+  |---|---:|---|
+  | `power-action-lock-parity` | 17/17 | `acfa6595-330b-4142-94c1-1e5b453193e6` |
+  | `tonight-plan` | 79/79 | `07507ff4-b634-41a0-bd08-96b76f4a2c80` |
+  | `suspend-capability` | 22/22 | `0bc8ed56-a547-4bef-af13-2ce42b4bbd78` |
+  | `wind-down-ownership` | 10/10 | `4fa4e927-b44b-4904-923e-d32ebef00a02` |
+  | `settings-import-recovery` | 9/9 | `27e582a2-5f9a-4ee7-8508-68ee26bace81` |
+  | `qa-runtime-contract` | 29/29 | `962c71fc-5b04-47d0-a751-f4a63b1ef1c7` |
+  | `companion-unit` | 36/36 | `23e385d7-1c3a-4774-8e9e-b24057102bd8` |
+  | `docs-version-sync` | 5/5 | `6245b5d8-9f34-47ff-b018-346ced611094` |
+
+  Receipt signatures were not independently HMAC-verified.
+- **Offline Windows Sandbox, QA lane** (no network, no host profile): offline
+  dependency install, native packaging, staged fuse verification,
+  `packaged-truth-local`, Night Modes, and the interactive desktop gate
+  (311 s; phases startup, shell-nav, shared-start, use-tonight, settings,
+  active-run; 51 screenshots). A guest-private dry-run profile was used, owned
+  processes were cleaned up, and **0 real power actions** were recorded.
+  Result: PASS.
+- **Offline Windows Sandbox, production lane**: production packaging (no QA
+  stamp), staged fuse verification, installer and portable verification
+  (1,423 files each, 60 settings layout checks), uninstall confirmed, no
+  installer scratch left, strict release provenance. Result: PASS. Sandbox
+  installer `3beeb74261d7c8240d21ac9a1d10ee4f7cff07b566f1422d434b483a00f5c626`.
+- Both guest report captures match the SHA-256 values in the qualification
+  report, and both read `QUALIFICATION RESULT: PASS` for `833992a`.
+- **Local source gates** (2026-12-05, on `833992a`): ESLint 0 errors; all 90
+  `electron/*.js` files pass `node --check`; unit 1,888/1,888; smoke 372/372.
+
+## Not covered
+
+- The interactive desktop gate and the installer checks ran on the Sandbox
+  builds, not on the CI-published bytes. Those bytes passed CI's own unattended
+  gates: unit tests, window geometry, packaged E2E (`--ci`) and installer,
+  checksum and provenance verification.
+- No upgrade test from the published v11.5.0 installer was recorded for this
+  release.
+- The physical checks from v11.5.0 (No PC action on a real WiZ bulb, real Lock)
+  were not repeated.
+- Wi-Fi Guard on a real adapter or router (experimental).
+- The phone companion on a real phone.
+- Android field QA and production signing.
+- Authenticode signing: packages are unsigned.
+- The Proof Foundry record has not been refreshed for v11.5.1
+  (`electron/scripts/build-proof-foundry-kit.js`).

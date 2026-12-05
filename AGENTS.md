@@ -59,11 +59,10 @@ The important behavior is:
 - force shutdown is never the default launcher behavior; it must be chosen explicitly
 - "Run at login" means "start minimized and idle" — login startup never silently
   implies a force shutdown or an active countdown
-- the current source version is `v11.5.1`, a Windows candidate awaiting
-  qualification. The published `v11.5.0` release is dated 2026-11-29 (tag on
-  `eb002ac`). Verify GitHub Releases before claiming publication. CI publishes
-  only when a version tag is pushed. `docs/RELEASE_QUALIFICATION_11.5.0.md`
-  records the qualified scope and evidence (`docs/RELEASE_QUALIFICATION_11.4.0.md`
+- the current source version is `v11.5.1`, published 2026-12-05 (tag on
+  `833992a`); verify GitHub Releases before claiming publication — CI publishes
+  only when a version tag is pushed. `docs/RELEASE_QUALIFICATION_11.5.1.md`
+  records the qualified scope and evidence (`docs/RELEASE_QUALIFICATION_11.5.0.md`
   for the previous release). `electron/scripts/build-proof-foundry-kit.js` builds the
   Proof Foundry upload kit (product page, truth record) from the published release. Windows installer/portable publication and Android debug-source
   qualification remain separate from Android production signing and physical QA
