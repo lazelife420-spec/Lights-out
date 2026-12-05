@@ -22,6 +22,18 @@ Status: **published** 2026-12-05T18:31:38Z (see Published).
 - `WINDOWS-VERIFICATION.json`: passed. 1,423 installer files matched and 1,423
   portable entries; the QA install was uninstalled; the production
   registration was untouched; 60 settings layout checks.
+- Proof Foundry record (what installed apps check for updates): refreshed to
+  v11.5.1 on 2026-12-05.
+  - The CI-built files were uploaded to
+    `https://downloads.theprooffoundry.com/lights-out/v11.5.1/` and re-checked
+    against `SHA256SUMS.txt` after upload.
+  - The website was deployed from `proof-foundry-site` commit `d310f23`
+    (branch `release/lights-out-v11.5.1`) through its stage and production
+    gates. All 378 served files matched the qualified build; the six other
+    products kept production's release facts.
+  - `https://theprooffoundry.com/truth/products/lights-out.json` now names
+    v11.5.1. The updater policies shipped in v11.2.0, v11.3.4 and v11.5.0
+    offer it; v11.5.1 is not offered to itself.
 
 ## Scope
 
@@ -104,5 +116,5 @@ two guest report captures.
 - The phone companion on a real phone.
 - Android field QA and production signing.
 - Authenticode signing: packages are unsigned.
-- The Proof Foundry record has not been refreshed for v11.5.1
-  (`electron/scripts/build-proof-foundry-kit.js`).
+- A real in-app update from an installed older version to v11.5.1 was not
+  run; only the record and the updater policies were checked.
