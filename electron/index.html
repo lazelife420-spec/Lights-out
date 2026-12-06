@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="handoff.css">
   <link rel="stylesheet" href="light-experience.css">
+  <link rel="stylesheet" href="lights-panel.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -188,6 +189,11 @@
         <button class="ns-nav-item active" id="nav-lib" data-ns-tab="lib" title="Tonight" aria-label="Open tonight">
           <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M14.5 10.8A6.3 6.3 0 0 1 7.2 3.5a6.3 6.3 0 1 0 7.3 7.3z"/></svg></span>
           <span class="ns-nav-label">Tonight</span>
+        </button>
+        <!-- Lights: see and change each light now (docs/LIGHT_CONTROL_V1.md). -->
+        <button class="ns-nav-item" id="nav-lights" data-ns-tab="lights" title="Open lights" aria-label="Open lights">
+          <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 12.4c0-1.6-2.2-2.6-2.2-5.4a5 5 0 0 1 10 0c0 2.8-2.2 3.8-2.2 5.4z"/><path d="M6.6 14.6h4.8M7.4 16.4h3.2"/></svg></span>
+          <span class="ns-nav-label">Lights</span>
         </button>
         <button class="ns-nav-item" id="nav-modes" data-ns-tab="modes" title="Night Modes" aria-label="Open night modes">
           <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.2 2.6 5.4v7.4L9 15l6.4-2.2V5.4L9 3.2z"/><path d="M9 3.2V15"/></svg></span>
@@ -995,6 +1001,7 @@
             <p class="device-check-result" id="device-lights-check-result" role="status" aria-live="polite"></p>
             <div class="device-actions">
               <button type="button" class="peer-act" id="btn-device-lights-check" hidden>Check connection</button>
+              <button type="button" class="device-link" id="btn-device-lights-open" hidden>Open Lights <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
               <button type="button" class="device-link" data-devices-settings="lighting"><span class="dl-off">Connect lights</span><span class="dl-on">Configure</span> <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
             </div>
           </article>
@@ -1024,6 +1031,44 @@
           </article>
         </div>
       </div>
+
+      <!-- LIGHTS: see and change each light now (docs/LIGHT_CONTROL_V1.md,
+           renderer-lights.js). The renderer sends light IDs only; main maps
+           and checks every change. Reads never change a light, and nothing is
+           read while this page is hidden. -->
+      <section class="ns-main-panel lights-page" id="ns-panel-lights" style="display:none" aria-labelledby="lights-title">
+        <header class="page-head">
+          <div class="page-head-text">
+            <div class="page-eyebrow">Lights</div>
+            <h2 class="page-title" id="lights-title">Your lights, right now</h2>
+            <p class="page-sub">See and change each light. A change here never starts, pauses or ends a timer, and never touches power or Wi-Fi.</p>
+          </div>
+          <button type="button" class="btn-quiet" id="btn-lights-refresh" aria-label="Read the lights again">
+            <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.6 9A5.6 5.6 0 1 1 12.9 5"/><path d="M13.4 2.4v3h-3"/></svg>Refresh
+          </button>
+        </header>
+
+        <p class="lights-note" id="lights-testmode-note" hidden>Test Mode is on. It governs runs only, so changes here still switch your real lights.</p>
+        <p class="lights-note lights-note--run" id="lights-run-note" hidden>A run is using your lights. A light you change here leaves the run: it won't dim, switch off or restore that light again.</p>
+
+        <div class="lights-setup" id="lights-setup" hidden>
+          <p class="lights-setup-text" id="lights-setup-text"></p>
+          <button type="button" class="device-link" id="btn-lights-setup">Open Settings › Lighting <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
+        </div>
+
+        <div class="lights-toolbar" id="lights-toolbar" hidden>
+          <div class="lights-bulk">
+            <button type="button" class="peer-act" id="btn-lights-all-on">All on</button>
+            <button type="button" class="peer-act peer-act--stop" id="btn-lights-all-off">All off</button>
+          </div>
+          <label class="lights-room-filter" id="lights-room-wrap" hidden>Room
+            <select id="lights-room"><option value="">All rooms</option></select>
+          </label>
+        </div>
+
+        <p class="lights-status" id="lights-status" role="status" aria-live="polite"></p>
+        <ul class="lights-list" id="lights-list" aria-label="Your lights"></ul>
+      </section>
 
       <!-- PROOF: evidence. Last-night receipt, streak, run history, ledger. -->
       <div class="ns-main-panel" id="ns-panel-stats" style="display:none">
@@ -2953,6 +2998,7 @@
   <script src="renderer-signature.js"></script>
   <script src="tonightDial.js"></script>
   <script src="renderer.js"></script>
+  <script src="renderer-lights.js"></script>
   <script src="releaseGates.js"></script>
   <script src="handoff-ui.js"></script>
   <script src="renderer-handoff.js"></script>

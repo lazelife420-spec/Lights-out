@@ -730,6 +730,7 @@ const els = {
   panelModes: document.getElementById('ns-panel-modes'),
   panelSch: document.getElementById('ns-panel-sch'),
   panelDevices: document.getElementById('ns-panel-devices'),
+  panelLights: document.getElementById('ns-panel-lights'),
   panelStats: document.getElementById('ns-panel-stats'),
   devicePcCard: document.getElementById('device-card-pc'),
   devicePcName: document.getElementById('device-pc-name'),
@@ -1764,7 +1765,7 @@ function switchSettingsCategory(categoryId) {
 // Display names for the Back button's accessible name -- must match
 // settingsReturnTab's possible values (lib/modes/sch/devices/stats), not
 // just assume "Tonight".
-const NS_TAB_DISPLAY_NAME = { lib: 'Tonight', modes: 'Night Modes', sch: 'Schedule', devices: 'Devices', stats: 'Proof' };
+const NS_TAB_DISPLAY_NAME = { lib: 'Tonight', lights: 'Lights', modes: 'Night Modes', sch: 'Schedule', devices: 'Devices', stats: 'Proof' };
 
 function openSettingsPanel() {
   if (typeof settingsDiscardInFlight !== 'undefined' && settingsDiscardInFlight && els.panelSet) els.panelSet.inert = true;
@@ -2212,6 +2213,7 @@ function applyMainPanelVisibility(panel) {
   if (els.panelModes) els.panelModes.style.display = panel === 'modes' ? '' : 'none';
   if (els.panelSch) els.panelSch.style.display = panel === 'sch' ? '' : 'none';
   if (els.panelDevices) els.panelDevices.style.display = panel === 'devices' ? '' : 'none';
+  if (els.panelLights) els.panelLights.style.display = panel === 'lights' ? '' : 'none';
   if (els.panelStats) els.panelStats.style.display = panel === 'stats' ? '' : 'none';
   // Settings is a full sibling panel too (see openSettingsPanel/closeSettingsPanel)
   // -- not a modal overlay, so it must be hidden here exactly like the others
@@ -2236,6 +2238,13 @@ function applyMainPanelVisibility(panel) {
     if (typeof startFamilyPeerRefresh === 'function') startFamilyPeerRefresh();
   } else if (typeof stopFamilyPeerRefresh === 'function') {
     stopFamilyPeerRefresh();
+  }
+  // Lights are read only while the Lights page is the visible panel
+  // (renderer-lights.js). typeof-guarded like the refreshes above.
+  if (panel === 'lights') {
+    if (typeof startLightsRefresh === 'function') startLightsRefresh();
+  } else if (typeof stopLightsRefresh === 'function') {
+    stopLightsRefresh();
   }
 }
 
@@ -2441,6 +2450,10 @@ async function renderDevicesPanel() {
   }
   if (els.deviceLightsLegacy) els.deviceLightsLegacy.style.display = lights?.enabled && lights.provider === 'hue' && lights.hueAllowLegacyHttp ? '' : 'none';
   applyLightsCheckVisibility(Boolean(lights?.enabled && ['hue','wiz'].includes(lights.provider)));
+  // Open Lights: once the lights are set up and verified (the page itself
+  // re-checks with main and says what is missing).
+  const lightsOpen = document.getElementById('btn-device-lights-open');
+  if (lightsOpen) lightsOpen.hidden = !(lights?.enabled && lights.verifiedConfigKey && ['wiz', 'hue', 'http'].includes(lights.provider));
 
   // Wi-Fi Guard: only non-secret fields are read (and kept) here.
   devicesWifiSettings = wifi ? {
@@ -3203,6 +3216,11 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
     if (typeof startFamilyPeerRefresh === 'function') startFamilyPeerRefresh();
     handled = true;
   }
+  if (tab === 'lights') {
+    // applyMainPanelVisibility starts the Lights page's live read.
+    applyMainPanelVisibility('lights');
+    handled = true;
+  }
   if (tab === 'stats') {
     applyMainPanelVisibility('stats');
     renderStatusPanel();
@@ -3223,7 +3241,7 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
   }
 
   setSidebarSelection(tab);
-  if (persist && ['lib', 'modes', 'sch', 'devices', 'stats'].includes(tab)) {
+  if (persist && ['lib', 'lights', 'modes', 'sch', 'devices', 'stats'].includes(tab)) {
     try { api.saveAppSettings({ app: { nsActiveTab: tab } }); } catch (_) {}
   }
   // Land focus on the now-current nav item -- covers the case where

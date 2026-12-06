@@ -97,6 +97,8 @@
       "lightCues.js",
       "light-experience.css",
       "renderer-light-experience.js",
+      "renderer-lights.js",
+      "lights-panel.css",
       "wizLights.js",
       "lightControl.js",
       "renderer-signature.js",

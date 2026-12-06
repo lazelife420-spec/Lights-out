@@ -733,7 +733,7 @@ check('preload: timer, mini-mode, and tray-settings bridge APIs remain exposed',
 // tags in index.html, and add new renderer-*.js shards here as they're split
 // out, so these content assertions keep matching regardless of which shard
 // the checked code physically lives in.
-const RENDERER_FILES = ['renderer-utils.js', 'renderer-profiles.js', 'renderer-calendar.js', 'renderer-receipts.js', 'renderer-family-remote.js', 'renderer-ritual-focus.js', 'renderer-settings.js', 'renderer-lastlight-alarm.js', 'renderer-onboarding-updater.js', 'renderer.js'];
+const RENDERER_FILES = ['renderer-utils.js', 'renderer-profiles.js', 'renderer-calendar.js', 'renderer-receipts.js', 'renderer-family-remote.js', 'renderer-ritual-focus.js', 'renderer-settings.js', 'renderer-lastlight-alarm.js', 'renderer-onboarding-updater.js', 'renderer.js', 'renderer-lights.js'];
 const rendererSrc = RENDERER_FILES.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 check('renderer: running-state controls still swap stop-pause visibility and label', () => {
   // Start is no longer a separate setup-controls button toggled here -- the
@@ -1252,7 +1252,7 @@ check('production truth: UI feedback follows observable state', () => {
   assert(!/wireTopMenus|closeAllTopMenus/.test(rendererSrc), 'top-menu wiring must not remain in renderer.js');
   assertMatch(htmlSrc, /id="nav-lib" data-ns-tab="lib"/, 'nav items need stable ids for native targeting');
   assertMatch(htmlSrc, /id="nav-stats" data-ns-tab="stats"/, 'every nav item needs a stable id');
-  assert((htmlSrc.match(/class="ns-nav-item/g) || []).length === 7, 'unified shell must have exactly 7 nav items');
+  assert((htmlSrc.match(/class="ns-nav-item/g) || []).length === 8, 'unified shell must have exactly 8 nav items (Lights added by LIGHT_CONTROL_V1)');
   assertMatch(htmlSrc, /id="readiness-strip"/, 'Tonight must expose the readiness strip');
   for (const rdy of ['rdy-phone', 'rdy-lights', 'rdy-network', 'rdy-safety']) {
     assertMatch(htmlSrc, new RegExp(`id="${rdy}"`), `readiness strip missing ${rdy}`);
@@ -1322,17 +1322,17 @@ check('companion: QR URL has no host in off or local mode', () => {
   assert(!localUrlMatch[0].includes('host='), 'local URL should not include a host parameter');
 });
 
-check('ui-r2: nav model is Tonight/Night Modes/Schedule/Devices/Proof with Settings/About as utilities', () => {
+check('ui-r2: nav model is Tonight/Lights/Night Modes/Schedule/Devices/Proof with Settings/About as utilities', () => {
   const primary = htmlSrc.match(/<nav class="ns-sidebar-nav">([\s\S]*?)<\/nav>/);
   const utility = htmlSrc.match(/<div class="ns-sidebar-footer">([\s\S]*?)<\/div>/);
   assert(primary && utility, 'sidebar nav groups missing');
   const tabs = src => [...src.matchAll(/data-ns-tab="([a-z-]+)"/g)].map(m => m[1]).join(',');
-  assert(tabs(primary[1]) === 'lib,modes,sch,devices,stats', `primary nav order wrong: ${tabs(primary[1])}`);
+  assert(tabs(primary[1]) === 'lib,lights,modes,sch,devices,stats', `primary nav order wrong: ${tabs(primary[1])}`);
   assert(tabs(utility[1]) === 'set,help', `utility nav order wrong: ${tabs(utility[1])}`);
   assertMatch(htmlSrc, /<div class="ns-main-panel" id="ns-panel-devices" style="display:none">/, 'Devices must be a hidden-by-default main panel');
   assertMatch(rendererSrc, /if \(els\.panelDevices\) els\.panelDevices\.style\.display = panel === 'devices' \? '' : 'none';/, 'applyMainPanelVisibility must own the Devices panel');
   assertMatch(rendererSrc, /if \(tab === 'devices'\) \{[\s\S]*?applyMainPanelVisibility\('devices'\);[\s\S]*?handled = true;/, 'Devices routing missing');
-  assertMatch(rendererSrc, /\['lib', 'modes', 'sch', 'devices', 'stats'\]\.includes\(tab\)/, 'Devices must persist as a restorable tab');
+  assertMatch(rendererSrc, /\['lib', 'lights', 'modes', 'sch', 'devices', 'stats'\]\.includes\(tab\)/, 'Devices and Lights must persist as restorable tabs');
 });
 
 check('ui-r2: Devices shows only real local status and deep-links into owning Settings', () => {
@@ -1571,6 +1571,22 @@ check('lights panel: list/set IPC is primary-window only, QA launches reach only
   assertMatch(rendererSrc, /setLights: async \(\) => \(\{ success: false, code: 'PREVIEW'/, 'preview fallback must change no light');
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert(pkg.build.files.includes('lightControl.js'), 'lightControl.js must ship (package.json build.files)');
+});
+
+check('lights page: nav after Tonight, live read only while shown, IDs-only changes, Test Mode wording, Devices link', () => {
+  assertMatch(htmlSrc, /id="nav-lib"[\s\S]*id="nav-lights" data-ns-tab="lights"[\s\S]*id="nav-modes"/, 'Lights must sit after Tonight in the navigation');
+  assertMatch(htmlSrc, /id="ns-panel-lights" style="display:none"/, 'Lights page must start hidden');
+  assertMatch(htmlSrc, /<script src="renderer\.js"><\/script>\s*<script src="renderer-lights\.js"><\/script>/, 'renderer-lights.js must load right after renderer.js');
+  assertMatch(htmlSrc, /id="lights-testmode-note" hidden>Test Mode is on\. It governs runs only, so changes here still switch your real lights\./, 'Lights page must say Test Mode governs runs only');
+  assertMatch(htmlSrc, /A change here never starts, pauses or ends a timer, and never touches power or Wi-Fi\./, 'Lights page must say it never touches timer, power or Wi-Fi');
+  assertMatch(htmlSrc, /id="btn-device-lights-open" hidden>Open Lights/, 'Devices Smart Lights card must link to the Lights page');
+  assertMatch(rendererSrc, /if \(panel === 'lights'\) \{\s*if \(typeof startLightsRefresh === 'function'\) startLightsRefresh\(\);\s*\} else if \(typeof stopLightsRefresh === 'function'\) \{\s*stopLightsRefresh\(\);/, 'the live read must start for Lights and stop for every other page');
+  const lightsPage = fs.readFileSync(path.join(root, 'renderer-lights.js'), 'utf8');
+  assertMatch(lightsPage, /api\.setLights\(\{ ids, change \}\)/, 'the page must send IDs and a change only');
+  assert(!/innerHTML|outerHTML|insertAdjacentHTML/.test(lightsPage), 'the page must write light names as text only');
+  assert(!/startTimer|cancelTimer|saveAppSettings|electronAPI/.test(lightsPage), 'the page must not reach timer, settings or the raw bridge');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert(pkg.build.files.includes('renderer-lights.js') && pkg.build.files.includes('lights-panel.css'), 'renderer-lights.js and lights-panel.css must ship');
 });
 
 check('receipts: export-receipts IPC handler and preload bridge wired', () => {

@@ -46,11 +46,12 @@ automatic `postinstall` hook.
 - No application menu bar; the tray menu and the sidebar are the navigation
 
 ### Cockpit Dashboard UI
-- **Sidebar pages** - Tonight, Night Modes, Schedule, Devices, Proof, Settings, About
+- **Sidebar pages** - Tonight, Lights, Night Modes, Schedule, Devices, Proof, Settings, About
 - **Timer Ring** - Visual countdown with progress ring. While idle the ring (or analog face) is also a slider for tonight's duration: drag up for longer and down for shorter (about 1 min per 6 px, `Shift` for 5 min steps), scroll it, or focus it and use the arrow keys, `PageUp`/`PageDown`, `Home`/`End`; pressing Escape during a drag puts the duration back. It writes through the same path as the -/+ stepper (`tonightDial.js`, `applyTonightDuration`), never starts or changes a run, and is inert during a run, a ritual, mini mode, the fullscreen clock, before settings load and while a Schedule › One night only time sets the end
 - **Quick Actions** - Start, pause, resume, snooze, cancel
 - **Status** - Tonight's plan shows the ending and end time; the Devices page shows battery, power plan, lights, Wi-Fi Guard and phone status
 - **Night Modes** - Declarative mode cards and My Modes; choosing one never starts it
+- **Lights** - Each configured WiZ or Hue light (or the webhook) with its live state, an on/off switch, level, warmth, colour for colour bulbs and WiZ scenes, plus All on / All off and a room filter (`renderer-lights.js`, `lightControl.js`). It sends light IDs only; main maps and checks every change. Live state is read when the page opens, every 5 s while it is shown, and after each change; nothing is read while it is hidden. It works in Test Mode, never starts, pauses or ends a timer, and never touches power or Wi-Fi. A light changed here while a run holds the lights leaves that run. The webhook cannot report its state, so it is read-only while a run holds the lights
 
 ### Power Integration
 - Shutdown, Restart, Sleep, Hibernate, Lock, Log out
