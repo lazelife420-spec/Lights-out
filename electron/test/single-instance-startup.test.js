@@ -63,7 +63,7 @@ function startup(acquired) {
   for (const name of ['cleanupStalePortableExtracts', 'setupRitualCallbacks', 'createWindow',
     'createTray', 'setupJumpList', 'watchTaskbarPresenceInputs', 'registerGlobalShortcuts', 'createWidgetWindow',
     'writeStartupLog', 'refreshTrayMenu', 'createLightCueEngine', 'broadcastCompanionState', 'queueRemoteControlRestart',
-    'startCompanionNetworkMonitor', 'checkCalendarAutoStart', 'checkContentBlockerSchedules']) {
+    'startCompanionNetworkMonitor', 'checkCalendarAutoStart', 'checkLightRules', 'checkContentBlockerSchedules']) {
     context[name] = record(name);
   }
   vm.runInNewContext(lock + '\n' + ready, context, { filename: 'main-startup.js' });

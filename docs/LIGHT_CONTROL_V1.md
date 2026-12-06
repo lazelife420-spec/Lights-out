@@ -15,7 +15,13 @@ lights only; no real bulb has been driven by them. Step 4 (the rule model) is
 built: `lights.set` and `fromWindowsLightRule` in `routineModel.js` (and its
 byte-identical Android copy), and `test/light-rules-downgrade.test.js`, which
 runs the published v11.5.2 loader and scheduler (`test/fixtures/v11.5.2`)
-against a file with light rules. Steps 5 and 6 are not started.
+against a file with light rules, committed as `6e9916b`. Step 5 (light rules)
+is built: `lightRules.js` (validation, occurrences and the runner), the
+one-minute check and three primary-window IPC calls in `main.js`, the Light
+rules section of the Schedule page (`renderer-light-rules.js`,
+`light-rules.css`), with `test/light-rules.test.js`,
+`test/light-rules-ui.test.js` and a smoke check. It was checked in the static
+preview against stubbed calls only. Step 6 is not started.
 
 As built in step 2:
 - A light that is off shows its level and look controls disabled until it is
@@ -56,6 +62,37 @@ As built in step 4:
 - v11.5.2 loads, saves and imports a file with `calendar.lightRules` without
   scheduling anything from it, and keeps the key as it is, so an upgrade gets
   the rules back. Routine files refuse light rules.
+
+As built in step 5 (two changes from the plan below; both need the owner's
+word before a release):
+- **A section of its own, not a Timer/Lights picker.** Light rules have their
+  own **Light rules** section on the Schedule page, under Bedtime rules, with
+  **Add light rule** and the **Run light rules** switch. The Bedtime rules form
+  is all about a timer (routine, minutes, ending, Test Mode), so it stays as it
+  is, and a light rule is never one click away from a timer field.
+- **QA launches reach loopback lights only, instead of never running.** In a
+  QA, proof or installer-verification launch a light rule runs only when every
+  light it targets is a loopback address (127.x), the same rule the Lights
+  page follows; any other light makes the occurrence **blocked**. This lets the
+  step 6 proof fire a rule against the simulator. A real bulb is never reached
+  from such a launch.
+- **Run light rules** is off by default. Saving the first rule while it is off
+  shows "Turn on Run light rules"; only that click (or the switch) turns it on.
+  Turning it on never sends an occurrence that passed while it was off.
+- The first check after a launch looks back one minute, as timer rules do.
+  After a sleep, occurrences up to a day old are recorded as **missed**; older
+  ones are not listed.
+- Up to 32 rules, names up to 40 characters. Each rule is checked again in
+  main before a save, and every saved rule is checked again on every read;
+  one that fails is never run and the page says how many were left out.
+- A scene rule set to **Adjust lights that are on** applies the scene only to
+  lights that are on. A room or chosen light that is not set up any more is
+  counted in the outcome; the rest still change.
+- The calendar save the Bedtime rules use cannot change light rules or the
+  switch: only the light-rule calls can.
+- Outcomes in Recent routine outcomes: Lights changed, Some lights changed,
+  Failed, Missed, Skipped, Blocked, and Interrupted (Lights Out restarted
+  between the claim and the light command; never sent again).
 
 Lights Out controls lights, but on the PC only as part of a timer. A run dims
 the selected lights and can switch them off at the end, and First Light

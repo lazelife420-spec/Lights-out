@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="handoff.css">
   <link rel="stylesheet" href="light-experience.css">
   <link rel="stylesheet" href="lights-panel.css">
+  <link rel="stylesheet" href="light-rules.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -739,7 +740,7 @@
             <!-- rendered dynamically by renderScheduleRules() -->
           </div>
           <p class="routine-owner">Runs on this PC while Lights Out is open. Phone routines run independently on the phone.</p>
-          <details class="routine-history"><summary>Recent routine outcomes</summary><div id="routine-outcomes" role="status">No calendar routine has run yet.</div></details>
+          <details class="routine-history"><summary>Recent routine outcomes</summary><div id="routine-outcomes" role="status">No scheduled routine has run yet.</div></details>
           <div class="schedule-rule-form" id="schedule-rule-form" style="display:none">
             <div class="option-group">
               <label for="rule-label">Label</label>
@@ -790,6 +791,80 @@
               <button class="btn-primary btn-sm" id="btn-save-rule" type="button">Save rule</button>
             </div>
           </div>
+        </section>
+
+        <!-- Light rules (renderer-light-rules.js, docs/LIGHT_CONTROL_V1.md step 5):
+             rules that change lights at a time. They never start a timer and
+             never touch power or Wi-Fi. "Run light rules" is off by default
+             and separate from Auto-start. -->
+        <section class="sch-section lr-section" id="sch-light-rules" aria-labelledby="lr-title" data-run="off">
+          <div class="sch-section-head">
+            <h3 class="sch-eyebrow" id="lr-title">Light rules</h3>
+            <button class="btn-quiet btn-compact" id="btn-add-light-rule" type="button" aria-controls="lr-form" aria-expanded="false" disabled>
+              <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Add light rule
+            </button>
+          </div>
+          <label class="checkbox-label sch-arm lr-arm" for="chk-run-light-rules">
+            <span class="sch-arm-text"><strong>Run light rules</strong><small id="lr-arm-hint">Off: light rules are listed but never change a light.</small></span>
+            <input type="checkbox" id="chk-run-light-rules" aria-describedby="lr-arm-hint">
+          </label>
+          <p class="lr-status" id="lr-status" role="status" hidden></p>
+          <ul class="lr-list" id="lr-list" aria-label="Light rules" hidden></ul>
+          <p class="lr-empty" id="lr-empty" hidden>No light rules yet. Add one to turn lights on, dim them or switch them off at set times, on the days you choose.</p>
+          <form class="lr-form" id="lr-form" hidden novalidate aria-labelledby="lr-form-title">
+            <h4 class="lr-form-title" id="lr-form-title">New light rule</h4>
+            <div class="lr-grid">
+              <label class="lr-field"><span class="lr-label">Name</span><input type="text" id="lr-name" maxlength="40" placeholder="e.g. Wake light" autocomplete="off" spellcheck="false"></label>
+              <label class="lr-field"><span class="lr-label">Time</span><input type="time" id="lr-time" value="07:00"></label>
+              <label class="lr-field"><span class="lr-label">Repeat</span><select id="lr-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
+              <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="lr-date" min="2000-01-01" max="2199-12-31"></label>
+            </div>
+            <div class="lr-field lr-wide" data-repeat="weekly"><span class="lr-label" id="lr-days-label">Days</span><div class="lr-toggles" id="lr-days" role="group" aria-labelledby="lr-days-label"></div></div>
+            <div class="lr-field lr-wide" data-repeat="monthly" hidden><span class="lr-label" id="lr-monthdays-label">Days of the month</span><div class="lr-toggles lr-toggles--dates" id="lr-monthdays" role="group" aria-labelledby="lr-monthdays-label"></div><small class="help-text">A day a shorter month does not have is skipped. Last is always the final day.</small></div>
+            <div class="lr-field lr-wide" data-repeat="weekly monthly"><span class="lr-label" id="lr-months-label">Months</span><div class="lr-toggles" id="lr-months" role="group" aria-labelledby="lr-months-label"></div></div>
+            <fieldset class="lr-fieldset">
+              <legend>What happens</legend>
+              <div class="lr-choices">
+                <label class="lr-choice"><input type="radio" name="lr-mode" value="on" checked><span>Turn on</span></label>
+                <label class="lr-choice"><input type="radio" name="lr-mode" value="adjust"><span>Adjust lights that are on</span></label>
+                <label class="lr-choice"><input type="radio" name="lr-mode" value="off"><span>Turn off</span></label>
+              </div>
+              <p class="help-text lr-help" id="lr-mode-help"></p>
+            </fieldset>
+            <fieldset class="lr-fieldset" id="lr-look-set">
+              <legend>Look</legend>
+              <div class="lr-choices">
+                <label class="lr-choice"><input type="radio" name="lr-look" value="level" checked><span>Brightness and warmth</span></label>
+                <label class="lr-choice"><input type="radio" name="lr-look" value="scene"><span>A saved scene</span></label>
+              </div>
+              <div class="lr-grid" id="lr-level-fields">
+                <label class="lr-field"><span class="lr-label">Brightness <output id="lr-level-out" for="lr-level">60%</output></span><input type="range" id="lr-level" min="10" max="100" step="5" value="60"></label>
+                <label class="lr-field"><span class="lr-label">Warmth</span><select id="lr-white"></select></label>
+              </div>
+              <div class="lr-grid" id="lr-scene-fields" hidden>
+                <label class="lr-field"><span class="lr-label">Scene</span><select id="lr-scene"></select></label>
+                <p class="help-text lr-help" id="lr-scene-note"></p>
+              </div>
+            </fieldset>
+            <fieldset class="lr-fieldset" id="lr-lights-set">
+              <legend>Which lights</legend>
+              <div class="lr-choices">
+                <label class="lr-choice"><input type="radio" name="lr-scope" value="all" checked><span>All lights</span></label>
+                <label class="lr-choice"><input type="radio" name="lr-scope" value="room"><span>A room</span></label>
+                <label class="lr-choice"><input type="radio" name="lr-scope" value="lights"><span>Chosen lights</span></label>
+              </div>
+              <select id="lr-room" aria-label="Room" hidden></select>
+              <div class="lr-light-list" id="lr-light-list" role="group" aria-label="Chosen lights" hidden></div>
+              <p class="help-text lr-help" id="lr-lights-note" aria-live="polite"></p>
+            </fieldset>
+            <p class="lr-preview" id="lr-preview" aria-live="polite"></p>
+            <p class="lr-error" id="lr-error" role="alert" hidden></p>
+            <div class="lr-actions">
+              <button class="btn-secondary btn-sm" id="btn-lr-cancel" type="button">Cancel</button>
+              <button class="btn-primary btn-sm" id="btn-lr-save" type="submit">Save light rule</button>
+            </div>
+          </form>
+          <p class="routine-owner">Runs on this PC while Lights Out is open, never starts a timer and never touches power. Outcomes appear under Recent routine outcomes.</p>
         </section>
 
         <!-- One night only: not saved; it only changes what Tonight's Start counts down to. -->
@@ -3027,6 +3102,7 @@
   <script src="tonightDial.js"></script>
   <script src="renderer.js"></script>
   <script src="renderer-lights.js"></script>
+  <script src="renderer-light-rules.js"></script>
   <script src="releaseGates.js"></script>
   <script src="handoff-ui.js"></script>
   <script src="renderer-handoff.js"></script>

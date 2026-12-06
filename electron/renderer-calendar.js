@@ -365,13 +365,17 @@ function renderRoutineOutcomes(entries) {
     completed: 'Legacy outcome unverified', unverified: 'Windows outcome unverified', timer_elapsed: 'Timer finished; request pending',
     action_requested: 'Power requested; Windows outcome unverified', command_spawned: 'Command started; Windows outcome unverified',
     command_returned_failure: 'Command returned an error; Windows outcome unverified', spawn_failed: 'Command could not start',
-    cancelled: 'Cancelled', interrupted: 'Interrupted', skipped: 'Skipped', failed: 'Failed', unavailable: 'Unavailable' };
+    cancelled: 'Cancelled', interrupted: 'Interrupted', skipped: 'Skipped', failed: 'Failed', unavailable: 'Unavailable',
+    done: 'Lights changed', partial: 'Some lights changed', missed: 'Missed', blocked: 'Blocked' };
+  // Fixed reason codes in plain words; any other reason is main's own text.
+  const reasons = { 'app-restarted-before-timer': 'Lights Out restarted before the timer started',
+    'app-restarted-before-lights': 'Lights Out restarted before the lights changed' };
   container.replaceChildren();
-  if (!entries.length) { container.textContent = 'No calendar routine has run yet.'; return; }
+  if (!entries.length) { container.textContent = 'No scheduled routine has run yet.'; return; }
   for (const entry of entries) {
     const row = document.createElement('p');
     const label = entry.status === 'running' && entry.receiptAvailable === false ? 'Timer status unverified; receipt unavailable' : labels[entry.status] || 'Outcome unknown';
-    row.textContent = `${entry.name || 'Routine'} · ${label}${entry.reason ? ' · ' + entry.reason : ''}${entry.proofSaved === false ? ' · receipt save unavailable' : ''}`;
+    row.textContent = `${entry.name || 'Routine'} · ${label}${entry.reason ? ' · ' + (reasons[entry.reason] || entry.reason) : ''}${entry.proofSaved === false ? ' · receipt save unavailable' : ''}`;
     container.append(row);
   }
 }

@@ -21,6 +21,7 @@ const lightCues = require('./lightCues');
 const wizLights = require('./wizLights');
 const lightControl = require('./lightControl');
 const lightScenes = require('./lightScenes');
+const lightRules = require('./lightRules');
 const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
 const calendar = require('./calendar');
@@ -2250,6 +2251,29 @@ async function checkCalendarAutoStart() {
   finally { calendarAutoStartBusy = false; }
 }
 
+// Light rules (lightRules.js, docs/LIGHT_CONTROL_V1.md): Schedule rules that
+// change lights. They run only while "Run light rules" is on, never start a
+// timer and never touch power. Each occurrence is claimed in the routine
+// ledger first; one more than 5 minutes late is recorded as missed. A run
+// that is changing the lights owns them: the rule is skipped. QA, proof and
+// installer-verification launches reach only loopback lights.
+const lightRuleRunner = lightRules.createRunner({
+  now: () => Date.now(),
+  getCalendar: () => settingsStore.getSection('calendar') || {},
+  ledger: routineLedger,
+  lightControl,
+  getScenes: () => savedLightScenes(),
+  realLightsAllowed: () => !(QA_POWER_LOCK || INSTALLER_QA_MODE),
+  runHoldsLights: () => smartLights.isRunHoldingLights(),
+  onOutcome: () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('light-rule-outcome');
+  }
+});
+async function checkLightRules() {
+  try { await lightRuleRunner.check(); }
+  catch (error) { writeStartupLog('Light rules check failed', { message: error && error.message }); }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Companion PWA message handling
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3497,6 +3521,9 @@ ipcMain.handle('fetch-calendar-events', async (event, withinDays) => {
 ipcMain.handle('get-calendar-fetch-status', () => calProviders.getLastFetchStatus());
 ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   const patch = { ...calSettings };
+  // Light rules and their switch change only through their own checked calls.
+  delete patch.lightRules;
+  delete patch.runLightRules;
   if (Array.isArray(calSettings?.builtin?.rules)) {
     patch.builtin = { ...calSettings.builtin, rules: calSettings.builtin.rules.map(rule => ({ ...rule, plan: routineModel.fromWindowsRule(rule) })) };
   }
@@ -4027,6 +4054,35 @@ ipcMain.handle('update-light-scene', async (event, request) => {
     if (!changed.ok) return { success: false, code: changed.error, message: `${changed.message} Nothing was changed.` };
     return storeLightScenes(changed.library, `Saved ${changed.scene.name}.`, changed.scene);
   });
+});
+// Light rules: read, save (every rule valid, or nothing is saved) and the
+// Run light rules switch. Primary window only.
+ipcMain.handle('get-light-rules', async (event) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL, rules: [], runLightRules: false, max: lightRules.MAX_RULES };
+  const calendar = settingsStore.getSection('calendar') || {};
+  const { rules, dropped } = lightRules.validateRules(calendar.lightRules);
+  return { success: true, code: 'OK', rules, dropped, runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES };
+});
+ipcMain.handle('save-light-rules', async (event, rules) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const checked = lightRules.checkRulesForSave(rules);
+  if (!checked.ok) return { success: false, code: 'INVALID_RULES', message: checked.error };
+  try {
+    settingsStore.updateSection('calendar', { lightRules: checked.rules }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your light rules. Nothing was changed.' };
+  }
+  return { success: true, code: 'OK', rules: checked.rules };
+});
+ipcMain.handle('set-run-light-rules', async (event, enabled) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  if (typeof enabled !== 'boolean') return { success: false, code: 'INVALID_REQUEST', message: 'The switch value is not valid. Nothing was changed.' };
+  try {
+    settingsStore.updateSection('calendar', { runLightRules: enabled }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
+  }
+  return { success: true, code: 'OK', runLightRules: enabled };
 });
 ipcMain.handle('delete-light-scene', async (event, request) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
@@ -4781,6 +4837,9 @@ app.whenReady().then(async () => {
 
   // Calendar Auto-Start: check for upcoming events and auto-start timer.
   setInterval(checkCalendarAutoStart, 60000);
+
+  // Light rules: the same one-minute check, only while Run light rules is on.
+  setInterval(checkLightRules, 60000);
 
   // Content Blocker recurring schedules: check every minute, plus once
   // immediately so a schedule that's already active doesn't wait up to a

@@ -48,7 +48,9 @@ function createLedger({ read, write }) {
     interruptPending() {
       const data = load(); let changed = false;
       for (const entry of data.entries) if (!entry.timerReceiptId && ['claimed', 'accepted'].includes(entry.status)) {
-        entry.status = 'interrupted'; entry.reason = 'app-restarted-before-timer';
+        // A light rule's claimed occurrence is never sent again after a restart.
+        entry.status = 'interrupted';
+        entry.reason = entry.actions.some(a => a.type === 'lights.set') ? 'app-restarted-before-lights' : 'app-restarted-before-timer';
         entry.actions.forEach(a => { a.status = 'interrupted'; }); changed = true;
       }
       if (changed) persist(data);

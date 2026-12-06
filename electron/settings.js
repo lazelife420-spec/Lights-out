@@ -11,6 +11,7 @@ const fs = require('fs');
 // './x' against the test folder; __dirname is still this folder there.
 const clockFaces = require(path.join(__dirname, 'clockFaces.js'));
 const lightScenes = require(path.join(__dirname, 'lightScenes.js'));
+const lightRules = require(path.join(__dirname, 'lightRules.js'));
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -266,7 +267,16 @@ function importableSection(section, value) {
   for (const [key, safeValue] of IMPORT_SAFE_ONLY[section] || []) {
     if (Object.prototype.hasOwnProperty.call(patch, key) && patch[key] !== safeValue) delete patch[key];
   }
-  if (section === 'calendar') return migrateLegacyCalendar(patch);
+  if (section === 'calendar') {
+    // An import brings light rules in (valid ones only) but never turns
+    // "Run light rules" on: an import can only make settings safer.
+    const calendar = migrateLegacyCalendar(patch);
+    if (calendar && typeof calendar === 'object' && !Array.isArray(calendar)) {
+      calendar.runLightRules = false;
+      if (Object.prototype.hasOwnProperty.call(calendar, 'lightRules')) calendar.lightRules = lightRules.validateRules(calendar.lightRules).rules;
+    }
+    return calendar;
+  }
   if (section === 'accountability') delete patch.partners;
   // Imported scenes are validated and added to this PC's: a scene with the
   // same ID is replaced, new ones are added while there is room.
@@ -430,7 +440,13 @@ const DEFAULTS = {
     ical: { url: '' },
     google: { apiKey: '', calendarId: '' },
     outlook: { accessToken: '' },
-    calendly: { personalToken: '' }
+    calendly: { personalToken: '' },
+    // Light rules (docs/LIGHT_CONTROL_V1.md, lightRules.js): their own key,
+    // never builtin.rules, which older builds read as Shutdown timer rules.
+    // They run only while runLightRules is on (off by default, separate from
+    // Auto-start).
+    runLightRules: false,
+    lightRules: []
   },
   smartLights: {
     enabled: false,

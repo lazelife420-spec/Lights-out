@@ -1626,6 +1626,34 @@ check('light rule model: lights.set is Windows-only with no timer, a light rule 
   assert(fs.readFileSync(android).equals(fs.readFileSync(path.join(root, 'routineModel.js'))), 'the Android routine model must be byte-identical');
 });
 
+check('light rules: off by default, primary-window IPC, checked saves, own switch, one-minute check, QA loopback only, preview inert', () => {
+  const settingsSrc = fs.readFileSync(path.join(root, 'settings.js'), 'utf8');
+  const pageSrc = fs.readFileSync(path.join(root, 'renderer-light-rules.js'), 'utf8');
+  assertMatch(mainSrc, /const lightRules = require\('\.\/lightRules'\);/, 'main must load lightRules');
+  assertMatch(settingsSrc, /runLightRules: false,\s*lightRules: \[\]/, 'Run light rules must default off with no rules');
+  assertMatch(settingsSrc, /calendar\.runLightRules = false;/, 'an import must never turn light rules on');
+  for (const channel of ['get-light-rules', 'save-light-rules', 'set-run-light-rules']) {
+    const at = mainSrc.indexOf(`ipcMain.handle('${channel}'`);
+    assert(at > 0, `${channel} handler missing`);
+    assert(/fromPrimaryWindow\(event\)/.test(mainSrc.slice(at, at + 200)), `${channel} must be primary-window only`);
+  }
+  assertMatch(mainSrc, /ipcMain\.handle\('save-light-rules'[\s\S]{0,200}lightRules\.checkRulesForSave\(rules\)/, 'light rules must be checked before they are saved');
+  assertMatch(mainSrc, /ipcMain\.handle\('set-run-light-rules'[\s\S]{0,200}typeof enabled !== 'boolean'/, 'the switch must take a boolean only');
+  assertMatch(mainSrc, /ipcMain\.handle\('save-calendar-settings'[\s\S]{0,300}delete patch\.lightRules;\s*delete patch\.runLightRules;/, 'the calendar save must not reach light rules');
+  assertMatch(mainSrc, /realLightsAllowed: \(\) => !\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\)/, 'light rules must be loopback-only in QA launches');
+  assertMatch(mainSrc, /runHoldsLights: \(\) => smartLights\.isRunHoldingLights\(\)/, 'a run that holds the lights must win');
+  assertMatch(mainSrc, /setInterval\(checkLightRules, 60000\)/, 'light rules must be checked every minute');
+  for (const name of ['getLightRules', 'saveLightRules', 'setRunLightRules']) {
+    assert(new RegExp(`${name}: \\(`).test(preloadSrc), `preload ${name} bridge missing`);
+    assert(new RegExp(`${name}: async \\(\\) => \\(\\{ success: false, code: 'PREVIEW'`).test(rendererSrc), `preview fallback ${name} must do nothing`);
+  }
+  assert(!/\binnerHTML\s*=(?!\s*loGlyph\()/.test(pageSrc), 'the light rules page writes markup only from loGlyph');
+  assert(!/api\.(start|stop|cancel|pause|setTimer|startTimer|shutdown|setWifi|wifi)/i.test(pageSrc), 'the light rules page must not reach timer, power or Wi-Fi calls');
+  assert(htmlSrc.includes('id="sch-light-rules"') && htmlSrc.includes('<script src="renderer-light-rules.js"></script>'), 'the Light rules section must be on the Schedule page');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  for (const file of ['lightRules.js', 'renderer-light-rules.js', 'light-rules.css']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
+});
+
 check('receipts: export-receipts IPC handler and preload bridge wired', () => {
   assertMatch(mainSrc, /ipcMain\.handle\('export-receipts'.*\n.*runReceipts\.getAllReceiptsForExport\(\)/, 'export-receipts IPC handler missing or not wired to runReceipts.getAllReceiptsForExport');
   assertMatch(preloadSrc, /exportReceipts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\('export-receipts'\)/, 'preload exportReceipts bridge missing');

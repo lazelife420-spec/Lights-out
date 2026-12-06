@@ -1,0 +1,285 @@
+// Light rules (docs/LIGHT_CONTROL_V1.md, step 5): Schedule rules that change
+// lights at a date and time, with the same repeats as timer rules.
+//
+// - A light rule never starts a timer and never touches PC power or Wi-Fi. It
+//   lives in calendar.lightRules, never in calendar.builtin.rules (older
+//   builds read every entry there as a Shutdown timer rule).
+// - It runs only while "Run light rules" (calendar.runLightRules) is on, which
+//   is off by default and separate from Auto-start.
+// - The same 60-second check and 5-minute bound as timer rules: an occurrence
+//   more than 5 minutes late (the PC slept through it) is recorded as missed
+//   and changes nothing.
+// - Each occurrence is claimed in the routine ledger before a light command
+//   is sent. A failed claim sends nothing; a claimed occurrence is never sent
+//   twice.
+// - Only "Turn on to..." (mode 'on') may switch a light on. 'adjust' changes
+//   only lights that are on; 'off' switches lights off.
+// - If a run is using the lights, the rule is skipped: the run owns them.
+// - A QA, proof or installer-verification launch reaches only loopback lights
+//   (lightControl's QA rule); any other light makes the occurrence blocked.
+//
+// validateRules and the helpers are pure. createRunner takes its clock,
+// ledger and light control as arguments, so it is tested without a PC.
+
+'use strict';
+
+const routineModel = require('./routineModel');
+
+const MAX_RULES = 32;
+const MAX_LABEL_LENGTH = 40;
+const MAX_LATENESS_MS = 5 * 60 * 1000;
+// After a long sleep, missed occurrences are recorded for at most a day.
+const MAX_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+const RULE_ID_PATTERN = /^light-[a-z0-9-]{1,60}$/;
+const RULE_KEYS = Object.freeze(['id', 'label', 'repeat', 'time', 'days', 'monthDays', 'months', 'date', 'enabled', 'change']);
+const DAY_NAMES = Object.freeze(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
+
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+const clone = value => JSON.parse(JSON.stringify(value));
+
+function cleanLabel(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\x00-\x1f\x7f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL_LENGTH);
+}
+
+// One stored rule -> { ok, rule } | { ok: false, error }. The rule that comes
+// back holds only listed keys; routineModel checks the schedule and change.
+function validateRule(input) {
+  if (!isPlainObject(input)) return { ok: false, error: 'This light rule is not valid.' };
+  if (Object.keys(input).some(key => !RULE_KEYS.includes(key))) return { ok: false, error: 'This light rule has a field Lights Out does not accept.' };
+  if (typeof input.id !== 'string' || !RULE_ID_PATTERN.test(input.id)) return { ok: false, error: 'This light rule has no valid identity.' };
+  const label = cleanLabel(input.label);
+  if (!label) return { ok: false, error: 'Name the light rule.' };
+  if (input.enabled !== undefined && typeof input.enabled !== 'boolean') return { ok: false, error: 'This light rule is not valid.' };
+  if (typeof input.time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return { ok: false, error: 'Choose a time for this light rule.' };
+  const repeat = input.repeat || 'weekly';
+  const rule = { id: input.id, label, repeat, time: input.time, enabled: input.enabled !== false };
+  if (repeat === 'weekly') rule.days = Array.isArray(input.days) ? [...new Set(input.days)] : input.days;
+  if (repeat === 'monthly') rule.monthDays = Array.isArray(input.monthDays) ? [...new Set(input.monthDays)] : input.monthDays;
+  if (repeat !== 'once') rule.months = input.months === undefined ? undefined : (Array.isArray(input.months) ? [...new Set(input.months)] : input.months);
+  if (repeat === 'once') rule.date = input.date;
+  if (rule.months === undefined) delete rule.months;
+  if (repeat === 'weekly' && !(Array.isArray(rule.days) && rule.days.length && rule.days.every(day => DAY_NAMES.includes(day)))) {
+    return { ok: false, error: 'Choose the days for this light rule.' };
+  }
+  try {
+    rule.change = clone(input.change);
+    routineModel.fromWindowsLightRule(rule);
+  } catch (error) {
+    return { ok: false, error: `${error && error.message ? error.message : 'This light rule is not valid'}.`.replace(/\.\.$/, '.') };
+  }
+  return { ok: true, rule };
+}
+
+// The saved list: valid rules with unique IDs, at most 32. Invalid entries
+// are dropped and counted (a hand-edited file never reaches a light).
+function validateRules(input) {
+  const rules = [];
+  let dropped = 0;
+  const seen = new Set();
+  for (const raw of Array.isArray(input) ? Array.from(input) : []) {
+    const checked = validateRule(raw);
+    if (!checked.ok || seen.has(checked.rule.id) || rules.length >= MAX_RULES) { dropped++; continue; }
+    seen.add(checked.rule.id);
+    rules.push(checked.rule);
+  }
+  return { rules, dropped };
+}
+
+// What the editor saves: every rule must be valid, or nothing is saved.
+function checkRulesForSave(input) {
+  if (!Array.isArray(input)) return { ok: false, error: 'The light rules are not valid. Nothing was saved.' };
+  if (input.length > MAX_RULES) return { ok: false, error: `Keep at most ${MAX_RULES} light rules. Nothing was saved.` };
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.from(input)) {
+    const checked = validateRule(raw);
+    if (!checked.ok) return { ok: false, error: `${checked.error} Nothing was saved.` };
+    if (seen.has(checked.rule.id)) return { ok: false, error: 'Two light rules share an identity. Nothing was saved.' };
+    seen.add(checked.rule.id);
+    out.push(checked.rule);
+  }
+  return { ok: true, rules: out };
+}
+
+function localDay(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+// The occurrences of the rules whose start falls in (fromMs, toMs], oldest
+// first: [{ rule, plan, day, at }]. Times are local; a time a DST change
+// skips moves forward, as JavaScript dates do.
+function occurrencesBetween(rules, fromMs, toMs) {
+  const out = [];
+  if (!(toMs > fromMs)) return out;
+  for (const rule of rules) {
+    if (rule.enabled === false) continue;
+    let plan;
+    try { plan = routineModel.fromWindowsLightRule(rule); } catch { continue; }
+    const [h, m] = rule.time.split(':').map(Number);
+    const first = new Date(fromMs); first.setHours(0, 0, 0, 0);
+    for (let d = new Date(first); d.getTime() <= toMs; d.setDate(d.getDate() + 1)) {
+      const day = localDay(d);
+      if (!routineModel.matchesDate(plan.schedule, day)) continue;
+      const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
+      if (at.getTime() > fromMs && at.getTime() <= toMs) out.push({ rule, plan, day, at });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at || a.rule.id.localeCompare(b.rule.id));
+}
+
+// The light command for a rule, against the lights as listed now.
+// -> { kind: 'scene', ref, onlyLightsAlreadyOn } | { kind: 'set', ids, change, notFound } | { kind: 'none', reason }
+function planRule(rule, lights) {
+  const c = rule.change;
+  if (c.scene) return { kind: 'scene', ref: { kind: 'saved', id: c.scene }, onlyLightsAlreadyOn: c.mode === 'adjust' };
+  const usable = (Array.isArray(lights) ? lights : []).filter(light => light && !light.readOnly);
+  let ids = [];
+  let notFound = 0;
+  if (c.lights.scope === 'all') ids = usable.map(light => light.id);
+  else if (c.lights.scope === 'room') ids = usable.filter(light => light.room === c.lights.room).map(light => light.id);
+  else {
+    const known = new Set(usable.map(light => light.id));
+    ids = c.lights.ids.filter(id => known.has(id));
+    notFound = c.lights.ids.length - ids.length;
+  }
+  if (!ids.length) {
+    const reason = c.lights.scope === 'room' ? `no light is in ${c.lights.room} now` : 'none of its lights is set up now';
+    return { kind: 'none', reason };
+  }
+  const change = c.mode === 'off' ? { on: false } : {
+    ...(c.mode === 'on' ? { on: true } : {}),
+    ...(c.level !== undefined ? { level: c.level } : {}),
+    ...(c.white !== undefined ? { white: c.white } : {})
+  };
+  return { kind: 'set', ids, change, notFound };
+}
+
+// A light-control result -> the ledger outcome { status, reason }.
+function outcomeFor(result) {
+  if (!result) return { status: 'failed', reason: 'no answer from the lights' };
+  if (result.code === 'QA_LAUNCH') return { status: 'blocked', reason: 'a QA launch reaches only loopback lights' };
+  if (result.code === 'RUN_HOLDS_WEBHOOK') return { status: 'skipped', reason: 'a run was using the lights' };
+  if (result.success || result.code === 'NOTHING_TO_CHANGE') return { status: 'done', reason: result.message || null };
+  if (result.code === 'PARTIAL') return { status: 'partial', reason: result.message || null };
+  if (result.code === 'SKIPPED') return { status: 'skipped', reason: result.message || null };
+  return { status: 'failed', reason: result.message || result.code || 'the lights did not confirm' };
+}
+
+// The engine. deps:
+//   now()                 -> ms
+//   getCalendar()         -> the calendar settings section
+//   ledger                -> routineLedger ({ claim, update })
+//   lightControl          -> { listLights, setLights, applyScene }
+//   getScenes()           -> the saved scene library
+//   realLightsAllowed()   -> false in QA, proof and installer launches
+//   runHoldsLights()      -> true while a run is changing the lights
+//   onOutcome(entry)      -> optional, after each recorded occurrence
+function createRunner(deps) {
+  let checkedThrough = null;
+  let busy = false;
+
+  async function runOne(occurrence) {
+    const { rule } = occurrence;
+    if (deps.runHoldsLights()) return { status: 'skipped', reason: 'a run was using the lights' };
+    const realLightsAllowed = deps.realLightsAllowed() === true;
+    if (rule.change.scene) {
+      const plan = planRule(rule, []);
+      return outcomeFor(await deps.lightControl.applyScene(plan.ref, deps.getScenes(),
+        { realLightsAllowed, onlyLightsAlreadyOn: plan.onlyLightsAlreadyOn }));
+    }
+    const listed = await deps.lightControl.listLights();
+    if (!listed || !listed.ready || !listed.success) {
+      return { status: 'failed', reason: (listed && listed.message) || 'the lights could not be read' };
+    }
+    const plan = planRule(rule, listed.lights);
+    if (plan.kind === 'none') return { status: 'skipped', reason: plan.reason };
+    const outcome = outcomeFor(await deps.lightControl.setLights({ ids: plan.ids, change: plan.change }, { realLightsAllowed }));
+    if (plan.notFound && outcome.status !== 'blocked') {
+      const note = plan.notFound === 1 ? '1 chosen light is not set up now' : `${plan.notFound} chosen lights are not set up now`;
+      return { ...outcome, reason: [outcome.reason, note].filter(Boolean).join(' · ') };
+    }
+    return outcome;
+  }
+
+  function record(claimed, outcome) {
+    const entry = deps.ledger.update(claimed.occurrenceKey, {
+      status: outcome.status, reason: outcome.reason || null, finishedAt: new Date(deps.now()).toISOString(),
+      actions: claimed.actions.map(action => ({ ...action, status: outcome.status }))
+    });
+    if (typeof deps.onOutcome === 'function') deps.onOutcome(entry);
+  }
+
+  async function check() {
+    const now = deps.now();
+    const calendar = deps.getCalendar() || {};
+    if (calendar.runLightRules !== true) {
+      // While light rules are off, nothing is due and nothing is missed.
+      checkedThrough = now;
+      return { ran: 0, missed: 0 };
+    }
+    if (busy) return { ran: 0, missed: 0, busy: true };
+    busy = true;
+    let ran = 0;
+    let missed = 0;
+    try {
+      // A fresh launch looks back one minute, like the timer check.
+      const from = Math.max(now - MAX_LOOKBACK_MS, checkedThrough ?? now - 60 * 1000);
+      checkedThrough = now;
+      const { rules } = validateRules(calendar.lightRules);
+      for (const occurrence of occurrencesBetween(rules, from, now)) {
+        // Claim first. A failed write throws: nothing is sent, and later
+        // occurrences wait for the next check.
+        const claimed = deps.ledger.claim(occurrence.plan, occurrence.day, occurrence.at.toISOString());
+        if (!claimed) continue;
+        if (deps.now() - occurrence.at.getTime() > MAX_LATENESS_MS) {
+          record(claimed, { status: 'missed', reason: 'the PC was asleep or Lights Out was busy at that time' });
+          missed++;
+          continue;
+        }
+        let outcome;
+        try { outcome = await runOne(occurrence); } catch (error) {
+          outcome = { status: 'failed', reason: (error && error.message) || 'the light command failed' };
+        }
+        record(claimed, outcome);
+        ran++;
+      }
+    } finally {
+      busy = false;
+    }
+    return { ran, missed };
+  }
+
+  return { check, _state: () => ({ checkedThrough, busy }) };
+}
+
+// A new rule's ID: light- plus a random suffix, unique in the list.
+function newRuleId(rules, random = Math.random) {
+  const taken = new Set((rules || []).map(rule => rule.id));
+  for (let n = 0; n < 64; n++) {
+    const id = `light-${Math.floor(random() * 0x7fffffff).toString(36)}`;
+    if (RULE_ID_PATTERN.test(id) && !taken.has(id)) return id;
+  }
+  return `light-${Date.now().toString(36)}`;
+}
+
+module.exports = {
+  MAX_RULES,
+  MAX_LABEL_LENGTH,
+  MAX_LATENESS_MS,
+  RULE_ID_PATTERN,
+  validateRule,
+  validateRules,
+  checkRulesForSave,
+  occurrencesBetween,
+  planRule,
+  outcomeFor,
+  createRunner,
+  newRuleId,
+  cleanLabel
+};

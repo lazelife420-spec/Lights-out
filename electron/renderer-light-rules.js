@@ -1,0 +1,763 @@
+/* global api, loGlyph, CalendarRecurrence, renderRoutineOutcomes, schClockFromHHMM, schDayLabel */
+// Light rules on the Schedule page (docs/LIGHT_CONTROL_V1.md, step 5): rules
+// that change lights at a date and time.
+//
+// - A light rule never starts a timer and never touches power or Wi-Fi. Main
+//   checks every rule again before it saves (lightRules.js); nothing here is
+//   trusted for safety.
+// - "Run light rules" is off by default and separate from Auto-start. While it
+//   is off, rules are listed but never change a light.
+// - Opening the editor reads the lights (for rooms and names) and the saved
+//   scenes. Reading never changes a light. The list itself reads settings only.
+// - Names, rooms and scene names come from the user's setup: they are written
+//   with textContent only. The only markup is the fixed LO_GLYPHS set.
+
+// ── Model (pure; unit-tested in test/light-rules-ui.test.js) ───────────────
+const LightRulesModel = (() => {
+  'use strict';
+
+  const DAYS = Object.freeze(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
+  const DAY_SHORT = Object.freeze({ sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' });
+  const MONTH_SHORT = Object.freeze(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+  const ALL_MONTHS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  const LEVEL_RANGE = Object.freeze([10, 100]);
+  const WHITE_RANGE = Object.freeze([2200, 6500]);
+  const WARMTH_PRESETS = Object.freeze([
+    [2200, 'Candle'], [2700, 'Warm white'], [3000, 'Soft white'], [4000, 'Neutral'], [5000, 'Cool white'], [6500, 'Daylight']
+  ].map(([white, name]) => Object.freeze({ white, name })));
+  const MAX_LABEL = 40;
+  const MAX_ROOM = 64;
+  const RULE_ID = /^light-[a-z0-9-]{1,60}$/;
+  const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+  const LIGHT_ID = /^[A-Za-z0-9._-]{1,64}$/;
+  const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+  const isInt = value => Number.isInteger(value);
+  const clampTo = (value, [min, max]) => Math.max(min, Math.min(max, Math.round(Number(value))));
+  const plainText = (value, max) => typeof value === 'string'
+    ? value.replace(/[\x00-\x1f\x7f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  const cleanLabel = value => plainText(value, MAX_LABEL);
+
+  function dateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+  function validDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return false;
+    const [y, m, d] = value.split('-').map(Number);
+    return y >= 2000 && y <= 2199 && dateKey(new Date(y, m - 1, d)) === value;
+  }
+
+  // A new rule's identity: light- plus a random suffix, unique in the list.
+  function newRuleId(rules, random = Math.random) {
+    const taken = new Set((rules || []).map(rule => rule && rule.id));
+    for (let n = 0; n < 64; n++) {
+      const id = `light-${Math.floor(random() * 0x7fffffff).toString(36)}`;
+      if (RULE_ID.test(id) && !taken.has(id)) return id;
+    }
+    return `light-${Date.now().toString(36)}`;
+  }
+
+  // The editor's fields for a new rule.
+  function blankForm(today) {
+    return {
+      label: '', repeat: 'weekly', time: '07:00', date: today || '',
+      days: DAYS.slice(), monthDays: [1], months: ALL_MONTHS.slice(),
+      mode: 'on', look: 'level', level: 60, white: 3000, scene: '',
+      scope: 'all', room: '', ids: []
+    };
+  }
+
+  // A stored rule -> the editor's fields.
+  function formFromRule(rule, today) {
+    const form = blankForm(today);
+    if (!rule) return form;
+    const c = rule.change || {};
+    form.label = rule.label || '';
+    form.repeat = ['weekly', 'monthly', 'once'].includes(rule.repeat) ? rule.repeat : 'weekly';
+    form.time = TIME.test(rule.time || '') ? rule.time : form.time;
+    if (rule.date) form.date = rule.date;
+    if (Array.isArray(rule.days)) form.days = DAYS.filter(day => rule.days.includes(day));
+    if (Array.isArray(rule.monthDays)) form.monthDays = rule.monthDays.slice();
+    if (Array.isArray(rule.months)) form.months = ALL_MONTHS.filter(month => rule.months.includes(month));
+    form.mode = ['on', 'adjust', 'off'].includes(c.mode) ? c.mode : 'on';
+    form.look = c.scene ? 'scene' : 'level';
+    if (isInt(c.level)) form.level = c.level;
+    // A saved level-and-warmth rule without a warmth keeps each light's own.
+    if (c.mode && c.mode !== 'off' && !c.scene) form.white = isInt(c.white) ? c.white : null;
+    if (c.scene) form.scene = c.scene;
+    const lights = c.lights || { scope: 'all' };
+    form.scope = ['all', 'room', 'lights'].includes(lights.scope) ? lights.scope : 'all';
+    if (lights.scope === 'room') form.room = lights.room || '';
+    if (lights.scope === 'lights' && Array.isArray(lights.ids)) form.ids = lights.ids.slice();
+    return form;
+  }
+
+  const fail = (error, field) => ({ ok: false, error, field });
+
+  // The editor's fields -> { ok, rule } | { ok: false, error, field }. The
+  // rule is the shape main accepts (lightRules.validateRule).
+  function ruleFromForm(form, { id, enabled = true, today } = {}) {
+    if (!RULE_ID.test(id || '')) return fail('This light rule has no valid identity.', 'name');
+    const label = cleanLabel(form.label);
+    if (!label) return fail('Name the light rule.', 'name');
+    if (!TIME.test(form.time || '')) return fail('Choose a time.', 'time');
+    const repeat = ['weekly', 'monthly', 'once'].includes(form.repeat) ? form.repeat : 'weekly';
+    const rule = { id, label, repeat, time: form.time, enabled: enabled !== false };
+    if (repeat === 'weekly') {
+      const days = DAYS.filter(day => (form.days || []).includes(day));
+      if (!days.length) return fail('Choose at least one day.', 'days');
+      rule.days = days;
+    }
+    if (repeat === 'monthly') {
+      const monthDays = [...new Set((form.monthDays || []).filter(day => isInt(day) && ((day >= 1 && day <= 31) || day === -1)))]
+        .sort((a, b) => (a === -1 ? 99 : a) - (b === -1 ? 99 : b));
+      if (!monthDays.length) return fail('Choose at least one day of the month.', 'monthdays');
+      rule.monthDays = monthDays;
+    }
+    if (repeat !== 'once') {
+      const months = ALL_MONTHS.filter(month => (form.months || []).includes(month));
+      if (!months.length) return fail('Choose at least one month.', 'months');
+      rule.months = months;
+    }
+    if (repeat === 'once') {
+      if (!validDate(form.date)) return fail('Choose a date.', 'date');
+      if (today && form.date < today) return fail('Choose today or a later date.', 'date');
+      rule.date = form.date;
+    }
+    const mode = form.mode;
+    if (!['on', 'adjust', 'off'].includes(mode)) return fail('Choose what happens to the lights.', 'mode');
+    let lights = null;
+    if (mode === 'off' || form.look !== 'scene') {
+      if (form.scope === 'room') {
+        const room = plainText(form.room, MAX_ROOM);
+        if (!room) return fail('Choose a room.', 'room');
+        lights = { scope: 'room', room };
+      } else if (form.scope === 'lights') {
+        const ids = [...new Set((form.ids || []).filter(lightId => typeof lightId === 'string' && LIGHT_ID.test(lightId)))].slice(0, 64);
+        if (!ids.length) return fail('Choose at least one light.', 'lights');
+        lights = { scope: 'lights', ids };
+      } else {
+        lights = { scope: 'all' };
+      }
+    }
+    if (mode === 'off') rule.change = { mode, lights };
+    else if (form.look === 'scene') {
+      if (!SCENE_ID.test(form.scene || '')) return fail('Choose a saved scene.', 'scene');
+      rule.change = { mode, scene: form.scene };
+    } else {
+      if (!Number.isFinite(Number(form.level))) return fail('Choose a brightness.', 'level');
+      rule.change = { mode, level: clampTo(form.level, LEVEL_RANGE) };
+      if (form.white !== null && form.white !== undefined && form.white !== '') rule.change.white = clampTo(form.white, WHITE_RANGE);
+      rule.change.lights = lights;
+    }
+    return { ok: true, rule };
+  }
+
+  function listText(items) {
+    if (items.length <= 1) return items.join('');
+    return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+  }
+
+  function daysText(days) {
+    const set = new Set(days || []);
+    if (set.size === 7) return 'Every day';
+    if (set.size === 5 && ['mon', 'tue', 'wed', 'thu', 'fri'].every(day => set.has(day))) return 'Weekdays';
+    if (set.size === 2 && set.has('sat') && set.has('sun')) return 'Weekends';
+    return DAYS.filter(day => set.has(day)).map(day => DAY_SHORT[day]).join(', ') || 'No days';
+  }
+
+  // When a rule runs, in words: "Every day", "Monthly on 1 and the last day · Jun, Jul".
+  function whenText(rule) {
+    if (rule.repeat === 'once') {
+      if (!validDate(rule.date)) return 'Choose a date';
+      const [y, m, d] = rule.date.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      return `${DAY_SHORT[DAYS[date.getDay()]]} ${d} ${MONTH_SHORT[m - 1]} ${y}`;
+    }
+    const months = Array.isArray(rule.months) && rule.months.length && rule.months.length < 12
+      ? ` · ${rule.months.map(month => MONTH_SHORT[month - 1]).join(', ')}` : '';
+    if (rule.repeat === 'monthly') {
+      const days = (rule.monthDays || []).map(day => day === -1 ? 'the last day' : String(day));
+      return `Monthly on ${listText(days) || 'no days'}${months}`;
+    }
+    return `${daysText(rule.days)}${months}`;
+  }
+
+  function lightsText(lights, lightName) {
+    if (!lights || lights.scope === 'all') return 'all lights';
+    if (lights.scope === 'room') return `the lights in ${lights.room}`;
+    const ids = lights.ids || [];
+    const names = typeof lightName === 'function' ? ids.map(lightName) : [];
+    if (ids.length <= 2 && names.length === ids.length && names.every(Boolean)) return listText(names);
+    return ids.length === 1 ? '1 chosen light' : `${ids.length} chosen lights`;
+  }
+
+  function lookText(change) {
+    const parts = [];
+    if (isInt(change.level)) parts.push(`${change.level}%`);
+    if (isInt(change.white)) {
+      const preset = WARMTH_PRESETS.find(p => p.white === change.white);
+      parts.push(preset ? `${preset.name.toLowerCase()} (${change.white} K)` : `${change.white} K`);
+    }
+    return parts.join(', ');
+  }
+
+  // What a rule does, in words. sceneName(id) and lightName(id) return a
+  // name or '' (unknown).
+  function whatText(rule, { sceneName, lightName } = {}) {
+    const c = rule.change || {};
+    if (c.mode === 'off') return `Turn off ${lightsText(c.lights, lightName)}`;
+    if (c.scene) {
+      const name = typeof sceneName === 'function' ? sceneName(c.scene) : '';
+      const scene = name ? `the scene “${name}”` : 'a scene that is no longer saved';
+      return c.mode === 'adjust' ? `Apply ${scene} to lights that are on` : `Turn on ${scene}`;
+    }
+    const look = lookText(c);
+    const lights = lightsText(c.lights, lightName);
+    if (c.mode === 'adjust') return `Set ${lights} that are on to ${look}`;
+    return `Turn on ${lights} at ${look}`;
+  }
+
+  // The next time a rule runs after `now`, or null. matches(rule, date) is
+  // CalendarRecurrence.matchesDate in the page.
+  function nextRun(rule, now, matches) {
+    if (!rule || rule.enabled === false || !TIME.test(rule.time || '') || typeof matches !== 'function') return null;
+    const [h, m] = rule.time.split(':').map(Number);
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    for (let i = 0; i < 400; i++) {
+      const date = new Date(day.getFullYear(), day.getMonth(), day.getDate() + i);
+      if (!matches(rule, date)) continue;
+      const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m, 0, 0);
+      if (at.getTime() > now.getTime()) return at;
+    }
+    return null;
+  }
+
+  return Object.freeze({
+    DAYS, DAY_SHORT, MONTH_SHORT, ALL_MONTHS, LEVEL_RANGE, WHITE_RANGE, WARMTH_PRESETS, MAX_LABEL,
+    cleanLabel, dateKey, validDate, newRuleId, blankForm, formFromRule, ruleFromForm,
+    daysText, whenText, whatText, lookText, nextRun
+  });
+})();
+
+if (typeof module === 'object' && module && module.exports) module.exports = LightRulesModel;
+
+// ── Page ───────────────────────────────────────────────────────────────────
+(() => {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  const M = LightRulesModel;
+  const $ = id => document.getElementById(id);
+  const section = $('sch-light-rules');
+  if (!section) return;
+
+  const list = $('lr-list');
+  const empty = $('lr-empty');
+  const status = $('lr-status');
+  const runSwitch = $('chk-run-light-rules');
+  const runHint = $('lr-arm-hint');
+  const btnAdd = $('btn-add-light-rule');
+  const form = $('lr-form');
+  const formTitle = $('lr-form-title');
+  const nameInput = $('lr-name');
+  const timeInput = $('lr-time');
+  const repeatSelect = $('lr-repeat');
+  const dateInput = $('lr-date');
+  const levelInput = $('lr-level');
+  const levelOut = $('lr-level-out');
+  const whiteSelect = $('lr-white');
+  const sceneSelect = $('lr-scene');
+  const sceneNote = $('lr-scene-note');
+  const roomSelect = $('lr-room');
+  const lightList = $('lr-light-list');
+  const lightsNote = $('lr-lights-note');
+  const modeHelp = $('lr-mode-help');
+  const preview = $('lr-preview');
+  const formError = $('lr-error');
+  const btnSave = $('btn-lr-save');
+  const btnCancel = $('btn-lr-cancel');
+
+  let rules = [];
+  let runOn = false;
+  let maxRules = 32;
+  let loaded = false;
+  let editingId = null;
+  let returnFocus = null;
+  let scenes = [];
+  let lights = [];
+  let lightsSeq = 0;
+  let saveChain = Promise.resolve();
+  let deleteArm = { id: null, timer: null };
+
+  const MODE_HELP = {
+    on: 'Switches the lights on, at this look.',
+    adjust: 'Changes only lights that are already on. Lights that are off stay off.',
+    off: 'Switches the lights off.'
+  };
+
+  const today = () => M.dateKey(new Date());
+  const clock = hhmm => (typeof schClockFromHHMM === 'function' ? schClockFromHHMM(hhmm) : hhmm);
+  const sceneName = id => (scenes.find(scene => scene.id === id) || {}).name || '';
+  const lightName = id => (lights.find(light => light.id === id) || {}).name || '';
+  const radios = name => [...form.querySelectorAll(`input[name="${name}"]`)];
+  const radioValue = name => (radios(name).find(input => input.checked) || {}).value;
+  const setRadio = (name, value) => radios(name).forEach(input => { input.checked = input.value === value; });
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // ── Status line (role=status): text, and at most one fixed action ────────
+  function showStatus(message, tone = 'info', action = null) {
+    status.replaceChildren();
+    if (!message) { status.hidden = true; return; }
+    status.dataset.tone = tone;
+    status.append(el('span', 'lr-status-text', message));
+    if (action) {
+      const button = el('button', 'btn-quiet btn-compact lr-status-action', action.label);
+      button.type = 'button';
+      button.addEventListener('click', action.run);
+      status.append(button);
+    }
+    status.hidden = false;
+  }
+
+  // ── The list ─────────────────────────────────────────────────────────────
+  function syncRunSwitch() {
+    runSwitch.checked = runOn;
+    runHint.textContent = runOn
+      ? 'On: at their times, enabled rules change your lights while Lights Out is open.'
+      : 'Off: light rules are listed but never change a light.';
+    section.dataset.run = runOn ? 'on' : 'off';
+  }
+
+  function setDeleteLook(button, armed) {
+    const label = button.dataset.label || 'this rule';
+    button.classList.toggle('is-confirming', armed);
+    // Constant markup only: the fixed word or the fixed glyph.
+    if (armed) button.textContent = 'Delete?';
+    else button.innerHTML = loGlyph('trash');
+    button.setAttribute('aria-label', armed ? `Confirm delete ${label}` : `Delete ${label}`);
+    button.title = armed ? `Press again to delete ${label}` : `Delete ${label}`;
+  }
+
+  function disarmDelete() {
+    if (deleteArm.timer) clearTimeout(deleteArm.timer);
+    const armed = deleteArm.id;
+    deleteArm = { id: null, timer: null };
+    if (!armed) return;
+    const button = list.querySelector('.lr-delete.is-confirming');
+    if (button) setDeleteLook(button, false);
+    if (status.textContent.startsWith('Press Delete? again')) showStatus('');
+  }
+
+  function card(rule) {
+    const off = rule.enabled === false;
+    const item = el('li', `lr-card${off ? ' is-off' : ''}`);
+    item.dataset.id = rule.id;
+
+    const time = el('div', 'lr-card-time');
+    time.setAttribute('aria-hidden', 'true');
+    const [hm, ampm] = clock(rule.time).split(' ');
+    time.append(el('span', 'lr-card-hm', hm));
+    if (ampm) time.append(el('small', 'lr-card-ampm', ampm));
+
+    const info = el('div', 'lr-card-info');
+    const name = el('div', 'lr-card-name', rule.label);
+    if (off) name.append(el('span', 'lr-card-off', 'Off'));
+    // The time column is drawn for the eye; screen readers hear it here.
+    info.append(el('span', 'sr-only', `At ${clock(rule.time)}: `), name, el('div', 'lr-card-what', M.whatText(rule, { sceneName, lightName })));
+    const when = el('div', 'lr-card-when', M.whenText(rule));
+    const next = typeof CalendarRecurrence === 'object' ? M.nextRun(rule, new Date(), CalendarRecurrence.matchesDate) : null;
+    if (next) when.append(el('span', 'lr-card-next', ` · Next: ${typeof schDayLabel === 'function' ? schDayLabel(next) : M.dateKey(next)}`));
+    else if (!off) when.append(el('span', 'lr-card-next', ' · Will not run again'));
+    info.append(when);
+
+    const actions = el('div', 'lr-card-actions');
+    const toggle = el('input', 'rule-enabled-toggle lr-enabled');
+    toggle.type = 'checkbox';
+    toggle.checked = !off;
+    toggle.setAttribute('aria-label', `${rule.label} enabled`);
+    toggle.title = off ? 'This rule is off' : 'This rule is on';
+    toggle.addEventListener('change', () => { void setEnabled(rule.id, toggle.checked); });
+
+    const edit = el('button', 'btn-quiet sch-rule-icon lr-edit');
+    edit.type = 'button';
+    edit.innerHTML = loGlyph('edit');
+    edit.setAttribute('aria-label', `Edit ${rule.label}`);
+    edit.title = `Edit ${rule.label}`;
+    edit.addEventListener('click', () => openForm(rule.id, edit));
+
+    const del = el('button', 'btn-quiet btn-quiet--danger sch-rule-icon lr-delete');
+    del.type = 'button';
+    del.dataset.label = rule.label;
+    setDeleteLook(del, false);
+    del.addEventListener('click', () => { void requestDelete(rule, del); });
+    del.addEventListener('keydown', event => { if (event.key === 'Escape') disarmDelete(); });
+    del.addEventListener('blur', () => { if (del.classList.contains('is-confirming')) disarmDelete(); });
+
+    actions.append(toggle, edit, del);
+    item.append(time, info, actions);
+    return item;
+  }
+
+  function render() {
+    disarmDelete();
+    syncRunSwitch();
+    list.replaceChildren(...rules.map(card));
+    list.hidden = rules.length === 0;
+    empty.hidden = rules.length !== 0 || !loaded;
+    btnAdd.disabled = !loaded || rules.length >= maxRules;
+    btnAdd.title = rules.length >= maxRules ? `You have ${maxRules} light rules, the most Lights Out keeps.` : '';
+  }
+
+  async function load() {
+    let result;
+    try { result = await api.getLightRules(); } catch { result = null; }
+    if (!result || !result.success) {
+      loaded = false;
+      rules = [];
+      render();
+      showStatus((result && result.message) || 'Light rules could not be read.', 'warn');
+      return;
+    }
+    loaded = true;
+    rules = Array.isArray(result.rules) ? result.rules : [];
+    runOn = result.runLightRules === true;
+    maxRules = Number.isInteger(result.max) ? result.max : maxRules;
+    render();
+    showStatus('');
+    if (result.dropped) showStatus(`${result.dropped === 1 ? '1 light rule was' : `${result.dropped} light rules were`} not valid and will not run.`, 'warn');
+    // Scene names for the cards: a read of settings only.
+    await readScenes();
+    if (rules.some(rule => rule.change && rule.change.scene)) render();
+  }
+
+  // Saves the whole list, one save at a time. Resolves true when saved.
+  function persist(next, busyButton) {
+    const run = saveChain.then(async () => {
+      section.setAttribute('aria-busy', 'true');
+      if (busyButton) busyButton.disabled = true;
+      try {
+        const result = await api.saveLightRules(next);
+        if (!result || !result.success) {
+          showStatus((result && result.message) || 'Lights Out could not save your light rules. Nothing was changed.', 'error');
+          return false;
+        }
+        rules = result.rules;
+        return true;
+      } catch {
+        showStatus('Lights Out could not save your light rules. Nothing was changed.', 'error');
+        return false;
+      } finally {
+        section.removeAttribute('aria-busy');
+        if (busyButton) busyButton.disabled = false;
+      }
+    });
+    saveChain = run.catch(() => {});
+    return run;
+  }
+
+  async function setEnabled(id, enabled) {
+    const rule = rules.find(r => r.id === id);
+    const saved = await persist(rules.map(r => r.id === id ? { ...r, enabled } : r));
+    render();
+    if (saved && rule) showStatus(`“${rule.label}” is ${enabled ? 'on' : 'off'}.`);
+    list.querySelector(`li[data-id="${CSS.escape(id)}"] .lr-enabled`)?.focus();
+  }
+
+  async function requestDelete(rule, button) {
+    if (deleteArm.id !== rule.id) {
+      disarmDelete();
+      deleteArm = { id: rule.id, timer: setTimeout(disarmDelete, 5000) };
+      setDeleteLook(button, true);
+      showStatus(`Press Delete? again to delete “${rule.label}”.`);
+      return;
+    }
+    disarmDelete();
+    const index = rules.findIndex(r => r.id === rule.id);
+    const saved = await persist(rules.filter(r => r.id !== rule.id));
+    render();
+    if (!saved) return;
+    showStatus(`Deleted “${rule.label}”.`);
+    const edits = list.querySelectorAll('.lr-edit');
+    (edits[Math.min(index, edits.length - 1)] || btnAdd).focus();
+  }
+
+  async function setRun(enabled) {
+    runSwitch.disabled = true;
+    let result;
+    try { result = await api.setRunLightRules(enabled); } catch { result = null; }
+    runSwitch.disabled = false;
+    if (result && result.success) {
+      runOn = result.runLightRules === true;
+      showStatus(runOn ? 'Light rules will run at their times while Lights Out is open.' : 'Light rules are off. They will not change a light.');
+    } else {
+      showStatus((result && result.message) || 'That could not be saved. Nothing was changed.', 'error');
+    }
+    syncRunSwitch();
+    if (!form.hidden) syncForm();
+  }
+
+  // ── Scenes and lights, for the editor ────────────────────────────────────
+  async function readScenes() {
+    let result;
+    try { result = await api.listLightScenes(); } catch { result = null; }
+    scenes = result && result.success && Array.isArray(result.saved) ? result.saved : [];
+  }
+
+  async function readLights() {
+    const seq = ++lightsSeq;
+    lightsNote.textContent = 'Reading your lights…';
+    let result;
+    try { result = await api.listLights(); } catch { result = null; }
+    if (seq !== lightsSeq || form.hidden) return;
+    const ready = Boolean(result && result.ready && result.success);
+    lights = ready && Array.isArray(result.lights) ? result.lights : [];
+    if (!ready) {
+      lightsNote.textContent = result && result.code === 'PREVIEW'
+        ? 'Rooms and lights are listed in the Lights Out app.'
+        : 'Your lights did not answer, so rooms and names are not listed. All lights still works.';
+    } else {
+      lightsNote.textContent = lights.length ? '' : 'No lights are set up yet. Set them up in Settings › Smart Lights.';
+    }
+    fillRooms(roomSelect.value);
+    fillLights();
+    syncForm();
+  }
+
+  function fillRooms(keep) {
+    const rooms = [...new Set(lights.map(light => light.room).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    roomSelect.replaceChildren();
+    const pick = el('option', '', rooms.length ? 'Choose a room' : 'No rooms listed');
+    pick.value = '';
+    roomSelect.append(pick);
+    for (const room of rooms) { const option = el('option', '', room); option.value = room; roomSelect.append(option); }
+    if (keep && !rooms.includes(keep)) { const option = el('option', '', `${keep} (not listed now)`); option.value = keep; roomSelect.append(option); }
+    roomSelect.value = keep || '';
+    radios('lr-scope').find(input => input.value === 'room').disabled = !rooms.length && !keep;
+  }
+
+  function fillLights(chosen) {
+    const keep = new Set(chosen || [...lightList.querySelectorAll('input:checked')].map(input => input.value));
+    lightList.replaceChildren();
+    const rows = lights.filter(light => light && !light.readOnly).map(light => ({ id: light.id, name: light.name || light.id, room: light.room || '' }));
+    for (const id of keep) if (!rows.some(row => row.id === id)) rows.push({ id, name: 'Not listed now', room: id, missing: true });
+    for (const row of rows) {
+      const label = el('label', `lr-light${row.missing ? ' is-missing' : ''}`);
+      const box = el('input');
+      box.type = 'checkbox';
+      box.value = row.id;
+      box.checked = keep.has(row.id);
+      label.append(box, el('span', 'lr-light-name', row.name));
+      if (row.room) label.append(el('small', 'lr-light-room', row.room));
+      lightList.append(label);
+    }
+    radios('lr-scope').find(input => input.value === 'lights').disabled = rows.length === 0;
+  }
+
+  function fillScenes(keep) {
+    sceneSelect.replaceChildren();
+    const pick = el('option', '', scenes.length ? 'Choose a scene' : 'No saved scenes');
+    pick.value = '';
+    sceneSelect.append(pick);
+    for (const scene of scenes) { const option = el('option', '', scene.name); option.value = scene.id; sceneSelect.append(option); }
+    if (keep && !scenes.some(scene => scene.id === keep)) { const option = el('option', '', 'A scene that is no longer saved'); option.value = keep; sceneSelect.append(option); }
+    sceneSelect.value = keep || '';
+    radios('lr-look').find(input => input.value === 'scene').disabled = !scenes.length && !keep;
+    sceneNote.textContent = scenes.length ? 'A scene sets its own lights and look.' : 'Save a scene on the Lights page to use it here.';
+  }
+
+  // ── The editor ───────────────────────────────────────────────────────────
+  function setPressed(button, on) { button.classList.toggle('active', on); button.setAttribute('aria-pressed', String(on)); }
+  function buildToggles(container, values, text, name) {
+    for (const value of values) {
+      const button = el('button', 'day-toggle lr-toggle', text(value));
+      button.type = 'button';
+      button.dataset.value = String(value);
+      setPressed(button, false);
+      if (name) button.setAttribute('aria-label', name(value));
+      button.addEventListener('click', () => { setPressed(button, button.getAttribute('aria-pressed') !== 'true'); clearError(); syncForm(); });
+      container.append(button);
+    }
+  }
+  const pressed = id => [...$(id).querySelectorAll('.lr-toggle')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.value);
+  function press(id, values) { const set = new Set(values.map(String)); $(id).querySelectorAll('.lr-toggle').forEach(b => setPressed(b, set.has(b.dataset.value))); }
+
+  function readForm() {
+    return {
+      label: nameInput.value,
+      repeat: repeatSelect.value,
+      time: timeInput.value,
+      date: dateInput.value,
+      days: pressed('lr-days'),
+      monthDays: pressed('lr-monthdays').map(Number),
+      months: pressed('lr-months').map(Number),
+      mode: radioValue('lr-mode'),
+      look: radioValue('lr-look'),
+      level: Number(levelInput.value),
+      white: whiteSelect.value === '' ? null : Number(whiteSelect.value),
+      scene: sceneSelect.value,
+      scope: radioValue('lr-scope'),
+      room: roomSelect.value,
+      ids: [...lightList.querySelectorAll('input:checked')].map(input => input.value)
+    };
+  }
+
+  function writeForm(values) {
+    nameInput.value = values.label;
+    repeatSelect.value = values.repeat;
+    timeInput.value = values.time;
+    dateInput.value = values.date;
+    dateInput.min = today();
+    press('lr-days', values.days);
+    press('lr-monthdays', values.monthDays);
+    press('lr-months', values.months);
+    setRadio('lr-mode', values.mode);
+    setRadio('lr-look', values.look);
+    levelInput.value = String(values.level);
+    whiteSelect.querySelectorAll('option[data-custom]').forEach(option => option.remove());
+    if (values.white !== null && !M.WARMTH_PRESETS.some(p => p.white === values.white)) {
+      const option = el('option', '', `${values.white} K`);
+      option.value = String(values.white);
+      option.dataset.custom = '1';
+      whiteSelect.append(option);
+    }
+    whiteSelect.value = values.white === null ? '' : String(values.white);
+    setRadio('lr-scope', values.scope);
+    fillRooms(values.room);
+    fillScenes(values.scene);
+    fillLights(values.ids);
+  }
+
+  // Shows the fields that apply and the line that says what will happen.
+  function syncForm() {
+    const values = readForm();
+    form.querySelectorAll('[data-repeat]').forEach(field => { field.hidden = !field.dataset.repeat.split(' ').includes(values.repeat); });
+    const off = values.mode === 'off';
+    const scene = !off && values.look === 'scene';
+    $('lr-look-set').hidden = off;
+    $('lr-level-fields').hidden = scene;
+    $('lr-scene-fields').hidden = !scene;
+    $('lr-lights-set').hidden = scene;
+    roomSelect.hidden = values.scope !== 'room';
+    lightList.hidden = values.scope !== 'lights';
+    levelOut.textContent = `${values.level}%`;
+    levelInput.setAttribute('aria-valuetext', `${values.level} percent`);
+    modeHelp.textContent = MODE_HELP[values.mode] || '';
+    // The line does not show the name, so it shows before one is typed.
+    const built = M.ruleFromForm({ ...values, label: values.label.trim() ? values.label : 'Light rule' }, { id: editingId || 'light-preview', today: today() });
+    preview.textContent = built.ok
+      ? `${M.whenText(built.rule)}, at ${clock(built.rule.time)}: ${M.whatText(built.rule, { sceneName, lightName })}.`
+        + (runOn ? '' : ' Run light rules is off, so this will not change a light until you turn it on.')
+      : '';
+  }
+
+  function clearError() {
+    formError.hidden = true;
+    formError.textContent = '';
+    form.querySelectorAll('[aria-invalid]').forEach(node => node.removeAttribute('aria-invalid'));
+  }
+
+  const FIELD_FOCUS = {
+    name: () => nameInput, time: () => timeInput, date: () => dateInput, days: () => $('lr-days').querySelector('button'),
+    monthdays: () => $('lr-monthdays').querySelector('button'), months: () => $('lr-months').querySelector('button'),
+    mode: () => radios('lr-mode')[0], scene: () => sceneSelect, room: () => roomSelect,
+    lights: () => lightList.querySelector('input'), level: () => levelInput
+  };
+
+  function showError(error, field) {
+    formError.textContent = error;
+    formError.hidden = false;
+    const target = FIELD_FOCUS[field] && FIELD_FOCUS[field]();
+    if (target) { target.setAttribute('aria-invalid', 'true'); target.focus(); }
+  }
+
+  function openForm(id, opener) {
+    disarmDelete();
+    editingId = id || null;
+    returnFocus = opener || btnAdd;
+    const rule = id ? rules.find(r => r.id === id) : null;
+    formTitle.textContent = rule ? `Edit “${rule.label}”` : 'New light rule';
+    btnSave.textContent = rule ? 'Save changes' : 'Save light rule';
+    clearError();
+    writeForm(M.formFromRule(rule, today()));
+    form.hidden = false;
+    btnAdd.setAttribute('aria-expanded', 'true');
+    syncForm();
+    nameInput.focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'nearest' });
+    void readScenes().then(() => { if (!form.hidden) { fillScenes(sceneSelect.value); syncForm(); } });
+    void readLights();
+  }
+
+  function closeForm() {
+    form.hidden = true;
+    editingId = null;
+    lightsSeq++;
+    btnAdd.setAttribute('aria-expanded', 'false');
+    clearError();
+    const target = returnFocus && document.contains(returnFocus) ? returnFocus : btnAdd;
+    returnFocus = null;
+    target.focus();
+  }
+
+  async function saveForm() {
+    clearError();
+    const editing = editingId ? rules.find(r => r.id === editingId) : null;
+    const id = editing ? editing.id : M.newRuleId(rules);
+    const built = M.ruleFromForm(readForm(), { id, enabled: editing ? editing.enabled !== false : true, today: today() });
+    if (!built.ok) { showError(built.error, built.field); return; }
+    if (!editing && rules.length >= maxRules) { showError(`You have ${maxRules} light rules, the most Lights Out keeps.`, null); return; }
+    const first = !editing && rules.length === 0;
+    const next = editing ? rules.map(rule => rule.id === id ? built.rule : rule) : [...rules, built.rule];
+    const saved = await persist(next, btnSave);
+    if (!saved) { showError(status.textContent || 'Nothing was saved.', null); return; }
+    form.hidden = true;
+    editingId = null;
+    lightsSeq++;
+    btnAdd.setAttribute('aria-expanded', 'false');
+    render();
+    const message = `Saved “${built.rule.label}”.`;
+    if (!runOn && first) {
+      showStatus(`${message} Run light rules is off, so it will not change a light yet.`, 'info',
+        { label: 'Turn on Run light rules', run: () => { void setRun(true); } });
+    } else {
+      showStatus(runOn ? message : `${message} Run light rules is off.`);
+    }
+    (list.querySelector(`li[data-id="${CSS.escape(id)}"] .lr-edit`) || btnAdd).focus();
+  }
+
+  // ── Wiring ───────────────────────────────────────────────────────────────
+  buildToggles($('lr-days'), M.DAYS, day => M.DAY_SHORT[day]);
+  buildToggles($('lr-monthdays'), [...Array.from({ length: 31 }, (_, i) => i + 1), -1], day => (day === -1 ? 'Last' : String(day)),
+    day => (day === -1 ? 'Last day of the month' : `Day ${day}`));
+  buildToggles($('lr-months'), M.ALL_MONTHS, month => M.MONTH_SHORT[month - 1]);
+  const keepWhite = el('option', '', 'Keep each light’s warmth');
+  keepWhite.value = '';
+  whiteSelect.replaceChildren(keepWhite);
+  for (const preset of M.WARMTH_PRESETS) { const option = el('option', '', `${preset.name} · ${preset.white} K`); option.value = String(preset.white); whiteSelect.append(option); }
+
+  btnAdd.addEventListener('click', () => { if (form.hidden || editingId) openForm(null, btnAdd); else nameInput.focus(); });
+  btnCancel.addEventListener('click', closeForm);
+  form.addEventListener('submit', event => { event.preventDefault(); void saveForm(); });
+  form.addEventListener('input', () => { if (!formError.hidden) clearError(); syncForm(); });
+  form.addEventListener('change', syncForm);
+  form.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); closeForm(); } });
+  runSwitch.addEventListener('change', () => { void setRun(runSwitch.checked); });
+  if (typeof api.onLightRuleOutcome === 'function') {
+    api.onLightRuleOutcome(() => {
+      if (typeof api.getCalendarSettings !== 'function') return;
+      api.getCalendarSettings().then(cal => {
+        if (cal && typeof renderRoutineOutcomes === 'function') renderRoutineOutcomes(cal.routineOutcomes || []);
+      }).catch(() => {});
+    });
+  }
+
+  // The Schedule page re-reads the list each time it opens.
+  window.refreshLightRules = () => { if (form.hidden) void load(); };
+  void load();
+})();

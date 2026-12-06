@@ -120,6 +120,13 @@ const fallbackApi = (() => {
       message: 'Scenes need the Lights Out app. Nothing was changed.' }),
     deleteLightScene: async () => ({ success: false, code: 'PREVIEW',
       message: 'Scenes need the Lights Out app. Nothing was changed.' }),
+    getLightRules: async () => ({ success: false, code: 'PREVIEW', rules: [], runLightRules: false, max: 32,
+      message: 'Light rules need the Lights Out app.' }),
+    saveLightRules: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Light rules need the Lights Out app. Nothing was saved.' }),
+    setRunLightRules: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Light rules need the Lights Out app. Nothing was changed.' }),
+    onLightRuleOutcome: () => {},
     // The static preview never touches lights.
     previewLightCue: async name => ({ cue: name, code: 'SKIPPED_NOT_CONFIGURED', preview: true, touched: 0, skippedOff: 0, restored: 0 }),
     discoverWizLights: async () => [],
@@ -2242,6 +2249,8 @@ function applyMainPanelVisibility(panel) {
   } else if (typeof stopScheduleClock === 'function') {
     stopScheduleClock();
   }
+  // Light rules re-read their list (settings only) each time Schedule opens.
+  if (panel === 'sch' && typeof window === 'object' && typeof window.refreshLightRules === 'function') window.refreshLightRules();
   // The Devices peer refresh runs only while Devices is the visible panel.
   // typeof-guarded: navigation sandboxes extract this without the Devices code.
   if (panel === 'devices') {
