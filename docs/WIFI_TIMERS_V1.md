@@ -1,0 +1,89 @@
+# Wi-Fi timers v1 — plan
+
+Status: **proposed, not built.** Written 2026-12-06 after the owner asked for
+Wi-Fi timers alongside light rules. `docs/LIGHT_CONTROL_V1.md` left Wi-Fi
+rules out of v1 "because unattended network changes need their own safety
+review". This is that review. Nothing here is built until the owner accepts
+the answers under Decisions.
+
+## What a Wi-Fi timer is
+
+A Schedule entry that blocks Wi-Fi for a window and then gives it back:
+
+- a name, a start time and an end time (the end may be the next morning),
+  weekly, monthly or on one date, like timer and light rules;
+- it uses the provider and devices already set up in Wi-Fi Guard (TP-Link,
+  ASUS, Netgear, or your webhook), and blocks only the chosen devices;
+- it never starts a countdown and never touches PC power or lights.
+
+Example: "School nights: block the kids' tablets 21:00 to 07:00, Sun to Thu."
+
+A **Run Wi-Fi timers** switch, off by default and separate from Auto-start and
+Run light rules, decides whether they run. They live in their own settings key
+(`wifiGuard.timers`), never in `calendar.builtin.rules`, which v11.5.2 reads as
+Shutdown timers.
+
+## Why it is not just "light rules for Wi-Fi"
+
+Wi-Fi Guard today has one owner for a block: the run. Its lifecycle
+(`wifiGuardLifecycle.js`) keeps every block it made in one pending set, and:
+
+1. a run's completion waits until **every** pending block is restored, and
+   blocks the power action if one is not (`main.js`, "Power action blocked:
+   Wi-Fi Guard restoration is unconfirmed");
+2. a new block is refused while any other block is pending.
+
+A scheduled block put in the same set would therefore stop every bedtime
+shutdown during its window, and a run's restore could undo the schedule's
+block in the middle of the night. So Wi-Fi timers need a second owner with its
+own record, and clear rules for when the two meet.
+
+## Proposed design
+
+- **Its own lifecycle and recovery record.** A second `createLifecycle` with
+  its own journal (`wifi-timer-recovery.json`, credential-free like today's).
+  A run's completion and power gate look only at the run's own blocks.
+- **A run inside a window does not block or restore Wi-Fi.** The timer already
+  blocks the same devices and owns the restore. Its receipt says
+  "Wi-Fi: held by the School nights timer".
+- **A window that starts during a run** blocks as usual. When the run ends,
+  its restore does not undo devices the timer is blocking (the same rule the
+  Content Blocker uses for its schedules).
+- **Start: never late.** The same one-minute check and 5-minute bound as
+  timer and light rules. If the PC was asleep or Lights Out was closed at the
+  start, the window is recorded as missed and nothing is blocked part-way
+  through. (A surprise network cut at sign-in is worse than a missed block.)
+- **End: always, even late.** Restoring is the safe direction. If the PC was
+  off or asleep at the end time, the next launch or wake restores at once,
+  through the existing startup recovery. A failed restore is retried every
+  minute and shown on the Devices page and Schedule page until it works or
+  the user presses Restore internet.
+- **Every window has an end**, at most 16 hours after its start. No
+  open-ended block.
+- **Claimed in the routine ledger** before any network request, with outcomes
+  in Recent routine outcomes: blocked, restored, partly restored, failed,
+  missed, skipped.
+- **QA, proof and installer-verification launches never change the network.**
+  The occurrence is recorded as blocked.
+- **Imports bring Wi-Fi timers in with Run Wi-Fi timers off.**
+- Real router and webhook behaviour stays unqualified, as for Wi-Fi Guard
+  today. The UI says so; tests are unit tests with fake providers, plus an
+  Electron proof against a loopback webhook.
+
+## Decisions for the owner
+
+| # | Question | Recommended answer |
+| --- | --- | --- |
+| 1 | While a Wi-Fi timer is blocking, may a bedtime run still shut the PC down? | **Yes.** The timer's block is kept on purpose and restored at its end (or the next launch). Only a run's own unconfirmed restore blocks its power action. |
+| 2 | May a Wi-Fi timer use the **Wi-Fi adapter** provider (turn this PC's Wi-Fi off)? | **No, not in v1.** For hours it would cut this PC's internet, the WiZ and Hue lights it drives and the phone link, and a shutdown in the window leaves the adapter off until the next launch. Routers and the webhook only. |
+| 3 | PC asleep or Lights Out closed at the start time: block when it wakes inside the window? | **No.** Record it as missed. Never block late. |
+| 4 | PC off at the end time? | **Restore at the next launch or wake**, at once. |
+| 5 | Where does it live? | A **Wi-Fi timers** section on the Schedule page, under Light rules, with the same card grammar. Set-up (provider, devices) stays in Settings › Protection › Wi-Fi Guard. |
+
+## Build order
+
+| Step | What | Size |
+| --- | --- | --- |
+| 1 | Model and engine: `wifiTimers.js` (validation, windows across midnight, start and end occurrences), the second lifecycle and journal, the run/timer meeting rules, the QA gate. Unit tests with fake providers, crash and restart cases. | M |
+| 2 | Schedule page section, IPC, Run Wi-Fi timers switch, outcomes, import rule, smoke checks. | M |
+| 3 | Electron proof against a loopback webhook: a window blocks and restores, a run inside a window leaves it alone, a restart in the window restores at the end, a QA launch changes nothing. | S |
