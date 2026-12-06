@@ -38,7 +38,7 @@ test('full E2E qualification requires both unattended CI and interactive desktop
   assert.match(E2E_RUNNER_SRC, /Full release qualification requires `npm run test:e2e:desktop`/);
 });
 
-test('CI qualification fails if either required runtime proof fails', () => {
+test('CI qualification fails if any required runtime proof fails', () => {
   function runWithStatuses(statuses) {
     const calls = [];
     let exit = 0;
@@ -61,10 +61,11 @@ test('CI qualification fails if either required runtime proof fails', () => {
       if (!Object.hasOwn(error, 'requestedExit')) throw error;
       exit = error.requestedExit;
     }
-    assert.deepEqual(calls, ['packaged-truth-smoke.js', 'night-modes-electron-proof.js']);
+    assert.deepEqual(calls, ['packaged-truth-smoke.js', 'night-modes-electron-proof.js', 'light-control-electron-proof.js']);
     return exit;
   }
   assert.equal(runWithStatuses({}), 0);
   assert.equal(runWithStatuses({ 'packaged-truth-smoke.js': 1 }), 1);
   assert.equal(runWithStatuses({ 'night-modes-electron-proof.js': 1 }), 1);
+  assert.equal(runWithStatuses({ 'light-control-electron-proof.js': 1 }), 1);
 });

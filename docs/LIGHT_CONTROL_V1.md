@@ -21,7 +21,17 @@ one-minute check and three primary-window IPC calls in `main.js`, the Light
 rules section of the Schedule page (`renderer-light-rules.js`,
 `light-rules.css`), with `test/light-rules.test.js`,
 `test/light-rules-ui.test.js` and a smoke check. It was checked in the static
-preview against stubbed calls only. Step 6 is not started.
+preview against stubbed calls only. Step 6 (the proof) is built:
+`scripts/light-control-electron-proof.js` runs the real app with a throwaway
+profile and the QA power lock against three simulated WiZ bulbs on loopback
+(colour, tunable white, dimmable). It lists and sets lights, applies Proof
+Foundry and a saved scene, makes a light rule in the Schedule editor and
+waits for it to fire at its minute, restarts, and loads the written settings
+in the v11.5.2 loader. It passed 7 of 7 checks from source and from a
+QA-stamped package on 2026-12-06 (evidence in
+`review/LIGHT-CONTROL-PROOF-20261206`), and is now a required lane of
+`scripts/e2e-runner.js`. The real-bulb check is still open: it needs the
+owner's approval in that session.
 
 As built in step 2:
 - A light that is off shows its level and look controls disabled until it is

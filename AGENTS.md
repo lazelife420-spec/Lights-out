@@ -196,6 +196,10 @@ These are intentional product constraints. Do not casually remove them.
    - `npm run test:e2e` — Full release qualification umbrella runner requiring both CI and Interactive Desktop passes for Full E2E GREEN.
    - `night-modes-electron-proof` is required: it advances its proof-process clock
      and polling cadence together, leaving the system clock and shipped app alone.
+   - `light-control-electron-proof` is required: three simulated WiZ bulbs on
+     loopback, the Lights page, scenes, a light rule firing at its real minute
+     (about 2.5 minutes), a restart and a v11.5.2 settings downgrade. Never a
+     real bulb.
    - `npm run test:packaged-local` — Packaged IPC, navigation, timer controls,
      occupied-port recovery and cleanup on loopback, with existing firewall rules
      preserved. It can run alongside an existing app instance. This is not the

@@ -88,6 +88,15 @@ function main() {
     true
   );
 
+  // Light control against simulated loopback WiZ bulbs: list and set, scenes,
+  // a light rule firing at its minute, a restart and a v11.5.2 downgrade.
+  results.lightControl = runLane(
+    'light-control-electron-proof.js',
+    [],
+    'light-control-electron-proof',
+    true
+  );
+
   console.log('\n========================================');
   console.log('Lights Out E2E Summary');
   console.log('========================================');
@@ -100,18 +109,19 @@ function main() {
   }
   console.log(`packaged-truth-smoke:        ${results.packagedTruth.ok ? 'PASS' : 'FAIL'}`);
   console.log(`night-modes-electron-proof:  ${results.nightModes.ok ? 'PASS' : 'FAIL'}`);
+  console.log(`light-control-electron-proof: ${results.lightControl.ok ? 'PASS' : 'FAIL'}`);
   console.log('Real power actions: 0 (enforced by dry-run in harnesses)');
   console.log('========================================');
 
   if (IS_CI_MODE) {
-    if (!results.packagedTruth.ok || !results.nightModes.ok) {
+    if (!results.packagedTruth.ok || !results.nightModes.ok || !results.lightControl.ok) {
       process.exit(1);
     }
-    console.log('\nUnattended CI E2E PASSED (packaged-truth-smoke and night-modes-electron-proof). Full release qualification requires `npm run test:e2e:desktop`.');
+    console.log('\nUnattended CI E2E PASSED (packaged-truth-smoke, night-modes-electron-proof and light-control-electron-proof). Full release qualification requires `npm run test:e2e:desktop`.');
     return;
   }
 
-  if (!results.packagedTruth.ok || !results.nightModes.ok || (!results.desktopUx.ok && !results.desktopUx.environmentUnsupported)) {
+  if (!results.packagedTruth.ok || !results.nightModes.ok || !results.lightControl.ok || (!results.desktopUx.ok && !results.desktopUx.environmentUnsupported)) {
     process.exit(1);
   }
 
