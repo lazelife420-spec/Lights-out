@@ -60,6 +60,8 @@ function parseRegistryAnswer(output) {
   return { ok: true, installLocation: Buffer.from(match[1], 'base64').toString('utf8') };
 }
 
+// One line of plain ASCII with no double quotes, so it passes to -Command as a
+// single argument unchanged.
 function registryScript() {
   return [
     "$ProgressPreference = 'SilentlyContinue'",
@@ -67,7 +69,7 @@ function registryScript() {
     "if (-not $key -or -not ($key.GetValueNames() -contains 'InstallLocation')) { 'NONE'; exit 0 }",
     "if ($key.GetValueKind('InstallLocation') -ne [Microsoft.Win32.RegistryValueKind]::String) { 'KIND'; exit 0 }",
     "'SZ:' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$key.GetValue('InstallLocation')))"
-  ].join('\n');
+  ].join('; ');
 }
 
 function powershellPath(env = process.env) {
@@ -75,17 +77,30 @@ function powershellPath(env = process.env) {
   return path.win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 }
 
+// The script goes to plain -Command, as in every other PowerShell call Lights
+// Out makes. A hidden process running an -EncodedCommand is a pattern
+// antivirus tools flag. -ExecutionPolicy is left out because execution policy
+// governs script files, not a -Command string.
 async function readInstallLocation({ spawn = nodeSpawn, env = process.env } = {}) {
-  const encoded = Buffer.from(registryScript(), 'utf16le').toString('base64');
   const output = await runBounded({
     spawn,
     file: powershellPath(env),
-    args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded],
+    args: ['-NoProfile', '-NonInteractive', '-Command', registryScript()],
     timeoutMs: REGISTRY_TIMEOUT_MS,
     errorPrefix: 'INSTALL_KIND_REGISTRY',
     maxBytes: 64 * 1024
   });
   return parseRegistryAnswer(output);
+}
+
+// The answers a later try may change: PowerShell failed to start, timed out
+// or printed something unreadable. Every other answer holds while this
+// process runs, because its exe folder and Setup's registration stay put
+// (Setup refuses to run over a running copy).
+const RETRY_REASONS = Object.freeze(['registry-unreadable', 'registry-answer-unreadable']);
+
+function shouldRetry(result) {
+  return RETRY_REASONS.includes(result?.reason);
 }
 
 // Never throws: any failure answers 'portable' with its reason.
@@ -124,5 +139,7 @@ module.exports = {
   registryScript,
   powershellPath,
   readInstallLocation,
+  RETRY_REASONS,
+  shouldRetry,
   detectInstallKind
 };

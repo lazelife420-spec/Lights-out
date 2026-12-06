@@ -46,13 +46,26 @@ const DISTRIBUTIONS = Object.freeze({
 });
 
 // Answers 'installed' only on proof; any failure keeps the portable path.
-async function currentInstallKind() {
-  try {
-    const result = await installKind.detectInstallKind({ isPackaged: app.isPackaged });
-    return result?.kind === 'installed' ? 'installed' : 'portable';
-  } catch {
-    return 'portable';
+// Worked out once per launch, not on every 4-hourly check, so installed
+// copies start PowerShell once. An answer installKind.shouldRetry marks (a
+// failed or unreadable registry read) is not kept, and the next check tries
+// again.
+let installKindPromise = null;
+
+function currentInstallKind() {
+  if (!installKindPromise) {
+    installKindPromise = Promise.resolve()
+      .then(() => installKind.detectInstallKind({ isPackaged: app.isPackaged }))
+      .then(result => {
+        if (installKind.shouldRetry(result)) installKindPromise = null;
+        return result?.kind === 'installed' ? 'installed' : 'portable';
+      })
+      .catch(() => {
+        installKindPromise = null;
+        return 'portable';
+      });
   }
+  return installKindPromise;
 }
 
 async function fetchValidatedHttps(initialUrl, validateUrl, { headers, timeoutMs, signal, untrustedCode, untrustedMessage }) {

@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 const Module = require('node:module');
 const policy = require('../updaterPolicy');
+const realInstallKind = require('../installKind');
 
 const VERSION = '99.0.0';
 const EXE = crypto.randomBytes(48 * 1024);
@@ -48,7 +49,7 @@ function loadUpdater({ truth = record(), detect = async () => ({ kind: 'installe
   const originalLoad = Module._load;
   Module._load = function (request, parent, isMain) {
     if (request === 'electron') return { app: { getPath: () => os.tmpdir(), isPackaged: true }, net: fakeNet };
-    if (request === './installKind' && parent && /updater\.js$/.test(parent.filename)) return { detectInstallKind: detect };
+    if (request === './installKind' && parent && /updater\.js$/.test(parent.filename)) return { ...realInstallKind, detectInstallKind: detect };
     return originalLoad.call(this, request, parent, isMain);
   };
   try {
@@ -171,6 +172,31 @@ test('a portable copy, or a detection that fails, still gets the ZIP', async t =
     assert.equal(result.code, 'VERIFIED_PORTABLE_ZIP_SAVED');
     assert.equal(requests.find(r => r.url === ZIP_URL).userAgent, 'LightsOut-PortableUpdate');
     assert.equal(requests.some(r => r.url === EXE_URL), false);
+  }
+});
+
+test('the install kind is worked out once per launch, not at every check', async () => {
+  let calls = 0;
+  const { updater } = loadUpdater({ detect: async () => { calls++; return { kind: 'installed', reason: 'registered-install' }; } });
+  for (let check = 0; check < 3; check++) {
+    assert.equal((await updater.checkForUpdate()).distribution, 'installer-exe');
+  }
+  assert.equal(calls, 1);
+});
+
+test('a failed or thrown detection is tried again at the next check', async () => {
+  for (const failure of [
+    async () => ({ kind: 'portable', reason: 'registry-unreadable' }),
+    async () => ({ kind: 'portable', reason: 'registry-answer-unreadable' }),
+    async () => { throw new Error('boom'); }
+  ]) {
+    let calls = 0;
+    const detect = () => (calls++ === 0 ? failure() : Promise.resolve({ kind: 'installed', reason: 'registered-install' }));
+    const { updater } = loadUpdater({ detect });
+    assert.equal((await updater.checkForUpdate()).distribution, 'portable-zip');
+    assert.equal((await updater.checkForUpdate()).distribution, 'installer-exe');
+    assert.equal((await updater.checkForUpdate()).distribution, 'installer-exe');
+    assert.equal(calls, 2);
   }
 });
 

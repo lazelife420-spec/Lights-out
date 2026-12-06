@@ -73,6 +73,7 @@ test('the registry script reads HKCU only, the Setup key, and accepts only REG_S
   assert.doesNotMatch(script, /HKLM|Set-Item|New-Item|Remove-Item|Set-ItemProperty/i, 'read-only, current user only');
   assert.match(script, /GetValueKind\('InstallLocation'\) -ne \[Microsoft\.Win32\.RegistryValueKind\]::String/);
   assert.match(script, /ToBase64String\(\[Text\.Encoding\]::UTF8\.GetBytes/);
+  assert.doesNotMatch(script, /["\r\n]/, 'one line with no double quotes, so it reaches -Command as one argument');
   assert.equal(kind.powershellPath({ SystemRoot: 'D:\\Win' }), 'D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', 'PowerShell by full path, not PATH');
 });
 
@@ -134,15 +135,35 @@ function fakeSpawn(stdout, exitCode = 0) {
   return { spawn, calls };
 }
 
-test('readInstallLocation runs the encoded script, hidden and bounded, and parses its answer', async () => {
+test('readInstallLocation runs the script as plain -Command, hidden and bounded, and parses its answer', async () => {
   const { spawn, calls } = fakeSpawn(`SZ:${Buffer.from(DIR, 'utf8').toString('base64')}\r\n`);
   assert.deepEqual(await kind.readInstallLocation({ spawn, env: { SystemRoot: 'C:\\Windows' } }), { ok: true, installLocation: DIR });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].file, 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
   assert.equal(calls[0].options.windowsHide, true);
-  const encoded = calls[0].args[calls[0].args.indexOf('-EncodedCommand') + 1];
-  assert.equal(Buffer.from(encoded, 'base64').toString('utf16le'), kind.registryScript());
+  // No -EncodedCommand (antivirus tools flag it from a hidden process) and no
+  // -ExecutionPolicy (it governs script files, not a -Command string).
+  assert.deepEqual(calls[0].args, ['-NoProfile', '-NonInteractive', '-Command', kind.registryScript()]);
 
   const failed = fakeSpawn('', 1);
   await assert.rejects(kind.readInstallLocation({ spawn: failed.spawn, env: {} }), { code: 'INSTALL_KIND_REGISTRY_FAILED' });
+});
+
+test('only a failed or unreadable registry read is worth trying again', () => {
+  assert.equal(kind.shouldRetry({ kind: 'portable', reason: 'registry-unreadable' }), true);
+  assert.equal(kind.shouldRetry({ kind: 'portable', reason: 'registry-answer-unreadable' }), true);
+  for (const reason of ['registered-install', 'not-windows', 'not-packaged', 'invalid-exe-path', 'no-uninstaller',
+    'not-registered', 'invalid-install-location', 'location-mismatch', 'install-location-not-string']) {
+    assert.equal(kind.shouldRetry({ kind: 'portable', reason }), false, reason);
+  }
+  assert.equal(kind.shouldRetry(undefined), false);
+});
+
+test('no PowerShell call in the app passes an encoded command', () => {
+  // -e, -ec, -enc and -EncodedCommand are the same switch to powershell.exe.
+  const dir = path.join(__dirname, '..');
+  for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.js'))) {
+    const source = fs.readFileSync(path.join(dir, file), 'utf8');
+    assert.doesNotMatch(source, /['"`]-(e|ec|enc|encodedcommand)['"`]/i, file);
+  }
 });
