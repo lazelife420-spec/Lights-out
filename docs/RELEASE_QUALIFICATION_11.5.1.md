@@ -35,6 +35,39 @@ Status: **published** 2026-12-05T18:31:38Z (see Published).
     v11.5.1. The updater policies shipped in v11.2.0, v11.3.4 and v11.5.0
     offer it; v11.5.1 is not offered to itself.
 
+## After publication: upgrade from an installed v11.5.0 (2026-12-05)
+
+Both upgrade paths were run in Windows Sandbox with networking on, from the
+published v11.5.0 Setup (installed silently per user). Each run used the live
+Proof Foundry record and the download mirror. All steps passed. The evidence
+is in the local folder `review/UPDATE-PATH-11.5.1-20261205/`, which is not
+tracked: `README.md`, `out/report.json`, screenshots and `SHA256SUMS`.
+
+- **In-app update.** v11.5.0's launch check found v11.5.1. About ›
+  Download verified ZIP saved the exact release ZIP (`33393af2…`,
+  154,628,166 bytes) in 6.1 s. The copy extracted to its own folder started as
+  v11.5.1 with the earlier settings, no timer, and "You're on the latest
+  version".
+- **Installer upgrade.** The v11.5.1 Setup `/S` over the v11.5.0 install
+  exited 0. The install, shortcuts, Add/Remove Programs and Run at login all
+  name v11.5.1. The app started as v11.5.1 with the earlier settings and Run at
+  login still on.
+
+Findings (fixed in source after v11.5.1, not in the published build):
+
+- The download had a fixed 120-second limit for the whole transfer. In
+  Electron that limit also cuts off a body still arriving, so the update could
+  not download below about 10 Mbit/s. The download is now bounded by a 60 s
+  no-data limit and a 2 h backstop.
+- The footer update badge did not appear after the launch check, because the
+  check finished before the window listened. The window now also reads the
+  known result.
+
+Open (not changed): after the in-app update, an installed copy keeps
+launching v11.5.0. The Start menu, desktop shortcut, Run at login and
+Add/Remove Programs still point at the old install, and the extracted v11.5.1
+shows Run at login as off. The installer path does not have this problem.
+
 ## Scope
 
 On top of the published v11.5.0 (`eb002ac`):
@@ -108,13 +141,13 @@ two guest report captures.
   builds, not on the CI-published bytes. Those bytes passed CI's own unattended
   gates: unit tests, window geometry, packaged E2E (`--ci`) and installer,
   checksum and provenance verification.
-- No upgrade test from the published v11.5.0 installer was recorded for this
-  release.
+- Upgrades from versions before v11.5.0 (the upgrade from v11.5.0 is under
+  After publication).
 - The physical checks from v11.5.0 (No PC action on a real WiZ bulb, real Lock)
   were not repeated.
 - Wi-Fi Guard on a real adapter or router (experimental).
 - The phone companion on a real phone.
 - Android field QA and production signing.
 - Authenticode signing: packages are unsigned.
-- A real in-app update from an installed older version to v11.5.1 was not
-  run; only the record and the updater policies were checked.
+- The in-app update on a real slow connection. The Sandbox link was fast, and
+  the slow-link limit was found by reading the code, then confirmed in Electron.

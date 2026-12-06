@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Update downloads no longer fail on slower connections. The verified ZIP
+  download had a fixed two-minute limit for the whole transfer, so the
+  ~150 MB update could not finish on a connection under about 10 Mbit/s. It
+  now stops only if no data arrives for 60 seconds, with a 2-hour backstop.
+- The footer's update badge now appears when the check at launch finds an
+  update. That check could finish before the window was listening, and the
+  badge stayed hidden until the next check four hours later.
+
 ## v11.5.1 — 2026-12-05
 
 See [docs/RELEASE_NOTES_11.5.1.md](docs/RELEASE_NOTES_11.5.1.md).

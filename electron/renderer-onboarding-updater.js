@@ -82,6 +82,27 @@ async function runUpdateCheck() {
   }
 }
 
+// An available update shows on the footer badge and in About.
+function showUpdateAvailable(data) {
+  if (data?.available && els.badgeUpdate) {
+    els.badgeUpdate.style.display = '';
+    els.badgeUpdate.textContent = `v${data.latestVersion}`;
+    els.badgeUpdate.style.cursor = 'pointer';
+  }
+  // Reflect the same result in the About modal's updater status.
+  if (data) renderUpdaterStatus(data);
+}
+
+// The launch check starts as the window opens, so on a fast connection it can
+// finish before this listener exists, and Electron drops a message nobody is
+// listening for. After listening, also show a result that is already known.
+function watchForUpdates() {
+  api.onUpdateAvailable?.(showUpdateAvailable);
+  Promise.resolve(api.getUpdateStatus?.())
+    .then(last => { if (last?.available) showUpdateAvailable(last); })
+    .catch(() => {});
+}
+
 // Show the last known result (no network) when About opens; never block on it.
 async function refreshUpdaterStatus() {
   try {
@@ -293,4 +314,4 @@ async function checkOnboarding() {
     // If settings can't load, skip onboarding.
   }
 }
-/* exported runUpdateCheck, refreshUpdaterStatus, applyAppVersion, checkOnboarding */
+/* exported runUpdateCheck, refreshUpdaterStatus, watchForUpdates, applyAppVersion, checkOnboarding */

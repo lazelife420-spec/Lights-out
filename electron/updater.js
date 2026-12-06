@@ -12,14 +12,20 @@ const currentVersion = require('./package.json').version;
 
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 const TRUTH_TIMEOUT_MS = 15 * 1000;
-const DOWNLOAD_TIMEOUT_MS = 120 * 1000;
+// The download is bounded by progress, not by a total deadline. The portable
+// ZIP is about 150 MB, and a request signal also cuts off a body that is still
+// arriving, so the old 120-second total limit failed every update on a
+// connection slower than about 10 Mbit/s. Now it stops only when no data
+// arrives for stallMs (waiting for the response included), or at maxMs, which
+// only a hung transfer reaches.
+const DOWNLOAD_TIMING = Object.freeze({ stallMs: 60 * 1000, maxMs: 2 * 60 * 60 * 1000 });
 const MAX_REDIRECT_HOPS = 5;
 
 let lastCheckResult = null;
 let intervalId = null;
 let downloadInFlight = false;
 
-async function fetchValidatedHttps(initialUrl, validateUrl, { headers, timeoutMs, untrustedCode, untrustedMessage }) {
+async function fetchValidatedHttps(initialUrl, validateUrl, { headers, timeoutMs, signal, untrustedCode, untrustedMessage }) {
   let currentUrl = initialUrl;
   for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
     if (!validateUrl(currentUrl)) {
@@ -30,7 +36,7 @@ async function fetchValidatedHttps(initialUrl, validateUrl, { headers, timeoutMs
     const response = await net.fetch(currentUrl, {
       headers,
       redirect: 'manual',
-      signal: AbortSignal.timeout(timeoutMs)
+      signal: signal || AbortSignal.timeout(timeoutMs)
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location');
@@ -99,7 +105,8 @@ async function uniqueDestination(directory, assetName) {
   throw new Error('Could not choose a non-overwriting download filename');
 }
 
-async function downloadPortableUpdate(destinationDirectory = app.getPath('downloads')) {
+// `timing` exists for tests; main.js passes only the destination.
+async function downloadPortableUpdate(destinationDirectory = app.getPath('downloads'), timing = DOWNLOAD_TIMING) {
   if (downloadInFlight) {
     return { success: false, code: 'UPDATE_DOWNLOAD_IN_PROGRESS', error: 'An update download is already in progress' };
   }
@@ -111,13 +118,29 @@ async function downloadPortableUpdate(destinationDirectory = app.getPath('downlo
   downloadInFlight = true;
   let temporary = null;
   let handle = null;
+  const controller = new AbortController();
+  let abortCode = null;
+  const abortWith = code => {
+    if (abortCode) return;
+    abortCode = code;
+    controller.abort();
+  };
+  const overallTimer = setTimeout(() => abortWith('UPDATE_DOWNLOAD_TIMEOUT'), timing.maxMs);
+  let stallTimer = null;
+  const stopStallTimer = () => { clearTimeout(stallTimer); stallTimer = null; };
+  const armStallTimer = () => {
+    stopStallTimer();
+    stallTimer = setTimeout(() => abortWith('UPDATE_DOWNLOAD_STALLED'), timing.stallMs);
+  };
+  armStallTimer();
   try {
     const response = await fetchValidatedHttps(release.downloadUrl, policy.isValidDownloadUrl, {
       headers: { 'User-Agent': 'LightsOut-PortableUpdate' },
-      timeoutMs: DOWNLOAD_TIMEOUT_MS,
+      signal: controller.signal,
       untrustedCode: 'UPDATE_UNTRUSTED_REDIRECT',
       untrustedMessage: 'Download redirected to an untrusted host'
     });
+    armStallTimer();
     if (!response.ok) {
       return { success: false, code: 'UPDATE_DOWNLOAD_HTTP_ERROR', error: `Portable ZIP download returned HTTP ${response.status}`, httpStatus: response.status };
     }
@@ -143,6 +166,7 @@ async function downloadPortableUpdate(destinationDirectory = app.getPath('downlo
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        armStallTimer();
         const chunk = Buffer.from(value);
         totalBytes += chunk.length;
         if (totalBytes > maxBytes) {
@@ -153,6 +177,8 @@ async function downloadPortableUpdate(destinationDirectory = app.getPath('downlo
         await handle.write(chunk);
       }
     } else {
+      // A buffered body reports no progress; only the overall limit applies.
+      stopStallTimer();
       const buffer = Buffer.from(await response.arrayBuffer());
       totalBytes = buffer.length;
       if (totalBytes > maxBytes) {
@@ -161,6 +187,8 @@ async function downloadPortableUpdate(destinationDirectory = app.getPath('downlo
       hasher.update(buffer);
       await handle.write(buffer);
     }
+    stopStallTimer();
+    clearTimeout(overallTimer);
 
     await handle.sync().catch(() => {});
     await handle.close();
@@ -197,12 +225,20 @@ async function downloadPortableUpdate(destinationDirectory = app.getPath('downlo
       instructions: 'Close Lights Out, extract the ZIP to its own folder, then run Lights Out.exe from that folder.'
     };
   } catch (error) {
+    if (abortCode === 'UPDATE_DOWNLOAD_STALLED') {
+      return { success: false, code: abortCode, error: `No data arrived for ${Math.round(timing.stallMs / 1000)} seconds` };
+    }
+    if (abortCode === 'UPDATE_DOWNLOAD_TIMEOUT') {
+      return { success: false, code: abortCode, error: 'The download did not finish within the time allowed' };
+    }
     return {
       success: false,
       code: error.code === 'UPDATE_UNTRUSTED_REDIRECT' ? 'UPDATE_UNTRUSTED_REDIRECT' : 'UPDATE_DOWNLOAD_FAILED',
       error: error.message
     };
   } finally {
+    stopStallTimer();
+    clearTimeout(overallTimer);
     if (handle) await handle.close().catch(() => {});
     if (temporary) await fs.rm(temporary, { force: true }).catch(() => {});
     downloadInFlight = false;
@@ -237,6 +273,7 @@ module.exports = {
   startPeriodicCheck,
   stopPeriodicCheck,
   getLastCheckResult,
+  DOWNLOAD_TIMING,
   currentVersion,
   resolveTruth: policy.resolveTruth,
   compareVersions: policy.compareVersions

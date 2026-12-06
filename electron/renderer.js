@@ -6988,15 +6988,7 @@ if (els.badgeUpdate) {
   els.badgeUpdate.addEventListener('click', openHelpPanel);
 }
 
-api.onUpdateAvailable?.(data => {
-  if (data?.available && els.badgeUpdate) {
-    els.badgeUpdate.style.display = '';
-    els.badgeUpdate.textContent = `v${data.latestVersion}`;
-    els.badgeUpdate.style.cursor = 'pointer';
-  }
-  // Reflect the same result in the About modal's updater status.
-  if (data) renderUpdaterStatus(data);
-});
+watchForUpdates();
 
 els.btnCheckUpdate?.addEventListener('click', runUpdateCheck);
 // Settings › General: the same update check as About, and a way to the key

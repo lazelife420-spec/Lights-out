@@ -25,6 +25,8 @@ const nodeGlobals = {
   // Modern Node built-ins (Node 18+): used by smartLights/streaks/etc.
   fetch: 'readonly', AbortSignal: 'readonly', Blob: 'readonly',
   structuredClone: 'readonly', performance: 'readonly',
+  AbortController: 'readonly', DOMException: 'readonly',
+  ReadableStream: 'readonly', Response: 'readonly',
 };
 
 // Globals for the browser-context renderer (no nodeIntegration; talks to the
