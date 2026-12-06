@@ -78,7 +78,7 @@ test('updater: truth HTTP failure preserves status truth', () => {
   });
 });
 
-test('updater: installer-only artifact is rejected, not guessed', () => {
+test('updater: a portable copy never takes the installer artifact', () => {
   const data = truth({ artifacts: [{ filename: 'Lights-Out-v11.1.3-Win-x64.exe', sha256: digest, downloadUrl: 'https://downloads.theprooffoundry.com/lights-out/v11.1.3/installer.exe', platform: 'Windows', distType: 'Windows installer EXE (unsigned)' }] });
   const result = policy.resolveTruth(data, current);
   // artifacts[] lacks the portable entry, but the download block still names
@@ -143,4 +143,178 @@ test('updater: artifact filename must be the derived portable name', () => {
   // correctly-named portable ZIP and remains the valid explicit fallback.
   assert.equal(result.available, true);
   assert.equal(result.assetName, portableName);
+});
+
+// Installed copies (Setup) are offered the installer, so running it upgrades
+// the install in place. installKind comes from installKind.js, never a guess.
+const installerName = 'Lights-Out-Setup-v11.1.3.exe';
+const installerDigest = 'B'.repeat(64);
+const exeUrl = `https://downloads.theprooffoundry.com/lights-out/v11.1.3/${installerName}`;
+const installerArtifact = (overrides = {}) => ({
+  filename: installerName,
+  sizeBytes: 456,
+  sha256: installerDigest,
+  downloadUrl: exeUrl,
+  platform: 'Windows',
+  distType: 'Windows installer EXE (unsigned)',
+  ...overrides
+});
+const withInstaller = (overrides = {}) => {
+  const data = truth();
+  data.artifacts.push(installerArtifact(overrides));
+  return data;
+};
+const installed = { installKind: 'installed' };
+
+test('installer: an installed copy is offered the verified installer EXE', () => {
+  const result = policy.resolveTruth(withInstaller(), current, installed);
+  assert.equal(result.available, true);
+  assert.equal(result.installKind, 'installed');
+  assert.equal(result.distribution, 'installer-exe');
+  assert.equal(result.assetName, installerName);
+  assert.equal(result.assetDigest, installerDigest);
+  assert.equal(result.assetBytes, 456);
+  assert.equal(result.downloadUrl, exeUrl);
+  assert.equal(result.manualInstall, true);
+  assert.equal(result.installerMissing, undefined);
+});
+
+test('installer: a portable copy keeps the ZIP, whatever else the record lists', () => {
+  for (const options of [undefined, {}, { installKind: 'portable' }, { installKind: 'Installed' }, { installKind: true }, { installKind: null }]) {
+    const result = policy.resolveTruth(withInstaller(), current, options);
+    assert.equal(result.available, true);
+    assert.equal(result.installKind, 'portable');
+    assert.equal(result.distribution, 'portable-zip');
+    assert.equal(result.assetName, portableName);
+    assert.equal(result.downloadUrl, zipUrl);
+    assert.equal(result.installerMissing, undefined);
+  }
+});
+
+test('installer: the portable result is unchanged by the installer work', () => {
+  assert.deepEqual(policy.resolveTruth(truth(), current), {
+    available: true,
+    currentVersion: current,
+    latestVersion: '11.1.3',
+    releaseUrl: policy.TRUTH_PAGE_URL,
+    installKind: 'portable',
+    distribution: 'portable-zip',
+    assetName: portableName,
+    assetBytes: 123,
+    assetDigest: digest,
+    downloadUrl: zipUrl,
+    manualInstall: true
+  });
+});
+
+test('installer: none listed, so an installed copy is offered the ZIP and told it stays old', () => {
+  const result = policy.resolveTruth(truth(), current, installed);
+  assert.equal(result.available, true);
+  assert.equal(result.installKind, 'installed');
+  assert.equal(result.distribution, 'portable-zip');
+  assert.equal(result.assetName, portableName);
+  assert.equal(result.installerMissing, true);
+});
+
+test('installer: no installer and no usable ZIP fails closed for an installed copy too', () => {
+  const data = truth({ artifacts: [], download: { available: true, url: exeUrl, sha256: digest } });
+  const result = policy.resolveTruth(data, current, installed);
+  assert.equal(result.available, false);
+  assert.equal(result.code, 'MISSING_PORTABLE_ZIP');
+});
+
+test('installer: selection is exact; a near miss is not an installer', () => {
+  const nearMisses = [
+    { filename: 'Lights-Out-Setup-v11.1.2.exe' },
+    { filename: 'lights-out-setup-v11.1.3.exe' },
+    { filename: 'Lights-Out-Setup-v11.1.3.EXE' },
+    { filename: 'Lights-Out-Setup-latest.exe' },
+    { filename: 'Lights-Out-Setup-v11.1.3.exe.zip' },
+    { platform: 'windows' },
+    { platform: 'macOS' },
+    { distType: 'Portable ZIP (unsigned)' },
+    { distType: 'Windows EXE' },
+    { distType: undefined }
+  ];
+  for (const change of nearMisses) {
+    const result = policy.resolveTruth(withInstaller(change), current, installed);
+    assert.equal(result.distribution, 'portable-zip', JSON.stringify(change));
+    assert.equal(result.installerMissing, true, JSON.stringify(change));
+  }
+  assert.equal(policy.selectInstallerArtifact({ artifacts: 'nope' }, '11.1.3'), null);
+  assert.equal(policy.selectInstallerArtifact(null, '11.1.3'), null);
+  assert.equal(policy.selectInstallerArtifact(withInstaller(), 'latest'), null);
+  assert.equal(policy.installerNameFor('11.1.3'), installerName);
+  assert.match(installerName, policy.INSTALLER_NAME_RE);
+});
+
+test('installer: the top-level download block is never taken as the installer', () => {
+  const data = truth({ download: { available: true, url: exeUrl, sha256: installerDigest } });
+  const result = policy.resolveTruth(data, current, installed);
+  assert.equal(result.distribution, 'portable-zip');
+  assert.equal(result.assetName, portableName);
+});
+
+test('installer: a listed installer that fails a check fails closed, with no ZIP instead', () => {
+  const cases = [
+    [{ downloadUrl: 'https://evil.example.com/Lights-Out-Setup-v11.1.3.exe' }, 'UNTRUSTED_DOWNLOAD_HOST'],
+    [{ downloadUrl: `http://downloads.theprooffoundry.com/lights-out/v11.1.3/${installerName}` }, 'UNTRUSTED_DOWNLOAD_HOST'],
+    [{ downloadUrl: `https://downloads.theprooffoundry.com:8443/${installerName}` }, 'UNTRUSTED_DOWNLOAD_HOST'],
+    [{ downloadUrl: undefined }, 'UNTRUSTED_DOWNLOAD_HOST'],
+    [{ sha256: undefined }, 'MISSING_ASSET_DIGEST'],
+    [{ sha256: 'abc' }, 'MISSING_ASSET_DIGEST'],
+    [{ sizeBytes: undefined }, 'INVALID_ARTIFACT_SIZE'],
+    [{ sizeBytes: null }, 'INVALID_ARTIFACT_SIZE'],
+    [{ sizeBytes: 0 }, 'INVALID_ARTIFACT_SIZE'],
+    [{ sizeBytes: -1 }, 'INVALID_ARTIFACT_SIZE'],
+    [{ sizeBytes: 1.5 }, 'INVALID_ARTIFACT_SIZE'],
+    [{ sizeBytes: '456' }, 'INVALID_ARTIFACT_SIZE'],
+    [{ sizeBytes: policy.MAX_ARTIFACT_BYTES + 1 }, 'INVALID_ARTIFACT_SIZE']
+  ];
+  for (const [change, code] of cases) {
+    const result = policy.resolveTruth(withInstaller(change), current, installed);
+    assert.equal(result.available, false, JSON.stringify(change));
+    assert.equal(result.code, code, JSON.stringify(change));
+    assert.equal(result.downloadUrl, undefined, 'nothing to download');
+  }
+  const atLimit = policy.resolveTruth(withInstaller({ sizeBytes: policy.MAX_ARTIFACT_BYTES }), current, installed);
+  assert.equal(atLimit.distribution, 'installer-exe');
+});
+
+test('installer: two qualifying installer entries are ambiguous, never picked between', () => {
+  const data = withInstaller();
+  data.artifacts.push(installerArtifact({ sha256: 'C'.repeat(64) }));
+  const result = policy.resolveTruth(data, current, installed);
+  assert.equal(result.available, false);
+  assert.equal(result.code, 'AMBIGUOUS_INSTALLER_EXE');
+});
+
+test('installer: the record still governs an installed copy (unavailable, same, older)', () => {
+  const off = withInstaller();
+  off.download.available = false;
+  assert.equal(policy.resolveTruth(off, current, installed).code, 'DOWNLOAD_UNAVAILABLE');
+  const same = policy.resolveTruth(withInstaller({}), '11.1.3', installed);
+  assert.equal(same.available, false);
+  assert.equal(same.error, undefined);
+  assert.equal(policy.resolveTruth(withInstaller(), '12.0.0', installed).available, false);
+});
+
+test('installer: the live record shape (v11.5.1) resolves both ways', () => {
+  const live = {
+    schemaVersion: 1,
+    id: 'lights-out',
+    release: { publicVersion: '11.5.1', releaseStatus: 'PUBLIC_RELEASE' },
+    download: { available: true, url: 'https://downloads.theprooffoundry.com/lights-out/v11.5.1/Lights-Out-Portable-v11.5.1-win-x64.zip', sha256: '33393af260b5421a31a52a830aee109e6b4b62260270fc658e4faddedf1f6176' },
+    artifacts: [
+      { filename: 'Lights-Out-Portable-v11.5.1-win-x64.zip', sizeBytes: 154628166, sha256: '33393af260b5421a31a52a830aee109e6b4b62260270fc658e4faddedf1f6176', downloadUrl: 'https://downloads.theprooffoundry.com/lights-out/v11.5.1/Lights-Out-Portable-v11.5.1-win-x64.zip', signingStatus: 'UNSIGNED', platform: 'Windows', distType: 'Portable ZIP (unsigned)' },
+      { filename: 'Lights-Out-Setup-v11.5.1.exe', sizeBytes: 110654598, sha256: '0795ea86406bd2a048caeae01fc9dfccbfa935ebb164e69d2bd27d8abb17777a', downloadUrl: 'https://downloads.theprooffoundry.com/lights-out/v11.5.1/Lights-Out-Setup-v11.5.1.exe', signingStatus: 'UNSIGNED', platform: 'Windows', distType: 'Windows installer EXE (unsigned)' }
+    ]
+  };
+  const asInstalled = policy.resolveTruth(live, '11.5.0', installed);
+  assert.equal(asInstalled.distribution, 'installer-exe');
+  assert.equal(asInstalled.assetName, 'Lights-Out-Setup-v11.5.1.exe');
+  assert.equal(asInstalled.assetBytes, 110654598);
+  const asPortable = policy.resolveTruth(live, '11.5.0');
+  assert.equal(asPortable.distribution, 'portable-zip');
+  assert.equal(asPortable.assetName, 'Lights-Out-Portable-v11.5.1-win-x64.zip');
 });

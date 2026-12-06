@@ -104,6 +104,11 @@ The important behavior is:
   step by `settings.js`; see `docs/CLOCK_STUDIO_V1.md`
 - "Export all data" never contains credentials, the pairing token or an in-flight
   timer; import keeps this PC's credentials
+- the in-app update offers a copy Setup installed the record's installer EXE
+  and every other copy the portable ZIP (`updaterPolicy.js`). "Installed" is
+  proven by `installKind.js`: a packaged build whose exe folder holds `Uninstall.exe`
+  and equals HKCU `...\Uninstall\LightsOut` `InstallLocation` (REG_SZ). Lights
+  Out only saves the verified file to Downloads and never opens or runs it
 
 ## Source Of Truth
 

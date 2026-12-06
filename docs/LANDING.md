@@ -47,8 +47,9 @@ Installer, portable build, SHA256 checksums, and proof-backed releases are all p
   light, network or system change.
 - Until you set up calendar feeds, smart lights, webhooks or Wi-Fi Guard, the
   only automatic connection is an update check of The Proof Foundry's public
-  release record at launch and every 4 hours. A verified ZIP downloads only
-  when you click Download.
+  release record at launch and every 4 hours. A verified installer (for a copy
+  installed with Setup) or ZIP downloads only when you click Download, and you
+  run or extract it yourself.
 
 ![Settings - wind-down system actions OFF by default](release/screenshots/v10.0.2/04_settings_winddown.png)
 

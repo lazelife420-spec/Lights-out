@@ -3287,8 +3287,10 @@ ipcMain.handle('check-for-update', async () => {
 ipcMain.handle('get-update-status', async () => {
   return updater.getLastCheckResult();
 });
-ipcMain.handle('download-portable-update', async () => {
-  const result = await updater.downloadPortableUpdate(app.getPath('downloads'));
+// Saves the verified installer or ZIP to Downloads and selects it in Explorer.
+// Lights Out never opens or runs what it downloads; the user does.
+ipcMain.handle('download-verified-update', async () => {
+  const result = await updater.downloadVerifiedUpdate(app.getPath('downloads'));
   if (result.success && result.filePath) shell.showItemInFolder(result.filePath);
   return result;
 });

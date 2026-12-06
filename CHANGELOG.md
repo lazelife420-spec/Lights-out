@@ -9,6 +9,23 @@
 - The footer's update badge now appears when the check at launch finds an
   update. That check could finish before the window was listening, and the
   badge stayed hidden until the next check four hours later.
+- The in-app update now upgrades a copy installed with Setup in place. Until
+  now it always offered the portable ZIP, so the Start menu and desktop
+  shortcuts, Run at login and Add/Remove Programs stayed on the old install,
+  and the extracted copy reported Run at login as off. An installed copy is
+  now offered the release's installer (**Download verified installer**). It
+  goes through the same checks as the ZIP: trusted host, exact size, SHA-256
+  and time limits. It is saved to Downloads under a name that never
+  overwrites a file. Quit Lights Out and run it to upgrade. Lights Out never
+  runs it for you.
+  A copy counts as installed only when its folder holds `Uninstall.exe` and
+  is the folder Setup registered; every other copy keeps the ZIP. If a
+  release lists no installer, an installed copy is offered the ZIP and told
+  that the installed copy stays on its current version.
+- Setup now defaults to the folder of the existing install, so an upgrade
+  over a copy installed in a custom folder replaces it instead of adding a
+  second install. A first install still defaults to
+  `%LOCALAPPDATA%\Programs\Lights Out`.
 
 ## v11.5.1 — 2026-12-05
 

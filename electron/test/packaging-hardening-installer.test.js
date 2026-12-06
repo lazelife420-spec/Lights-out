@@ -305,3 +305,16 @@ test('Setup.exe and Uninstall.exe are branded with the Lights Out icon, DPI-awar
   assert.match(build, /"\/DAPP_ICON=\$\(Join-Path \$SourceRoot 'assets\\icon\.ico'\)"/);
   assert.match(build, /-IconPath \(Join-Path \$SourceRoot 'assets\\icon\.ico'\)/);
 });
+
+test('an upgrade defaults to the registered install folder, which installKind.js also reads', () => {
+  const { UNINSTALL_KEY_PATH } = require('../installKind');
+  const key = `"${UNINSTALL_KEY_PATH}"`;
+  assert.deepEqual(all.filter(line => /^InstallDirRegKey\b/.test(line)), [`InstallDirRegKey HKCU ${key} "InstallLocation"`],
+    'Setup run over an install in a custom folder replaces it instead of adding a second install');
+  assert.ok(all.indexOf('InstallDir "$LOCALAPPDATA\\Programs\\Lights Out"') !== -1, 'the default for a first install is unchanged');
+  assert.ok(install.includes(`WriteRegStr HKCU ${key} "InstallLocation" "$INSTDIR"`), 'the value read is the value Setup writes');
+  // The registered folder still passes the unsafe-folder guard in silent mode.
+  const guard = indexIn(install, /^Call IsUnsafeInstDir$/);
+  const copy = indexIn(install, /^File \/r /);
+  assert.ok(guard !== -1 && guard < copy, 'IsUnsafeInstDir runs before any file is copied');
+});

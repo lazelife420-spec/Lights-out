@@ -7,6 +7,13 @@
 // (/truth/products/lights-out.json), not GitHub Releases. The record declares
 // the public version and checksum-bound artifacts on an allowlisted download
 // host. Anything that disagrees with that record is rejected, never guessed.
+//
+// Which artifact is offered depends on how this copy was installed, which the
+// caller proves (installKind.js) and passes in. A copy Setup installed is
+// offered the installer EXE, so running it upgrades that install in place
+// (shortcuts, Run at login and Add/Remove Programs included). Every other copy
+// is offered the portable ZIP, as before. Lights Out only ever saves the file;
+// the user runs or extracts it.
 
 const crypto = require('node:crypto');
 
@@ -21,6 +28,8 @@ const SEMVER_RE = /^\d+\.\d+\.\d+$/;
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
 // The verified public Windows artifact is the portable ZIP.
 const PORTABLE_NAME_RE = /^Lights-Out-Portable-v\d+\.\d+\.\d+-win-x64\.zip$/;
+// A copy installed with Setup is offered the matching installer EXE.
+const INSTALLER_NAME_RE = /^Lights-Out-Setup-v\d+\.\d+\.\d+\.exe$/;
 // Hard bound on any single artifact download, regardless of declared size.
 const MAX_ARTIFACT_BYTES = 512 * 1024 * 1024;
 
@@ -98,6 +107,10 @@ function portableNameFor(version) {
   return `Lights-Out-Portable-v${version}-win-x64.zip`;
 }
 
+function installerNameFor(version) {
+  return `Lights-Out-Setup-v${version}.exe`;
+}
+
 // Locate the Windows portable artifact in the machine record. Explicit
 // metadata first (artifacts[] entries), then the top-level download block as
 // the documented single-artifact fallback. Filename must still match the
@@ -132,7 +145,72 @@ function selectPortableArtifact(truth, version) {
   return null;
 }
 
-function resolveTruth(truth, currentVersion) {
+// Locate the Windows installer in the machine record. Only an explicit
+// artifacts[] entry qualifies (the top-level download block names the ZIP):
+// the exact derived filename, Windows, an installer EXE distType. Two entries
+// that both qualify are ambiguous, and an ambiguous record is never resolved
+// by picking one.
+function selectInstallerArtifact(truth, version) {
+  const expectedName = installerNameFor(version);
+  if (!INSTALLER_NAME_RE.test(expectedName)) return null;
+  const artifacts = Array.isArray(truth?.artifacts) ? truth.artifacts : [];
+  const matches = artifacts.filter(candidate =>
+    candidate && candidate.filename === expectedName &&
+    candidate.platform === 'Windows' &&
+    typeof candidate.distType === 'string' && /installer\s*exe/i.test(candidate.distType));
+  if (matches.length === 0) return null;
+  if (matches.length > 1) return { ambiguous: true, filename: expectedName };
+  const [artifact] = matches;
+  return {
+    filename: artifact.filename,
+    downloadUrl: artifact.downloadUrl,
+    sha256: artifact.sha256,
+    sizeBytes: artifact.sizeBytes
+  };
+}
+
+// Host, digest and size checks shared by both artifacts. The installer must
+// declare its size, so its download is held to an exact byte count.
+function artifactProblem(artifact, { requireSize = false } = {}) {
+  if (typeof artifact.downloadUrl !== 'string' || !isValidDownloadUrl(artifact.downloadUrl)) {
+    return { error: 'Artifact download URL is outside the trusted download host', code: 'UNTRUSTED_DOWNLOAD_HOST' };
+  }
+  if (typeof artifact.sha256 !== 'string' || !SHA256_HEX_RE.test(artifact.sha256)) {
+    return { error: 'Required SHA-256 artifact digest is missing', code: 'MISSING_ASSET_DIGEST' };
+  }
+  if ((requireSize || artifact.sizeBytes != null) &&
+      (!Number.isSafeInteger(artifact.sizeBytes) || artifact.sizeBytes <= 0 || artifact.sizeBytes > MAX_ARTIFACT_BYTES)) {
+    return { error: 'Artifact size is outside the allowed bound', code: 'INVALID_ARTIFACT_SIZE' };
+  }
+  return null;
+}
+
+function offerFor(artifact, distribution) {
+  return {
+    available: true,
+    distribution,
+    assetName: artifact.filename,
+    assetBytes: artifact.sizeBytes ?? null,
+    assetDigest: artifact.sha256.toUpperCase(),
+    downloadUrl: artifact.downloadUrl,
+    manualInstall: true
+  };
+}
+
+function resolvePortable(truth, base) {
+  const artifact = selectPortableArtifact(truth, base.latestVersion);
+  if (!artifact) {
+    return { ...base, available: false, error: `Required portable ZIP is missing: ${portableNameFor(base.latestVersion)}`, code: 'MISSING_PORTABLE_ZIP' };
+  }
+  const problem = artifactProblem(artifact);
+  if (problem) return { ...base, available: false, ...problem };
+  return { ...base, ...offerFor(artifact, 'portable-zip') };
+}
+
+// installKind: 'installed' only when the caller proved this copy is the one
+// Setup installed; anything else, including a missing or unknown value, keeps
+// the portable ZIP path unchanged.
+function resolveTruth(truth, currentVersion, { installKind = 'portable' } = {}) {
   if (!truth || typeof truth !== 'object' || Array.isArray(truth)) {
     return { available: false, error: 'Invalid release truth metadata', code: 'INVALID_RELEASE_METADATA' };
   }
@@ -144,11 +222,13 @@ function resolveTruth(truth, currentVersion) {
     return { available: false, error: 'Release truth has no valid semantic public version', code: 'INVALID_RELEASE_VERSION' };
   }
 
+  const installed = installKind === 'installed';
   const base = {
     available: compareVersions(publicVersion, currentVersion) > 0,
     currentVersion,
     latestVersion: publicVersion,
-    releaseUrl: TRUTH_PAGE_URL
+    releaseUrl: TRUTH_PAGE_URL,
+    installKind: installed ? 'installed' : 'portable'
   };
   if (!base.available) return base;
 
@@ -156,31 +236,24 @@ function resolveTruth(truth, currentVersion) {
     return { ...base, available: false, error: 'Release truth marks download unavailable', code: 'DOWNLOAD_UNAVAILABLE' };
   }
 
-  const artifact = selectPortableArtifact(truth, publicVersion);
-  if (!artifact) {
-    return { ...base, available: false, error: `Required portable ZIP is missing: ${portableNameFor(publicVersion)}`, code: 'MISSING_PORTABLE_ZIP' };
-  }
-  if (typeof artifact.downloadUrl !== 'string' || !isValidDownloadUrl(artifact.downloadUrl)) {
-    return { ...base, available: false, error: 'Artifact download URL is outside the trusted download host', code: 'UNTRUSTED_DOWNLOAD_HOST' };
-  }
-  if (typeof artifact.sha256 !== 'string' || !SHA256_HEX_RE.test(artifact.sha256)) {
-    return { ...base, available: false, error: 'Required SHA-256 artifact digest is missing', code: 'MISSING_ASSET_DIGEST' };
-  }
-  if (artifact.sizeBytes != null &&
-      (!Number.isSafeInteger(artifact.sizeBytes) || artifact.sizeBytes <= 0 || artifact.sizeBytes > MAX_ARTIFACT_BYTES)) {
-    return { ...base, available: false, error: 'Artifact size is outside the allowed bound', code: 'INVALID_ARTIFACT_SIZE' };
-  }
+  if (!installed) return resolvePortable(truth, base);
 
-  return {
-    ...base,
-    available: true,
-    distribution: 'portable-zip',
-    assetName: artifact.filename,
-    assetBytes: artifact.sizeBytes ?? null,
-    assetDigest: artifact.sha256.toUpperCase(),
-    downloadUrl: artifact.downloadUrl,
-    manualInstall: true
-  };
+  const installer = selectInstallerArtifact(truth, publicVersion);
+  if (installer?.ambiguous) {
+    return { ...base, available: false, error: `Release truth lists more than one ${installer.filename}`, code: 'AMBIGUOUS_INSTALLER_EXE' };
+  }
+  if (installer) {
+    // A listed installer that fails a check is a broken record: fail closed,
+    // as the ZIP does, rather than quietly offering something else.
+    const problem = artifactProblem(installer, { requireSize: true });
+    if (problem) return { ...base, available: false, ...problem };
+    return { ...base, ...offerFor(installer, 'installer-exe') };
+  }
+  // No installer for this version: offer the verified ZIP, and say that the
+  // installed copy (shortcuts, Run at login, Add/Remove Programs) stays on
+  // the current version until a new version is installed over it.
+  const fallback = resolvePortable(truth, base);
+  return fallback.available ? { ...fallback, installerMissing: true } : fallback;
 }
 
 function sha256(buffer) {
@@ -211,12 +284,15 @@ module.exports = {
   DOWNLOAD_HOST,
   TRUTH_PAGE_URL,
   PORTABLE_NAME_RE,
+  INSTALLER_NAME_RE,
   MAX_ARTIFACT_BYTES,
   compareVersions,
   portableNameFor,
+  installerNameFor,
   isValidDownloadUrl,
   isValidTruthUrl,
   selectPortableArtifact,
+  selectInstallerArtifact,
   resolveTruth,
   sha256,
   verifyDownloadBuffer,

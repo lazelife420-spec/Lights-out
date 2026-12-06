@@ -36,7 +36,7 @@ const OFFER = {
   downloadUrl: 'https://downloads.theprooffoundry.com/lights-out/v11.5.1/Lights-Out-Portable-v11.5.1-win-x64.zip'
 };
 
-function boot({ known }) {
+function boot({ known, download = async () => ({ success: false, code: 'UNUSED' }) }) {
   let listener = null;
   const els = {
     badgeUpdate: { style: { display: 'none' }, textContent: 'UPDATE' },
@@ -48,11 +48,12 @@ function boot({ known }) {
   };
   const api = {
     onUpdateAvailable: cb => { listener = cb; },
-    getUpdateStatus: async () => known
+    getUpdateStatus: async () => known,
+    downloadVerifiedUpdate: download
   };
   const box = { els, api, Promise };
   vm.createContext(box);
-  vm.runInContext(['writeUpdaterLine', 'renderUpdaterStatus', 'showUpdateAvailable', 'watchForUpdates']
+  vm.runInContext(['writeUpdaterLine', 'updateDownloadOffer', 'installedStaysNote', 'renderUpdaterStatus', 'showUpdateAvailable', 'watchForUpdates']
     .map(name => extractFunction(updaterSource, name)).join('\n') + '\nwatchForUpdates();', box);
   return { els, fire: data => listener(data), hasListener: () => typeof listener === 'function' };
 }
@@ -89,4 +90,57 @@ test('renderer.js uses watchForUpdates and registers no listener of its own', ()
   assert.doesNotMatch(renderer, /api\.onUpdateAvailable/);
   const body = extractFunction(updaterSource, 'watchForUpdates');
   assert.ok(body.indexOf('onUpdateAvailable') < body.indexOf('getUpdateStatus'), 'listen first, then read the known result');
+});
+
+// Installed copies (Setup) are offered the installer; About names it and says
+// how to finish. An installed copy offered only the ZIP is told it stays old.
+const INSTALLER_OFFER = {
+  available: true, currentVersion: '11.5.0', latestVersion: '11.5.1', installKind: 'installed', distribution: 'installer-exe',
+  assetName: 'Lights-Out-Setup-v11.5.1.exe',
+  downloadUrl: 'https://downloads.theprooffoundry.com/lights-out/v11.5.1/Lights-Out-Setup-v11.5.1.exe'
+};
+const click = async el => { await el.onclick({ preventDefault() {} }); };
+
+test('an installed copy is offered the verified installer, and told to quit and run it', async () => {
+  let downloads = 0;
+  const app = boot({ known: INSTALLER_OFFER, download: async () => { downloads++; return { success: true, code: 'VERIFIED_INSTALLER_SAVED', fileName: 'Lights-Out-Setup-v11.5.1 (1).exe' }; } });
+  await settle();
+  assert.equal(app.els.updaterDownload.style.display, '');
+  assert.equal(app.els.updaterDownload.textContent, 'Download verified installer');
+  assert.equal(app.els.updaterStatusText.textContent, 'Update available: v11.5.1');
+  assert.equal(app.els.setUpdaterStatusText.textContent, 'Update available: v11.5.1. Download it from About.');
+  await click(app.els.updaterDownload);
+  assert.equal(downloads, 1);
+  assert.equal(app.els.updaterStatusText.textContent,
+    'Verified installer saved: Lights-Out-Setup-v11.5.1 (1).exe. Quit Lights Out (tray › Quit, or Ctrl+Q), then run it to upgrade this installed copy in place.');
+  assert.equal(app.els.updaterDownload.style.display, 'none');
+});
+
+test('a portable copy still sees the ZIP button and the extract instructions', async () => {
+  const app = boot({ known: OFFER, download: async () => ({ success: true, code: 'VERIFIED_PORTABLE_ZIP_SAVED', fileName: 'Lights-Out-Portable-v11.5.1-win-x64.zip' }) });
+  await settle();
+  assert.equal(app.els.updaterDownload.textContent, 'Download verified ZIP');
+  await click(app.els.updaterDownload);
+  assert.equal(app.els.updaterStatusText.textContent,
+    'Verified ZIP saved. Extract it to its own folder, close Lights Out, then run Lights Out.exe from the extracted folder.');
+});
+
+test('an installed copy offered only the ZIP is told the install stays on its version', async () => {
+  const known = { ...OFFER, installKind: 'installed', installerMissing: true };
+  const app = boot({ known, download: async () => ({ success: true, code: 'VERIFIED_PORTABLE_ZIP_SAVED' }) });
+  await settle();
+  const note = ' No installer is listed for this version, so this installed copy, its shortcuts and Run at login stay on v11.5.0.';
+  assert.equal(app.els.updaterDownload.textContent, 'Download verified ZIP');
+  assert.equal(app.els.updaterStatusText.textContent, 'Update available: v11.5.1.' + note);
+  assert.equal(app.els.setUpdaterStatusText.textContent, 'Update available: v11.5.1. Download it from About.');
+  await click(app.els.updaterDownload);
+  assert.match(app.els.updaterStatusText.textContent, /^Verified ZIP saved\. .*stay on v11\.5\.0\.$/);
+});
+
+test('a failed installer download says so and keeps the button', async () => {
+  const app = boot({ known: INSTALLER_OFFER, download: async () => ({ success: false, code: 'UPDATE_DIGEST_MISMATCH' }) });
+  await settle();
+  await click(app.els.updaterDownload);
+  assert.equal(app.els.updaterStatusText.textContent, 'Update download failed (UPDATE_DIGEST_MISMATCH)');
+  assert.equal(app.els.updaterDownload.style.display, '');
 });

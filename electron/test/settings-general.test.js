@@ -216,7 +216,7 @@ function updaterBox() {
   };
   box.api.getAppVersion = async () => '11.1.3';
   vm.createContext(box);
-  vm.runInContext(['writeUpdaterLine', 'renderUpdaterStatus', 'runUpdateCheck', 'applyAppVersion']
+  vm.runInContext(['writeUpdaterLine', 'updateDownloadOffer', 'installedStaysNote', 'renderUpdaterStatus', 'runUpdateCheck', 'applyAppVersion']
     .map(name => extractFunction(updaterJs, name)).join('\n') + '\nthis.check = runUpdateCheck; this.render = renderUpdaterStatus; this.version = applyAppVersion;', box);
   return box;
 }

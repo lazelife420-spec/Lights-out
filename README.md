@@ -52,9 +52,15 @@ The one automatic outbound connection is the update check: an HTTPS request for
 The Proof Foundry's public release record
 (`https://theprooffoundry.com/truth/products/lights-out.json`) when the app starts
 and every 4 hours while it runs. There is no setting to turn it off, and there is
-no GitHub or other fallback source. If a newer version is listed, the
-SHA-256-verified portable ZIP is downloaded from `downloads.theprooffoundry.com`
-only when you click **Download**. No personal data. No usage analytics.
+no GitHub or other fallback source. If a newer version is listed, a
+SHA-256-verified file is downloaded from `downloads.theprooffoundry.com` to your
+Downloads folder, and only when you click **Download**. A copy installed with Setup
+gets that version's installer: quit Lights Out and run it to upgrade the
+installed copy in place, keeping its Start menu and desktop shortcuts, Run at
+login and Add/Remove Programs entry. Any other copy gets the portable ZIP to
+extract. If a release lists no installer, an installed copy is offered the ZIP
+and told that the installed copy stays on its current version. Lights Out never
+opens or runs what it downloads. No personal data. No usage analytics.
 Smart-light, calendar, webhook and Wi-Fi Guard features only reach out when you
 configure them.
 

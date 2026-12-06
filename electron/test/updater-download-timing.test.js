@@ -87,7 +87,7 @@ async function runDownload(download, timing) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lo-updater-timing-'));
   try {
     const startedAt = Date.now();
-    const result = await updater.downloadPortableUpdate(dir, timing);
+    const result = await updater.downloadVerifiedUpdate(dir, timing);
     return { result, elapsedMs: Date.now() - startedAt, files: fs.readdirSync(dir), saved: result.filePath && fs.existsSync(result.filePath) ? fs.readFileSync(result.filePath) : null };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

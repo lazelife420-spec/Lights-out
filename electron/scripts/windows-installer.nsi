@@ -5,6 +5,11 @@ Unicode true
 Name "Lights Out"
 OutFile "${OUTPUT_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\Lights Out"
+; An upgrade defaults to the folder the existing install registered, so Setup run over an
+; install in a custom folder (the in-app update offers it to installed copies) replaces that
+; install instead of adding a second one. /D= still overrides it, and the unsafe-folder guard
+; in the install section still applies. installKind.js reads the same value.
+InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LightsOut" "InstallLocation"
 RequestExecutionLevel user
 ; Crisp text and icons at 125% scale and above instead of a bitmap-stretched window.
 ManifestDPIAware true

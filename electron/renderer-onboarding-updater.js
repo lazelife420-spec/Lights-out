@@ -25,10 +25,39 @@ function writeUpdaterLine(stateName, text, generalText = text) {
   if (els.setUpdaterStatusText) els.setUpdaterStatusText.textContent = generalText;
 }
 
+// What About says for each verified download. An installed copy (Setup) is
+// offered the installer, which upgrades it in place; any other copy, the ZIP.
+// Lights Out only saves the file; the user quits and runs or extracts it.
+function updateDownloadOffer(distribution) {
+  if (distribution === 'installer-exe') {
+    return {
+      button: 'Download verified installer',
+      progress: 'Downloading and verifying the installer...',
+      saved: name => `Verified installer saved: ${name}. Quit Lights Out (tray › Quit, or Ctrl+Q), then run it to upgrade this installed copy in place.`
+    };
+  }
+  if (distribution === 'portable-zip') {
+    return {
+      button: 'Download verified ZIP',
+      progress: 'Downloading and verifying portable ZIP...',
+      saved: () => 'Verified ZIP saved. Extract it to its own folder, close Lights Out, then run Lights Out.exe from the extracted folder.'
+    };
+  }
+  return null;
+}
+
+// An installed copy whose release lists no installer is offered the ZIP, and
+// told plainly that the install itself will not change.
+function installedStaysNote(result) {
+  if (!result?.installerMissing) return '';
+  const current = result.currentVersion ? `v${result.currentVersion}` : 'its current version';
+  return ` No installer is listed for this version, so this installed copy, its shortcuts and Run at login stay on ${current}.`;
+}
+
 function renderUpdaterStatus(result) {
   if (!els.updaterStatusText && !els.setUpdaterStatusText) return;
   const dl = els.updaterDownload;
-  if (dl) { dl.style.display = 'none'; dl.onclick = null; dl.textContent = 'Download verified ZIP'; }
+  if (dl) { dl.style.display = 'none'; dl.onclick = null; dl.textContent = updateDownloadOffer('portable-zip').button; }
 
   let state = 'idle';
   let text = 'Check for the latest version';
@@ -42,16 +71,20 @@ function renderUpdaterStatus(result) {
   } else if (result && result.available) {
     state = 'available';
     text = `Update available: v${result.latestVersion}`;
+    const offer = updateDownloadOffer(result.distribution);
     if (dl) {
-      dl.style.display = result.distribution === 'portable-zip' && result.downloadUrl ? '' : 'none';
+      dl.style.display = offer && result.downloadUrl ? '' : 'none';
+      if (offer) dl.textContent = offer.button;
       dl.onclick = async (e) => {
         e.preventDefault();
+        if (!offer) return;
         dl.style.pointerEvents = 'none';
-        writeUpdaterLine('checking', 'Downloading and verifying portable ZIP...');
-        const downloaded = await api.downloadPortableUpdate?.();
+        writeUpdaterLine('checking', offer.progress);
+        const downloaded = await api.downloadVerifiedUpdate?.();
         dl.style.pointerEvents = '';
         if (downloaded?.success) {
-          writeUpdaterLine('uptodate', 'Verified ZIP saved. Extract it to its own folder, close Lights Out, then run Lights Out.exe from the extracted folder.');
+          const name = downloaded.fileName || result.assetName || 'the downloaded file';
+          writeUpdaterLine('uptodate', offer.saved(name) + installedStaysNote(result));
           dl.style.display = 'none';
         } else {
           writeUpdaterLine('error', `Update download failed (${downloaded?.code || 'UNKNOWN_ERROR'})`);
@@ -64,7 +97,9 @@ function renderUpdaterStatus(result) {
   }
 
   const downloadInAbout = Boolean(dl) && dl.style.display !== 'none';
-  writeUpdaterLine(state, text, downloadInAbout ? `${text}. Download it from About.` : text);
+  const note = state === 'available' ? installedStaysNote(result) : '';
+  const aboutText = note ? `${text}.${note}` : text;
+  writeUpdaterLine(state, aboutText, downloadInAbout ? `${text}. Download it from About.` : text);
 }
 
 async function runUpdateCheck() {

@@ -105,7 +105,7 @@ Safer phone control
 Phone Companion is gated behind a pairing token and stays off by default.
 
 Verified updates
-Release assets include installer, portable build, and checksums. The app checks The Proof Foundry's public release record at launch and every 4 hours, and downloads a verified ZIP only when you click Download.
+Release assets include installer, portable build, and checksums. The app checks The Proof Foundry's public release record at launch and every 4 hours, and downloads a verified installer (for installed copies) or ZIP only when you click Download.
 
 Honest power actions
 Sleep and Hibernate run only when Windows offers them on this PC; otherwise the action is blocked and nothing runs. Test Mode rehearses the night with no power action and no automatic device changes.

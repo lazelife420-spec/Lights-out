@@ -74,6 +74,7 @@
       "firstLightDelivery.js",
       "updater.js",
       "updaterPolicy.js",
+      "installKind.js",
       "calendarProviders.js",
       "calendarRecurrence.js",
       "routineModel.js",

@@ -191,7 +191,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Auto-update
   checkForUpdate: () => ipcRenderer.invoke('check-for-update'),
-  downloadPortableUpdate: () => ipcRenderer.invoke('download-portable-update'),
+  downloadVerifiedUpdate: () => ipcRenderer.invoke('download-verified-update'),
   getUpdateStatus: () => ipcRenderer.invoke('get-update-status'),
   onUpdateAvailable: (callback) => {
     ipcRenderer.on('update-available', (event, data) => callback(data));

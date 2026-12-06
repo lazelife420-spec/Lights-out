@@ -1,13 +1,16 @@
-// Portable ZIP update discovery and verified download.
+// Update discovery and verified download.
 // Release authority is Proof Foundry machine truth, not GitHub Releases.
-// Lights Out never executes or overwrites itself from this module. A verified
-// ZIP is saved to Downloads and the user completes the portable update.
+// Lights Out never executes or overwrites itself from this module. A copy
+// Setup installed (installKind.js) is offered the installer EXE; every other
+// copy, the portable ZIP. The verified file is saved to Downloads and the user
+// completes the update: runs the installer, or extracts the ZIP.
 
 const { app, net } = require('electron');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const policy = require('./updaterPolicy');
+const installKind = require('./installKind');
 const currentVersion = require('./package.json').version;
 
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
@@ -24,6 +27,33 @@ const MAX_REDIRECT_HOPS = 5;
 let lastCheckResult = null;
 let intervalId = null;
 let downloadInFlight = false;
+
+const DISTRIBUTIONS = Object.freeze({
+  'portable-zip': Object.freeze({
+    label: 'Portable ZIP',
+    noun: 'ZIP',
+    userAgent: 'LightsOut-PortableUpdate',
+    savedCode: 'VERIFIED_PORTABLE_ZIP_SAVED',
+    instructions: 'Close Lights Out, extract the ZIP to its own folder, then run Lights Out.exe from that folder.'
+  }),
+  'installer-exe': Object.freeze({
+    label: 'Installer',
+    noun: 'installer',
+    userAgent: 'LightsOut-InstallerUpdate',
+    savedCode: 'VERIFIED_INSTALLER_SAVED',
+    instructions: 'Quit Lights Out, then run the saved installer to upgrade this installed copy in place.'
+  })
+});
+
+// Answers 'installed' only on proof; any failure keeps the portable path.
+async function currentInstallKind() {
+  try {
+    const result = await installKind.detectInstallKind({ isPackaged: app.isPackaged });
+    return result?.kind === 'installed' ? 'installed' : 'portable';
+  } catch {
+    return 'portable';
+  }
+}
 
 async function fetchValidatedHttps(initialUrl, validateUrl, { headers, timeoutMs, signal, untrustedCode, untrustedMessage }) {
   let currentUrl = initialUrl;
@@ -61,6 +91,9 @@ async function fetchValidatedHttps(initialUrl, validateUrl, { headers, timeoutMs
 }
 
 async function checkForUpdate() {
+  // Detection reads only this exe's folder and the registry; it runs while
+  // the record is fetched.
+  const kindPromise = currentInstallKind();
   try {
     const response = await fetchValidatedHttps(policy.TRUTH_URL, policy.isValidTruthUrl, {
       headers: { 'User-Agent': 'LightsOut-UpdateCheck' },
@@ -79,7 +112,7 @@ async function checkForUpdate() {
       lastCheckResult = { available: false, error: 'Proof Foundry returned malformed release truth', code: 'INVALID_RELEASE_METADATA' };
       return lastCheckResult;
     }
-    lastCheckResult = policy.resolveTruth(data, currentVersion);
+    lastCheckResult = policy.resolveTruth(data, currentVersion, { installKind: await kindPromise });
     return lastCheckResult;
   } catch (error) {
     lastCheckResult = {
@@ -105,14 +138,18 @@ async function uniqueDestination(directory, assetName) {
   throw new Error('Could not choose a non-overwriting download filename');
 }
 
+// Downloads the artifact the last check resolved: the installer EXE or the
+// portable ZIP, held to the same host, size, SHA-256 and time limits. The file
+// is only saved; nothing here or in main.js opens or runs it.
 // `timing` exists for tests; main.js passes only the destination.
-async function downloadPortableUpdate(destinationDirectory = app.getPath('downloads'), timing = DOWNLOAD_TIMING) {
+async function downloadVerifiedUpdate(destinationDirectory = app.getPath('downloads'), timing = DOWNLOAD_TIMING) {
   if (downloadInFlight) {
     return { success: false, code: 'UPDATE_DOWNLOAD_IN_PROGRESS', error: 'An update download is already in progress' };
   }
   const release = lastCheckResult;
-  if (!release?.available || release.distribution !== 'portable-zip' || !release.downloadUrl || !release.assetDigest || !release.assetName) {
-    return { success: false, code: 'NO_VERIFIED_PORTABLE_UPDATE', error: 'No verified portable update is ready to download' };
+  const kind = release ? DISTRIBUTIONS[release.distribution] : null;
+  if (!release?.available || !kind || !release.downloadUrl || !release.assetDigest || !release.assetName) {
+    return { success: false, code: 'NO_VERIFIED_UPDATE', error: 'No verified update is ready to download' };
   }
 
   downloadInFlight = true;
@@ -135,14 +172,14 @@ async function downloadPortableUpdate(destinationDirectory = app.getPath('downlo
   armStallTimer();
   try {
     const response = await fetchValidatedHttps(release.downloadUrl, policy.isValidDownloadUrl, {
-      headers: { 'User-Agent': 'LightsOut-PortableUpdate' },
+      headers: { 'User-Agent': kind.userAgent },
       signal: controller.signal,
       untrustedCode: 'UPDATE_UNTRUSTED_REDIRECT',
       untrustedMessage: 'Download redirected to an untrusted host'
     });
     armStallTimer();
     if (!response.ok) {
-      return { success: false, code: 'UPDATE_DOWNLOAD_HTTP_ERROR', error: `Portable ZIP download returned HTTP ${response.status}`, httpStatus: response.status };
+      return { success: false, code: 'UPDATE_DOWNLOAD_HTTP_ERROR', error: `${kind.label} download returned HTTP ${response.status}`, httpStatus: response.status };
     }
     const contentLength = Number(response.headers.get('content-length') || 0);
     if (contentLength > policy.MAX_ARTIFACT_BYTES ||
@@ -206,7 +243,7 @@ async function downloadPortableUpdate(destinationDirectory = app.getPath('downlo
       return {
         success: false,
         code: 'UPDATE_DIGEST_MISMATCH',
-        error: 'Downloaded ZIP failed SHA-256 verification',
+        error: `Downloaded ${kind.noun} failed SHA-256 verification`,
         ok: false,
         expectedDigest,
         actualDigest
@@ -217,12 +254,14 @@ async function downloadPortableUpdate(destinationDirectory = app.getPath('downlo
     temporary = null;
     return {
       success: true,
-      code: 'VERIFIED_PORTABLE_ZIP_SAVED',
+      code: kind.savedCode,
+      distribution: release.distribution,
       filePath: destination,
+      fileName: path.basename(destination),
       assetName: release.assetName,
       sha256: actualDigest,
       manualInstall: true,
-      instructions: 'Close Lights Out, extract the ZIP to its own folder, then run Lights Out.exe from that folder.'
+      instructions: kind.instructions
     };
   } catch (error) {
     if (abortCode === 'UPDATE_DOWNLOAD_STALLED') {
@@ -269,7 +308,7 @@ function getLastCheckResult() {
 
 module.exports = {
   checkForUpdate,
-  downloadPortableUpdate,
+  downloadVerifiedUpdate,
   startPeriodicCheck,
   stopPeriodicCheck,
   getLastCheckResult,
