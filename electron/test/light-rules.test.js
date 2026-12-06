@@ -197,7 +197,7 @@ test('an occurrence is claimed, sent once and recorded as done', async () => {
   assert.deepEqual(await h.runner.check(), { ran: 1, missed: 0 });
   assert.equal(h.calls.set.length, 1);
   assert.deepEqual(h.calls.set[0].request, { ids: ['127.0.0.21', '127.0.0.22'], change: { on: true, level: 60, white: 3000 } });
-  assert.deepEqual(h.calls.set[0].options, { realLightsAllowed: true });
+  assert.deepEqual(h.calls.set[0].options, { realLightsAllowed: true, refuseWhileRunHolds: true });
   const [entry] = h.entries();
   assert.equal(entry.status, 'done');
   assert.match(entry.occurrenceKey, /^v1:windows:local:lights:light-wake:2026-12-07$/);
@@ -252,7 +252,7 @@ test('a QA launch passes realLightsAllowed false; a refusal is recorded as block
   await h.runner.check();
   h.clock.now = at(2026, 12, 7, 7, 0, 10);
   await h.runner.check();
-  assert.deepEqual(h.calls.set[0].options, { realLightsAllowed: false });
+  assert.deepEqual(h.calls.set[0].options, { realLightsAllowed: false, refuseWhileRunHolds: true });
   assert.equal(h.entries()[0].status, 'blocked');
 });
 
@@ -266,6 +266,60 @@ test('a claim that cannot be written sends nothing', async () => {
   assert.equal(h.runner._state().busy, false, 'the runner is free again');
 });
 
+test('a ledger write that fails holds its occurrence for the next check; nothing is sent twice', async () => {
+  const calendar = { runLightRules: true, lightRules: [rule({ id: 'light-a' }), rule({ id: 'light-b' })] };
+  const h = harness({ calendar, now: at(2026, 12, 7, 6, 59, 30) });
+  await h.runner.check();
+  const realClaim = h.ledger.claim;
+  let claims = 0;
+  h.ledger.claim = (...args) => {
+    claims++;
+    if (claims === 2) throw new Error('Could not persist routine occurrence');
+    return realClaim(...args);
+  };
+  h.clock.now = at(2026, 12, 7, 7, 0, 10);
+  await assert.rejects(h.runner.check(), /persist/);
+  assert.equal(h.calls.set.length, 1, 'the first rule ran; the second was not sent');
+  assert.equal(h.runner._state().busy, false);
+  h.clock.now = at(2026, 12, 7, 7, 1, 10);
+  assert.deepEqual(await h.runner.check(), { ran: 1, missed: 0 }, 'the second rule runs at the next check');
+  assert.equal(h.calls.set.length, 2, 'the first rule is not sent again');
+  assert.deepEqual(h.entries().map(e => [e.routineId, e.status]), [['light-a', 'done'], ['light-b', 'done']]);
+});
+
+test('a ledger that stays unwritable past five minutes records the occurrence as missed', async () => {
+  const calendar = { runLightRules: true, lightRules: [rule()] };
+  const h = harness({ calendar, now: at(2026, 12, 7, 6, 59, 30) });
+  await h.runner.check();
+  const realClaim = h.ledger.claim;
+  h.ledger.claim = () => { throw new Error('Could not persist routine occurrence'); };
+  h.clock.now = at(2026, 12, 7, 7, 0, 10);
+  await assert.rejects(h.runner.check(), /persist/);
+  h.clock.now = at(2026, 12, 7, 7, 3, 10);
+  await assert.rejects(h.runner.check(), /persist/);
+  h.ledger.claim = realClaim;
+  h.clock.now = at(2026, 12, 7, 7, 6, 10);
+  assert.deepEqual(await h.runner.check(), { ran: 0, missed: 1 });
+  assert.equal(h.calls.set.length + h.calls.list, 0);
+  assert.equal(h.entries()[0].status, 'missed');
+});
+
+test('a run that takes the lights during a rule read is honoured at the write', async () => {
+  const calendar = { runLightRules: true, lightRules: [rule()] };
+  const h = harness({
+    calendar, now: at(2026, 12, 7, 6, 59, 30),
+    setResult: (request, options) => (options.refuseWhileRunHolds
+      ? { success: false, code: 'RUN_HOLDS_LIGHTS', message: 'A run is using the lights.' }
+      : { success: true, code: 'OK' })
+  });
+  await h.runner.check();
+  h.clock.now = at(2026, 12, 7, 7, 0, 10);
+  await h.runner.check();
+  assert.equal(h.calls.set.length, 1);
+  assert.equal(h.entries()[0].status, 'skipped');
+  assert.equal(h.entries()[0].reason, 'a run was using the lights');
+});
+
 test('a scene rule applies the saved scene; adjust keeps to lights that are on', async () => {
   const calendar = { runLightRules: true, lightRules: [rule({ change: { mode: 'adjust', scene: 'evening' } })] };
   const h = harness({ calendar, now: at(2026, 12, 7, 6, 59, 30) });
@@ -274,7 +328,7 @@ test('a scene rule applies the saved scene; adjust keeps to lights that are on',
   await h.runner.check();
   assert.equal(h.calls.scene.length, 1);
   assert.deepEqual(h.calls.scene[0].ref, { kind: 'saved', id: 'evening' });
-  assert.deepEqual(h.calls.scene[0].options, { realLightsAllowed: true, onlyLightsAlreadyOn: true });
+  assert.deepEqual(h.calls.scene[0].options, { realLightsAllowed: true, onlyLightsAlreadyOn: true, refuseWhileRunHolds: true });
   assert.equal(h.entries()[0].status, 'done');
 });
 
@@ -293,7 +347,7 @@ test('a rule may use a built-in scene other than Off; it is applied as the built
   await h.runner.check();
   assert.equal(h.calls.scene.length, 1);
   assert.deepEqual(h.calls.scene[0].ref, { kind: 'builtin', id: 'bright' });
-  assert.deepEqual(h.calls.scene[0].options, { realLightsAllowed: true, onlyLightsAlreadyOn: true });
+  assert.deepEqual(h.calls.scene[0].options, { realLightsAllowed: true, onlyLightsAlreadyOn: true, refuseWhileRunHolds: true });
   assert.equal(h.entries()[0].status, 'done');
 });
 
@@ -385,4 +439,20 @@ test('defaults are off with no rules; an import never turns light rules on and k
   const imported = settings.importableSection('calendar', { runLightRules: true, lightRules: [rule(), { id: 'light-bad', label: 'Bad' }] });
   assert.equal(imported.runLightRules, false);
   assert.deepEqual(imported.lightRules.map(r => r.id), ['light-wake']);
+});
+
+test('neither calendar save path in main can write light rules or their switch', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  const handler = name => {
+    const start = src.indexOf(`ipcMain.handle('${name}'`);
+    assert.ok(start > 0, name);
+    return src.slice(start, src.indexOf('\n});', start));
+  };
+  const calendar = handler('save-calendar-settings');
+  assert.match(calendar, /delete patch\.lightRules;/);
+  assert.match(calendar, /delete patch\.runLightRules;/);
+  const app = handler('save-app-settings');
+  assert.match(app, /const \{ lightRules: _rules, runLightRules: _run, \.\.\.calendarPatch \} = settings\.calendar;/);
+  assert.match(app, /updateSection\('calendar', calendarPatch\)/);
+  assert.doesNotMatch(app, /updateSection\('calendar', settings\.calendar\)/);
 });

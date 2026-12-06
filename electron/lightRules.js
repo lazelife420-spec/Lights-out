@@ -173,7 +173,7 @@ function planRule(rule, lights) {
 function outcomeFor(result) {
   if (!result) return { status: 'failed', reason: 'no answer from the lights' };
   if (result.code === 'QA_LAUNCH') return { status: 'blocked', reason: 'a QA launch reaches only loopback lights' };
-  if (result.code === 'RUN_HOLDS_WEBHOOK') return { status: 'skipped', reason: 'a run was using the lights' };
+  if (result.code === 'RUN_HOLDS_WEBHOOK' || result.code === 'RUN_HOLDS_LIGHTS') return { status: 'skipped', reason: 'a run was using the lights' };
   if (result.success || result.code === 'NOTHING_TO_CHANGE') return { status: 'done', reason: result.message || null };
   if (result.code === 'PARTIAL') return { status: 'partial', reason: result.message || null };
   if (result.code === 'SKIPPED') return { status: 'skipped', reason: result.message || null };
@@ -200,7 +200,7 @@ function createRunner(deps) {
     if (rule.change.scene) {
       const plan = planRule(rule, []);
       return outcomeFor(await deps.lightControl.applyScene(plan.ref, deps.getScenes(),
-        { realLightsAllowed, onlyLightsAlreadyOn: plan.onlyLightsAlreadyOn }));
+        { realLightsAllowed, onlyLightsAlreadyOn: plan.onlyLightsAlreadyOn, refuseWhileRunHolds: true }));
     }
     const listed = await deps.lightControl.listLights();
     if (!listed || !listed.ready || !listed.success) {
@@ -208,7 +208,8 @@ function createRunner(deps) {
     }
     const plan = planRule(rule, listed.lights);
     if (plan.kind === 'none') return { status: 'skipped', reason: plan.reason };
-    const outcome = outcomeFor(await deps.lightControl.setLights({ ids: plan.ids, change: plan.change }, { realLightsAllowed }));
+    // Checked again at the write itself: a slow read can let a run start.
+    const outcome = outcomeFor(await deps.lightControl.setLights({ ids: plan.ids, change: plan.change }, { realLightsAllowed, refuseWhileRunHolds: true }));
     if (plan.notFound && outcome.status !== 'blocked') {
       const note = plan.notFound === 1 ? '1 chosen light is not set up now' : `${plan.notFound} chosen lights are not set up now`;
       return { ...outcome, reason: [outcome.reason, note].filter(Boolean).join(' · ') };
@@ -239,11 +240,13 @@ function createRunner(deps) {
     try {
       // A fresh launch looks back one minute, like the timer check.
       const from = Math.max(now - MAX_LOOKBACK_MS, checkedThrough ?? now - 60 * 1000);
-      checkedThrough = now;
       const { rules } = validateRules(calendar.lightRules);
       for (const occurrence of occurrencesBetween(rules, from, now)) {
-        // Claim first. A failed write throws: nothing is sent, and later
-        // occurrences wait for the next check.
+        // The window moves past an occurrence only once it is claimed and
+        // recorded. Claim first: a failed ledger write throws, nothing is
+        // sent, and the next check starts again at this occurrence (one that
+        // was already claimed is not claimed again, so nothing is sent twice).
+        checkedThrough = occurrence.at.getTime() - 1;
         const claimed = deps.ledger.claim(occurrence.plan, occurrence.day, occurrence.at.toISOString());
         if (!claimed) continue;
         if (deps.now() - occurrence.at.getTime() > MAX_LATENESS_MS) {
@@ -258,6 +261,7 @@ function createRunner(deps) {
         record(claimed, outcome);
         ran++;
       }
+      checkedThrough = now;
     } finally {
       busy = false;
     }

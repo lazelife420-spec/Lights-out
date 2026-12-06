@@ -198,7 +198,9 @@ addresses, bridge pairing) stays in Settings.
   and a cancel never restores it. The page says so: "This light is now yours; tonight's run will
   leave it alone." This applies while the run holds the lights, from its dim
   start (or Off at End's last minutes) until its final off. A change before
-  then is simply where the run's snapshot starts.
+  then is simply where the run's snapshot starts. A light that was sent
+  nothing (it cannot show the change, or it was off for an adjustment) stays
+  in the run, because nothing changed. A release ends with its run.
 - **The webhook is read-only while a run holds the lights.** It cannot report
   its state, so it cannot be taken out of a run: the run would overwrite a
   hand change on its next step.
@@ -271,14 +273,16 @@ It never has a duration or an ending, and it never starts a timer.
   asleep at 07:00 that wakes at 07:20 records the 07:00 rule as **missed** and
   does not switch the lights on late.
 - Each occurrence is claimed in the routine ledger before the light command is
-  sent, as timer rules are. A failed claim sends nothing. A claimed but
-  interrupted occurrence is never replayed.
+  sent, as timer rules are. A failed claim sends nothing, and the occurrence
+  is tried again at the next check (missed once it is more than 5 minutes
+  late). A claimed but interrupted occurrence is never replayed.
 - The outcome follows the light acknowledgements: **done**, **partial** (with
   which lights did not confirm), **failed**, **missed**, or **skipped**. It
   appears in Recent routine outcomes on the Schedule page.
 - If a run is changing the lights at that minute, the rule is **skipped** with
   "a run was using the lights". The run owns them until it ends or is
-  cancelled.
+  cancelled. This is checked again at the write itself, so a run that starts
+  while the rule reads the lights still wins.
 - QA, proof and installer-verification launches (`QA_POWER_LOCK`,
   `INSTALLER_QA_MODE`) never run light rules. The occurrence is recorded as
   `blocked`, the same way power actions are.

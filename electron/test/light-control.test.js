@@ -321,6 +321,74 @@ test('WiZ: the final off skips a light changed by hand', async t => {
   assert.deepEqual(run.off.map(c => c.addresses), [[A]]);
 });
 
+test('WiZ: a light that was sent nothing stays in the run', async t => {
+  wizSetup(t);
+  const bulbs = onBulbs();
+  bulbs[A].module = 'ESP03_SHDW1_01'; // dimmable white only: takes no colour
+  const { writes } = fakeWiz(t, bulbs);
+  await lightControl.listLights(); // learns the module types
+  const run = stubRunWiz(t, snapshotOf);
+  smart.startSmartLightDim(600);
+  await smart.whenIdle();
+  const res = await lightControl.setLights({ ids: [A, B], change: { color: '#00ff00' } });
+  assert.deepEqual(res.lights.map(l => [l.id, l.code]), [[A, 'UNSUPPORTED'], [B, 'OK']]);
+  assert.equal(Object.hasOwn(res.lights[0], 'notSent'), false, 'the internal mark is not returned');
+  assert.deepEqual(res.releasedFromRun, [B], 'only the light that was sent a change leaves the run');
+  assert.deepEqual(writes().map(w => w.ip), [B]);
+  await smart.restoreWizOriginalState();
+  assert.deepEqual(run.restore.at(-1), [A], 'the cancel still restores the light that was not changed');
+});
+
+test('WiZ: an adjustment to a light that is off sends nothing and leaves it in the run', async t => {
+  wizSetup(t);
+  const bulbs = onBulbs();
+  fakeWiz(t, bulbs);
+  const run = stubRunWiz(t, snapshotOf);
+  smart.startSmartLightDim(600);
+  await smart.whenIdle();
+  bulbs[B].pilot.state = false;
+  const res = await lightControl.setLights({ ids: [B], change: { level: 40 } });
+  assert.deepEqual(res.lights.map(l => [l.id, l.code]), [[B, 'OFF']]);
+  assert.deepEqual(res.releasedFromRun, []);
+  assert.doesNotMatch(res.message, /now yours/);
+  const off = await smart.invokeSmartLightOff();
+  assert.equal(off.success, true);
+  assert.deepEqual(run.off.map(c => c.addresses), [[A, B]], 'the final off still includes it');
+});
+
+test('WiZ: a light already changed by hand stays released when a later change sends it nothing', async t => {
+  wizSetup(t);
+  const bulbs = onBulbs();
+  fakeWiz(t, bulbs);
+  const run = stubRunWiz(t, snapshotOf);
+  smart.startSmartLightDim(600);
+  await smart.whenIdle();
+  await lightControl.setLights({ ids: [A], change: { on: false } });
+  const res = await lightControl.setLights({ ids: [A, B], change: { level: 40 } });
+  assert.deepEqual(res.lights.map(l => [l.id, l.code]), [[A, 'OFF'], [B, 'OK']]);
+  assert.deepEqual([...res.releasedFromRun].sort(), [A, B]);
+  await smart.restoreWizOriginalState();
+  assert.deepEqual(run.restore.at(-1), [], 'neither light goes back to the run');
+});
+
+test('WiZ: a light rule write is refused, and nothing released, while a run holds the lights', async t => {
+  wizSetup(t);
+  const { writes } = fakeWiz(t, onBulbs());
+  const run = stubRunWiz(t, snapshotOf);
+  const before = await lightControl.setLights({ ids: [A], change: { level: 50 } }, { refuseWhileRunHolds: true });
+  assert.equal(before.success, true, 'outside a run the rule writes as usual');
+  smart.startSmartLightDim(600);
+  await smart.whenIdle();
+  const res = await lightControl.setLights({ ids: [A, B], change: { on: true, level: 90 } }, { refuseWhileRunHolds: true });
+  assert.equal(res.code, 'RUN_HOLDS_LIGHTS');
+  assert.equal(writes().length, 1, 'nothing more was sent');
+  const scene = await lightControl.applyScene({ kind: 'builtin', id: 'bright' }, [], { refuseWhileRunHolds: true });
+  assert.equal(scene.code, 'RUN_HOLDS_LIGHTS');
+  assert.equal(writes().length, 1);
+  await smart.restoreWizOriginalState();
+  assert.deepEqual(run.restore.at(-1), [A, B], 'both lights still belong to the run');
+});
+
 test('WiZ Off at End (no snapshot): the final off skips a light changed by hand', async t => {
   wizSetup(t, { mode: 'off_at_end', timerBeacon: false });
   fakeWiz(t, onBulbs());
@@ -341,6 +409,24 @@ test('WiZ Off at End (no snapshot): the final off skips a light changed by hand'
   const skipped = await smart.invokeSmartLightOff();
   assert.equal(skipped.code, 'SKIPPED');
   assert.deepEqual(run.off, []);
+});
+
+test('WiZ: a light taken out of one run is back in the next run', async t => {
+  wizSetup(t);
+  fakeWiz(t, onBulbs());
+  const run = stubRunWiz(t, snapshotOf);
+  smart.startSmartLightDim(600);
+  await smart.whenIdle();
+  await lightControl.setLights({ ids: [A], change: { level: 70 } });
+  assert.equal(smart.isReleasedFromRun('wiz', A), true);
+  // The run ends (main resets the run's light state); a new run starts.
+  smart.resetSmartLightState();
+  assert.equal(smart.isReleasedFromRun('wiz', A), false);
+  smart.startSmartLightDim(600);
+  await smart.whenIdle();
+  smart.updateSmartLightTick(300);
+  await smart.whenIdle();
+  assert.deepEqual(run.dim.at(-1), [A, B], 'the new run dims both lights');
 });
 
 test('WiZ: a hand change before the snapshot lands is out too, also for a cancel right after', async t => {
@@ -460,6 +546,37 @@ test('Hue: a hand change during the dim leaves the dim and the cancel restore', 
   assert.equal(restored.success, true);
   assert.ok(!putIds(restoreMark).includes('1'), 'the restore leaves light 1 alone');
   assert.equal(bridge.lights[1].state.bri, 229, 'light 1 keeps the hand-set level');
+});
+
+test('Hue: during a run, a light that cannot show the change is sent nothing and stays in the run', async t => {
+  const { puts, putIds } = await hueSetup(t);
+  smart.startSmartLightDim(600);
+  await smart.whenIdle();
+  smart.updateSmartLightTick(300);
+  await smart.whenIdle();
+  const mark = puts().length;
+  const res = await lightControl.setLights({ ids: ['1', '5'], change: { color: '#00ff00' } });
+  assert.deepEqual(res.lights.map(l => [l.id, l.code]), [['1', 'OK'], ['5', 'UNSUPPORTED']]);
+  assert.deepEqual(res.releasedFromRun, ['1']);
+  assert.deepEqual(putIds(mark), ['1']);
+  const restoreMark = puts().length;
+  await smart.restoreHueOriginalState();
+  const restored = putIds(restoreMark);
+  assert.ok(restored.includes('5'), 'the cancel still restores light 5');
+  assert.ok(!restored.includes('1'), 'light 1 is the user’s now');
+});
+
+test('Hue: a light rule write is refused inside the queue while a run holds the lights', async t => {
+  const { puts } = await hueSetup(t);
+  smart.startSmartLightDim(600);
+  await smart.whenIdle();
+  const mark = puts().length;
+  const res = await lightControl.setLights({ ids: ['1', '2'], change: { on: true, level: 90 } }, { refuseWhileRunHolds: true });
+  assert.equal(res.code, 'RUN_HOLDS_LIGHTS');
+  assert.equal(puts().length, mark, 'nothing was sent');
+  smart.updateSmartLightTick(300);
+  await smart.whenIdle();
+  assert.ok(puts().slice(mark).some(r => r.url.split('/')[4] === '1'), 'the run still dims light 1');
 });
 
 test('Hue Off at End in a room: a hand change turns the group off into per-light offs that skip it', async t => {

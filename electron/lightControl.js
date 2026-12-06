@@ -43,6 +43,7 @@ const HUE_READ_TIMEOUT_MS = 4000;
 const HUE_PACE_MS = 120;
 const HUE_TRANSITION = 4; // 400 ms: a click should feel immediate
 const QA_REFUSAL = 'QA, proof and installer-verification launches change only loopback test lights. Nothing was changed.';
+const RUN_HOLDS_REFUSAL = 'A run is using the lights, so a light rule leaves them alone. Nothing was changed.';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -350,16 +351,16 @@ async function setWizLight(ip, requested, bestEffort = false) {
   const unsupported = caps && ((requested.color !== undefined && !caps.canColor) || (requested.white !== undefined && !caps.canWhite));
   let change = requested;
   if (unsupported) {
-    if (!bestEffort) return { id: ip, ok: false, code: 'UNSUPPORTED' };
+    if (!bestEffort) return { id: ip, ok: false, code: 'UNSUPPORTED', notSent: true };
     change = withoutUnsupported(requested, caps.canColor, caps.canWhite);
-    if (change.on === undefined && change.level === undefined && change.scene === undefined) return { id: ip, ok: false, code: 'UNSUPPORTED' };
+    if (change.on === undefined && change.level === undefined && change.scene === undefined) return { id: ip, ok: false, code: 'UNSUPPORTED', notSent: true };
   }
   const adjusting = change.on === undefined;
   if (adjusting) {
     // Adjust only a light that is on; never switch one on.
     const live = await wizLights.request(ip, 'getPilot', {}, { timeoutMs: WIZ_TIMEOUT_MS });
-    if (!live.success) return { id: ip, ok: false, code: live.code || 'NO_ANSWER' };
-    if (!live.result.state) return { id: ip, ok: false, skipped: 'off', code: 'OFF' };
+    if (!live.success) return { id: ip, ok: false, code: live.code || 'NO_ANSWER', notSent: true };
+    if (!live.result.state) return { id: ip, ok: false, skipped: 'off', code: 'OFF', notSent: true };
   }
   const reply = await wizLights.request(ip, 'setPilot', wizParams(change, adjusting), { timeoutMs: WIZ_TIMEOUT_MS });
   return reply.success ? { id: ip, ok: true, code: 'OK' } : { id: ip, ok: false, code: reply.code || 'NOT_CONFIRMED' };
@@ -384,7 +385,7 @@ function hueBody(requested, light, bestEffort = false) {
 }
 
 // pairs: [{ id, change }] in the order they are sent.
-async function setHueLights(config, pairs, realLightsAllowed, bestEffort, note) {
+async function setHueLights(config, pairs, realLightsAllowed, bestEffort, note, refuseWhileRunHolds = false) {
   return smartLights.runExclusive('hue', async () => {
     const read = await readHue(config);
     if (!read.success) return read;
@@ -394,20 +395,22 @@ async function setHueLights(config, pairs, realLightsAllowed, bestEffort, note) 
       return refuse('UNKNOWN_LIGHT', 'A light in this request is not one of your Hue lights in Lights Out. Nothing was changed.');
     }
     if (!realLightsAllowed && !loopbackOnly(config, ids)) return refuse('QA_LAUNCH', QA_REFUSAL);
+    if (refuseWhileRunHolds && smartLights.isRunHoldingLights()) return refuse('RUN_HOLDS_LIGHTS', RUN_HOLDS_REFUSAL);
+    const fresh = ids.filter(id => !smartLights.isReleasedFromRun('hue', id));
     const releasedFromRun = smartLights.releaseFromRun('hue', ids);
     const results = [];
     for (let i = 0; i < pairs.length; i++) {
       const { id, change } = pairs[i];
       const light = byId.get(id);
-      if (change.on === undefined && !light.on) { results.push({ id, ok: false, skipped: 'off', code: 'OFF' }); continue; }
+      if (change.on === undefined && !light.on) { results.push({ id, ok: false, skipped: 'off', code: 'OFF', notSent: true }); continue; }
       const { body, unsupported } = hueBody(change, light, bestEffort);
-      if (unsupported) { results.push({ id, ok: false, code: 'UNSUPPORTED' }); continue; }
+      if (unsupported) { results.push({ id, ok: false, code: 'UNSUPPORTED', notSent: true }); continue; }
       const res = await smartLights.setHueLightState(config.hueBridgeIp, config.hueUsername, id, body, { timeoutMs: HUE_READ_TIMEOUT_MS });
       if (res.released && change.on === undefined) results.push({ id, ok: false, skipped: 'off', code: 'OFF' });
       else results.push(res.success ? { id, ok: true, code: 'OK' } : { id, ok: false, code: res.code || 'NOT_CONFIRMED' });
       if (i < pairs.length - 1) await sleep(HUE_PACE_MS);
     }
-    return summarize('hue', results, releasedFromRun, note);
+    return summarize('hue', results, settleRelease('hue', results, releasedFromRun, fresh), note);
   });
 }
 
@@ -428,7 +431,24 @@ async function setWebhook(change, extraNote = '') {
     : { id: WEBHOOK_ID, ok: false, code: (res && res.code) || 'NOT_CONFIRMED' }], [], extraNote);
 }
 
-function summarize(provider, results, releasedFromRun, note = '') {
+// Lights are released from a run before anything is sent, so the run cannot
+// dim them while the panel's change is on its way. A light this call released
+// that was then sent nothing (its bulb cannot show the change, it was off for
+// an adjustment, or it did not answer the state read) goes back to the run:
+// nothing changed, so the run still restores or switches it off. A light
+// that was sent a change stays released even if it did not confirm, because
+// it may have changed.
+function settleRelease(provider, results, releasedFromRun, fresh) {
+  if (!releasedFromRun.length) return releasedFromRun;
+  const freshIds = new Set(fresh.map(String));
+  const back = results.filter(r => r && r.notSent && freshIds.has(String(r.id))).map(r => String(r.id));
+  if (back.length) smartLights.returnToRun(provider, back);
+  const returned = new Set(back);
+  return releasedFromRun.filter(id => !returned.has(String(id)));
+}
+
+function summarize(provider, rawResults, releasedFromRun, note = '') {
+  const results = rawResults.map(({ notSent, ...rest }) => rest);
   const total = results.length;
   const confirmed = results.filter(r => r.ok).length;
   const skippedOff = results.filter(r => r.skipped === 'off').length;
@@ -460,7 +480,10 @@ async function setLights(request, options = {}) {
 //   dim-only bulb) gets the rest instead of nothing.
 // - note: one more sentence for the summary (for example lights a scene
 //   names that are not set up).
-async function setLightsBatch(requests, { realLightsAllowed = true, bestEffort = false, note = '' } = {}) {
+// - refuseWhileRunHolds: a light rule's write. It is refused, and nothing is
+//   sent or released, if a run holds the lights at the moment of writing
+//   (the rule's earlier check can be seconds old after a slow read).
+async function setLightsBatch(requests, { realLightsAllowed = true, bestEffort = false, note = '', refuseWhileRunHolds = false } = {}) {
   if (!Array.isArray(requests) || requests.length === 0 || requests.length > MAX_IDS) {
     return refuse('INVALID_REQUEST', 'The light request is not valid.');
   }
@@ -488,11 +511,13 @@ async function setLightsBatch(requests, { realLightsAllowed = true, bestEffort =
       return refuse('UNKNOWN_LIGHT', 'A light in this request is not one of your WiZ lights in Lights Out. Nothing was changed.');
     }
     if (realLightsAllowed !== true && !loopbackOnly(config, ids)) return refuse('QA_LAUNCH', QA_REFUSAL);
+    if (refuseWhileRunHolds && smartLights.isRunHoldingLights()) return refuse('RUN_HOLDS_LIGHTS', RUN_HOLDS_REFUSAL);
+    const fresh = ids.filter(id => !smartLights.isReleasedFromRun('wiz', id));
     const releasedFromRun = smartLights.releaseFromRun('wiz', ids);
     const results = await smartLights.runExclusive('wiz', () => Promise.all(pairs.map(pair => setWizLight(pair.id, pair.change, bestEffort))));
-    return summarize('wiz', results, releasedFromRun, note);
+    return summarize('wiz', results, settleRelease('wiz', results, releasedFromRun, fresh), note);
   }
-  if (config.provider === 'hue') return setHueLights(config, pairs, realLightsAllowed === true, bestEffort, note);
+  if (config.provider === 'hue') return setHueLights(config, pairs, realLightsAllowed === true, bestEffort, note, refuseWhileRunHolds === true);
   if (!ids.every(id => id === WEBHOOK_ID)) {
     return refuse('UNKNOWN_LIGHT', 'The webhook has one light, called webhook. Nothing was changed.');
   }
@@ -520,7 +545,7 @@ async function knownLightIds() {
 // onlyLightsAlreadyOn: true applies a scene, saved or built-in, as if it were
 // marked "Only lights already on" (a light rule that adjusts lights); it never
 // loosens one.
-async function applyScene(ref, library, { realLightsAllowed = true, onlyLightsAlreadyOn = false } = {}) {
+async function applyScene(ref, library, { realLightsAllowed = true, onlyLightsAlreadyOn = false, refuseWhileRunHolds = false } = {}) {
   const checked = lightScenes.validateSceneRef(ref);
   if (!checked) return refuse('INVALID_REQUEST', 'That scene is not valid. Nothing was changed.');
   let scene = checked.kind === 'builtin' ? lightScenes.builtInScene(checked.id)
@@ -544,7 +569,7 @@ async function applyScene(ref, library, { realLightsAllowed = true, onlyLightsAl
       message: [`${scene.name}: nothing to change.`, ...notes].join(' '), confirmed: 0, total: 0, skippedOff: 0,
       unconfirmed: [], releasedFromRun: [], notSetUp: plan.notSetUp, lights: [] };
   }
-  const result = await setLightsBatch(plan.groups, { realLightsAllowed, bestEffort: true, note: notes.join(' ') });
+  const result = await setLightsBatch(plan.groups, { realLightsAllowed, bestEffort: true, note: notes.join(' '), refuseWhileRunHolds });
   return { ...result, scene: scene.name, notSetUp: plan.notSetUp, message: `${scene.name}: ${result.message}` };
 }
 

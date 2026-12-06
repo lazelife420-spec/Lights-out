@@ -3206,7 +3206,11 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
   }
   if (settings.customization) settingsStore.updateSection('customization', settings.customization);
   if (settings.lastLight) settingsStore.updateSection('lastLight', settings.lastLight);
-  if (settings.calendar) settingsStore.updateSection('calendar', settings.calendar);
+  if (settings.calendar && typeof settings.calendar === 'object') {
+    // Light rules and their switch change only through their own checked calls.
+    const { lightRules: _rules, runLightRules: _run, ...calendarPatch } = settings.calendar;
+    settingsStore.updateSection('calendar', calendarPatch);
+  }
   if (settings.wifiGuard) settingsStore.updateSection('wifiGuard', capabilityTruth.sanitizeWifiGuard(settings.wifiGuard));
   if (settings.contentBlocker) settingsStore.updateSection('contentBlocker', mergedContentBlockerSettings(settings.contentBlocker));
   if (settings.accountability) settingsStore.updateSection('accountability', capabilityTruth.sanitizeAccountability(settings.accountability));

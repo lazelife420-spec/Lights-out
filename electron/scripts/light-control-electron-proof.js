@@ -289,6 +289,9 @@ async function main() {
     assert.ok(!(stored.builtin?.rules || []).some(r => r.change !== undefined || /^light-/.test(r.id || '') || r.label === 'Proof rule'), 'a light rule appeared among timer rules');
     pass(`the Schedule editor saves "Proof rule" for ${hhmm} with Run light rules still off; only the offered click turns it on`);
     await shot(app, 'schedule-light-rules');
+    const nextText = `document.querySelector('#lr-list .lr-card .lr-card-next').textContent`;
+    const nextBefore = await evaluate(nextText);
+    assert.match(nextBefore, /Next: /);
 
     since = Date.now();
     console.log(`  ...   waiting for ${hhmm} and the next one-minute check (up to 150 s)`);
@@ -304,7 +307,10 @@ async function main() {
     assert.match(outcomes[0].occurrenceKey, /^v1:windows:local:lights:light-[a-z0-9-]+:\d{4}-\d{2}-\d{2}$/);
     await until(() => evaluate(`/Proof rule · Lights changed/.test(document.getElementById('routine-outcomes').textContent)`), 'Recent routine outcomes did not show the result', 10000);
     assert.equal(await evaluate('state.running === true || state.paused === true'), false, 'a timer started');
-    pass(`the rule fired ${Math.round((firedAt - due.getTime()) / 1000)} s after ${hhmm}, changed only the Bedroom light, recorded "Lights changed" once and started no timer`);
+    // The card moves on to the next run by itself once the rule has fired.
+    await until(async () => (await evaluate(nextText)) !== nextBefore, `The card still said "${nextBefore.trim()}" after the rule fired`, 10000);
+    const nextAfter = (await evaluate(nextText)).trim();
+    pass(`the rule fired ${Math.round((firedAt - due.getTime()) / 1000)} s after ${hhmm}, changed only the Bedroom light, recorded "Lights changed" once, started no timer, and its card moved on ("${nextBefore.trim()}" to "${nextAfter}")`);
     await evaluate(`document.getElementById('sch-light-rules').scrollIntoView({ block: 'start' }); document.querySelector('#sch-rules details.routine-history').open = true;`);
     await shot(app, 'schedule-outcome');
 

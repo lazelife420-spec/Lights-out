@@ -378,9 +378,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     // The time column is drawn for the eye; screen readers hear it here.
     info.append(el('span', 'sr-only', `At ${clock(rule.time)}: `), name, el('div', 'lr-card-what', M.whatText(rule, { sceneName, lightName, sceneOnlyOn })));
     const when = el('div', 'lr-card-when', M.whenText(rule));
-    const next = typeof CalendarRecurrence === 'object' ? M.nextRun(rule, new Date(), CalendarRecurrence.matchesDate) : null;
-    if (next) when.append(el('span', 'lr-card-next', ` · Next: ${typeof schDayLabel === 'function' ? schDayLabel(next) : M.dateKey(next)}`));
-    else if (!off) when.append(el('span', 'lr-card-next', ' · Will not run again'));
+    when.append(el('span', 'lr-card-next', nextLabel(rule)));
     info.append(when);
 
     const actions = el('div', 'lr-card-actions');
@@ -409,6 +407,26 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     actions.append(toggle, edit, del);
     item.append(time, info, actions);
     return item;
+  }
+
+  // " · Next: …" for a card. Kept current by refreshNextLabels: once a
+  // rule's time passes, its card moves on to the next day by itself.
+  function nextLabel(rule) {
+    const next = typeof CalendarRecurrence === 'object' ? M.nextRun(rule, new Date(), CalendarRecurrence.matchesDate) : null;
+    if (next) return ` · Next: ${typeof schDayLabel === 'function' ? schDayLabel(next) : M.dateKey(next)}`;
+    return rule.enabled === false ? '' : ' · Will not run again';
+  }
+
+  // Updates the "Next" text in place (no re-render, so focus stays put).
+  function refreshNextLabels() {
+    for (const item of list.querySelectorAll('li.lr-card')) {
+      const rule = rules.find(r => r.id === item.dataset.id);
+      const span = item.querySelector('.lr-card-next');
+      if (rule && span) {
+        const text = nextLabel(rule);
+        if (span.textContent !== text) span.textContent = text;
+      }
+    }
   }
 
   function render() {
@@ -444,12 +462,14 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   }
 
   // Saves the whole list, one save at a time. Resolves true when saved.
-  function persist(next, busyButton) {
+  // makeNext(current) builds the list from the rules as the previous save
+  // left them, so two quick changes never undo each other.
+  function persist(makeNext, busyButton) {
     const run = saveChain.then(async () => {
       section.setAttribute('aria-busy', 'true');
       if (busyButton) busyButton.disabled = true;
       try {
-        const result = await api.saveLightRules(next);
+        const result = await api.saveLightRules(makeNext(rules));
         if (!result || !result.success) {
           showStatus((result && result.message) || 'Lights Out could not save your light rules. Nothing was changed.', 'error');
           return false;
@@ -470,7 +490,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
 
   async function setEnabled(id, enabled) {
     const rule = rules.find(r => r.id === id);
-    const saved = await persist(rules.map(r => r.id === id ? { ...r, enabled } : r));
+    const saved = await persist(current => current.map(r => r.id === id ? { ...r, enabled } : r));
     render();
     if (saved && rule) showStatus(`“${rule.label}” is ${enabled ? 'on' : 'off'}.`);
     list.querySelector(`li[data-id="${CSS.escape(id)}"] .lr-enabled`)?.focus();
@@ -486,7 +506,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     }
     disarmDelete();
     const index = rules.findIndex(r => r.id === rule.id);
-    const saved = await persist(rules.filter(r => r.id !== rule.id));
+    const saved = await persist(current => current.filter(r => r.id !== rule.id));
     render();
     if (!saved) return;
     showStatus(`Deleted “${rule.label}”.`);
@@ -735,8 +755,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     if (!built.ok) { showError(built.error, built.field); return; }
     if (!editing && rules.length >= maxRules) { showError(`You have ${maxRules} light rules, the most Lights Out keeps.`, null); return; }
     const first = !editing && rules.length === 0;
-    const next = editing ? rules.map(rule => rule.id === id ? built.rule : rule) : [...rules, built.rule];
-    const saved = await persist(next, btnSave);
+    const saved = await persist(current => (editing ? current.map(rule => rule.id === id ? built.rule : rule) : [...current, built.rule]), btnSave);
     if (!saved) { showError(status.textContent || 'Nothing was saved.', null); return; }
     form.hidden = true;
     editingId = null;
@@ -772,6 +791,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   runSwitch.addEventListener('change', () => { void setRun(runSwitch.checked); });
   if (typeof api.onLightRuleOutcome === 'function') {
     api.onLightRuleOutcome(() => {
+      refreshNextLabels();
       if (typeof api.getCalendarSettings !== 'function') return;
       api.getCalendarSettings().then(cal => {
         if (cal && typeof renderRoutineOutcomes === 'function') renderRoutineOutcomes(cal.routineOutcomes || []);
@@ -779,7 +799,9 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     });
   }
 
-  // The Schedule page re-reads the list each time it opens.
+  // The Schedule page re-reads the list each time it opens. While it is open,
+  // each card's "Next" moves on once its time has passed.
   window.refreshLightRules = () => { if (form.hidden) void load(); };
+  setInterval(() => { if (!document.hidden) refreshNextLabels(); }, 30000);
   void load();
 })();

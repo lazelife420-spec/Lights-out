@@ -157,3 +157,13 @@ test('the page writes user text with textContent, markup only from loGlyph, and 
   const calls = new Set([...src.matchAll(/\bapi\.([a-zA-Z]+)/g)].map(m => m[1]));
   assert.deepEqual([...calls].sort(), ['getCalendarSettings', 'getLightRules', 'listLightScenes', 'listLights', 'onLightRuleOutcome', 'saveLightRules', 'setRunLightRules']);
 });
+
+test('queued rule saves build their list from the rules the previous save left', () => {
+  // A second quick change (two switches, a switch and a delete) must not be
+  // built from the list as it was before the first save returned.
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-light-rules.js'), 'utf8');
+  assert.match(src, /api\.saveLightRules\(makeNext\(rules\)\)/, 'the list is built inside the save chain');
+  const callers = [...src.matchAll(/\bpersist\(([^,)]+)/g)].map(m => m[1].trim());
+  assert.ok(callers.length >= 3);
+  for (const arg of callers.filter(arg => arg !== 'makeNext')) assert.match(arg, /^current\s*=>/, `persist(${arg}) takes a function of the current rules`);
+});

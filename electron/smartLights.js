@@ -172,7 +172,13 @@ function manualReleasedIds(provider) {
 // the final off and a restore all skip it.
 function markReleased(snapshot, ids, key) {
   if (!Array.isArray(snapshot) || !ids.size) return;
-  for (const item of snapshot) if (item && ids.has(String(item[key]))) item.released = true;
+  for (const item of snapshot) {
+    if (!item || !ids.has(String(item[key])) || item.released) continue;
+    // releasedByPanel: returnToRun may undo this mark, never one the run set
+    // itself after seeing a light changed outside Lights Out.
+    item.released = true;
+    item.releasedByPanel = true;
+  }
 }
 
 // True while a real run's light window is open: from the dim start (or Off
@@ -193,6 +199,29 @@ function releaseFromRun(provider, ids) {
   const marks = new Set(list);
   if (provider === 'wiz') markReleased(state.wizOriginalState, marks, 'ip');
   else markReleased(state.originalLightState, marks, 'id');
+  return list;
+}
+
+function isReleasedFromRun(provider, id) {
+  return state.manualReleased.has(`${provider}:${String(id)}`);
+}
+
+// Undoes releaseFromRun for lights the panel never sent a change to (the
+// bulb cannot show it, or it was off for an adjustment): nothing changed, so
+// the run keeps them. The caller passes only lights its own call released.
+function returnToRun(provider, ids) {
+  if (!isRunHoldingLights() || provider !== config.provider || !['wiz', 'hue'].includes(provider)) return [];
+  const list = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
+  if (!list.length) return [];
+  for (const id of list) state.manualReleased.delete(`${provider}:${id}`);
+  const snapshot = provider === 'wiz' ? state.wizOriginalState : state.originalLightState;
+  const key = provider === 'wiz' ? 'ip' : 'id';
+  const back = new Set(list);
+  if (Array.isArray(snapshot)) {
+    for (const item of snapshot) {
+      if (item && item.releasedByPanel && back.has(String(item[key]))) { delete item.released; delete item.releasedByPanel; }
+    }
+  }
   return list;
 }
 
@@ -1882,6 +1911,8 @@ module.exports = {
   // the run that holds the lights.
   isRunHoldingLights,
   releaseFromRun,
+  isReleasedFromRun,
+  returnToRun,
 
   // Light cues wiring (lightCues.js)
   isDrivingLights,
