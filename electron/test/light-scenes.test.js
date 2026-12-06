@@ -269,7 +269,7 @@ test('a saved scene switches lights on and off as saved; with only lights alread
 
 test('the page list carries no light IDs', () => {
   const described = scenes.describeScenes([scene({ id: 'a', name: 'A', lights: [{ light: A, on: true }] })], 'hue');
-  assert.deepEqual(described.builtIn.map(s => s.id), ['night', 'dim', 'bright', 'off']);
+  assert.deepEqual(described.builtIn.map(s => s.id), ['night', 'dim', 'bright', 'proof-foundry', 'off']);
   assert.deepEqual(described.saved, [{ id: 'a', name: 'A', provider: 'wiz', onlyLightsAlreadyOn: false, lightCount: 1, matchesProvider: false }]);
   assert.equal(described.max, 16);
   assert.doesNotMatch(JSON.stringify(described), /127\.0\.0/);
@@ -391,6 +391,29 @@ test('a dim-only bulb gets the level of a warm scene instead of nothing', async 
   const res = await lightControl.applyScene({ kind: 'builtin', id: 'dim' }, []);
   assert.equal(res.success, true);
   assert.deepEqual(writes(), [[A, { dimming: 38 }]]);
+});
+
+test('Proof Foundry: colour bulbs go teal, a white bulb and a dim-only bulb come on at the level', async t => {
+  const D = '127.0.0.24';
+  wizSetup(t, [A, B, D]);
+  const bulbs = {
+    [A]: { pilot: { state: false }, module: 'ESP01_SHRGB1C_31' },
+    [B]: { pilot: { state: true, dimming: 30, temp: 2700 }, module: 'ESP03_SHTW1C_01' },
+    [D]: { pilot: { state: false }, module: 'ESP01_SHDW_01' }
+  };
+  const { writes } = fakeWiz(t, bulbs);
+  await lightControl.listLights();
+  const res = await lightControl.applyScene({ kind: 'builtin', id: 'proof-foundry' }, []);
+  assert.equal(res.success, true, res.message);
+  assert.equal(res.scene, 'Proof Foundry');
+  assert.deepEqual(Object.fromEntries(writes()), {
+    [A]: { state: true, dimming: 80, r: 0, g: 209, b: 178 },
+    [B]: { state: true, dimming: 80 },
+    [D]: { state: true, dimming: 80 }
+  });
+  assert.equal(writes().length, 3, 'one write per light');
+  const plan = scenes.planScene(scenes.builtInScene('proof-foundry'), [A], 'wiz');
+  assert.deepEqual(plan.groups[0].change, { on: true, level: 80, color: '#00d1b2' });
 });
 
 test('a QA launch applies scenes only to loopback lights', async t => {

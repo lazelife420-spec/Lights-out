@@ -47,6 +47,10 @@ As built in step 3:
 - A scene saved from WiZ lights cannot be applied after a switch to Hue (and
   the other way), and says so.
 - An import adds valid scenes to this PC's (same ID replaced, at most 16).
+- Added after step 5 at the owner's request: a fifth built-in, **Proof
+  Foundry**, the brand's cool teal (`#00d1b2`) at 80% on every colour light.
+  A white-only or dim-only bulb comes on at 80% in its own white. It is the
+  only built-in with a colour, and its chip is drawn in teal.
 
 As built in step 4:
 - A light rule's change is `{ mode: 'on' | 'adjust' | 'off', level?, white?,

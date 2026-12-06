@@ -43,6 +43,9 @@ const BUILT_IN_SCENES = Object.freeze([
   Object.freeze({ id: 'night', name: 'Night', description: 'Very low and warm. Only lights that are on.', onlyLightsAlreadyOn: true, look: Object.freeze({ level: 19, white: 2200 }) }),
   Object.freeze({ id: 'dim', name: 'Dim', description: 'Low and warm. Only lights that are on.', onlyLightsAlreadyOn: true, look: Object.freeze({ level: 38, white: 2439 }) }),
   Object.freeze({ id: 'bright', name: 'Bright', description: 'Every light on, full and neutral white.', onlyLightsAlreadyOn: false, look: Object.freeze({ on: true, level: 100, white: 4000 }) }),
+  // Proof Foundry teal (#00d1b2), the brand's cool accent: the one built-in
+  // colour. A bulb that takes no colour comes on at the level in its own white.
+  Object.freeze({ id: 'proof-foundry', name: 'Proof Foundry', description: 'Cool teal on every colour light. The rest come on at 80%.', onlyLightsAlreadyOn: false, look: Object.freeze({ on: true, level: 80, color: '#00d1b2' }) }),
   Object.freeze({ id: 'off', name: 'Off', description: 'Every light off.', onlyLightsAlreadyOn: false, look: Object.freeze({ on: false }) })
 ]);
 

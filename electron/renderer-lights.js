@@ -651,6 +651,8 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
   function chip(kind, scene, usable, desc) {
     const node = button(`scene-chip scene-chip--${kind}`);
     node.dataset.focusKey = `${kind}:${scene.id}`;
+    // A built-in's own look (lights-panel.css); a saved scene has none.
+    if (kind === 'builtin') node.dataset.scene = scene.id;
     node.dataset.usable = String(usable.enabled);
     const text = usable.enabled ? desc : usable.hint;
     node.append(el('span', 'scene-chip-name', scene.name), el('span', 'scene-chip-desc', text));
