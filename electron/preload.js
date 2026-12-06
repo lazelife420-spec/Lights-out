@@ -123,6 +123,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveLightRules: (rules) => ipcRenderer.invoke('save-light-rules', rules),
   setRunLightRules: (enabled) => ipcRenderer.invoke('set-run-light-rules', enabled),
   onLightRuleOutcome: (cb) => ipcRenderer.on('light-rule-outcome', () => cb()),
+  // A timer rule's outcome was recorded (started, skipped or missed).
+  onRoutineOutcome: (cb) => ipcRenderer.on('routine-outcome', () => cb()),
   previewLightCue: (name, action) => ipcRenderer.invoke('preview-light-cue', name, action),
   discoverHueBridge: () => ipcRenderer.invoke('discover-hue-bridge'),
   discoverWizLights: () => ipcRenderer.invoke('discover-wiz-lights'),

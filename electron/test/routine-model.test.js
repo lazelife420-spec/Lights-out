@@ -147,3 +147,15 @@ test('light rules have occurrence keys of their own and never enter routine file
   assert.equal(model.occurrenceKey(timer, '2026-10-19'), 'v1:windows:local:week:2026-10-19', 'timer keys are unchanged');
   assert.throws(() => model.interchange.fromPlan(lights), /do not carry light rules/);
 });
+
+test('a Schedule rule with the No PC action ending builds a plan; force, restart, log out and lock never do', () => {
+  // The Schedule editor offers "No PC action (lights only)" (3afe924). Until
+  // the model accepted it, every such rule failed to save.
+  const plan = model.fromWindowsRule({ ...weekly, action: 'none' });
+  assert.equal(plan.actions[0].type, 'timer.start');
+  assert.equal(plan.actions[0].parameters.endAction, 'none');
+  assert.equal(model.availability(plan, 'windows').available, true);
+  for (const action of ['force-shutdown', 'restart', 'logout', 'lock', 'reminder']) {
+    assert.throws(() => model.fromWindowsRule({ ...weekly, action }), /Unsupported timer end action/, action);
+  }
+});

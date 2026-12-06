@@ -24,13 +24,17 @@ A plan has `schemaVersion: 1`, stable `id`, `name`, `owner` with `platform`
 `actions`. Every action has stable `id`, `type`, `target: local`, `phase` and
 validated `parameters`. Supported types: `timer.start` on both owners;
 `wiz.warm` / `wiz.off` on Android through its existing adapter. Windows timer
-end actions remain shutdown/sleep/hibernate; Android completion is a reminder.
+end actions are shutdown/sleep/hibernate or none (No PC action: a countdown
+with lights and wind-down, no power change); Android completion is a reminder.
 No supplied plan may acquire a remote target or additional capability.
 
 Schedules use weekly ISO weekdays, monthly selected days/months including -1
 for the last day, or a single date. Timezone is `device-local`; spring gaps move
 forward and autumn overlaps choose the first instant. Existing platform late
-windows (Windows 60s, Android 120s) remain unchanged. An occurrence key combines
+windows (Windows 60s, Android 120s) remain unchanged. On Windows, a rule more
+than 5 minutes late (the PC slept), or due while Lights Out was closed, is
+recorded as missed and never started; the time the checks reached is saved
+while Auto-start is on, and at most a day is recorded. An occurrence key combines
 v1, platform, local, rule ID and local calendar date, not editable time or action
 parameters. Existing consumed keys remain honored. The two installations keep
 separate ledgers; this key is not a cross-device synchronization mechanism.

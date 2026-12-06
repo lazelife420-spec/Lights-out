@@ -160,6 +160,7 @@ async function autoStartRun(event) {
   const starts = [];
   const context = { Date: clock, Set, Boolean, Math, calendarAutoStartBusy: false, calendarStartedOccurrences: new Set(),
     calendarCheckedThrough: null, CALENDAR_START_MAX_LATENESS_MS: 5 * 60 * 1000,
+    CALENDAR_MISSED_LOOKBACK_MS: 24 * 3600 * 1000, calendarLaunchedAt: now - 3600000, notifyRoutineOutcome: () => {},
     settingsStore: { getSection: name => name === 'calendar' ? calendar : { dryRun: true }, updateSection: (name, patch) => Object.assign(calendar, patch) },
     isRunActive: () => false, isBedtimeEvent: e => /bedtime/i.test(e.summary || ''), getEventTitle: e => e.summary,
     calProviders: { fetchAllEvents: async () => [{ ...event, start: new Date(now - 20000), end: new Date(now + 900000) }], eventTimeIsTrusted: cp.eventTimeIsTrusted },

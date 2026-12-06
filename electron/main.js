@@ -77,6 +77,8 @@ const nightModes = require('./nightModes');
 const startDecision = require('./startDecision');
 const routineModel = require('./routineModel');
 const routineLedger = require('./routineLedger').createFileLedger(() => path.join(app.getPath('userData'), 'routine-outcomes.json'));
+// How far the Schedule checks got, for missed rules after a launch (scheduleWatermark.js).
+const scheduleWatermark = require('./scheduleWatermark').createFileWatermarkStore(() => path.join(app.getPath('userData'), 'schedule-checked-through.json'));
 const routineFiles = require('./routineInterchangeStore').createStore({
   read: () => settingsStore.getSection('calendar'),
   write: calendar => settingsStore.updateSection('calendar', calendar, { requireSave: true }),
@@ -2166,33 +2168,48 @@ function checkContentBlockerSchedules() {
 
 let calendarAutoStartBusy = false;
 const calendarStartedOccurrences = new Set();
-// Watermark: the instant the last successful calendar check evaluated. A slow
+// Watermark: the instant the last completed calendar check reached. A slow
 // provider fetch, a skipped (busy) poll or a short stall must not drop an
 // event that started between two checks, so each check looks back to the
-// watermark (at least the usual minute) — but never further than the same
-// 5-minute bound used for slept-through bedtimes: an event the PC slept
-// through is missed, not started on wake.
+// watermark (at least the usual minute, at most a day).
+// - A rule more than 5 minutes late (the PC slept through it) is missed, not
+//   started on wake. So is a rule due before this launch: Lights Out was not
+//   running. A missed rule is recorded as missed in Recent routine outcomes.
+// - The watermark is saved (scheduleWatermark.js) while Auto-start is on, so
+//   the next launch can record what came due while the app was closed.
+// - It moves past a rule only once that rule is claimed: a history write that
+//   fails starts nothing, and the next check tries that rule again.
 let calendarCheckedThrough = null;
 const CALENDAR_START_MAX_LATENESS_MS = 5 * 60 * 1000;
+const CALENDAR_MISSED_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+const calendarLaunchedAt = Date.now();
 
 async function checkCalendarAutoStart() {
   const calSettings = settingsStore.getSection('calendar') || {};
-  if (!calSettings.enabled || !calSettings.autoStartFromEvents) return;
+  if (!calSettings.enabled || !calSettings.autoStartFromEvents) {
+    // While Auto-start is off, nothing is due and nothing is missed.
+    calendarCheckedThrough = Date.now();
+    return;
+  }
   if (calendarAutoStartBusy) return;
   calendarAutoStartBusy = true;
 
   try {
-    // Include everything since the last completed check (at least the last
-    // minute, at most the lateness bound), and never start before the chosen time.
-    const lookBackFrom = () => Math.max(Date.now() - CALENDAR_START_MAX_LATENESS_MS,
-      Math.min(calendarCheckedThrough ?? Date.now() - 60000, Date.now() - 60000));
-    const events = await calProviders.fetchAllEvents(calSettings, new Date(lookBackFrom()), 1);
     const now = new Date();
-    const windowStart = lookBackFrom();
-    calendarCheckedThrough = now.getTime();
-    if (!events || !events.length) return;
+    const nowMs = now.getTime();
+    // Look back to the last completed check: at least the last minute, at
+    // most a day. A launch with nothing saved looks back one minute.
+    const from = Math.max(nowMs - CALENDAR_MISSED_LOOKBACK_MS,
+      Math.min(calendarCheckedThrough ?? nowMs - 60000, nowMs - 60000));
+    // Older than this is missed, never started.
+    const notRunningBefore = calendarLaunchedAt - 60000;
+    const startFloor = Math.max(nowMs - CALENDAR_START_MAX_LATENESS_MS, notRunningBefore);
+    const events = await calProviders.fetchAllEvents(calSettings, new Date(from), 1);
+    let reached = nowMs;
+    let recorded = false;
+    const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
-    for (const event of events) {
+    for (const event of events || []) {
       // Events from the built-in schedule (source: 'builtin') are rules the
       // user explicitly configured in the Schedule tab -- e.g. a "Movie
       // Night" rule whose label has no bedtime keyword in it -- so they skip
@@ -2205,50 +2222,91 @@ async function checkCalendarAutoStart() {
       if (!calProviders.eventTimeIsTrusted(event)) continue;
       const start = new Date(event.start);
       if (!Number.isFinite(start.getTime())) continue;
+      if (start.getTime() <= from || start.getTime() > nowMs) continue;
       const end = event.end ? new Date(event.end) : new Date(start.getTime() + 60 * 60 * 1000);
       const occurrence = `${event.uid || ''}@${start.toISOString()}`;
       if (calendarStartedOccurrences.has(occurrence) || (calSettings.lastStartedOccurrences || []).includes(occurrence)) continue;
-      if (start.getTime() >= windowStart && start.getTime() <= now.getTime()) {
-        const duration = Math.max(300, Math.round((end - now) / 1000));
-        const action = event.action || calSettings.builtin?.action || 'shutdown';
-        // Test Mode is read from the app section at fire time, like autopilot.
-        const appSettings = settingsStore.getSection('app') || {};
-        const profile = event.profileId ? profiles.getById(event.profileId) : null;
-        // Claim the local day before dispatch. A failed write blocks execution;
-        // a claimed-but-interrupted dispatch is never silently retried.
-        let claimed = null;
-        if (event.routinePlan) {
-          const available = routineModel.availability(event.routinePlan, 'windows');
-          if (!available.available) continue;
-          const day = `${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-${String(start.getDate()).padStart(2,'0')}`;
-          claimed = routineLedger.claim(event.routinePlan, day, start.toISOString());
-          if (!claimed) continue;
-          if (isRunActive() || (event.profileId && !profile)) {
-            routineLedger.update(claimed.occurrenceKey, { status: 'skipped', reason: isRunActive() ? 'timer-active' : 'routine-unavailable',
-              actions: claimed.actions.map(a => ({ ...a, status: 'skipped' })) });
-            break;
-          }
-        } else if (isRunActive()) return;
-        // A removed saved routine must not silently fall back to another one.
-        if (event.profileId && !profile) continue;
-        const result = startTimer({ durationSeconds: duration, action,
-          profileId: profile?.id || null, dryRun: Boolean(appSettings.dryRun || profile?.dryRun || event.testMode),
-          forceShutdown: false, muteSystem: Boolean(profile?.muteSystem),
-          gracePeriod: profile?.gracePeriod, startOrigin: 'calendar', origin: 'calendar' }, undefined, claimed?.occurrenceKey || null);
-        if (claimed) routineLedger.dispatchResult(claimed.occurrenceKey, result,
-          result?.success && timerState.running ? activeReceiptId : null);
-        if (result && result.success) {
-          calendarStartedOccurrences.add(occurrence);
-          if (calendarStartedOccurrences.size > 128) calendarStartedOccurrences.delete(calendarStartedOccurrences.values().next().value);
-          const recent = [...(calSettings.lastStartedOccurrences || []), occurrence].slice(-128);
-          settingsStore.updateSection('calendar', { lastStartedOccurrences: recent });
-          showNativeNotification('Lights Out', `Auto-started from calendar: ${getEventTitle(event) || 'Bedtime'}`);
+      const usable = event.routinePlan ? routineModel.availability(event.routinePlan, 'windows').available : true;
+      if (!usable) continue;
+
+      if (start.getTime() < startFloor) {
+        // Missed: recorded for a rule (an imported event has no history here).
+        if (!event.routinePlan) continue;
+        let missed;
+        try { missed = routineLedger.claim(event.routinePlan, localDay(start), start.toISOString()); }
+        catch { reached = start.getTime() - 1; break; }
+        if (!missed) continue;
+        routineLedger.update(missed.occurrenceKey, { status: 'missed',
+          reason: start.getTime() < notRunningBefore ? 'missed-not-running' : 'missed-late', finishedAt: now.toISOString(),
+          actions: missed.actions.map(a => ({ ...a, status: 'missed' })) });
+        recorded = true;
+        continue;
+      }
+
+      const duration = Math.max(300, Math.round((end - now) / 1000));
+      const action = event.action || calSettings.builtin?.action || 'shutdown';
+      // Test Mode is read from the app section at fire time, like autopilot.
+      const appSettings = settingsStore.getSection('app') || {};
+      const profile = event.profileId ? profiles.getById(event.profileId) : null;
+      // Claim the local day before dispatch. A failed write blocks execution;
+      // a claimed-but-interrupted dispatch is never silently retried.
+      let claimed = null;
+      if (event.routinePlan) {
+        try { claimed = routineLedger.claim(event.routinePlan, localDay(start), start.toISOString()); }
+        catch { reached = start.getTime() - 1; break; }
+        if (!claimed) continue;
+        // Every rule due in this check is handled: one that finds a run
+        // already going (another rule's, at the same minute) is skipped.
+        if (isRunActive() || (event.profileId && !profile)) {
+          routineLedger.update(claimed.occurrenceKey, { status: 'skipped', reason: isRunActive() ? 'timer-active' : 'routine-unavailable',
+            actions: claimed.actions.map(a => ({ ...a, status: 'skipped' })) });
+          recorded = true;
+          continue;
         }
-        break;
+      } else if (isRunActive()) continue;
+      // A removed saved routine must not silently fall back to another one.
+      if (event.profileId && !profile) continue;
+      const result = startTimer({ durationSeconds: duration, action,
+        profileId: profile?.id || null, dryRun: Boolean(appSettings.dryRun || profile?.dryRun || event.testMode),
+        forceShutdown: false, muteSystem: Boolean(profile?.muteSystem),
+        gracePeriod: profile?.gracePeriod, startOrigin: 'calendar', origin: 'calendar' }, undefined, claimed?.occurrenceKey || null);
+      if (claimed) {
+        routineLedger.dispatchResult(claimed.occurrenceKey, result,
+          result?.success && timerState.running ? activeReceiptId : null);
+        recorded = true;
+      }
+      if (result && result.success) {
+        calendarStartedOccurrences.add(occurrence);
+        if (calendarStartedOccurrences.size > 128) calendarStartedOccurrences.delete(calendarStartedOccurrences.values().next().value);
+        const recent = [...(calSettings.lastStartedOccurrences || []), occurrence].slice(-128);
+        settingsStore.updateSection('calendar', { lastStartedOccurrences: recent });
+        showNativeNotification('Lights Out', `Auto-started from calendar: ${getEventTitle(event) || 'Bedtime'}`);
       }
     }
+    calendarCheckedThrough = reached;
+    if (recorded) notifyRoutineOutcome();
   } catch { /* best effort - calendar offline does not crash app */ }
   finally { calendarAutoStartBusy = false; }
+}
+
+// Tells an open Schedule page that Recent routine outcomes changed.
+function notifyRoutineOutcome() {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('routine-outcome');
+}
+
+// The one-minute Schedule check: timer rules, then saving how far it got, so
+// the next launch can record what came due while Lights Out was closed.
+// While Auto-start is off, nothing is saved (null: nothing to catch up).
+let calendarWatermarkRestored = false;
+async function runScheduleCheck() {
+  if (!calendarWatermarkRestored) {
+    calendarWatermarkRestored = true;
+    const saved = scheduleWatermark.get('timer');
+    if (calendarCheckedThrough === null && Number.isFinite(saved) && saved < Date.now()) calendarCheckedThrough = saved;
+  }
+  await checkCalendarAutoStart();
+  const cal = settingsStore.getSection('calendar') || {};
+  scheduleWatermark.set('timer', cal.enabled && cal.autoStartFromEvents ? calendarCheckedThrough : null);
 }
 
 // Light rules (lightRules.js, docs/LIGHT_CONTROL_V1.md): Schedule rules that
@@ -2267,7 +2325,11 @@ const lightRuleRunner = lightRules.createRunner({
   runHoldsLights: () => smartLights.isRunHoldingLights(),
   onOutcome: () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('light-rule-outcome');
-  }
+  },
+  // Rules due while Lights Out was closed are recorded as missed.
+  launchedAt: calendarLaunchedAt,
+  savedCheckedThrough: () => scheduleWatermark.get('lights'),
+  saveCheckedThrough: value => scheduleWatermark.set('lights', value)
 });
 async function checkLightRules() {
   try { await lightRuleRunner.check(); }
@@ -3510,7 +3572,9 @@ ipcMain.handle('fetch-calendar-events', async (event, withinDays) => {
       end: e.end?.toISOString() || null,
       location: e.location || '',
       source: e.source,
-      action: e.action || 'shutdown',
+      // The same action checkCalendarAutoStart would use (an older settings
+      // file can still carry a legacy builtin.action for imported events).
+      action: e.action || calConfig.builtin?.action || 'shutdown',
       // The same rule checkCalendarAutoStart applies, so Schedule can say
       // "Will auto-start" vs "Listed only" from main's own logic.
       autoStartEligible: e.source === 'builtin' || isBedtimeEvent(e) && calProviders.eventTimeIsTrusted(e)
@@ -4840,7 +4904,7 @@ app.whenReady().then(async () => {
   autopilot.schedule(startTimer, mainWindow);
 
   // Calendar Auto-Start: check for upcoming events and auto-start timer.
-  setInterval(checkCalendarAutoStart, 60000);
+  setInterval(runScheduleCheck, 60000);
 
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);

@@ -369,7 +369,10 @@ function renderRoutineOutcomes(entries) {
     done: 'Lights changed', partial: 'Some lights changed', missed: 'Missed', blocked: 'Blocked' };
   // Fixed reason codes in plain words; any other reason is main's own text.
   const reasons = { 'app-restarted-before-timer': 'Lights Out restarted before the timer started',
-    'app-restarted-before-lights': 'Lights Out restarted before the lights changed' };
+    'app-restarted-before-lights': 'Lights Out restarted before the lights changed',
+    'timer-active': 'A timer was already running', 'routine-unavailable': 'Its saved routine was removed',
+    'missed-late': 'The PC was asleep or Lights Out was busy at that time',
+    'missed-not-running': 'Lights Out was not running at that time' };
   container.replaceChildren();
   if (!entries.length) { container.textContent = 'No scheduled routine has run yet.'; return; }
   for (const entry of entries) {
@@ -708,16 +711,23 @@ function renderMonthPlanner() {
   grid.replaceChildren();
   const first=new Date(plannerMonth);first.setDate(1-first.getDay());
   const today=CalendarRecurrence.dateKey(new Date());
+  // Light rules (renderer-light-rules.js) show too, as outline chips with a
+  // lamp dot, so a light rule never reads as a countdown. A day lists its
+  // rules in time order.
+  const lightRules=typeof window.plannerLightRules==='function'?window.plannerLightRules():[];
   for(let i=0;i<42;i++) {
     const date=new Date(first);date.setDate(first.getDate()+i);
-    const key=CalendarRecurrence.dateKey(date),rules=scheduleRules.filter(rule=>CalendarRecurrence.matchesDate(rule,date));
+    const key=CalendarRecurrence.dateKey(date);
+    const items=[...scheduleRules.filter(rule=>CalendarRecurrence.matchesDate(rule,date)).map(rule=>({label:rule.label || 'Routine',time:String(rule.time||''),light:false})),
+      ...lightRules.filter(rule=>CalendarRecurrence.matchesDate(rule,date)).map(rule=>({label:rule.label || 'Light rule',time:String(rule.time||''),light:true}))]
+      .sort((a,b)=>a.time.localeCompare(b.time));
     const button=document.createElement('button');button.type='button';button.className='planner-day';button.dataset.date=key;
     button.classList.toggle('outside-month',date.getMonth()!==plannerMonth.getMonth());
     if(key===today)button.setAttribute('aria-current','date');
-    button.setAttribute('aria-label',`${date.toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'})}${rules.length?': '+rules.map(rule=>rule.label || 'Routine').join(', '):': Add routine'}`);
+    button.setAttribute('aria-label',`${date.toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'})}${items.length?': '+items.map(item=>item.light?`light rule ${item.label}`:item.label).join(', '):': Add routine'}`);
     const day=document.createElement('span');day.className='planner-day-number';day.textContent=String(date.getDate());button.append(day);
-    for(const rule of rules.slice(0,2)) { const badge=document.createElement('span');badge.className='planner-rule';badge.textContent=rule.label || 'Routine';button.append(badge); }
-    if(rules.length>2) { const more=document.createElement('small');more.textContent=`+${rules.length-2} more`;button.append(more); }
+    for(const item of items.slice(0,2)) { const badge=document.createElement('span');badge.className=item.light?'planner-rule planner-light-rule':'planner-rule';badge.textContent=item.label;if(item.light)badge.title=`Light rule · ${item.label}`;button.append(badge); }
+    if(items.length>2) { const more=document.createElement('small');more.textContent=`+${items.length-2} more`;button.append(more); }
     button.addEventListener('click',()=>{openRuleForm(null,key);document.getElementById('schedule-rule-form')?.scrollIntoView({block:'end'});});
     grid.append(button);
   }
@@ -1039,6 +1049,13 @@ async function saveRuleFromForm() {
 
 function setupScheduleRuleHandlers() {
   setupMonthPlanner();
+  // Main records timer-rule outcomes (started, skipped, missed) while the page
+  // is open: show them without waiting for the page to be reopened.
+  if (typeof api.onRoutineOutcome === 'function') {
+    api.onRoutineOutcome(() => {
+      api.getCalendarSettings().then(cal => { if (cal) renderRoutineOutcomes(cal.routineOutcomes || []); }).catch(() => {});
+    });
+  }
   document.getElementById('btn-add-schedule-rule')?.addEventListener('click', () => openRuleForm(null));
   document.getElementById('btn-cancel-rule')?.addEventListener('click', closeRuleForm);
   document.getElementById('btn-save-rule')?.addEventListener('click', saveRuleFromForm);

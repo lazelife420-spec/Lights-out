@@ -96,7 +96,8 @@ test('calendar auto-start passes Test Mode read from the app settings', () => {
   const body = extractFunction(mainSource, 'checkCalendarAutoStart');
   assert.match(body, /const appSettings = settingsStore\.getSection\('app'\) \|\| \{\};/);
   assert.match(body, /startTimer\(\{[^}]*dryRun: Boolean\(appSettings\.dryRun \|\| profile\?\.dryRun \|\| event\.testMode\)[^}]*\}, undefined, claimed\?\.occurrenceKey \|\| null\)/);
-  assert.match(body, /if \(isRunActive\(\)\) return;/);
+  // An imported event never starts over a run; the check goes on to the next event.
+  assert.match(body, /\} else if \(isRunActive\(\)\) continue;/);
 });
 
 test('the manual Begin Ritual fallback countdown carries Test Mode and the grace warning from app settings', () => {

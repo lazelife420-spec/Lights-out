@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased
+
+- Light control: a Lights page, scenes and light rules. See
+  [docs/LIGHT_CONTROL_V1.md](docs/LIGHT_CONTROL_V1.md).
+- A Schedule rule set to **No PC action (lights only)** can now be saved.
+  Since v11.5.0 the editor offered that ending, but saving any such rule
+  failed with "The schedule could not be saved". Saved routines and routine
+  files can use it too.
+- The Schedule page now shows an imported event's ending as Auto-start would
+  run it, also for an older settings file that still has a legacy
+  single-schedule action.
+- No Schedule rule disappears without a trace any more. In Recent routine
+  outcomes:
+  - A rule that came due while the PC was asleep, or while Lights Out was
+    closed, is listed as **Missed**, with the reason. It is never started
+    late. Up to a day is listed. Until now these left nothing. Light rules do
+    the same.
+  - When two rules are due in the same minute, the first starts and the
+    second is listed as **Skipped** ("A timer was already running"). Until
+    now the second left nothing.
+- A rule whose countdown the PC slept through now shows as **Missed**. Until
+  now it kept saying "Timer running".
+- Recent routine outcomes now updates while the Schedule page is open, and
+  gives its reasons in plain words.
+- If a rule's history cannot be written, the next check tries that rule
+  again. Nothing starts until it is written; until now the rule was lost.
+- Light rules now show on the **Plan your nights** month planner, marked as
+  light rules and listed in time order with timer rules.
+
 ## v11.5.2 — 2026-12-06
 
 See [docs/RELEASE_NOTES_11.5.2.md](docs/RELEASE_NOTES_11.5.2.md).

@@ -8,7 +8,8 @@
 //   is off by default and separate from Auto-start.
 // - The same 60-second check and 5-minute bound as timer rules: an occurrence
 //   more than 5 minutes late (the PC slept through it) is recorded as missed
-//   and changes nothing.
+//   and changes nothing. So is one due while Lights Out was closed: the time
+//   the checks reached is saved (scheduleWatermark.js), at most a day back.
 // - Each occurrence is claimed in the routine ledger before a light command
 //   is sent. A failed claim sends nothing; a claimed occurrence is never sent
 //   twice.
@@ -189,9 +190,21 @@ function outcomeFor(result) {
 //   realLightsAllowed()   -> false in QA, proof and installer launches
 //   runHoldsLights()      -> true while a run is changing the lights
 //   onOutcome(entry)      -> optional, after each recorded occurrence
+//   savedCheckedThrough() -> optional: ms the last run's checks reached, or null
+//   saveCheckedThrough(v) -> optional: keep ms (null while light rules are off)
+//   launchedAt            -> optional: ms this launch began (default: now)
 function createRunner(deps) {
   let checkedThrough = null;
+  let restored = false;
   let busy = false;
+  const launchedAt = Number.isFinite(deps.launchedAt) ? deps.launchedAt : deps.now();
+  // A rule due before this launch (with the usual one minute of grace) was
+  // missed: Lights Out was not running.
+  const notRunningBefore = launchedAt - 60 * 1000;
+  function save(value) {
+    if (typeof deps.saveCheckedThrough !== 'function') return;
+    try { deps.saveCheckedThrough(value); } catch { /* the next check saves again */ }
+  }
 
   async function runOne(occurrence) {
     const { rule } = occurrence;
@@ -231,6 +244,8 @@ function createRunner(deps) {
     if (calendar.runLightRules !== true) {
       // While light rules are off, nothing is due and nothing is missed.
       checkedThrough = now;
+      restored = true;
+      save(null);
       return { ran: 0, missed: 0 };
     }
     if (busy) return { ran: 0, missed: 0, busy: true };
@@ -238,7 +253,16 @@ function createRunner(deps) {
     let ran = 0;
     let missed = 0;
     try {
-      // A fresh launch looks back one minute, like the timer check.
+      // The first check of a launch starts where the last run's checks
+      // reached (saved while light rules were on), so a rule due while
+      // Lights Out was closed is recorded as missed. With nothing saved, a
+      // fresh launch looks back one minute, like the timer check.
+      if (!restored) {
+        restored = true;
+        let saved = null;
+        try { saved = typeof deps.savedCheckedThrough === 'function' ? deps.savedCheckedThrough() : null; } catch { saved = null; }
+        if (checkedThrough === null && Number.isFinite(saved) && saved < now) checkedThrough = saved;
+      }
       const from = Math.max(now - MAX_LOOKBACK_MS, checkedThrough ?? now - 60 * 1000);
       const { rules } = validateRules(calendar.lightRules);
       for (const occurrence of occurrencesBetween(rules, from, now)) {
@@ -249,8 +273,10 @@ function createRunner(deps) {
         checkedThrough = occurrence.at.getTime() - 1;
         const claimed = deps.ledger.claim(occurrence.plan, occurrence.day, occurrence.at.toISOString());
         if (!claimed) continue;
-        if (deps.now() - occurrence.at.getTime() > MAX_LATENESS_MS) {
-          record(claimed, { status: 'missed', reason: 'the PC was asleep or Lights Out was busy at that time' });
+        const beforeLaunch = occurrence.at.getTime() < notRunningBefore;
+        if (beforeLaunch || deps.now() - occurrence.at.getTime() > MAX_LATENESS_MS) {
+          record(claimed, { status: 'missed', reason: beforeLaunch ? 'Lights Out was not running at that time'
+            : 'the PC was asleep or Lights Out was busy at that time' });
           missed++;
           continue;
         }
@@ -264,6 +290,7 @@ function createRunner(deps) {
       checkedThrough = now;
     } finally {
       busy = false;
+      save(checkedThrough);
     }
     return { ran, missed };
   }

@@ -95,3 +95,11 @@ test('startup interrupts pending rituals while retaining linked timer authority'
   assert.equal(ledger.list().find(e => e.occurrenceKey === pending.occurrenceKey).status, 'interrupted');
   assert.equal(ledger.list().find(e => e.occurrenceKey === running.occurrenceKey).status, 'running');
 });
+test('a rule run whose deadline the PC slept through reads as missed, not still running', () => {
+  let disk = null;
+  const ledger = createLedger({ read: () => disk, write: value => { disk = structuredClone(value); return true; } });
+  const claim = ledger.claim(plan, '2026-10-19', '2026-10-19T22:00:00Z');
+  ledger.timerStarted(claim.occurrenceKey, 'run-1');
+  const [entry] = ledger.list(id => (id === 'run-1' ? { id, result: 'missed' } : null));
+  assert.equal(entry.status, 'missed');
+});

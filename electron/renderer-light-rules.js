@@ -432,6 +432,8 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   function render() {
     disarmDelete();
     syncRunSwitch();
+    // The month planner shows light rules too.
+    if (typeof renderMonthPlanner === 'function') renderMonthPlanner();
     list.replaceChildren(...rules.map(card));
     list.hidden = rules.length === 0;
     empty.hidden = rules.length !== 0 || !loaded;
@@ -802,6 +804,8 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   // The Schedule page re-reads the list each time it opens. While it is open,
   // each card's "Next" moves on once its time has passed.
   window.refreshLightRules = () => { if (form.hidden) void load(); };
+  // A copy of the saved rules, for the month planner (renderer-calendar.js).
+  window.plannerLightRules = () => rules.map(rule => ({ ...rule }));
   setInterval(() => { if (!document.hidden) refreshNextLabels(); }, 30000);
   void load();
 })();

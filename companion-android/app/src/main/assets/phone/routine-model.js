@@ -88,7 +88,8 @@
       if (action.type === 'timer.start') {
         timers++;
         requireValue(action.phase === 'start' && Number.isInteger(p.seconds) && p.seconds >= 60 && p.seconds <= 86400, 'Invalid timer duration');
-        requireValue((platform === 'android' ? ['reminder'] : ['shutdown', 'sleep', 'hibernate']).includes(p.endAction), 'Unsupported timer end action');
+        // 'none' is the No PC action ending (a countdown, lights and wind-down, no power change).
+        requireValue((platform === 'android' ? ['reminder'] : ['shutdown', 'sleep', 'hibernate', 'none']).includes(p.endAction), 'Unsupported timer end action');
         requireValue(p.testMode === undefined || (platform === 'windows' && typeof p.testMode === 'boolean'), 'Invalid Test Mode preference');
       } else if (action.type === 'lights.set') {
         lights++;
@@ -183,7 +184,7 @@
       if (a.type === 'timer.start') {
         fields(a.parameters, ['seconds','endAction']);
         requireValue(a.phase === 'start' && Number.isInteger(a.parameters.seconds) && a.parameters.seconds >= 60 && a.parameters.seconds <= 86400, 'Invalid timer duration');
-        requireValue(['reminder','shutdown','sleep','hibernate'].includes(a.parameters.endAction), 'Unsupported timer ending');
+        requireValue(['reminder','shutdown','sleep','hibernate','none'].includes(a.parameters.endAction), 'Unsupported timer ending');
       } else {
         requireValue(['wiz.warm','wiz.off'].includes(a.type), 'This action has no supported interchange adapter');
         fields(a.parameters, a.type === 'wiz.warm' ? ['bindings','brightness'] : ['bindings']);

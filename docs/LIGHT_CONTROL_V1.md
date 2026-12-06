@@ -108,9 +108,15 @@ word before a release):
 - **Run light rules** is off by default. Saving the first rule while it is off
   shows "Turn on Run light rules"; only that click (or the switch) turns it on.
   Turning it on never sends an occurrence that passed while it was off.
-- The first check after a launch looks back one minute, as timer rules do.
-  After a sleep, occurrences up to a day old are recorded as **missed**; older
-  ones are not listed.
+- The first check after a launch starts where the last run's checks reached.
+  That time is saved while Run light rules is on (`scheduleWatermark.js`). A
+  rule due while Lights Out was closed is recorded as **missed**, with "Lights
+  Out was not running at that time"; one due in the minute before the launch
+  still runs. With nothing saved, a launch looks back one minute, as timer
+  rules do. After a sleep or a closed app, occurrences up to a day old are
+  recorded; older ones are not listed.
+- Light rules show on the Schedule page's month planner ("Plan your nights") as
+  outline chips with a lamp dot, in time order with timer rules.
 - Up to 32 rules, names up to 40 characters. Each rule is checked again in
   main before a save, and every saved rule is checked again on every read;
   one that fails is never run and the page says how many were left out.
@@ -154,7 +160,7 @@ countdown. This plan adds three things:
 | Built-in scenes | `applyScene('night' / 'dim' / 'off')` | Used by rituals. They only adjust lights that are already on (`preservePower`). |
 | Switching on | `testSmartLightAction`, First Light | Only the Send test action button and First Light's first step switch lights on. A run's dim, its restore after a cancel and the built-in scenes never do. |
 | Test Mode | `main.js` (the dim starts only when `!timerState.dryRun`) | A Test Mode run leaves lights alone; the UI says "Skipped in Test Mode". |
-| Rule engine | `checkCalendarAutoStart` in `main.js`, every 60 s | Runs only while Auto-start (`calendar.autoStartFromEvents`, default off) is on. It claims each occurrence in `routineLedger` before dispatch, skips it if a run is active, and treats anything more than 5 minutes late as missed. Every rule starts a timer. |
+| Rule engine | `checkCalendarAutoStart` in `main.js`, every 60 s | Runs only while Auto-start (`calendar.autoStartFromEvents`, default off) is on. It claims each occurrence in `routineLedger` before dispatch and handles every rule due in a check: one that finds a run going is recorded skipped. One more than 5 minutes late, or due while Lights Out was closed (the time the checks reached is saved in `scheduleWatermark.js`), is recorded missed and never started. Every rule starts a timer. |
 | Rule model | `routineModel.js`, byte-identical with Android | Windows plans hold exactly one `timer.start`. `wiz.warm` / `wiz.off` exist for Android only. |
 | Android | `companion-android` Lighting tab | Room controls (Check, On, Off, warm light 10–100%) and routines that switch lights on. Not synced with the PC. |
 

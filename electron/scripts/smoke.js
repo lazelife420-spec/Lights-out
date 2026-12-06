@@ -1836,7 +1836,9 @@ check('P01 truth: start paths, single run, and truthful live surfaces', () => {
   assertMatch(mainSrc, /label: 'Start 1 hour', click: \(\) => startQuickTimer\(/, 'tray 1 hour must go through startQuickTimer');
   assertMatch(mainSrc, /ipcMain\.handle\('ritual-start'[\s\S]{0,400}if \(timerState\.running \|\| timerState\.paused\) return \{ active: false, reason: 'run-active' \};/, 'ritual-start must refuse while a countdown is active');
   const cal = fnBody(mainSrc, 'checkCalendarAutoStart');
-  assertMatch(cal, /if \(isRunActive\(\)\) return;/, 'calendar auto-start must use isRunActive()');
+  // An imported event never starts over a run; a rule finding a run is recorded skipped.
+  assertMatch(cal, /\} else if \(isRunActive\(\)\) continue;/, 'calendar auto-start must use isRunActive()');
+  assertMatch(cal, /if \(isRunActive\(\) \|\| \(event\.profileId && !profile\)\) \{/, 'a rule that finds a run going is skipped, never started');
   assertMatch(cal, /startTimer\(\{[^}]*dryRun: Boolean\(appSettings\.dryRun \|\| profile\?\.dryRun \|\| event\.testMode\)/, 'calendar auto-start must preserve app, routine or per-rule Test Mode');
 
   // Truthful OS surfaces.
@@ -5518,8 +5520,8 @@ check('Fire 09 schedule', () => {
   assertMatch(preloadText, /getCalendarFetchStatus: \(\) => ipcRenderer\.invoke\('get-calendar-fetch-status'\),/, 'preload exposes getCalendarFetchStatus with no arguments');
   assertMatch(mainSrc, /ipcMain\.handle\('get-calendar-fetch-status', \(\) => calProviders\.getLastFetchStatus\(\)\);/, 'main answers it argument-free from getLastFetchStatus');
   assertMatch(mainSrc, /calProviders\.fetchAllEvents\(calConfig, new Date\(\), withinDays \|\| 14, \{ recordStatus: true \}\)/, 'only the renderer fetch records a status');
-  // v11.3: the auto-start fetch looks back to its watermark (lookBackFrom()).
-  assert((mainSrc.match(/calProviders\.fetchAllEvents\(calSettings, new Date\((?:Date\.now\(\) - 60000|lookBackFrom\(\))?\), 1\)/g) || []).length === 2, 'the 1-day background fetches record nothing');
+  // v11.3: the auto-start fetch looks back to its watermark (from).
+  assert((mainSrc.match(/calProviders\.fetchAllEvents\(calSettings, new Date\((?:Date\.now\(\) - 60000|lookBackFrom\(\)|from)?\), 1\)/g) || []).length === 2, 'the 1-day background fetches record nothing');
   assertMatch(coreSrc, /getCalendarFetchStatus: async \(\) => \(\{\}\),/, 'the browser preview has a fallback');
   const cpOutsideClassifier = cpSrc.replace(p03FnBody(cpSrc, 'fetchFailureReason'), '').replace(/\/\/[^\n]*/g, '');
   assert(!/err\.message/.test(cpOutsideClassifier) && /console\.error\('ICS feed fetch failed:', reason\);/.test(cpSrc), 'only fetchFailureReason reads err.message; nothing logs or stores it (feed URLs and tokens are secrets)');

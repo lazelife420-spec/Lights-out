@@ -106,6 +106,7 @@
       "lightControl.js",
       "lightScenes.js",
       "lightRules.js",
+      "scheduleWatermark.js",
       "renderer-signature.js",
       "tonightDial.js",
       "companion.js",

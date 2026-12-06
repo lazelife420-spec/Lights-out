@@ -167,3 +167,45 @@ test('queued rule saves build their list from the rules the previous save left',
   assert.ok(callers.length >= 3);
   for (const arg of callers.filter(arg => arg !== 'makeNext')) assert.match(arg, /^current\s*=>/, `persist(${arg}) takes a function of the current rules`);
 });
+
+// The month planner ("Plan your nights") shows light rules too: outline chips
+// marked as light rules, in time order with timer rules, never as a countdown.
+test('the month planner lists light rules beside timer rules, marked and in time order', () => {
+  const vm = require('node:vm');
+  const calendarSource = fs.readFileSync(path.join(__dirname, '..', 'renderer-calendar.js'), 'utf8');
+  const planner = calendarSource.slice(calendarSource.indexOf('function renderMonthPlanner'), calendarSource.indexOf('function updateRuleRepeatFields'));
+  const el = tag => {
+    const node = { tag, children: [], attrs: {}, dataset: {}, className: '', textContent: '', title: '',
+      classList: { toggle() {} }, setAttribute(k, v) { node.attrs[k] = String(v); },
+      append(...c) { node.children.push(...c); }, replaceChildren(...c) { node.children = c; }, addEventListener() {} };
+    return node;
+  };
+  const grid = el('div');
+  const everyDay = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const box = {
+    document: { getElementById: id => (id === 'planner-grid' ? grid : null), createElement: el },
+    window: { plannerLightRules: () => [
+      { id: 'light-wake', label: 'Wake light', repeat: 'weekly', time: '07:00', days: everyDay, enabled: true },
+      { id: 'light-off', label: 'Paused', repeat: 'weekly', time: '08:00', days: everyDay, enabled: false }] },
+    CalendarRecurrence: require('../calendarRecurrence'), plannerMonth: new Date(2026, 11, 1), String, Date,
+    scheduleRules: [{ id: 'rule-bed', label: 'Bedtime', repeat: 'weekly', time: '22:30', days: everyDay, enabled: true }],
+    openRuleForm() {}
+  };
+  vm.runInNewContext(`${planner}\nthis.render = renderMonthPlanner;`, box);
+  box.render();
+  assert.equal(grid.children.length, 42);
+  const day = grid.children.find(b => b.dataset.date === '2026-12-07');
+  const chips = day.children.filter(c => c.className.includes('planner-rule'));
+  assert.deepEqual(chips.map(c => [c.textContent, c.className]), [
+    ['Wake light', 'planner-rule planner-light-rule'], ['Bedtime', 'planner-rule']]);
+  assert.equal(chips[0].title, 'Light rule · Wake light');
+  assert.match(day.attrs['aria-label'], /: light rule Wake light, Bedtime$/);
+  assert.ok(!JSON.stringify(grid.children).includes('Paused'), 'a light rule that is off is not shown');
+});
+
+test('the light rules page hands the planner a copy and redraws it after each change', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'renderer-light-rules.js'), 'utf8');
+  assert.match(source, /window\.plannerLightRules = \(\) => rules\.map\(rule => \(\{ \.\.\.rule \}\)\);/);
+  const render = source.slice(source.indexOf('  function render() {'), source.indexOf('  async function load() {'));
+  assert.match(render, /if \(typeof renderMonthPlanner === 'function'\) renderMonthPlanner\(\);/);
+});

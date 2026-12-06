@@ -9,6 +9,7 @@ function runtime(events,options={}) {
   const starts=[];const clock=class extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};
   const context={Date:clock,Set,Boolean,Math,calendarAutoStartBusy:false,calendarStartedOccurrences:new Set(),
     calendarCheckedThrough:options.checkedThrough??null,CALENDAR_START_MAX_LATENESS_MS:5*60*1000,
+    CALENDAR_MISSED_LOOKBACK_MS:24*3600*1000,calendarLaunchedAt:options.launchedAt??now-3600000,notifyRoutineOutcome:()=>{},
     settingsStore:{getSection:name=>name==='calendar'?calendar:{dryRun:options.dryRun!==false},updateSection:(name,patch)=>Object.assign(calendar,patch)},
     isRunActive:()=>false,calProviders:{fetchAllEvents:async()=>events,eventTimeIsTrusted:require('../calendarProviders').eventTimeIsTrusted},isBedtimeEvent:()=>true,
     profiles:{getById:id=>options.profile?.id===id?options.profile:null},

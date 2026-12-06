@@ -43,8 +43,9 @@ function memoryLedger({ failWrites = false } = {}) {
   return { ledger, entries: () => (data ? data.entries : []) };
 }
 
-function harness({ calendar, now, failWrites, runHolds = false, realLightsAllowed = true, setResult, sceneResult, listResult } = {}) {
+function harness({ calendar, now, failWrites, runHolds = false, realLightsAllowed = true, setResult, sceneResult, listResult, saved, launchedAt } = {}) {
   const clock = { now };
+  const saves = [];
   const calls = { list: 0, set: [], scene: [] };
   const { ledger, entries } = memoryLedger({ failWrites });
   const outcomes = [];
@@ -67,9 +68,12 @@ function harness({ calendar, now, failWrites, runHolds = false, realLightsAllowe
     getScenes: () => [{ id: 'evening' }],
     realLightsAllowed: () => realLightsAllowed,
     runHoldsLights: () => (typeof runHolds === 'function' ? runHolds() : runHolds),
-    onOutcome: entry => outcomes.push(entry)
+    onOutcome: entry => outcomes.push(entry),
+    savedCheckedThrough: () => (saved === undefined ? null : saved),
+    saveCheckedThrough: value => saves.push(value),
+    ...(launchedAt === undefined ? {} : { launchedAt })
   });
-  return { clock, calls, runner, entries, outcomes, ledger };
+  return { clock, calls, runner, entries, outcomes, ledger, saves };
 }
 
 // ── Validation ─────────────────────────────────────────────────────────────
@@ -456,3 +460,55 @@ test('neither calendar save path in main can write light rules or their switch',
   assert.match(app, /updateSection\('calendar', calendarPatch\)/);
   assert.doesNotMatch(app, /updateSection\('calendar', settings\.calendar\)/);
 });
+
+// ── Rules due while Lights Out was closed (scheduleWatermark.js) ───────────
+
+test('a light rule due while Lights Out was closed is recorded missed at the next launch; nothing is sent', async () => {
+  const calendar = { runLightRules: true, lightRules: [rule()] };
+  // The last run's checks reached 06:00; this launch is at 09:00.
+  const h = harness({ calendar, now: at(2026, 12, 7, 9, 0), saved: at(2026, 12, 7, 6, 0) });
+  assert.deepEqual(await h.runner.check(), { ran: 0, missed: 1 });
+  assert.equal(h.calls.set.length + h.calls.list + h.calls.scene.length, 0);
+  assert.deepEqual([h.entries()[0].status, h.entries()[0].reason], ['missed', 'Lights Out was not running at that time']);
+  assert.equal(h.saves.at(-1), at(2026, 12, 7, 9, 0), 'the time reached is saved');
+  h.clock.now = at(2026, 12, 7, 9, 1);
+  assert.deepEqual(await h.runner.check(), { ran: 0, missed: 0 }, 'recorded once');
+});
+
+test('after a launch, a rule due in the launch minute still runs; one due earlier is missed', async () => {
+  const calendar = { runLightRules: true, lightRules: [rule({ id: 'light-early', time: '06:58' }), rule()] };
+  const h = harness({ calendar, now: at(2026, 12, 7, 7, 0, 40), saved: at(2026, 12, 7, 6, 0) });
+  assert.deepEqual(await h.runner.check(), { ran: 1, missed: 1 });
+  const byId = Object.fromEntries(h.entries().map(e => [e.routineId, e.status]));
+  assert.equal(h.calls.set.length, 1);
+  assert.ok(Object.values(byId).includes('missed') && Object.values(byId).includes('done'));
+});
+
+test('while light rules are off, null is saved and a saved time is never used afterwards', async () => {
+  const calendar = { runLightRules: false, lightRules: [rule()] };
+  const h = harness({ calendar, now: at(2026, 12, 7, 9, 0), saved: at(2026, 12, 6, 6, 0) });
+  await h.runner.check();
+  assert.deepEqual(h.saves, [null]);
+  calendar.runLightRules = true;
+  h.clock.now = at(2026, 12, 7, 9, 0, 30);
+  assert.deepEqual(await h.runner.check(), { ran: 0, missed: 0 }, 'nothing from before it was turned on');
+  assert.equal(h.entries().length, 0);
+});
+
+test('a saved time from the future (clock set back) or days ago records at most a day and never sends', async () => {
+  const calendar = { runLightRules: true, lightRules: [rule()] };
+  const future = harness({ calendar, now: at(2026, 12, 7, 9, 0), saved: at(2026, 12, 9, 6, 0) });
+  assert.deepEqual(await future.runner.check(), { ran: 0, missed: 0 });
+  const old = harness({ calendar, now: at(2026, 12, 7, 9, 0), saved: at(2026, 12, 1, 6, 0) });
+  assert.deepEqual(await old.runner.check(), { ran: 0, missed: 1 });
+  assert.equal(old.calls.set.length, 0);
+});
+
+test('a ledger write that fails at launch saves the time of that rule, so the next launch tries it again', async () => {
+  const calendar = { runLightRules: true, lightRules: [rule()] };
+  const h = harness({ calendar, now: at(2026, 12, 7, 9, 0), saved: at(2026, 12, 7, 6, 0), failWrites: true });
+  await assert.rejects(h.runner.check());
+  assert.equal(h.saves.at(-1), at(2026, 12, 7, 7, 0) - 1);
+  assert.equal(h.calls.set.length, 0);
+});
+

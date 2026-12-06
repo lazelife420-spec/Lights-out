@@ -39,8 +39,8 @@
     function review(entry,card){
       const form=node('div',undefined,'transfer-adoption'),timer=entry.intent.actions.find(a=>a.type==='timer.start');
       const label=node('label','Timer duration · seconds'),duration=node('input');duration.type='number';duration.min=adapter.platform==='windows'&&entry.rules.length?'300':'60';duration.max='86400';duration.step='1';duration.value=String(timer.parameters.seconds);label.append(duration);
-      const endingLabel=node('label','Local timer ending'),ending=node('select');const endings=adapter.platform==='windows'?['shutdown','sleep','hibernate']:['reminder'];
-      const empty=node('option','Choose an ending');empty.value='';ending.append(empty);for(const value of endings){const o=node('option',value==='reminder'?'Phone reminder':value);o.value=value;ending.append(o);}ending.value=endings.includes(timer.parameters.endAction)?timer.parameters.endAction:'';endingLabel.append(ending);form.append(label,endingLabel);
+      const endingLabel=node('label','Local timer ending'),ending=node('select');const endings=adapter.platform==='windows'?['shutdown','sleep','hibernate','none']:['reminder'];
+      const empty=node('option','Choose an ending');empty.value='';ending.append(empty);for(const value of endings){const o=node('option',value==='reminder'?'Phone reminder':value==='none'?'No PC action':value);o.value=value;ending.append(o);}ending.value=endings.includes(timer.parameters.endAction)?timer.parameters.endAction:'';endingLabel.append(ending);form.append(label,endingLabel);
       if(ending.value==='')form.append(node('p','The imported ending is unavailable here. Choose its replacement explicitly.','transfer-warning'));
       if(adapter.platform==='windows'&&entry.rules.length&&timer.parameters.seconds<300)form.append(node('p','Windows scheduled timers require at least 300 seconds. Review the duration.','transfer-warning'));
       const lightActions=entry.intent.actions.filter(a=>a.type.startsWith('wiz.')),omit=choice('Explicitly omit imported lighting actions');

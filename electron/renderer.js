@@ -127,6 +127,7 @@ const fallbackApi = (() => {
     setRunLightRules: async () => ({ success: false, code: 'PREVIEW',
       message: 'Light rules need the Lights Out app. Nothing was changed.' }),
     onLightRuleOutcome: () => {},
+    onRoutineOutcome: () => {},
     // The static preview never touches lights.
     previewLightCue: async name => ({ cue: name, code: 'SKIPPED_NOT_CONFIGURED', preview: true, touched: 0, skippedOff: 0, restored: 0 }),
     discoverWizLights: async () => [],

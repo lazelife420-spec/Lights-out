@@ -265,3 +265,22 @@ test('fetch status (Fire 09): a 1-day background fetch records nothing and leave
   await cp.fetchAllEvents({ builtin: { rules: [] } }, MON_NOON, 14, { recordStatus: true });
   assert.deepStrictEqual(cp.getLastFetchStatus(), {});
 });
+
+test('a No PC action rule is a calendar event like any other rule', () => {
+  const from = new Date(2026, 11, 7, 8, 0, 0);
+  const events = cp.getDefaultCalendarEvents({ rules: [
+    { id: 'lights', label: 'Lights only', time: '21:00', days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], action: 'none', durationMinutes: 30, enabled: true }
+  ] }, from, 1);
+  assert.ok(events.length >= 1, 'the rule was dropped');
+  assert.strictEqual(events[0].action, 'none');
+  assert.strictEqual(events[0].routinePlan.actions[0].parameters.endAction, 'none');
+  assert.strictEqual(events[0].end - events[0].start, 30 * 60000);
+});
+
+test('the Schedule page is told the same action that Auto-start would use', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'main.js'), 'utf8');
+  const dispatch = src.match(/const action = event\.action \|\| calSettings\.builtin\?\.action \|\| 'shutdown';/);
+  const listed = src.match(/action: e\.action \|\| calConfig\.builtin\?\.action \|\| 'shutdown',/);
+  assert.ok(dispatch, 'the dispatcher fallback changed');
+  assert.ok(listed, 'the page list does not use the dispatcher fallback');
+});

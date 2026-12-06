@@ -60,7 +60,7 @@ function createStore({ read, write, getProfiles = () => [], newId = () => crypto
     list() {
       const c=load(),p=library(c);
       return { platform:'windows', choices:[
-        ...getProfiles().filter(r=>r.mode==='duration'&&['shutdown','sleep','hibernate'].includes(r.action)).map(r=>({kind:'profile',id:r.id,name:r.name+' · saved timer'})),
+        ...getProfiles().filter(r=>r.mode==='duration'&&['shutdown','sleep','hibernate','none'].includes(r.action)).map(r=>({kind:'profile',id:r.id,name:r.name+' · saved timer'})),
         ...(c.builtin?.rules || []).map(r=>({kind:'rule',id:r.id,name:(r.label || 'Routine')+' · calendar rule'})),
         ...p.routines.map(r=>({kind:'portable',id:r.intent.id,name:r.intent.name+' · imported'}))],
         drafts:p.routines.map(r=>({...r,rules:p.rules.filter(rule=>rule.routineId===r.intent.id)})), lights:[] };
@@ -77,7 +77,7 @@ function createStore({ read, write, getProfiles = () => [], newId = () => crypto
       const c=load(),p=library(c),entry=p.routines.find(r=>r.intent.id===options?.id);
       if(!entry||entry.adopted)throw Error('Choose an inactive imported routine');
       const rules=p.rules.filter(r=>r.routineId===entry.intent.id),seconds=options.seconds,endAction=options.endAction;
-      if(!Number.isInteger(seconds)||seconds<60||seconds>86400||!['shutdown','sleep','hibernate'].includes(endAction))throw Error('Review the duration and choose a supported Windows ending');
+      if(!Number.isInteger(seconds)||seconds<60||seconds>86400||!['shutdown','sleep','hibernate','none'].includes(endAction))throw Error('Review the duration and choose a supported Windows ending');
       if(rules.length&&seconds<300)throw Error('Choose at least 5 minutes for Windows calendar rules');
       if(entry.intent.actions.some(a=>a.type.startsWith('wiz.'))&&options.omitLights!==true)throw Error('Explicitly omit unavailable WiZ actions to use this routine on the PC');
       const old=c.builtin?.rules || [];if(rules.some(r=>old.some(n=>n.id===r.id)))throw Error('A calendar identity now conflicts; existing rules were not changed');
@@ -95,7 +95,7 @@ function createStore({ read, write, getProfiles = () => [], newId = () => crypto
     timerOptions(id) {
       const entry=library(load()).routines.find(r=>r.intent.id===id&&r.adopted);
       if(!entry)throw Error('Review and adopt this routine before starting it');
-      if(!Number.isInteger(entry.local?.seconds)||!['shutdown','sleep','hibernate'].includes(entry.local?.endAction))throw Error('Review this local timer again');
+      if(!Number.isInteger(entry.local?.seconds)||!['shutdown','sleep','hibernate','none'].includes(entry.local?.endAction))throw Error('Review this local timer again');
       return {durationSeconds:entry.local.seconds,action:entry.local.endAction,dryRun:true,forceShutdown:false,origin:'schedule',profileId:null,nightModeId:''};
     }
   };

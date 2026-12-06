@@ -215,3 +215,26 @@ body[data-theme="dawn"] .lr-section .lr-delete.is-confirming {
 @media (max-width: 560px) {
   .lr-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Light rules on the month planner (renderer-calendar.js): an outline chip
+   with a lamp dot, so a light rule never reads as a countdown. The selectors
+   outrank the Midnight theme's planner chip. */
+:root body .planner-day .planner-rule.planner-light-rule {
+  position: relative;
+  padding-left: 13px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-amber) 60%, transparent);
+  color: var(--text-primary);
+}
+:root body .planner-day .planner-rule.planner-light-rule::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent-amber) 80%, transparent);
+}

@@ -114,7 +114,7 @@ test('the startup note is true to the launch, login, schedule and autopilot code
   // The only launch-time start paths are the explicit --timer= jump-list tasks.
   assert.deepEqual([...mainJs.matchAll(/arguments: '(--[^']+)'/g)].map(m => m[1]), ['--timer=5', '--timer=15', '--timer=30']);
   // Schedule auto-start and Autopilot are opt-in and default off.
-  assert.match(mainJs, /if \(!calSettings\.enabled \|\| !calSettings\.autoStartFromEvents\) return;/);
+  assert.match(mainJs, /if \(!calSettings\.enabled \|\| !calSettings\.autoStartFromEvents\) \{\s*\/\/ While Auto-start is off, nothing is due and nothing is missed\.\s*calendarCheckedThrough = Date\.now\(\);\s*return;\s*\}/);
   assert.match(fs.readFileSync(path.join(root, 'autopilot.js'), 'utf8'), /if \(!appSettings\.autopilotEnabled\) return \{ missedReceiptId \};/);
   const defaults = fs.readFileSync(path.join(root, 'settings.js'), 'utf8');
   assert.match(defaults, /autopilotEnabled: false,/);
