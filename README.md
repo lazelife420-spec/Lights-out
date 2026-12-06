@@ -81,6 +81,7 @@ runtime checks and installer/portable verification before publication. Source on
 main alone does not establish that a release is published.
 
 - Latest release: https://github.com/lazelife420-spec/Lights-out/releases/latest
+- Source candidate v11.5.2: [Windows release notes](docs/RELEASE_NOTES_11.5.2.md).
 - v11.5.1 (published 2026-12-05): https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.5.1
   ([release notes](docs/RELEASE_NOTES_11.5.1.md), [qualification record](docs/RELEASE_QUALIFICATION_11.5.1.md)).
 - v11.5.0 (published 2026-11-29): https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.5.0

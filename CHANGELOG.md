@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v11.5.2 — Candidate
+
+See [docs/RELEASE_NOTES_11.5.2.md](docs/RELEASE_NOTES_11.5.2.md).
 
 - Update downloads no longer fail on slower connections. The verified ZIP
   download had a fixed two-minute limit for the whole transfer, so the
