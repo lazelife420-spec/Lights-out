@@ -19,6 +19,7 @@ const probeSuspendCapabilities = require('./windowsSuspend').createSuspendProber
 const smartLights = require('./smartLights');
 const lightCues = require('./lightCues');
 const wizLights = require('./wizLights');
+const lightControl = require('./lightControl');
 const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
 const calendar = require('./calendar');
@@ -3965,6 +3966,21 @@ ipcMain.handle('save-smartlight-config', async (event, settings) => {
 });
 ipcMain.handle('test-smartlight-connection', async () => smartLights.verifySmartLightConnection());
 ipcMain.handle('test-smartlight-action', async () => smartLights.testSmartLightAction());
+// The Lights panel (lightControl.js). Only the primary app window may read or
+// change lights. A change is explicit intent, so it works in Test Mode and may
+// switch a light on; it never touches the timer, power, Wi-Fi or settings.
+// QA, proof and installer-verification launches change only loopback lights.
+const LIGHTS_WINDOW_REFUSAL = Object.freeze({ success: false, code: 'NOT_PRIMARY_WINDOW',
+  message: 'Lights can be read and changed only from the main Lights Out window.' });
+function fromPrimaryWindow(event) {
+  return Boolean(mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents
+    && event.senderFrame === mainWindow.webContents.mainFrame);
+}
+ipcMain.handle('list-lights', async (event) => fromPrimaryWindow(event)
+  ? lightControl.listLights() : { ...LIGHTS_WINDOW_REFUSAL, ready: false, lights: [], rooms: [] });
+ipcMain.handle('set-lights', async (event, request) => fromPrimaryWindow(event)
+  ? lightControl.setLights(request, { realLightsAllowed: !(QA_POWER_LOCK || INSTALLER_QA_MODE) })
+  : { ...LIGHTS_WINDOW_REFUSAL });
 ipcMain.handle('discover-hue-bridge', async () => smartLights.findHueBridge());
 ipcMain.handle('discover-wiz-lights', async () => smartLights.discoverWizLights());
 ipcMain.handle('register-hue-bridge', async (event, bridgeIp) => smartLights.registerHueBridge(bridgeIp));

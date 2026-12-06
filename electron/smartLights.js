@@ -133,7 +133,11 @@ let state = {
   hueSnapshotPending: null,
   hueSnapshotAttemptAt: 0,
   dimStartTime: null,
-  dimDurationMs: 0
+  dimDurationMs: 0,
+  // Lights changed by hand (the Lights panel) while this run drove them:
+  // `${provider}:${id}`. The run never dims, switches off or restores them
+  // again. Cleared with the rest of the run's light state.
+  manualReleased: new Set()
 };
 let wizBatchBusy = false;
 let wizGeneration = 0;
@@ -147,7 +151,49 @@ async function restoreWizOriginalState() {
   wizGeneration++;
   const snapshot = state.wizOriginalState;
   const pending = state.wizSnapshotPending;
-  return queueWizOperation(async () => wizLights.restoreStates(snapshot || (pending ? await pending : [])));
+  // Read now: main resets the run's light state right after this call.
+  const released = manualReleasedIds('wiz');
+  return queueWizOperation(async () => {
+    const captured = snapshot || (pending ? await pending : []);
+    markReleased(captured, released, 'ip');
+    return wizLights.restoreStates(captured);
+  });
+}
+
+// ── Lights taken out of a run by hand ───────────────────────────────────────
+
+function manualReleasedIds(provider) {
+  const prefix = `${provider}:`;
+  return new Set([...state.manualReleased].filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)));
+}
+
+// Gives each snapshot item whose light was changed by hand the same
+// `released` mark a light switched off in the WiZ or Hue app gets: dims,
+// the final off and a restore all skip it.
+function markReleased(snapshot, ids, key) {
+  if (!Array.isArray(snapshot) || !ids.size) return;
+  for (const item of snapshot) if (item && ids.has(String(item[key]))) item.released = true;
+}
+
+// True while a real run's light window is open: from the dim start (or Off
+// at End's last minutes) until the final off, a cancel or a reset.
+function isRunHoldingLights() {
+  return Boolean(config.enabled && state.dimStarted === true);
+}
+
+// The Lights panel changed these lights by hand. While a run holds the
+// lights, they leave the run for good: it never dims, switches off or
+// restores them again. Outside a run's light window nothing is recorded
+// (the next run's snapshot simply starts from the new state). Returns the
+// IDs released.
+function releaseFromRun(provider, ids) {
+  if (!isRunHoldingLights() || provider !== config.provider || !['wiz', 'hue'].includes(provider)) return [];
+  const list = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
+  for (const id of list) state.manualReleased.add(`${provider}:${id}`);
+  const marks = new Set(list);
+  if (provider === 'wiz') markReleased(state.wizOriginalState, marks, 'ip');
+  else markReleased(state.originalLightState, marks, 'id');
+  return list;
 }
 
 function result(provider, success, code, message, extra = {}) {
@@ -934,9 +980,14 @@ async function restoreHueOriginalState() {
   const pending = state.hueSnapshotPending;
   const bridgeIp = config.hueBridgeIp;
   const username = config.hueUsername;
+  const released = manualReleasedIds('hue');
   state.originalLightState = null;
   state.hueSnapshotPending = null;
-  return queueHueOperation(async () => restoreLightSnapshot(bridgeIp, username, snapshot || (pending ? await pending : null)));
+  return queueHueOperation(async () => {
+    const captured = snapshot || (pending ? await pending : null);
+    markReleased(captured, released, 'id');
+    return restoreLightSnapshot(bridgeIp, username, captured);
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1162,7 +1213,11 @@ function queueHueSnapshot(generation) {
   const pending = queueHueOperation(async () => {
     if (generation !== hueGeneration) return null;
     const snapshot = await saveHueCurrentState(bridgeIp, username);
-    if (snapshot && generation === hueGeneration) state.originalLightState = snapshot;
+    // A light changed by hand before the snapshot landed is already out.
+    if (snapshot && generation === hueGeneration) {
+      markReleased(snapshot, manualReleasedIds('hue'), 'id');
+      state.originalLightState = snapshot;
+    }
     return snapshot;
   }).catch(() => null);
   state.hueSnapshotPending = pending;
@@ -1187,7 +1242,11 @@ function startSmartLightDim(remainingSeconds) {
     const generation = ++wizGeneration;
     const addresses = [...config.wizAddresses];
     state.wizSnapshotPending = queueWizOperation(() => wizLights.readStates(addresses)).then(snapshot => {
-      if (generation === wizGeneration) state.wizOriginalState = snapshot;
+      // A light changed by hand before the snapshot landed is already out.
+      if (generation === wizGeneration) {
+        markReleased(snapshot, manualReleasedIds('wiz'), 'ip');
+        state.wizOriginalState = snapshot;
+      }
       return snapshot;
     }).catch(() => []);
   }
@@ -1425,7 +1484,10 @@ async function invokeSmartLightOff() {
   switch (config.provider) {
     case 'wiz': {
       wizGeneration++;
-      const addresses = [...config.wizAddresses];
+      // Lights changed by hand during the run stay as they are, also in Off
+      // at End, which has no snapshot.
+      const released = manualReleasedIds('wiz');
+      const addresses = config.wizAddresses.filter(ip => !released.has(ip));
       const snapshot = state.wizOriginalState;
       res = await queueWizOperation(async () => {
         const active = snapshot ? addresses.filter(ip => snapshot.some(item => item.ip === ip && item.pilot.state && !item.released)) : addresses;
@@ -1439,6 +1501,8 @@ async function invokeSmartLightOff() {
       const lightState = { on: false, transitiontime: 10 };
       const snapshot = state.originalLightState;
       const pending = state.hueSnapshotPending;
+      const released = manualReleasedIds('hue');
+      const manualOnly = 'Selected lights were left under manual control.';
       res = await queueHueOperation(async () => {
         if (!config.hueBridgeIp || !config.hueUsername) {
           return failure('hue', 'NOT_CONFIGURED', 'Hue bridge/credential not configured');
@@ -1448,14 +1512,21 @@ async function invokeSmartLightOff() {
         if (Array.isArray(captured)) {
           // A dim ran: off only the dimmed targets that were on, minus the
           // ones switched off by hand (released) — like WiZ.
-          ids = captured.filter(l => l.on && !l.released).map(l => l.id);
+          ids = captured.filter(l => l.on && !l.released && !released.has(String(l.id))).map(l => l.id);
           if (!ids.length) {
             return result('hue', true, 'SKIPPED', captured.length
-              ? 'Selected lights were left under manual control.'
+              ? manualOnly
               : 'No selected light was on when dimming began.');
           }
-        } else if (config.hueGroupId) {
+        } else if (config.hueGroupId && !released.size) {
           return setHueGroupState(config.hueBridgeIp, config.hueUsername, config.hueGroupId, lightState);
+        } else if (config.hueGroupId) {
+          // A light in the room was changed by hand: one group command would
+          // switch it off too, so the others go off one by one.
+          const group = await getHueGroupMembers(config.hueBridgeIp, config.hueUsername, config.hueGroupId);
+          if (!group.success) return group;
+          ids = group.lights.filter(id => !released.has(String(id)));
+          if (!ids.length) return result('hue', true, 'SKIPPED', manualOnly);
         } else {
           ids = config.hueLightIds.length > 0 ? config.hueLightIds.map(String) : [];
           if (ids.length === 0) {
@@ -1463,6 +1534,8 @@ async function invokeSmartLightOff() {
             if (!live.success) return live;
             ids = live.lights.filter(l => l.on).map(l => l.id);
           }
+          ids = ids.filter(id => !released.has(String(id)));
+          if (!ids.length && released.size) return result('hue', true, 'SKIPPED', manualOnly);
         }
         const results = await sendToHueTargets(ids, lightState);
         const fatal = hueFatal(results);
@@ -1500,6 +1573,7 @@ function resetSmartLightState() {
   state.dimStartTime = null;
   state.dimDurationMs = 0;
   state.imminentAt = null;
+  state.manualReleased = new Set();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1803,6 +1877,11 @@ module.exports = {
   shouldStartDim,
   whenIdle,
   signalImminentAction,
+
+  // The Lights panel (lightControl.js): a hand change takes a light out of
+  // the run that holds the lights.
+  isRunHoldingLights,
+  releaseFromRun,
 
   // Light cues wiring (lightCues.js)
   isDrivingLights,

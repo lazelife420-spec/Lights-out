@@ -98,6 +98,7 @@
       "light-experience.css",
       "renderer-light-experience.js",
       "wizLights.js",
+      "lightControl.js",
       "renderer-signature.js",
       "tonightDial.js",
       "companion.js",

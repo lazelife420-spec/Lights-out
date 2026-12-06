@@ -111,6 +111,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveSmartLightConfig: (settings) => ipcRenderer.invoke('save-smartlight-config', settings),
   testSmartLightConnection: () => ipcRenderer.invoke('test-smartlight-connection'),
   testSmartLightAction: () => ipcRenderer.invoke('test-smartlight-action'),
+  // The Lights panel: IDs only, main maps and checks them.
+  listLights: () => ipcRenderer.invoke('list-lights'),
+  setLights: (request) => ipcRenderer.invoke('set-lights', request),
   previewLightCue: (name, action) => ipcRenderer.invoke('preview-light-cue', name, action),
   discoverHueBridge: () => ipcRenderer.invoke('discover-hue-bridge'),
   discoverWizLights: () => ipcRenderer.invoke('discover-wiz-lights'),

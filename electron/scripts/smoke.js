@@ -1560,6 +1560,19 @@ if (fs.existsSync(rrPath)) {
   });
 }
 
+check('lights panel: list/set IPC is primary-window only, QA launches reach only loopback lights, preview never touches a light', () => {
+  assertMatch(mainSrc, /const lightControl = require\('\.\/lightControl'\);/, 'main must load lightControl');
+  assertMatch(mainSrc, /function fromPrimaryWindow\(event\) \{[\s\S]{0,200}event\.sender === mainWindow\.webContents[\s\S]{0,120}event\.senderFrame === mainWindow\.webContents\.mainFrame/, 'lights IPC must check the primary window and its main frame');
+  assertMatch(mainSrc, /ipcMain\.handle\('list-lights', async \(event\) => fromPrimaryWindow\(event\)\s*\? lightControl\.listLights\(\)/, 'list-lights must be primary-window only');
+  assertMatch(mainSrc, /ipcMain\.handle\('set-lights', async \(event, request\) => fromPrimaryWindow\(event\)\s*\? lightControl\.setLights\(request, \{ realLightsAllowed: !\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\) \}\)/, 'set-lights must be primary-window only and loopback-only for QA launches');
+  assertMatch(preloadSrc, /listLights: \(\) => ipcRenderer\.invoke\('list-lights'\)/, 'preload listLights bridge missing');
+  assertMatch(preloadSrc, /setLights: \(request\) => ipcRenderer\.invoke\('set-lights', request\)/, 'preload setLights bridge missing');
+  assertMatch(rendererSrc, /listLights: async \(\) => \(\{ success: false, code: 'PREVIEW', ready: false, lights: \[\]/, 'preview fallback must list no lights');
+  assertMatch(rendererSrc, /setLights: async \(\) => \(\{ success: false, code: 'PREVIEW'/, 'preview fallback must change no light');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert(pkg.build.files.includes('lightControl.js'), 'lightControl.js must ship (package.json build.files)');
+});
+
 check('receipts: export-receipts IPC handler and preload bridge wired', () => {
   assertMatch(mainSrc, /ipcMain\.handle\('export-receipts'.*\n.*runReceipts\.getAllReceiptsForExport\(\)/, 'export-receipts IPC handler missing or not wired to runReceipts.getAllReceiptsForExport');
   assertMatch(preloadSrc, /exportReceipts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\('export-receipts'\)/, 'preload exportReceipts bridge missing');

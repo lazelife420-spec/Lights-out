@@ -105,6 +105,11 @@ const fallbackApi = (() => {
     getHueGroups: async () => ({ success: false, groups: [], message: 'Preview mode' }),
     testSmartLightConnection: async () => ({ success: false, message: 'Preview mode' }),
     testSmartLightAction: async () => ({ success: false, message: 'Preview mode' }),
+    // The static preview never reads or changes a light.
+    listLights: async () => ({ success: false, code: 'PREVIEW', ready: false, lights: [], rooms: [],
+      message: 'Light control needs the Lights Out app. The preview never touches a light.' }),
+    setLights: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Light control needs the Lights Out app. Nothing was changed.' }),
     // The static preview never touches lights.
     previewLightCue: async name => ({ cue: name, code: 'SKIPPED_NOT_CONFIGURED', preview: true, touched: 0, skippedOff: 0, restored: 0 }),
     discoverWizLights: async () => [],
