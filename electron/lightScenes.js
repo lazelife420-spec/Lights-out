@@ -115,6 +115,8 @@ function validateScene(input) {
   const ignored = [];
   for (const key of unknownKeys(input, SCENE_KEYS)) ignored.push({ path: String(key), reason: 'unknown field' });
   if (typeof input.id !== 'string' || !SCENE_ID_PATTERN.test(input.id)) return { ok: false, error: 'BAD_ID' };
+  // A built-in's ID is reserved, so a light rule's scene names one scene only.
+  if (BUILT_IN_SCENES.some(scene => scene.id === input.id)) return { ok: false, error: 'BAD_ID' };
   const name = cleanName(input.name);
   if (!name) return { ok: false, error: 'BAD_NAME' };
   if (!PROVIDERS.includes(input.provider)) return { ok: false, error: 'BAD_PROVIDER' };
@@ -178,10 +180,11 @@ function mergeLibraries(current, imported) {
   return out;
 }
 
-// A new scene's ID from its name, unique in the library.
+// A new scene's ID from its name, unique in the library and never a
+// built-in's ID ("Night!" becomes night-2).
 function sceneIdFor(name, library) {
   const base = cleanName(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'scene';
-  const taken = new Set((library || []).map(scene => scene.id));
+  const taken = new Set([...BUILT_IN_SCENES.map(scene => scene.id), ...(library || []).map(scene => scene.id)]);
   if (!taken.has(base)) return base;
   for (let n = 2; n < 1000; n++) {
     const id = `${base}-${n}`;
@@ -260,7 +263,11 @@ function planScene(scene, knownIds, provider) {
     groups.get(key).ids.push(id);
   };
   if (scene.builtIn) {
-    for (const id of known) add(id, { ...scene.look });
+    // Applied as "only lights already on" (a light rule that adjusts), a
+    // built-in that switches lights on keeps its look but not its `on`.
+    const look = { ...scene.look };
+    if (scene.onlyLightsAlreadyOn) delete look.on;
+    if (Object.keys(look).length) for (const id of known) add(id, look);
     return { groups: [...groups.values()], notSetUp, unchanged };
   }
   if (scene.provider !== provider) {

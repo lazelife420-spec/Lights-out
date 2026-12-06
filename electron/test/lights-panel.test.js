@@ -93,6 +93,7 @@ test('controls: a light that is not answering can only be read again', () => {
   assert.equal(c.powerEnabled, false);
   assert.equal(c.lookEnabled, false);
   assert.match(c.hint, /Not answering/);
+  assert.deepEqual([c.level, c.white, c.color, c.scene], [false, false, false, false], 'no made-up level or look');
 });
 
 test('controls: colour only for a known colour bulb, warmth unless known not to take it', () => {

@@ -278,6 +278,25 @@ test('a scene rule applies the saved scene; adjust keeps to lights that are on',
   assert.equal(h.entries()[0].status, 'done');
 });
 
+test('a rule may use a built-in scene other than Off; it is applied as the built-in', async () => {
+  assert.deepEqual(lightRules.RULE_BUILT_IN_SCENES, ['night', 'dim', 'bright', 'proof-foundry']);
+  assert.deepEqual(lightRules.planRule(rule({ change: { mode: 'on', scene: 'proof-foundry' } }), LIGHTS),
+    { kind: 'scene', ref: { kind: 'builtin', id: 'proof-foundry' }, onlyLightsAlreadyOn: false });
+  const off = lightRules.validateRule(rule({ change: { mode: 'on', scene: 'off' } }));
+  assert.equal(off.ok, false);
+  assert.match(off.error, /Turn off/);
+
+  const calendar = { runLightRules: true, lightRules: [rule({ change: { mode: 'adjust', scene: 'bright' } })] };
+  const h = harness({ calendar, now: at(2026, 12, 7, 6, 59, 30) });
+  await h.runner.check();
+  h.clock.now = at(2026, 12, 7, 7, 0, 10);
+  await h.runner.check();
+  assert.equal(h.calls.scene.length, 1);
+  assert.deepEqual(h.calls.scene[0].ref, { kind: 'builtin', id: 'bright' });
+  assert.deepEqual(h.calls.scene[0].options, { realLightsAllowed: true, onlyLightsAlreadyOn: true });
+  assert.equal(h.entries()[0].status, 'done');
+});
+
 test('lights that cannot be read, a missing room and a partial change are recorded as they are', async () => {
   const unread = harness({ calendar: { runLightRules: true, lightRules: [rule()] }, now: at(2026, 12, 7, 6, 59, 30),
     listResult: { success: false, ready: true, message: 'No light answered.' } });

@@ -2455,7 +2455,7 @@ async function renderDevicesPanel() {
   if (els.deviceLightsProvider) {
     els.deviceLightsProvider.textContent = !lights?.enabled ? 'Not configured'
       : lights.provider === 'hue' ? `Philips Hue${lights.hueBridgeIp ? ` · ${lights.hueBridgeIp}` : ''}`
-      : lights.provider === 'wiz' ? `WiZ · ${(lights.wizAddresses || []).length} light(s)`
+      : lights.provider === 'wiz' ? `WiZ · ${(lights.wizAddresses || []).length} light${(lights.wizAddresses || []).length === 1 ? '' : 's'}`
       : lights.provider === 'http' ? 'HTTP webhook' : 'Not configured';
   }
   if (els.deviceLightsConnection) {

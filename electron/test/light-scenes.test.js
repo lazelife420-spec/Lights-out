@@ -191,6 +191,16 @@ test('a new scene ID comes from its name and is unique', () => {
   assert.match(scenes.sceneIdFor('x'.repeat(60), []), /^[a-z0-9][a-z0-9-]{0,39}$/);
 });
 
+test('built-in scene IDs are reserved: a new scene never takes one and a stored or imported one is refused', () => {
+  for (const builtIn of scenes.BUILT_IN_SCENES) {
+    assert.notEqual(scenes.sceneIdFor(`${builtIn.name}!`, []), builtIn.id, builtIn.name);
+    const stored = { lightsOutScene: 1, id: builtIn.id, name: `My ${builtIn.name}`, provider: 'wiz', lights: [{ light: A, on: true, level: 50 }] };
+    assert.deepEqual(scenes.validateScene(stored), { ok: false, error: 'BAD_ID' }, builtIn.id);
+  }
+  assert.equal(scenes.sceneIdFor('Night!', []), 'night-2');
+  assert.equal(scenes.sceneIdFor('Proof Foundry?', []), 'proof-foundry-2');
+});
+
 const rows = [
   { id: A, reachable: true, stateKnown: true, on: true, level: 40, white: 2700 },
   { id: B, reachable: true, stateKnown: true, on: false },
@@ -252,6 +262,14 @@ test('built-ins: Night and Dim adjust only lights that are on; Bright and Off ac
   assert.deepEqual(scenes.planScene(scenes.builtInScene('bright'), [A], 'wiz').groups[0].change, { on: true, level: 100, white: 4000 });
   assert.deepEqual(scenes.planScene(scenes.builtInScene('off'), [A], 'wiz').groups[0].change, { on: false });
   assert.equal(scenes.builtInScene('sunrise'), null);
+});
+
+test('a built-in applied as only lights already on keeps its look but never switches a light', () => {
+  const onlyOn = id => ({ ...scenes.builtInScene(id), onlyLightsAlreadyOn: true });
+  assert.deepEqual(scenes.planScene(onlyOn('bright'), [A, B], 'wiz').groups, [{ ids: [A, B], change: { level: 100, white: 4000 } }]);
+  assert.deepEqual(scenes.planScene(onlyOn('proof-foundry'), [A], 'wiz').groups[0].change, { level: 80, color: '#00d1b2' });
+  assert.deepEqual(scenes.planScene(onlyOn('night'), [A], 'wiz').groups[0].change, { level: 19, white: 2200 });
+  assert.deepEqual(scenes.planScene(onlyOn('off'), [A], 'wiz').groups, [], 'Off with only lights already on changes nothing');
 });
 
 test('a saved scene switches lights on and off as saved; with only lights already on it never does', () => {
@@ -414,6 +432,19 @@ test('Proof Foundry: colour bulbs go teal, a white bulb and a dim-only bulb come
   assert.equal(writes().length, 3, 'one write per light');
   const plan = scenes.planScene(scenes.builtInScene('proof-foundry'), [A], 'wiz');
   assert.deepEqual(plan.groups[0].change, { on: true, level: 80, color: '#00d1b2' });
+});
+
+test('Proof Foundry for lights that are on (a light rule that adjusts) leaves an off light off', async t => {
+  wizSetup(t, [A, B]);
+  const bulbs = {
+    [A]: { pilot: { state: true, dimming: 30, temp: 2700 }, module: 'ESP01_SHRGB1C_31' },
+    [B]: { pilot: { state: false }, module: 'ESP03_SHTW1C_01' }
+  };
+  const { writes } = fakeWiz(t, bulbs);
+  await lightControl.listLights();
+  const res = await lightControl.applyScene({ kind: 'builtin', id: 'proof-foundry' }, [], { onlyLightsAlreadyOn: true });
+  assert.equal(res.success, true, res.message);
+  assert.deepEqual(Object.fromEntries(writes()), { [A]: { dimming: 80, r: 0, g: 209, b: 178 } });
 });
 
 test('a QA launch applies scenes only to loopback lights', async t => {

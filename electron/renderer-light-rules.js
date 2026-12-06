@@ -142,7 +142,7 @@ const LightRulesModel = (() => {
     }
     if (mode === 'off') rule.change = { mode, lights };
     else if (form.look === 'scene') {
-      if (!SCENE_ID.test(form.scene || '')) return fail('Choose a saved scene.', 'scene');
+      if (!SCENE_ID.test(form.scene || '')) return fail('Choose a scene.', 'scene');
       rule.change = { mode, scene: form.scene };
     } else {
       if (!Number.isFinite(Number(form.level))) return fail('Choose a brightness.', 'level');
@@ -203,14 +203,16 @@ const LightRulesModel = (() => {
   }
 
   // What a rule does, in words. sceneName(id) and lightName(id) return a
-  // name or '' (unknown).
-  function whatText(rule, { sceneName, lightName } = {}) {
+  // name or '' (unknown); sceneOnlyOn(id) is true for a scene that changes
+  // only lights already on (Night, Dim, or a saved scene marked so).
+  function whatText(rule, { sceneName, lightName, sceneOnlyOn } = {}) {
     const c = rule.change || {};
     if (c.mode === 'off') return `Turn off ${lightsText(c.lights, lightName)}`;
     if (c.scene) {
       const name = typeof sceneName === 'function' ? sceneName(c.scene) : '';
       const scene = name ? `the scene “${name}”` : 'a scene that is no longer saved';
-      return c.mode === 'adjust' ? `Apply ${scene} to lights that are on` : `Turn on ${scene}`;
+      const onlyOn = c.mode === 'adjust' || (typeof sceneOnlyOn === 'function' && sceneOnlyOn(c.scene) === true);
+      return onlyOn ? `Apply ${scene} to lights that are on` : `Turn on ${scene}`;
     }
     const look = lookText(c);
     const lights = lightsText(c.lights, lightName);
@@ -284,6 +286,9 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   let editingId = null;
   let returnFocus = null;
   let scenes = [];
+  // Built-in scenes a rule may use (lightRules.RULE_BUILT_IN_SCENES): all but
+  // Off, since Turn off does that.
+  let builtIns = [];
   let lights = [];
   let lightsSeq = 0;
   let saveChain = Promise.resolve();
@@ -297,7 +302,9 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
 
   const today = () => M.dateKey(new Date());
   const clock = hhmm => (typeof schClockFromHHMM === 'function' ? schClockFromHHMM(hhmm) : hhmm);
-  const sceneName = id => (scenes.find(scene => scene.id === id) || {}).name || '';
+  const findScene = id => builtIns.find(scene => scene.id === id) || scenes.find(scene => scene.id === id) || null;
+  const sceneName = id => (findScene(id) || {}).name || '';
+  const sceneOnlyOn = id => (findScene(id) || {}).onlyLightsAlreadyOn === true;
   const lightName = id => (lights.find(light => light.id === id) || {}).name || '';
   const radios = name => [...form.querySelectorAll(`input[name="${name}"]`)];
   const radioValue = name => (radios(name).find(input => input.checked) || {}).value;
@@ -369,7 +376,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     const name = el('div', 'lr-card-name', rule.label);
     if (off) name.append(el('span', 'lr-card-off', 'Off'));
     // The time column is drawn for the eye; screen readers hear it here.
-    info.append(el('span', 'sr-only', `At ${clock(rule.time)}: `), name, el('div', 'lr-card-what', M.whatText(rule, { sceneName, lightName })));
+    info.append(el('span', 'sr-only', `At ${clock(rule.time)}: `), name, el('div', 'lr-card-what', M.whatText(rule, { sceneName, lightName, sceneOnlyOn })));
     const when = el('div', 'lr-card-when', M.whenText(rule));
     const next = typeof CalendarRecurrence === 'object' ? M.nextRun(rule, new Date(), CalendarRecurrence.matchesDate) : null;
     if (next) when.append(el('span', 'lr-card-next', ` · Next: ${typeof schDayLabel === 'function' ? schDayLabel(next) : M.dateKey(next)}`));
@@ -507,6 +514,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     let result;
     try { result = await api.listLightScenes(); } catch { result = null; }
     scenes = result && result.success && Array.isArray(result.saved) ? result.saved : [];
+    builtIns = result && result.success && Array.isArray(result.builtIn) ? result.builtIn.filter(scene => scene && scene.id !== 'off') : [];
   }
 
   async function readLights() {
@@ -518,11 +526,14 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     const ready = Boolean(result && result.ready && result.success);
     lights = ready && Array.isArray(result.lights) ? result.lights : [];
     if (!ready) {
-      lightsNote.textContent = result && result.code === 'PREVIEW'
+      const code = result && result.code;
+      lightsNote.textContent = code === 'PREVIEW'
         ? 'Rooms and lights are listed in the Lights Out app.'
-        : 'Your lights did not answer, so rooms and names are not listed. All lights still works.';
+        : code === 'NOT_SET_UP' || code === 'NOT_VERIFIED'
+          ? 'Your lights are not set up and verified yet, so rooms and names are not listed. Set them up in Settings › Lighting.'
+          : 'Your lights did not answer, so rooms and names are not listed. All lights still works.';
     } else {
-      lightsNote.textContent = lights.length ? '' : 'No lights are set up yet. Set them up in Settings › Smart Lights.';
+      lightsNote.textContent = lights.length ? '' : 'No lights are set up yet. Set them up in Settings › Lighting.';
     }
     fillRooms(roomSelect.value);
     fillLights();
@@ -561,14 +572,25 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
 
   function fillScenes(keep) {
     sceneSelect.replaceChildren();
-    const pick = el('option', '', scenes.length ? 'Choose a scene' : 'No saved scenes');
+    const any = builtIns.length + scenes.length > 0;
+    const pick = el('option', '', any ? 'Choose a scene' : 'No scenes');
     pick.value = '';
     sceneSelect.append(pick);
-    for (const scene of scenes) { const option = el('option', '', scene.name); option.value = scene.id; sceneSelect.append(option); }
-    if (keep && !scenes.some(scene => scene.id === keep)) { const option = el('option', '', 'A scene that is no longer saved'); option.value = keep; sceneSelect.append(option); }
+    const group = (label, list) => {
+      if (!list.length) return;
+      const node = document.createElement('optgroup');
+      node.label = label;
+      for (const scene of list) { const option = el('option', '', scene.name); option.value = scene.id; node.append(option); }
+      sceneSelect.append(node);
+    };
+    group('Built-in', builtIns);
+    group('Your scenes', scenes);
+    if (keep && !findScene(keep)) { const option = el('option', '', 'A scene that is no longer saved'); option.value = keep; sceneSelect.append(option); }
     sceneSelect.value = keep || '';
-    radios('lr-look').find(input => input.value === 'scene').disabled = !scenes.length && !keep;
-    sceneNote.textContent = scenes.length ? 'A scene sets its own lights and look.' : 'Save a scene on the Lights page to use it here.';
+    radios('lr-look').find(input => input.value === 'scene').disabled = !any && !keep;
+    sceneNote.textContent = scenes.length
+      ? 'A built-in scene changes every light. Your own scenes change the lights they saved.'
+      : 'A built-in scene changes every light. Save your own on the Lights page.';
   }
 
   // ── The editor ───────────────────────────────────────────────────────────
@@ -651,7 +673,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     // The line does not show the name, so it shows before one is typed.
     const built = M.ruleFromForm({ ...values, label: values.label.trim() ? values.label : 'Light rule' }, { id: editingId || 'light-preview', today: today() });
     preview.textContent = built.ok
-      ? `${M.whenText(built.rule)}, at ${clock(built.rule.time)}: ${M.whatText(built.rule, { sceneName, lightName })}.`
+      ? `${M.whenText(built.rule)}, at ${clock(built.rule.time)}: ${M.whatText(built.rule, { sceneName, lightName, sceneOnlyOn })}.`
         + (runOn ? '' : ' Run light rules is off, so this will not change a light until you turn it on.')
       : '';
   }

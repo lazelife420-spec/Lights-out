@@ -24,6 +24,10 @@
 'use strict';
 
 const routineModel = require('./routineModel');
+const lightScenes = require('./lightScenes');
+
+// Built-in scenes a rule may use. "Off" is left out: Turn off does that.
+const RULE_BUILT_IN_SCENES = Object.freeze(lightScenes.BUILT_IN_SCENES.map(scene => scene.id).filter(id => id !== 'off'));
 
 const MAX_RULES = 32;
 const MAX_LABEL_LENGTH = 40;
@@ -73,6 +77,7 @@ function validateRule(input) {
   } catch (error) {
     return { ok: false, error: `${error && error.message ? error.message : 'This light rule is not valid'}.`.replace(/\.\.$/, '.') };
   }
+  if (rule.change.scene === 'off') return { ok: false, error: 'To switch lights off, choose Turn off.' };
   return { ok: true, rule };
 }
 
@@ -137,7 +142,11 @@ function occurrencesBetween(rules, fromMs, toMs) {
 // -> { kind: 'scene', ref, onlyLightsAlreadyOn } | { kind: 'set', ids, change, notFound } | { kind: 'none', reason }
 function planRule(rule, lights) {
   const c = rule.change;
-  if (c.scene) return { kind: 'scene', ref: { kind: 'saved', id: c.scene }, onlyLightsAlreadyOn: c.mode === 'adjust' };
+  if (c.scene) {
+    // Saved scenes can never take a built-in's ID (lightScenes.sceneIdFor).
+    const kind = RULE_BUILT_IN_SCENES.includes(c.scene) ? 'builtin' : 'saved';
+    return { kind: 'scene', ref: { kind, id: c.scene }, onlyLightsAlreadyOn: c.mode === 'adjust' };
+  }
   const usable = (Array.isArray(lights) ? lights : []).filter(light => light && !light.readOnly);
   let ids = [];
   let notFound = 0;
@@ -273,6 +282,7 @@ module.exports = {
   MAX_LABEL_LENGTH,
   MAX_LATENESS_MS,
   RULE_ID_PATTERN,
+  RULE_BUILT_IN_SCENES,
   validateRule,
   validateRules,
   checkRulesForSave,

@@ -967,9 +967,9 @@ async function restoreLightSnapshot(bridgeIp, username, snapshot) {
   for (const r of results) if (r.unattempted && !failed.includes(r.id)) failed.push(r.id);
   if (fatal) return failure('hue', fatal.code, fatal.message);
   if (failed.length) {
-    return failure('hue', 'RESTORE_PARTIAL', `Could not restore ${failed.length} light(s): ${failed.join(', ')}`);
+    return failure('hue', 'RESTORE_PARTIAL', `Could not restore ${failed.length} light${failed.length === 1 ? '' : 's'}: ${failed.join(', ')}`);
   }
-  return result('hue', true, 'RESTORED', `Restored ${restored} light(s)${manual ? `; ${manual} switched off by hand stayed off` : ''}`);
+  return result('hue', true, 'RESTORED', `Restored ${restored} light${restored === 1 ? '' : 's'}${manual ? `; ${manual} switched off by hand stayed off` : ''}`);
 }
 
 // Restore the snapshot captured at dim start. Returns a truthful result —
@@ -1390,7 +1390,7 @@ function summarizeHueAction(results) {
     return failure('hue', 'PARTIAL', `${failedCount} of ${results.length} light updates failed`);
   }
   const skipped = results.filter(r => r.skipped || r.released).length;
-  return result('hue', true, 'OK', `${results.length - skipped} light(s) updated${skipped ? `; ${skipped} left under manual control` : ''}`);
+  return result('hue', true, 'OK', `${results.length - skipped} light${results.length - skipped === 1 ? '' : 's'} updated${skipped ? `; ${skipped} left under manual control` : ''}`);
 }
 
 // preservePower: adjust only lights that are on right now (read live), never

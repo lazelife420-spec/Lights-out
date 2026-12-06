@@ -229,7 +229,7 @@ function setupSettingsSearch() {
       for (const light of lights) if (!known.has(light.ip)) known.set(light.ip, { ip: light.ip, name: '', room: '' });
       renderWizDevices([...known.values()]);
       document.getElementById('wiz-addresses')?.dispatchEvent(new Event('input', { bubbles: true }));
-      if(status) status.textContent=`Found ${lights.length} WiZ light(s). Select the lights or room to control, then Verify connection.`;
+      if(status) status.textContent=`Found ${lights.length} WiZ light${lights.length === 1 ? '' : 's'}. Select the lights or room to control, then Verify connection.`;
     } catch { if(status) status.textContent='Discovery could not finish. Enter the light IP addresses to connect directly.'; }
     finally { button.disabled=false; }
   });

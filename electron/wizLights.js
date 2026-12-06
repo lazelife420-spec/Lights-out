@@ -160,7 +160,7 @@ async function verify(addresses) {
   const replies = await Promise.all(ips.map(ip => request(ip, 'getPilot')));
   const reachable = replies.filter(reply => reply.success).length;
   return { success: reachable === ips.length, code: reachable === ips.length ? 'VERIFIED' : 'UNREACHABLE',
-    message: reachable === ips.length ? `Connected: ${reachable} WiZ light(s). No light was changed.` : `${reachable} of ${ips.length} WiZ lights answered. Check Wi-Fi and Allow local communication in the WiZ app.`, reachable, total: ips.length };
+    message: reachable === ips.length ? `Connected: ${reachable} WiZ light${reachable === 1 ? '' : 's'}. No light was changed.` : `${reachable} of ${ips.length} WiZ lights answered. Check Wi-Fi and Allow local communication in the WiZ app.`, reachable, total: ips.length };
 }
 
 async function setLights(addresses, options, requestOptions, { preservePower = false, released = new Set(), isCurrent = () => true } = {}) {

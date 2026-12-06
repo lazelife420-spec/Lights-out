@@ -835,10 +835,10 @@
               <legend>Look</legend>
               <div class="lr-choices">
                 <label class="lr-choice"><input type="radio" name="lr-look" value="level" checked><span>Brightness and warmth</span></label>
-                <label class="lr-choice"><input type="radio" name="lr-look" value="scene"><span>A saved scene</span></label>
+                <label class="lr-choice"><input type="radio" name="lr-look" value="scene"><span>A scene</span></label>
               </div>
               <div class="lr-grid" id="lr-level-fields">
-                <label class="lr-field"><span class="lr-label">Brightness <output id="lr-level-out" for="lr-level">60%</output></span><input type="range" id="lr-level" min="10" max="100" step="5" value="60"></label>
+                <label class="lr-field"><span class="lr-label">Brightness <output id="lr-level-out" for="lr-level">60%</output></span><input type="range" id="lr-level" min="10" max="100" step="5" value="60" aria-label="Brightness"></label>
                 <label class="lr-field"><span class="lr-label">Warmth</span><select id="lr-white"></select></label>
               </div>
               <div class="lr-grid" id="lr-scene-fields" hidden>

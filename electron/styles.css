@@ -2669,6 +2669,7 @@ body[data-theme="aurora"] {
   --bg-elevated: #1d2647;
   --border-color: #2c3a63;
   --ring-bg: #161f3b;
+  --text-muted: #939cba;   /* 5.8:1 on the aurora card, 4.7:1 on hover */
 }
 
 body[data-theme="ember"] {

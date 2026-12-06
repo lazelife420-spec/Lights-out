@@ -33,6 +33,21 @@ QA-stamped package on 2026-12-06 (evidence in
 `scripts/e2e-runner.js`. The real-bulb check is still open: it needs the
 owner's approval in that session.
 
+A production-look pass followed in the real app (source, isolated profile,
+QA power lock, simulated bulbs). It covered the Lights page and Light rules in
+all six themes, a light that is not answering, a slow light, no lights set
+up, and a narrow window, and audited control names and text contrast. It
+fixed these:
+- the editor's brightness slider had no accessible name, because its label
+  named the `<output>` inside it;
+- Aurora's muted text was 4.29:1 and is now 5.8:1;
+- a light that is not answering showed a made-up 100% level;
+- an old "Did not confirm" note stayed after a Refresh;
+- "Confirmed." stayed on every card;
+- "Nothing was changed." showed on a page that had changed nothing;
+- the editor said "did not answer" when no lights were set up;
+- "light(s)" plurals.
+
 As built in step 2:
 - A light that is off shows its level and look controls disabled until it is
   switched on, because a change without `on` only adjusts lights that are on.
@@ -102,6 +117,14 @@ word before a release):
 - A scene rule set to **Adjust lights that are on** applies the scene only to
   lights that are on. A room or chosen light that is not set up any more is
   counted in the outcome; the rest still change.
+- **Built-in scenes in rules** (added in the polish pass after step 6): a rule
+  may use Night, Dim, Bright or Proof Foundry as well as a saved scene. Off is
+  left out, because **Turn off** does that. Built-in scene IDs are reserved, so
+  a saved or imported scene can never take one ("Night!" is saved as
+  `night-2`). Scenes had not been released, so no saved library held one. A
+  scene that changes only lights already on (Night, Dim, or a saved scene
+  marked so) reads "Apply the scene … to lights that are on", never "Turn on".
+  **Adjust** applies Bright or Proof Foundry without switching a light on.
 - The calendar save the Bedtime rules use cannot change light rules or the
   switch: only the light-rule calls can.
 - Outcomes in Recent routine outcomes: Lights changed, Some lights changed,

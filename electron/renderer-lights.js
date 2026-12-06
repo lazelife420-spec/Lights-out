@@ -70,7 +70,8 @@ const LightsPanelModel = (() => {
   // - The webhook cannot report its state: it gets On and Off buttons, and its
   //   level and warmth are sent with On.
   // - A light that is not answering, or the webhook while a run holds it, can
-  //   only be read again.
+  //   only be read again. A light that is not answering shows no level or look
+  //   at all: its values are unknown, so none is made up.
   function controlsFor(light) {
     const webhook = isWebhook(light);
     const out = {
@@ -94,6 +95,10 @@ const LightsPanelModel = (() => {
     if (!light.reachable || !light.stateKnown) {
       out.powerEnabled = false;
       out.lookEnabled = false;
+      out.level = false;
+      out.white = false;
+      out.color = false;
+      out.scene = false;
       out.hint = 'Not answering. Check that it has power, then Refresh.';
       return out;
     }
@@ -201,10 +206,14 @@ const LightsPanelModel = (() => {
   }
 
   // Why the page cannot list lights, and whether Settings › Lighting fixes it.
+  // What the page says when it cannot list lights. Main's messages for these
+  // codes are written for a refused change ("Nothing was changed."); here
+  // nothing was asked for, so the page says what to do instead.
   function setupMessage(result) {
     if (!result) return { text: 'Lights could not be read.', link: false };
-    const link = result.code === 'NOT_SET_UP' || result.code === 'NOT_VERIFIED';
-    return { text: result.message || 'Lights could not be read.', link };
+    if (result.code === 'NOT_SET_UP') return { text: 'Choose your lights in Settings › Lighting and verify them to see them here.', link: true };
+    if (result.code === 'NOT_VERIFIED') return { text: 'Verify your lights in Settings › Lighting to see them here.', link: true };
+    return { text: result.message || 'Lights could not be read.', link: false };
   }
 
   return Object.freeze({
@@ -285,6 +294,7 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
   }
 
   function clearRows() {
+    for (const row of rows.values()) clearTimeout(row.resultTimer);
     rows.clear();
     list.replaceChildren();
   }
@@ -324,7 +334,7 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
       upsertRow(light);
     }
     for (const [id, row] of rows) {
-      if (!seen.has(id)) { row.li.remove(); rows.delete(id); }
+      if (!seen.has(id)) { clearTimeout(row.resultTimer); row.li.remove(); rows.delete(id); }
     }
     // Keep the list in the order main reports it.
     for (const light of result.lights || []) list.appendChild(rows.get(light.id).li);
@@ -528,12 +538,18 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
     refs.hint.hidden = !controls.hint;
   }
 
+  // A row's message is about its last change. "Confirmed." has done its job
+  // once seen and fades; a problem stays until the next change or Refresh.
+  const CONFIRMED_SHOWN_MS = 6000;
   function setRowResult(id, text, tone) {
     const row = rows.get(id);
     if (!row) return;
+    clearTimeout(row.resultTimer);
+    row.resultTimer = null;
     row.refs.result.textContent = text;
     row.refs.result.dataset.tone = tone || '';
     row.refs.result.hidden = !text;
+    if (text && tone === 'ok') row.resultTimer = setTimeout(() => setRowResult(id, '', ''), CONFIRMED_SHOWN_MS);
   }
 
   // ── Changing ─────────────────────────────────────────────────────────────
@@ -953,7 +969,12 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
     disarmDelete();
   }
 
-  btnRefresh.addEventListener('click', () => { statusSource = 'read'; void readLights(); });
+  btnRefresh.addEventListener('click', () => {
+    statusSource = 'read';
+    // A fresh read replaces what the last change said.
+    for (const id of rows.keys()) if (!busy.has(id)) setRowResult(id, '', '');
+    void readLights();
+  });
   btnSetup.addEventListener('click', () => { if (typeof openSettingsCategory === 'function') void openSettingsCategory('lighting'); });
   btnAllOn.addEventListener('click', () => sendBulk('on'));
   btnAllOff.addEventListener('click', () => sendBulk('off'));

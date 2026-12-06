@@ -517,15 +517,16 @@ async function knownLightIds() {
 // ── Scenes (lightScenes.js validates; this applies and captures) ────────────
 
 // ref: { kind: 'builtin' | 'saved', id }; library: the saved scenes.
-// onlyLightsAlreadyOn: true applies a saved scene as if it were marked "Only
-// lights already on" (a light rule that adjusts lights); it never loosens one.
+// onlyLightsAlreadyOn: true applies a scene, saved or built-in, as if it were
+// marked "Only lights already on" (a light rule that adjusts lights); it never
+// loosens one.
 async function applyScene(ref, library, { realLightsAllowed = true, onlyLightsAlreadyOn = false } = {}) {
   const checked = lightScenes.validateSceneRef(ref);
   if (!checked) return refuse('INVALID_REQUEST', 'That scene is not valid. Nothing was changed.');
   let scene = checked.kind === 'builtin' ? lightScenes.builtInScene(checked.id)
     : lightScenes.validateLibrary(library).find(item => item.id === checked.id);
   if (!scene) return refuse('UNKNOWN_SCENE', 'That scene no longer exists. Nothing was changed.');
-  if (onlyLightsAlreadyOn === true && !scene.builtIn) scene = { ...scene, onlyLightsAlreadyOn: true };
+  if (onlyLightsAlreadyOn === true) scene = { ...scene, onlyLightsAlreadyOn: true };
   const known = await knownLightIds();
   if (!known.success) return known;
   const plan = lightScenes.planScene(scene, known.ids, known.provider);

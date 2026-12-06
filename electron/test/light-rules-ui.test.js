@@ -122,6 +122,10 @@ test('a card says when and what, in words', () => {
   assert.equal(M.whatText(r({ look: 'scene', scene: 'evening' }), names), 'Turn on the scene “Evening”');
   assert.equal(M.whatText(r({ mode: 'adjust', look: 'scene', scene: 'gone' }), names), 'Apply a scene that is no longer saved to lights that are on');
   assert.equal(M.whatText(r({ white: 4100 }), names), 'Turn on all lights at 60%, 4100 K');
+  const withBuiltIns = { ...names, sceneName: id => ({ night: 'Night', 'proof-foundry': 'Proof Foundry' })[id] || '', sceneOnlyOn: id => id === 'night' };
+  assert.equal(M.whatText(r({ look: 'scene', scene: 'proof-foundry' }), withBuiltIns), 'Turn on the scene “Proof Foundry”');
+  assert.equal(M.whatText(r({ look: 'scene', scene: 'night' }), withBuiltIns), 'Apply the scene “Night” to lights that are on',
+    'Night never switches a light on, so the card does not say Turn on');
 });
 
 test('the next run follows the same calendar rules as the schedule', () => {
