@@ -172,6 +172,122 @@
 .light-result[data-tone="warn"] { color: var(--accent-amber); }
 .light-result[data-tone="bad"] { color: var(--accent-red); }
 
+/* ── Scenes ── */
+.lights-scenes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+}
+.lights-scenes[hidden], .lights-scene-form[hidden], .lights-scene-save-hint[hidden], .lights-scene-empty[hidden],
+.lights-scene-list[hidden], .lights-scenes-actions [hidden] { display: none; }
+.lights-scenes[aria-busy="true"] .lights-scene-list,
+.lights-scenes[aria-busy="true"] .lights-scene-chips { opacity: 0.75; }
+.lights-scenes-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.lights-scenes-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#btn-lights-scene-edit[aria-pressed="true"] { color: var(--text-primary); border-color: var(--accent-cyan); }
+.lights-scenes-title { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.lights-scenes .btn-quiet:disabled, .lights-scenes .peer-act:disabled { opacity: 0.5; cursor: default; }
+
+.lights-scene-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 8px;
+}
+.scene-chip {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--dur-fast, 120ms) ease, background var(--dur-fast, 120ms) ease;
+}
+.scene-chip:hover:not(:disabled) { border-color: var(--accent-amber); background: rgba(245, 184, 61, 0.06); }
+.scene-chip:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+.scene-chip:disabled { opacity: 0.5; cursor: default; }
+.scene-chip-name { font-size: 13px; font-weight: 650; }
+.scene-chip-desc { font-size: 11.5px; line-height: 1.35; color: var(--text-muted); }
+.scene-chip--saved { border-style: solid; border-color: rgba(245, 184, 61, 0.32); }
+
+.lights-scene-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}
+.lights-scene-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.lights-scene-name input, .scene-rename {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  min-height: 28px;
+  width: 220px;
+  max-width: 100%;
+}
+.lights-scene-name input:focus-visible, .scene-rename:focus-visible,
+.lights-check input:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+.lights-scene-name input[aria-invalid="true"] { border-color: var(--accent-red); }
+.lights-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+.lights-check input { accent-color: var(--accent-amber); margin: 0; }
+.lights-check input:disabled { cursor: default; }
+.lights-scene-form-hint { flex-basis: 100%; margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--text-muted); }
+.lights-scene-form-actions { display: flex; gap: 8px; }
+.lights-scene-save-hint, .lights-scene-empty { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+
+.lights-scene-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.scene-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.scene-row-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; flex: 1 1 200px; }
+.scene-row-name { font-size: 13.5px; font-weight: 650; color: var(--text-primary); overflow-wrap: anywhere; }
+.scene-row-meta { font-size: 11.5px; color: var(--text-muted); }
+.scene-row-hint { font-size: 11.5px; color: var(--accent-amber); }
+.scene-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.scene-delete.is-armed { color: var(--accent-red); border-color: var(--accent-red); }
+
+/* Dawn (the light theme): the shared lavender action ink is too pale on
+   cream, and its amber is dark, so the On switch takes light text. */
+body[data-theme="dawn"] .lights-page .peer-act:not(.peer-act--stop) {
+  color: #4f468f;
+  background: rgba(79, 70, 143, 0.06);
+  border-color: rgba(79, 70, 143, 0.4);
+}
+body[data-theme="dawn"] .lights-page .peer-act:not(.peer-act--stop):hover { color: var(--text-primary); background: rgba(79, 70, 143, 0.12); }
+body[data-theme="dawn"] .light-switch[aria-checked="true"] { color: #fff9f0; }
+body[data-theme="dawn"] .light-row[data-state="on"] .light-dot { box-shadow: 0 0 6px rgba(128, 84, 0, 0.45); }
+body[data-theme="dawn"] .lights-note { background: rgba(78, 54, 20, 0.03); }
+
 @media (prefers-reduced-motion: reduce) {
-  .light-row, .light-switch { transition: none; }
+  .light-row, .light-switch, .scene-chip { transition: none; }
 }

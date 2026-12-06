@@ -25,6 +25,7 @@
 
 const wizLights = require('./wizLights');
 const smartLights = require('./smartLights');
+const lightScenes = require('./lightScenes');
 
 const MAX_IDS = 64;
 const LEVEL_RANGE = [10, 100];
@@ -332,14 +333,28 @@ function wizParams(change, adjusting) {
   return params;
 }
 
-async function setWizLight(ip, change) {
-  const adjusting = change.on === undefined;
+// A scene may ask a bulb for a look it cannot show (warmth on a dim-only
+// bulb). With bestEffort the unsupported part is left out and the rest sent;
+// without it the light is not changed.
+function withoutUnsupported(change, canColor, canWhite) {
+  const out = { ...change };
+  if (out.color !== undefined && canColor === false) delete out.color;
+  if (out.white !== undefined && canWhite === false) delete out.white;
+  return out;
+}
+
+async function setWizLight(ip, requested, bestEffort = false) {
   // A bulb whose type is known not to take colour or warmth is not sent one:
   // it might confirm a change it never made. Unknown types are tried.
   const caps = wizCapabilities.get(ip);
-  if (caps && ((change.color !== undefined && !caps.canColor) || (change.white !== undefined && !caps.canWhite))) {
-    return { id: ip, ok: false, code: 'UNSUPPORTED' };
+  const unsupported = caps && ((requested.color !== undefined && !caps.canColor) || (requested.white !== undefined && !caps.canWhite));
+  let change = requested;
+  if (unsupported) {
+    if (!bestEffort) return { id: ip, ok: false, code: 'UNSUPPORTED' };
+    change = withoutUnsupported(requested, caps.canColor, caps.canWhite);
+    if (change.on === undefined && change.level === undefined && change.scene === undefined) return { id: ip, ok: false, code: 'UNSUPPORTED' };
   }
+  const adjusting = change.on === undefined;
   if (adjusting) {
     // Adjust only a light that is on; never switch one on.
     const live = await wizLights.request(ip, 'getPilot', {}, { timeoutMs: WIZ_TIMEOUT_MS });
@@ -350,8 +365,9 @@ async function setWizLight(ip, change) {
   return reply.success ? { id: ip, ok: true, code: 'OK' } : { id: ip, ok: false, code: reply.code || 'NOT_CONFIRMED' };
 }
 
-function hueBody(change, light) {
-  if (change.on === false) return { body: { on: false, transitiontime: HUE_TRANSITION } };
+function hueBody(requested, light, bestEffort = false) {
+  if (requested.on === false) return { body: { on: false, transitiontime: HUE_TRANSITION } };
+  const change = bestEffort ? withoutUnsupported(requested, hueCanColor(light.type), hueCanWhite(light.type)) : requested;
   const body = change.on === true ? { on: true } : {};
   if (change.level !== undefined) body.bri = clamp(change.level / 100 * 254, [1, 254]);
   if (change.white !== undefined) {
@@ -362,14 +378,17 @@ function hueBody(change, light) {
     if (!hueCanColor(light.type)) return { unsupported: true };
     body.xy = hexToXy(change.color);
   }
+  if (!Object.keys(body).length) return { unsupported: true };
   body.transitiontime = HUE_TRANSITION;
   return { body };
 }
 
-async function setHueLights(config, ids, change, realLightsAllowed) {
+// pairs: [{ id, change }] in the order they are sent.
+async function setHueLights(config, pairs, realLightsAllowed, bestEffort, note) {
   return smartLights.runExclusive('hue', async () => {
     const read = await readHue(config);
     if (!read.success) return read;
+    const ids = pairs.map(pair => pair.id);
     const byId = new Map(read.lights.map(light => [String(light.id), light]));
     if (!ids.every(id => HUE_ID_PATTERN.test(id) && byId.has(id))) {
       return refuse('UNKNOWN_LIGHT', 'A light in this request is not one of your Hue lights in Lights Out. Nothing was changed.');
@@ -377,36 +396,36 @@ async function setHueLights(config, ids, change, realLightsAllowed) {
     if (!realLightsAllowed && !loopbackOnly(config, ids)) return refuse('QA_LAUNCH', QA_REFUSAL);
     const releasedFromRun = smartLights.releaseFromRun('hue', ids);
     const results = [];
-    for (let i = 0; i < ids.length; i++) {
-      const id = ids[i];
+    for (let i = 0; i < pairs.length; i++) {
+      const { id, change } = pairs[i];
       const light = byId.get(id);
       if (change.on === undefined && !light.on) { results.push({ id, ok: false, skipped: 'off', code: 'OFF' }); continue; }
-      const { body, unsupported } = hueBody(change, light);
+      const { body, unsupported } = hueBody(change, light, bestEffort);
       if (unsupported) { results.push({ id, ok: false, code: 'UNSUPPORTED' }); continue; }
       const res = await smartLights.setHueLightState(config.hueBridgeIp, config.hueUsername, id, body, { timeoutMs: HUE_READ_TIMEOUT_MS });
       if (res.released && change.on === undefined) results.push({ id, ok: false, skipped: 'off', code: 'OFF' });
       else results.push(res.success ? { id, ok: true, code: 'OK' } : { id, ok: false, code: res.code || 'NOT_CONFIRMED' });
-      if (i < ids.length - 1) await sleep(HUE_PACE_MS);
+      if (i < pairs.length - 1) await sleep(HUE_PACE_MS);
     }
-    return summarize('hue', results, releasedFromRun);
+    return summarize('hue', results, releasedFromRun, note);
   });
 }
 
-async function setWebhook(change) {
+async function setWebhook(change, extraNote = '') {
   if (smartLights.isRunHoldingLights()) {
     return refuse('RUN_HOLDS_WEBHOOK', 'A run is using the webhook light, and the webhook cannot report its state, so it cannot be taken out of the run. Change it after the run ends or is cancelled. Nothing was changed.');
   }
   if (change.color !== undefined) return refuse('UNSUPPORTED', 'The webhook takes on, off, level and warmth, not colour.');
   if (change.on === undefined) {
     return summarize('http', [{ id: WEBHOOK_ID, ok: false, skipped: 'unknown', code: 'STATE_UNKNOWN' }], [],
-      'The webhook cannot report whether its light is on, so an adjustment was not sent. Use On with a level instead.');
+      ['The webhook cannot report whether its light is on, so an adjustment was not sent. Use On with a level instead.', extraNote].filter(Boolean).join(' '));
   }
   const on = change.on === true;
   const brightness = on ? clamp((change.level ?? 100) / 100 * 254, [1, 254]) : 0;
   const colorTemp = change.white !== undefined ? clamp(1000000 / change.white, [153, 500]) : 366;
   const res = await smartLights.runExclusive('http', () => smartLights.invokeHttpLightAction(brightness, colorTemp, on));
   return summarize('http', [res && res.success ? { id: WEBHOOK_ID, ok: true, code: 'OK' }
-    : { id: WEBHOOK_ID, ok: false, code: (res && res.code) || 'NOT_CONFIRMED' }], []);
+    : { id: WEBHOOK_ID, ok: false, code: (res && res.code) || 'NOT_CONFIRMED' }], [], extraNote);
 }
 
 function summarize(provider, results, releasedFromRun, note = '') {
@@ -429,14 +448,36 @@ function summarize(provider, results, releasedFromRun, note = '') {
 }
 
 // request: { ids: [lightId], change: { on?, level?, white?, color?, scene? } }
-async function setLights(request, { realLightsAllowed = true } = {}) {
-  const valid = validateRequest(request);
-  if (!valid.success) return valid;
+async function setLights(request, options = {}) {
+  return setLightsBatch([request], options);
+}
+
+// Several changes at once (a scene): requests = [{ ids, change }]. Every
+// request is checked, and every light must be one of the setup's, before a
+// single light is touched; a light may appear in only one request. One
+// summary covers them all.
+// - bestEffort: a light that cannot show part of a look (warmth on a
+//   dim-only bulb) gets the rest instead of nothing.
+// - note: one more sentence for the summary (for example lights a scene
+//   names that are not set up).
+async function setLightsBatch(requests, { realLightsAllowed = true, bestEffort = false, note = '' } = {}) {
+  if (!Array.isArray(requests) || requests.length === 0 || requests.length > MAX_IDS) {
+    return refuse('INVALID_REQUEST', 'The light request is not valid.');
+  }
+  const groups = [];
+  for (const request of Array.from(requests)) {
+    const valid = validateRequest(request);
+    if (!valid.success) return valid;
+    groups.push(valid);
+  }
+  const pairs = groups.flatMap(group => group.ids.map(id => ({ id, change: group.change })));
+  const ids = pairs.map(pair => pair.id);
+  if (new Set(ids).size !== ids.length) return refuse('CONFLICT', 'A light appears twice in this change. Nothing was changed.');
+  if (ids.length > MAX_IDS) return refuse('TOO_MANY_LIGHTS', `At most ${MAX_IDS} lights can be changed at once.`);
   const setup = setupState();
   if (!setup.success) return setup;
   const { config } = setup;
-  const { ids, change } = valid;
-  if (change.scene !== undefined && config.provider !== 'wiz') {
+  if (pairs.some(pair => pair.change.scene !== undefined) && config.provider !== 'wiz') {
     return refuse('UNSUPPORTED', 'Built-in scenes are WiZ only. Nothing was changed.');
   }
   if (config.provider === 'wiz') {
@@ -448,20 +489,89 @@ async function setLights(request, { realLightsAllowed = true } = {}) {
     }
     if (realLightsAllowed !== true && !loopbackOnly(config, ids)) return refuse('QA_LAUNCH', QA_REFUSAL);
     const releasedFromRun = smartLights.releaseFromRun('wiz', ids);
-    const results = await smartLights.runExclusive('wiz', () => Promise.all(ids.map(ip => setWizLight(ip, change))));
-    return summarize('wiz', results, releasedFromRun);
+    const results = await smartLights.runExclusive('wiz', () => Promise.all(pairs.map(pair => setWizLight(pair.id, pair.change, bestEffort))));
+    return summarize('wiz', results, releasedFromRun, note);
   }
-  if (config.provider === 'hue') return setHueLights(config, ids, change, realLightsAllowed === true);
+  if (config.provider === 'hue') return setHueLights(config, pairs, realLightsAllowed === true, bestEffort, note);
   if (!ids.every(id => id === WEBHOOK_ID)) {
     return refuse('UNKNOWN_LIGHT', 'The webhook has one light, called webhook. Nothing was changed.');
   }
   if (realLightsAllowed !== true && !loopbackOnly(config, ids)) return refuse('QA_LAUNCH', QA_REFUSAL);
-  return setWebhook(change);
+  return setWebhook(pairs[0].change, note);
+}
+
+// The IDs of the lights the current setup has (for a scene's plan).
+async function knownLightIds() {
+  const setup = setupState();
+  if (!setup.success) return setup;
+  const { config } = setup;
+  if (config.provider === 'wiz') return { success: true, provider: 'wiz', ids: [...config.wizAddresses] };
+  if (config.provider === 'hue') {
+    const read = await readHue(config);
+    if (!read.success) return read;
+    return { success: true, provider: 'hue', ids: read.lights.map(light => String(light.id)) };
+  }
+  return { success: true, provider: 'http', ids: [WEBHOOK_ID] };
+}
+
+// ── Scenes (lightScenes.js validates; this applies and captures) ────────────
+
+// ref: { kind: 'builtin' | 'saved', id }; library: the saved scenes.
+async function applyScene(ref, library, { realLightsAllowed = true } = {}) {
+  const checked = lightScenes.validateSceneRef(ref);
+  if (!checked) return refuse('INVALID_REQUEST', 'That scene is not valid. Nothing was changed.');
+  const scene = checked.kind === 'builtin' ? lightScenes.builtInScene(checked.id)
+    : lightScenes.validateLibrary(library).find(item => item.id === checked.id);
+  if (!scene) return refuse('UNKNOWN_SCENE', 'That scene no longer exists. Nothing was changed.');
+  const known = await knownLightIds();
+  if (!known.success) return known;
+  const plan = lightScenes.planScene(scene, known.ids, known.provider);
+  const notes = [];
+  if (plan.notSetUp.length) {
+    notes.push(plan.notSetUp.length === 1 ? '1 light in this scene is not set up, so it was skipped.'
+      : `${plan.notSetUp.length} lights in this scene are not set up, so they were skipped.`);
+  }
+  if (plan.unchanged) {
+    notes.push(plan.unchanged === 1 ? '1 light was off in this scene and was left as it is.'
+      : `${plan.unchanged} lights were off in this scene and were left as they are.`);
+  }
+  if (!plan.groups.length) {
+    return { success: false, code: 'NOTHING_TO_CHANGE', provider: known.provider, scene: scene.name,
+      message: [`${scene.name}: nothing to change.`, ...notes].join(' '), confirmed: 0, total: 0, skippedOff: 0,
+      unconfirmed: [], releasedFromRun: [], notSetUp: plan.notSetUp, lights: [] };
+  }
+  const result = await setLightsBatch(plan.groups, { realLightsAllowed, bestEffort: true, note: notes.join(' ') });
+  return { ...result, scene: scene.name, notSetUp: plan.notSetUp, message: `${scene.name}: ${result.message}` };
+}
+
+// Saves the lights as they are now as a new scene.
+// request: { name, onlyLightsAlreadyOn? } -> { success, scene, library, message }
+async function captureScene(request, library) {
+  if (!isPlainObject(request) || unknownKeys(request, ['name', 'onlyLightsAlreadyOn']).length) {
+    return refuse('INVALID_REQUEST', 'The scene request is not valid.');
+  }
+  if (Object.hasOwn(request, 'onlyLightsAlreadyOn') && typeof request.onlyLightsAlreadyOn !== 'boolean') {
+    return refuse('INVALID_REQUEST', 'The scene request is not valid.');
+  }
+  const listed = await listLights();
+  if (!listed.ready) return listed;
+  if (!listed.success) return listed;
+  const made = lightScenes.sceneFromLights({ name: request.name, onlyLightsAlreadyOn: request.onlyLightsAlreadyOn === true,
+    provider: listed.provider, lights: listed.lights, library });
+  if (!made.ok) return refuse(made.error, made.message);
+  const saved = lightScenes.validateLibrary([...lightScenes.validateLibrary(library), made.scene]);
+  const parts = [`Saved ${made.scene.name} with ${made.scene.lights.length} light${made.scene.lights.length === 1 ? '' : 's'}.`];
+  if (made.skipped) parts.push(made.skipped === 1 ? '1 light was not answering and is not in the scene.' : `${made.skipped} lights were not answering and are not in the scene.`);
+  return { success: true, code: 'OK', scene: made.scene, library: saved, message: parts.join(' ') };
 }
 
 module.exports = {
   listLights,
   setLights,
+  setLightsBatch,
+  knownLightIds,
+  applyScene,
+  captureScene,
   // Exposed for unit tests
   validateRequest,
   hexToXy,

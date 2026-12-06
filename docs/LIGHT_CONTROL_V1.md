@@ -4,11 +4,14 @@ Status: **plan approved, being built.** Written 2026-12-06. On the same day the
 owner accepted the plan's answer to all five open questions ("Yes, as
 planned"); they are recorded under Decisions. Nothing here is in a release.
 Step 1 (`lightControl.js`, the run release, IPC and tests) is committed
-(`5efb617`). Step 2 (the Lights page) is built: `renderer-lights.js`,
-`lights-panel.css`, the nav item and the Devices link, with
-`test/lights-panel.test.js` and a smoke check. It was checked in the static
-preview against stubbed lights only; no real bulb has been driven by it.
-Steps 3 to 6 are not started.
+(`5efb617`). Step 2 (the Lights page: `renderer-lights.js`,
+`lights-panel.css`, the nav item and the Devices link) is committed
+(`f2695c7`). Step 3 (scenes) is built: `lightScenes.js`, scene apply and save
+in `lightControl.js`, five primary-window IPC calls, the Scenes section of the
+Lights page, the `lightScenes` settings section with import and export, with
+`test/light-scenes.test.js` (fuzz included) and a smoke check. Steps 2 and 3
+were checked in the static preview against stubbed lights only; no real bulb
+has been driven by them. Steps 4 to 6 are not started.
 
 As built in step 2:
 - A light that is off shows its level and look controls disabled until it is
@@ -18,6 +21,22 @@ As built in step 2:
 - All on / All off act on the lights the room filter shows, minus a webhook a
   run holds. All on sends `on: true` only, so each bulb keeps its own look.
 - Polls never overwrite the result line of the user's last change.
+
+As built in step 3:
+- Every scene, built-in or saved, is one chip that applies it. **Edit scenes**
+  shows the saved ones with Rename, Delete (pressed twice) and **Only lights
+  already on**. A scene's lights are never edited by hand: save it again.
+- Saved scenes live in their own settings section, `lightScenes`, not in
+  `smartLights`: a Lighting save never touches them, and an older build keeps
+  the section as it is.
+- A saved scene name cannot repeat another scene's or a built-in's name.
+- A light that cannot show part of a look (warmth on a dim-only bulb) gets the
+  rest of it instead of nothing.
+- Night and Dim are not offered for the webhook, which cannot say whether its
+  light is on. The webhook's look cannot be saved as a scene.
+- A scene saved from WiZ lights cannot be applied after a switch to Hue (and
+  the other way), and says so.
+- An import adds valid scenes to this PC's (same ID replaced, at most 16).
 
 Lights Out controls lights, but on the PC only as part of a timer. A run dims
 the selected lights and can switch them off at the end, and First Light

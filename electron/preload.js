@@ -114,6 +114,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // The Lights panel: IDs only, main maps and checks them.
   listLights: () => ipcRenderer.invoke('list-lights'),
   setLights: (request) => ipcRenderer.invoke('set-lights', request),
+  listLightScenes: () => ipcRenderer.invoke('list-light-scenes'),
+  applyLightScene: (ref) => ipcRenderer.invoke('apply-light-scene', ref),
+  saveLightScene: (request) => ipcRenderer.invoke('save-light-scene', request),
+  updateLightScene: (request) => ipcRenderer.invoke('update-light-scene', request),
+  deleteLightScene: (request) => ipcRenderer.invoke('delete-light-scene', request),
   previewLightCue: (name, action) => ipcRenderer.invoke('preview-light-cue', name, action),
   discoverHueBridge: () => ipcRenderer.invoke('discover-hue-bridge'),
   discoverWizLights: () => ipcRenderer.invoke('discover-wiz-lights'),

@@ -52,6 +52,7 @@ automatic `postinstall` hook.
 - **Status** - Tonight's plan shows the ending and end time; the Devices page shows battery, power plan, lights, Wi-Fi Guard and phone status
 - **Night Modes** - Declarative mode cards and My Modes; choosing one never starts it
 - **Lights** - Each configured WiZ or Hue light (or the webhook) with its live state, an on/off switch, level, warmth, colour for colour bulbs and WiZ scenes, plus All on / All off and a room filter (`renderer-lights.js`, `lightControl.js`). It sends light IDs only; main maps and checks every change. Live state is read when the page opens, every 5 s while it is shown, and after each change; nothing is read while it is hidden. It works in Test Mode, never starts, pauses or ends a timer, and never touches power or Wi-Fi. A light changed here while a run holds the lights leaves that run. The webhook cannot report its state, so it is read-only while a run holds the lights
+- **Scenes** - On the Lights page: Night, Dim, Bright and Off, plus up to 16 saved scenes made with **Save current as scene** (`lightScenes.js`). One click applies a scene. Night, Dim and a scene marked **Only lights already on** adjust lights that are on and never switch one on or off. **Edit scenes** renames or deletes saved scenes. A light a scene names but the current setup does not have is skipped and counted. Scenes are in Export all data, and an import adds valid ones to this PC's
 
 ### Power Integration
 - Shutdown, Restart, Sleep, Hibernate, Lock, Log out

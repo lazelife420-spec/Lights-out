@@ -20,6 +20,7 @@ const smartLights = require('./smartLights');
 const lightCues = require('./lightCues');
 const wizLights = require('./wizLights');
 const lightControl = require('./lightControl');
+const lightScenes = require('./lightScenes');
 const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
 const calendar = require('./calendar');
@@ -3413,7 +3414,7 @@ ipcMain.handle('import-all-data', async (event, jsonData, options = {}) => {
     if (parsed.settings) {
       const ALLOWED_SECTIONS = new Set([
         'window', 'app', 'calendar', 'smartLights', 'customization', 'lastLight',
-        'wifiGuard', 'contentBlocker', 'accountability', 'remoteControl', 'ritual'
+        'wifiGuard', 'contentBlocker', 'accountability', 'remoteControl', 'ritual', 'lightScenes'
       ]);
       for (const [section, raw] of Object.entries(parsed.settings)) {
         // A backup never restores an in-flight timer: resuming a stale run
@@ -3981,6 +3982,60 @@ ipcMain.handle('list-lights', async (event) => fromPrimaryWindow(event)
 ipcMain.handle('set-lights', async (event, request) => fromPrimaryWindow(event)
   ? lightControl.setLights(request, { realLightsAllowed: !(QA_POWER_LOCK || INSTALLER_QA_MODE) })
   : { ...LIGHTS_WINDOW_REFUSAL });
+// Light scenes (lightScenes.js). Saved scenes live in their own settings
+// section and are validated on every read, so a hand-edited file never
+// reaches a light. Saving, renaming and deleting run one at a time, so two
+// quick saves cannot drop each other.
+function savedLightScenes() {
+  return lightScenes.validateLibrary((settingsStore.getSection('lightScenes') || {}).scenes);
+}
+let lightSceneWrites = Promise.resolve();
+function writeLightScenes(task) {
+  const run = lightSceneWrites.then(task, task);
+  lightSceneWrites = run.catch(() => {});
+  return run;
+}
+function storeLightScenes(library, message, scene) {
+  try {
+    settingsStore.updateSection('lightScenes', { scenes: lightScenes.validateLibrary(library) }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your scenes. Nothing was changed.' };
+  }
+  return { success: true, code: 'OK', message, scene: scene ? { id: scene.id, name: scene.name } : null };
+}
+ipcMain.handle('list-light-scenes', async (event) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL, builtIn: [], saved: [], max: lightScenes.MAX_SCENES };
+  const provider = smartLights.getConfig().provider;
+  return { success: true, code: 'OK', provider, ...lightScenes.describeScenes(savedLightScenes(), provider) };
+});
+ipcMain.handle('apply-light-scene', async (event, ref) => fromPrimaryWindow(event)
+  ? lightControl.applyScene(ref, savedLightScenes(), { realLightsAllowed: !(QA_POWER_LOCK || INSTALLER_QA_MODE) })
+  : { ...LIGHTS_WINDOW_REFUSAL });
+ipcMain.handle('save-light-scene', async (event, request) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  return writeLightScenes(async () => {
+    const made = await lightControl.captureScene(request, savedLightScenes());
+    if (!made.success) return made;
+    return storeLightScenes(made.library, made.message, made.scene);
+  });
+});
+ipcMain.handle('update-light-scene', async (event, request) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  return writeLightScenes(async () => {
+    const { id, ...patch } = request && typeof request === 'object' && !Array.isArray(request) ? request : {};
+    const changed = lightScenes.updateScene(savedLightScenes(), id, patch);
+    if (!changed.ok) return { success: false, code: changed.error, message: `${changed.message} Nothing was changed.` };
+    return storeLightScenes(changed.library, `Saved ${changed.scene.name}.`, changed.scene);
+  });
+});
+ipcMain.handle('delete-light-scene', async (event, request) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  return writeLightScenes(async () => {
+    const removed = lightScenes.removeScene(savedLightScenes(), request && request.id);
+    if (!removed.ok) return { success: false, code: removed.error, message: `${removed.message} Nothing was changed.` };
+    return storeLightScenes(removed.library, `Deleted ${removed.scene.name}.`, removed.scene);
+  });
+});
 ipcMain.handle('discover-hue-bridge', async () => smartLights.findHueBridge());
 ipcMain.handle('discover-wiz-lights', async () => smartLights.discoverWizLights());
 ipcMain.handle('register-hue-bridge', async (event, bridgeIp) => smartLights.registerHueBridge(bridgeIp));

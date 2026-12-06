@@ -177,6 +177,31 @@ test('result tone and per-light lines follow the acknowledgements', () => {
   assert.equal(M.itemTone({ ok: false }), 'bad');
 });
 
+test('scenes: Night and Dim are not offered for the webhook; a scene from other lights cannot be applied', () => {
+  const night = { id: 'night', name: 'Night', onlyLightsAlreadyOn: true };
+  const bright = { id: 'bright', name: 'Bright', onlyLightsAlreadyOn: false };
+  assert.equal(M.builtInSceneState(night, 'wiz').enabled, true);
+  assert.equal(M.builtInSceneState(night, 'hue').enabled, true);
+  assert.equal(M.builtInSceneState(night, 'http').enabled, false);
+  assert.match(M.builtInSceneState(night, 'http').hint, /cannot report whether its light is on/);
+  assert.equal(M.builtInSceneState(bright, 'http').enabled, true);
+  assert.equal(M.savedSceneState({ provider: 'wiz', matchesProvider: true }).enabled, true);
+  const other = M.savedSceneState({ provider: 'wiz', matchesProvider: false });
+  assert.equal(other.enabled, false);
+  assert.match(other.hint, /Saved from your WiZ lights/);
+  assert.equal(M.savedSceneMeta({ lightCount: 1 }), '1 light');
+  assert.equal(M.savedSceneMeta({ lightCount: 3, onlyLightsAlreadyOn: true }), '3 lights · only lights already on');
+});
+
+test('scenes: Save current is offered unless the lights are the webhook or there are 16 scenes', () => {
+  assert.deepEqual(M.saveSceneState('wiz', 0, 16), { enabled: true, hint: '' });
+  assert.equal(M.saveSceneState('hue', 15, 16).enabled, true);
+  assert.equal(M.saveSceneState('wiz', 16, 16).enabled, false);
+  assert.match(M.saveSceneState('wiz', 16, 16).hint, /Delete one to save another/);
+  assert.equal(M.saveSceneState('http', 0, 16).enabled, false);
+  assert.equal(M.resultTone({ success: false, code: 'NOTHING_TO_CHANGE' }), 'warn');
+});
+
 test('setup message links to Settings only when Settings can fix it', () => {
   assert.equal(M.setupMessage({ code: 'NOT_SET_UP', message: 'x' }).link, true);
   assert.equal(M.setupMessage({ code: 'NOT_VERIFIED', message: 'x' }).link, true);
@@ -245,12 +270,29 @@ test('the page writes names and rooms as text, never as markup', () => {
   assert.doesNotMatch(pageSource, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
 });
 
-test('the page reaches main only through listLights and setLights, with IDs and a change', () => {
+test('the page reaches main only through the light and scene calls, with IDs, a change or a scene reference', () => {
   const apiCalls = [...pageSource.matchAll(/\bapi\.([A-Za-z]+)/g)].map(m => m[1]);
-  assert.deepEqual([...new Set(apiCalls)].sort(), ['listLights', 'setLights']);
+  assert.deepEqual([...new Set(apiCalls)].sort(), ['applyLightScene', 'deleteLightScene', 'listLightScenes', 'listLights',
+    'saveLightScene', 'setLights', 'updateLightScene']);
   assert.match(pageSource, /api\.setLights\(\{ ids, change \}\)/);
+  assert.match(pageSource, /api\.applyLightScene\(ref\)/);
+  assert.match(pageSource, /void applyScene\(\{ kind: kind === 'builtin' \? 'builtin' : 'saved', id: scene\.id \}, scene\.name\)/);
+  assert.match(pageSource, /api\.saveLightScene\(\{ name, onlyLightsAlreadyOn: sceneOnlyOn\.checked \}\)/);
+  assert.match(pageSource, /api\.deleteLightScene\(\{ id: scene\.id \}\)/);
   // No timer, power, Wi-Fi or settings call, and no window.electronAPI detour.
   assert.doesNotMatch(pageSource, /electronAPI|startTimer|cancelTimer|saveAppSettings|wifiGuard|powerAction/i);
+});
+
+test('scenes: delete asks twice, the form closes on Escape, and the list is read only when the page opens', () => {
+  assert.match(pageSource, /if \(!armedDelete \|\| armedDelete\.id !== scene\.id\) \{/);
+  assert.match(pageSource, /setTimeout\(disarmDelete, 5000\)/);
+  assert.match(pageSource, /sceneForm\.addEventListener\('keydown', event => \{\s*if \(event\.key === 'Escape'\)/);
+  assert.match(pageSource, /void readLights\(\);\s*void readScenes\(\);\s*\}/);
+  assert.doesNotMatch(extractFunction(pageSource, 'tick'), /readScenes/, 'the 5 s poll never re-reads the scene list');
+  assert.match(html, /<section class="lights-scenes" id="lights-scenes" hidden aria-labelledby="lights-scenes-title">/);
+  assert.match(html, /<input type="text" id="lights-scene-name" maxlength="60"/);
+  assert.match(html, /id="lights-scene-list" aria-label="Edit your scenes" hidden><\/ul>/, 'rename and delete stay behind Edit scenes');
+  assert.match(pageSource, /if \(status\.textContent === armedDelete\.prompt\) setStatus\('', '', 'read'\);/, 'the delete prompt goes when the arm expires');
 });
 
 test('the page polls only while visible and stops on hide', () => {
@@ -270,7 +312,7 @@ test('markup: Lights follows Tonight in the navigation; the page, script and sty
   assert.match(html, /<link rel="stylesheet" href="lights-panel\.css">/);
   assert.match(html, /id="lights-testmode-note" hidden>Test Mode is on\. It governs runs only, so changes here still switch your real lights\./);
   const pkg = JSON.parse(read('package.json'));
-  for (const file of ['renderer-lights.js', 'lights-panel.css', 'lightControl.js']) assert.ok(pkg.build.files.includes(file), file);
+  for (const file of ['renderer-lights.js', 'lights-panel.css', 'lightControl.js', 'lightScenes.js']) assert.ok(pkg.build.files.includes(file), file);
 });
 
 test('Devices links to the page once lights are verified', () => {

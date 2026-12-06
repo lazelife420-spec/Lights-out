@@ -1589,6 +1589,29 @@ check('lights page: nav after Tonight, live read only while shown, IDs-only chan
   assert(pkg.build.files.includes('renderer-lights.js') && pkg.build.files.includes('lights-panel.css'), 'renderer-lights.js and lights-panel.css must ship');
 });
 
+check('light scenes: primary-window IPC, saved scenes validated on every read, QA loopback only, own settings section, preview inert', () => {
+  assertMatch(mainSrc, /const lightScenes = require\('\.\/lightScenes'\);/, 'main must load lightScenes');
+  const settingsSrc = fs.readFileSync(path.join(root, 'settings.js'), 'utf8');
+  for (const channel of ['list-light-scenes', 'apply-light-scene', 'save-light-scene', 'update-light-scene', 'delete-light-scene']) {
+    const at = mainSrc.indexOf(`ipcMain.handle('${channel}'`);
+    assert(at > 0, `${channel} handler missing`);
+    assert(/fromPrimaryWindow\(event\)/.test(mainSrc.slice(at, at + 260)), `${channel} must be primary-window only`);
+  }
+  assertMatch(mainSrc, /function savedLightScenes\(\) \{\s*return lightScenes\.validateLibrary\(\(settingsStore\.getSection\('lightScenes'\) \|\| \{\}\)\.scenes\);/, 'saved scenes must be validated on every read');
+  assertMatch(mainSrc, /lightControl\.applyScene\(ref, savedLightScenes\(\), \{ realLightsAllowed: !\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\) \}\)/, 'apply-light-scene must be loopback-only for QA launches');
+  assertMatch(mainSrc, /'remoteControl', 'ritual', 'lightScenes'\s*\]\);/, 'import must accept the lightScenes section');
+  assertMatch(settingsSrc, /lightScenes: \{\s*scenes: \[\]\s*\}/, 'settings must default to no saved scenes');
+  assertMatch(settingsSrc, /if \(section === 'lightScenes'\) \{[\s\S]{0,200}lightScenes\.mergeLibraries\(current, patch\.scenes\)/, 'an import must validate and merge scenes');
+  for (const name of ['listLightScenes', 'applyLightScene', 'saveLightScene', 'updateLightScene', 'deleteLightScene']) {
+    assert(new RegExp(`${name}: \\(`).test(preloadSrc), `preload ${name} bridge missing`);
+    assert(new RegExp(`${name}: async \\(\\) => \\(\\{ success: false, code: 'PREVIEW'`).test(rendererSrc), `preview fallback ${name} must do nothing`);
+  }
+  const scenesSrc = fs.readFileSync(path.join(root, 'lightScenes.js'), 'utf8');
+  assert(!/require\(/.test(scenesSrc), 'lightScenes.js must stay pure');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert(pkg.build.files.includes('lightScenes.js'), 'lightScenes.js must ship (package.json build.files)');
+});
+
 check('receipts: export-receipts IPC handler and preload bridge wired', () => {
   assertMatch(mainSrc, /ipcMain\.handle\('export-receipts'.*\n.*runReceipts\.getAllReceiptsForExport\(\)/, 'export-receipts IPC handler missing or not wired to runReceipts.getAllReceiptsForExport');
   assertMatch(preloadSrc, /exportReceipts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\('export-receipts'\)/, 'preload exportReceipts bridge missing');

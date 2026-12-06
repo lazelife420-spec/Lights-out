@@ -10,6 +10,7 @@ const fs = require('fs');
 // several tests compile settings.js with their own require(), which resolves
 // './x' against the test folder; __dirname is still this folder there.
 const clockFaces = require(path.join(__dirname, 'clockFaces.js'));
+const lightScenes = require(path.join(__dirname, 'lightScenes.js'));
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -267,6 +268,12 @@ function importableSection(section, value) {
   }
   if (section === 'calendar') return migrateLegacyCalendar(patch);
   if (section === 'accountability') delete patch.partners;
+  // Imported scenes are validated and added to this PC's: a scene with the
+  // same ID is replaced, new ones are added while there is room.
+  if (section === 'lightScenes') {
+    const current = (ensureLoaded().lightScenes || {}).scenes;
+    return { scenes: lightScenes.mergeLibraries(current, patch.scenes) };
+  }
   return patch;
 }
 
@@ -508,6 +515,13 @@ const DEFAULTS = {
     port: 58732,
     lanIp: '',
     token: ''
+  },
+  // Light scenes (docs/LIGHT_CONTROL_V1.md, step 3): saved looks for the
+  // Lights page, validated by lightScenes.js on every read and import. A
+  // section of its own: Settings › Lighting saves never touch it, and an
+  // older build keeps it as it is (deepMerge keeps unknown sections).
+  lightScenes: {
+    scenes: []
   },
   // Persisted running-timer snapshot for crash/quit recovery. null when idle.
   activeTimer: null

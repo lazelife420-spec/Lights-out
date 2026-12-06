@@ -1066,6 +1066,34 @@
           </label>
         </div>
 
+        <!-- Scenes (step 3): built-in looks and the user's saved ones. A scene
+             sends light IDs main already knows (lightScenes.js validates every
+             saved scene); names are shown with textContent only. -->
+        <section class="lights-scenes" id="lights-scenes" hidden aria-labelledby="lights-scenes-title">
+          <div class="lights-scenes-head">
+            <h3 class="lights-scenes-title" id="lights-scenes-title">Scenes</h3>
+            <div class="lights-scenes-actions">
+              <button type="button" class="btn-quiet" id="btn-lights-scene-edit" aria-pressed="false" aria-controls="lights-scene-list" hidden>Edit scenes</button>
+              <button type="button" class="btn-quiet" id="btn-lights-scene-new" aria-expanded="false" aria-controls="lights-scene-form">Save current as scene</button>
+            </div>
+          </div>
+          <div class="lights-scene-chips" id="lights-scene-chips" role="group" aria-label="Apply a scene"></div>
+          <form class="lights-scene-form" id="lights-scene-form" hidden novalidate>
+            <label class="lights-scene-name">Name
+              <input type="text" id="lights-scene-name" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="lights-scene-form-hint">
+            </label>
+            <label class="lights-check"><input type="checkbox" id="lights-scene-only-on"> Only lights already on</label>
+            <p class="lights-scene-form-hint" id="lights-scene-form-hint">Saves each light as it is now: on or off, level and look. With <em>Only lights already on</em>, the scene adjusts lights that are on and never switches one on or off.</p>
+            <div class="lights-scene-form-actions">
+              <button type="submit" class="peer-act" id="btn-lights-scene-save">Save scene</button>
+              <button type="button" class="btn-quiet" id="btn-lights-scene-cancel">Cancel</button>
+            </div>
+          </form>
+          <p class="lights-scene-save-hint" id="lights-scene-save-hint" hidden></p>
+          <p class="lights-scene-empty" id="lights-scene-empty" hidden>Set your lights the way you like them, then choose Save current as scene to keep that look.</p>
+          <ul class="lights-scene-list" id="lights-scene-list" aria-label="Edit your scenes" hidden></ul>
+        </section>
+
         <p class="lights-status" id="lights-status" role="status" aria-live="polite"></p>
         <ul class="lights-list" id="lights-list" aria-label="Your lights"></ul>
       </section>

@@ -183,8 +183,12 @@ test('a QA, proof or installer-verification launch changes only loopback lights'
 test('the module never reaches the timer, power, Wi-Fi or settings', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'lightControl.js'), 'utf8');
   const requires = [...src.matchAll(/require\(\s*'([^']+)'\s*\)/g)].map(m => m[1]).sort();
-  assert.deepEqual(requires, ['./smartLights', './wizLights']);
+  assert.deepEqual(requires, ['./lightScenes', './smartLights', './wizLights']);
   assert.doesNotMatch(src, /dryRun|startTimer|cancelTimer|shutdown|wifiGuard|settingsStore|child_process/);
+  // lightScenes.js (step 3) is pure: it requires nothing at all.
+  const scenes = fs.readFileSync(path.join(__dirname, '..', 'lightScenes.js'), 'utf8');
+  assert.equal([...scenes.matchAll(/require\(/g)].length, 0);
+  assert.doesNotMatch(scenes, /dryRun|startTimer|cancelTimer|shutdown|wifiGuard|settingsStore|child_process/);
 });
 
 // ── WiZ reads and writes ────────────────────────────────────────────────────

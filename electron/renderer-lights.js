@@ -114,11 +114,48 @@ const LightsPanelModel = (() => {
     return filterByRoom(lights, room).filter(light => !light.readOnly).map(light => light.id);
   }
 
-  // 'ok' | 'warn' | 'bad' for a set-lights result.
+  // 'ok' | 'warn' | 'bad' for a set-lights or apply-scene result.
   function resultTone(result) {
     if (!result) return 'bad';
     if (result.success) return 'ok';
-    return result.code === 'PARTIAL' || result.code === 'SKIPPED' ? 'warn' : 'bad';
+    return ['PARTIAL', 'SKIPPED', 'NOTHING_TO_CHANGE'].includes(result.code) ? 'warn' : 'bad';
+  }
+
+  // ── Scenes ──
+  const PROVIDER_NAMES = Object.freeze({ wiz: 'WiZ', hue: 'Hue', http: 'webhook' });
+
+  // A built-in scene with the current lights: Night and Dim adjust only lights
+  // that are on, and the webhook cannot say whether its light is on.
+  function builtInSceneState(scene, provider) {
+    if (provider === 'http' && scene && scene.onlyLightsAlreadyOn) {
+      return { enabled: false, hint: 'The webhook cannot report whether its light is on, so this scene cannot be used with it.' };
+    }
+    return { enabled: true, hint: '' };
+  }
+
+  // A saved scene's line under its name.
+  function savedSceneMeta(scene) {
+    if (!scene) return '';
+    const count = Number(scene.lightCount) || 0;
+    const parts = [`${count} light${count === 1 ? '' : 's'}`];
+    if (scene.onlyLightsAlreadyOn) parts.push('only lights already on');
+    return parts.join(' · ');
+  }
+
+  // A saved scene can be applied only with the kind of lights it was saved from.
+  function savedSceneState(scene) {
+    if (scene && scene.matchesProvider === false) {
+      const made = PROVIDER_NAMES[scene.provider] || 'other';
+      return { enabled: false, hint: `Saved from your ${made} lights, which are no longer set up, so it cannot be applied.` };
+    }
+    return { enabled: true, hint: '' };
+  }
+
+  // Whether Save current as scene can be used, and why not.
+  function saveSceneState(provider, savedCount, max) {
+    if (provider === 'http') return { enabled: false, hint: 'The webhook cannot report its state, so its look cannot be saved as a scene.' };
+    if (Number(savedCount) >= Number(max)) return { enabled: false, hint: `You have ${max} scenes, the most Lights Out keeps. Delete one to save another.` };
+    return { enabled: true, hint: '' };
   }
 
   // One light's line after a change, from main's acknowledgement.
@@ -173,7 +210,8 @@ const LightsPanelModel = (() => {
   return Object.freeze({
     REFRESH_MS, LEVEL_RANGE, WHITE_RANGE, WIZ_SCENES,
     sceneName, stateText, stateTone, controlsFor, filterByRoom, bulkIds,
-    resultTone, itemText, itemTone, changeFor, setupMessage
+    resultTone, itemText, itemTone, changeFor, setupMessage,
+    builtInSceneState, savedSceneMeta, savedSceneState, saveSceneState
   });
 })();
 
@@ -209,6 +247,7 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
   // Polls refresh the status line only while it shows a read, never over the
   // result of the user's last change.
   let statusSource = 'read';
+  let sceneBusy = false;       // a scene is being applied, saved or changed
 
   // Mini mode shows only the timer puck, so the page counts as hidden there.
   const pageVisible = () => panel.style.display !== 'none' && !document.hidden
@@ -261,6 +300,7 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
       runNote.hidden = true;
       current = null;
       clearRows();
+      renderScenes();
       setStatus('', '', 'read');
       return;
     }
@@ -271,6 +311,7 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
       toolbar.hidden = true;
       current = null;
       clearRows();
+      renderScenes();
       setStatus(result.message || 'Lights could not be read.', 'bad', 'read');
       return;
     }
@@ -288,6 +329,7 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
     // Keep the list in the order main reports it.
     for (const light of result.lights || []) list.appendChild(rows.get(light.id).li);
     applyRoomFilter();
+    renderScenes();
     if (statusSource === 'read') setStatus(result.message || '', '', 'read');
   }
 
@@ -311,7 +353,7 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
     const room = roomSelect.value;
     for (const { li, light } of rows.values()) li.hidden = Boolean(room) && light.room !== room;
     const ids = current ? M.bulkIds(current.lights, room) : [];
-    const anyBusy = ids.some(id => busy.has(id));
+    const anyBusy = sceneBusy || ids.some(id => busy.has(id));
     btnAllOn.disabled = !ids.length || anyBusy;
     btnAllOff.disabled = !ids.length || anyBusy;
     btnAllOn.setAttribute('aria-label', room ? `Turn on every light in ${room}` : 'Turn on every light');
@@ -534,6 +576,357 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
     void sendChange(ids, M.changeFor(kind));
   }
 
+  // ── Scenes ───────────────────────────────────────────────────────────────
+  // Built-in and saved scenes, each one chip that applies it. Edit scenes
+  // shows the saved ones with Rename, Delete and "Only lights already on".
+  // The list is read when the page opens and after each save, rename or
+  // delete; applying a scene reads the lights again.
+
+  const scenesBox = $('lights-scenes');
+  const sceneChips = $('lights-scene-chips');
+  const sceneList = $('lights-scene-list');
+  const btnSceneEdit = $('btn-lights-scene-edit');
+  const sceneEmpty = $('lights-scene-empty');
+  const sceneForm = $('lights-scene-form');
+  const sceneNameInput = $('lights-scene-name');
+  const sceneOnlyOn = $('lights-scene-only-on');
+  const btnSceneNew = $('btn-lights-scene-new');
+  const btnSceneSave = $('btn-lights-scene-save');
+  const btnSceneCancel = $('btn-lights-scene-cancel');
+  const sceneSaveHint = $('lights-scene-save-hint');
+
+  let scenes = null;        // the last list-light-scenes result
+  let scenesKey = '';       // what the scene buttons were last built from
+  let scenesSeq = 0;
+  let armedDelete = null;   // { id, timer } while Delete waits for its second press
+  let renaming = null;      // the saved scene ID being renamed
+  let editing = false;      // Edit scenes is open
+
+  const hasApi = name => typeof api === 'object' && api && typeof api[name] === 'function';
+
+  async function readScenes() {
+    const seq = ++scenesSeq;
+    let result = null;
+    try {
+      if (hasApi('listLightScenes')) result = await api.listLightScenes();
+    } catch (_) { result = null; }
+    if (seq !== scenesSeq) return;
+    scenes = result && result.success ? result : null;
+    renderScenes();
+  }
+
+  function button(className, text) {
+    const node = el('button', className, text);
+    node.type = 'button';
+    return node;
+  }
+
+  // Rebuilds the buttons only when the scenes, the lights' kind or a rename
+  // changed, keeping focus on the same control; otherwise only syncs states.
+  function renderScenes() {
+    const show = Boolean(current && scenes);
+    scenesBox.hidden = !show;
+    if (!show) { scenesKey = ''; return; }
+    const saved = scenes.saved || [];
+    // Edit scenes closes when the last saved scene is deleted.
+    if (!saved.length) { editing = false; renaming = null; }
+    const key = JSON.stringify([current.provider, scenes.builtIn, saved, renaming, editing]);
+    if (key !== scenesKey) {
+      const focused = document.activeElement && scenesBox.contains(document.activeElement)
+        ? document.activeElement.dataset.focusKey : '';
+      scenesKey = key;
+      buildChips();
+      buildEditList();
+      btnSceneEdit.hidden = !saved.length;
+      btnSceneEdit.setAttribute('aria-pressed', String(editing));
+      btnSceneEdit.textContent = editing ? 'Done' : 'Edit scenes';
+      sceneList.hidden = !editing;
+      sceneEmpty.hidden = saved.length > 0;
+      const again = focused && scenesBox.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`);
+      if (again) again.focus();
+    }
+    syncSceneControls();
+  }
+
+  function chip(kind, scene, usable, desc) {
+    const node = button(`scene-chip scene-chip--${kind}`);
+    node.dataset.focusKey = `${kind}:${scene.id}`;
+    node.dataset.usable = String(usable.enabled);
+    const text = usable.enabled ? desc : usable.hint;
+    node.append(el('span', 'scene-chip-name', scene.name), el('span', 'scene-chip-desc', text));
+    node.setAttribute('aria-label', `Apply ${scene.name}. ${text}`);
+    node.addEventListener('click', () => void applyScene({ kind: kind === 'builtin' ? 'builtin' : 'saved', id: scene.id }, scene.name));
+    return node;
+  }
+
+  function buildChips() {
+    sceneChips.replaceChildren(
+      ...scenes.builtIn.map(scene => chip('builtin', scene, M.builtInSceneState(scene, current.provider), scene.description)),
+      ...(scenes.saved || []).map(scene => chip('saved', scene, M.savedSceneState(scene), M.savedSceneMeta(scene)))
+    );
+  }
+
+  function buildEditList() {
+    const saved = editing ? scenes.saved || [] : [];
+    sceneList.replaceChildren(...saved.map(scene => {
+      const usable = M.savedSceneState(scene);
+      const li = el('li', 'scene-row');
+      li.dataset.usable = String(usable.enabled);
+      const text = el('div', 'scene-row-text');
+      if (renaming === scene.id) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'scene-rename';
+        input.maxLength = 60;
+        input.value = scene.name;
+        input.dataset.focusKey = `rename:${scene.id}`;
+        input.setAttribute('aria-label', `New name for ${scene.name}`);
+        input.addEventListener('keydown', event => {
+          if (event.key === 'Enter') { event.preventDefault(); void renameScene(scene, input.value); }
+          if (event.key === 'Escape') { event.preventDefault(); stopRename(scene.id); }
+        });
+        text.append(input);
+        queueMicrotask(() => { if (renaming === scene.id && document.activeElement !== input) { input.focus(); input.select(); } });
+      } else {
+        text.append(el('span', 'scene-row-name', scene.name));
+      }
+      text.append(el('span', 'scene-row-meta', M.savedSceneMeta(scene)));
+      if (usable.hint) text.append(el('span', 'scene-row-hint', usable.hint));
+
+      const onlyOn = el('label', 'lights-check scene-row-only-on');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = scene.onlyLightsAlreadyOn === true;
+      check.dataset.focusKey = `only:${scene.id}`;
+      check.setAttribute('aria-label', `${scene.name}: only lights already on`);
+      check.addEventListener('change', () => void changeScene(scene, { onlyLightsAlreadyOn: check.checked }));
+      onlyOn.append(check, document.createTextNode(' Only lights already on'));
+
+      const actions = el('div', 'scene-row-actions');
+      let rename;
+      let cancel = null;
+      if (renaming === scene.id) {
+        rename = button('btn-quiet scene-rename-save', 'Save name');
+        rename.setAttribute('aria-label', `Save the new name for ${scene.name}`);
+        rename.addEventListener('click', () => {
+          const input = li.querySelector('.scene-rename');
+          void renameScene(scene, input ? input.value : '');
+        });
+        cancel = button('btn-quiet', 'Cancel');
+        cancel.dataset.focusKey = `cancel-rename:${scene.id}`;
+        cancel.setAttribute('aria-label', `Keep the name ${scene.name}`);
+        cancel.addEventListener('click', () => stopRename(scene.id));
+      } else {
+        rename = button('btn-quiet', 'Rename');
+        rename.setAttribute('aria-label', `Rename ${scene.name}`);
+        rename.addEventListener('click', () => { disarmDelete(); renaming = scene.id; renderScenes(); });
+      }
+      rename.dataset.focusKey = `rename-btn:${scene.id}`;
+      const del = button('btn-quiet scene-delete', 'Delete');
+      del.dataset.focusKey = `delete:${scene.id}`;
+      del.dataset.sceneId = scene.id;
+      del.setAttribute('aria-label', `Delete ${scene.name}`);
+      del.addEventListener('click', () => void deleteScene(scene, del));
+      actions.append(rename);
+      if (cancel) actions.append(cancel);
+      actions.append(del);
+      li.append(text, onlyOn, actions);
+      return li;
+    }));
+  }
+
+  // Enables what can be used now: nothing while a scene is applied or saved.
+  function syncSceneControls() {
+    if (scenesBox.hidden || !scenes || !current) return;
+    for (const node of scenesBox.querySelectorAll('button, input')) {
+      if (node === btnSceneCancel) continue;
+      node.disabled = sceneBusy || node.dataset.usable === 'false';
+    }
+    const canSave = M.saveSceneState(current.provider, (scenes.saved || []).length, scenes.max);
+    btnSceneNew.disabled = sceneBusy || !canSave.enabled;
+    btnSceneSave.disabled = sceneBusy || !canSave.enabled;
+    sceneSaveHint.textContent = canSave.hint;
+    sceneSaveHint.hidden = !canSave.hint;
+    if (!canSave.enabled && !sceneForm.hidden) closeSceneForm(false);
+    scenesBox.setAttribute('aria-busy', String(sceneBusy));
+  }
+
+  function setSceneBusy(on) {
+    sceneBusy = on;
+    syncSceneControls();
+    applyRoomFilter();
+  }
+
+  async function applyScene(ref, name) {
+    if (sceneBusy || !current || !hasApi('applyLightScene')) return;
+    const ids = current.lights.map(light => light.id);
+    if (ids.some(id => busy.has(id))) return;
+    disarmDelete();
+    for (const id of ids) { busy.add(id); setRowResult(id, '', ''); const row = rows.get(id); if (row) paintRow(row); }
+    setSceneBusy(true);
+    setStatus(`Applying ${name}…`, '', 'change');
+    let result;
+    try {
+      result = await api.applyLightScene(ref);
+    } catch (_) {
+      result = { success: false, code: 'FAILED', message: 'The scene could not be sent. Nothing was confirmed.' };
+    }
+    for (const id of ids) busy.delete(id);
+    setStatus((result && result.message) || 'Nothing was confirmed.', M.resultTone(result), 'change');
+    if (result && Array.isArray(result.lights)) {
+      for (const item of result.lights) setRowResult(item.id, M.itemText(item, result.releasedFromRun), M.itemTone(item));
+    }
+    for (const id of ids) { const row = rows.get(id); if (row) paintRow(row); }
+    setSceneBusy(false);
+    if (result && result.code === 'UNKNOWN_SCENE') void readScenes();
+    if (pageVisible()) void readLights();
+  }
+
+  function openSceneForm() {
+    disarmDelete();
+    sceneForm.hidden = false;
+    btnSceneNew.setAttribute('aria-expanded', 'true');
+    sceneNameInput.removeAttribute('aria-invalid');
+    sceneNameInput.focus();
+  }
+
+  function closeSceneForm(returnFocus) {
+    sceneForm.hidden = true;
+    btnSceneNew.setAttribute('aria-expanded', 'false');
+    sceneNameInput.value = '';
+    sceneOnlyOn.checked = false;
+    sceneNameInput.removeAttribute('aria-invalid');
+    if (returnFocus) btnSceneNew.focus();
+  }
+
+  async function saveScene() {
+    if (sceneBusy || !hasApi('saveLightScene')) return;
+    const name = sceneNameInput.value.trim();
+    if (!name) {
+      sceneNameInput.setAttribute('aria-invalid', 'true');
+      setStatus('Give the scene a name.', 'bad', 'change');
+      sceneNameInput.focus();
+      return;
+    }
+    setSceneBusy(true);
+    setStatus(`Reading your lights to save ${name}…`, '', 'change');
+    let result;
+    try {
+      result = await api.saveLightScene({ name, onlyLightsAlreadyOn: sceneOnlyOn.checked });
+    } catch (_) {
+      result = { success: false, code: 'FAILED', message: 'The scene could not be saved.' };
+    }
+    setSceneBusy(false);
+    const ok = Boolean(result && result.success);
+    setStatus((result && result.message) || 'The scene could not be saved.', ok ? 'ok' : 'bad', 'change');
+    if (!ok) {
+      if (result && (result.code === 'NAME_TAKEN' || result.code === 'BAD_NAME')) sceneNameInput.setAttribute('aria-invalid', 'true');
+      sceneNameInput.focus();
+      return;
+    }
+    closeSceneForm(false);
+    await readScenes();
+    const id = result.scene && result.scene.id;
+    const made = id && scenesBox.querySelector(`[data-focus-key="${CSS.escape(`saved:${id}`)}"]`);
+    (made || btnSceneNew).focus();
+  }
+
+  async function changeScene(scene, patch) {
+    if (sceneBusy || !hasApi('updateLightScene')) return;
+    setSceneBusy(true);
+    let result;
+    try {
+      result = await api.updateLightScene({ id: scene.id, ...patch });
+    } catch (_) {
+      result = { success: false, code: 'FAILED', message: 'The scene could not be saved. Nothing was changed.' };
+    }
+    setSceneBusy(false);
+    const ok = Boolean(result && result.success);
+    setStatus((result && result.message) || 'Nothing was changed.', ok ? 'ok' : 'bad', 'change');
+    if (ok && 'name' in patch) renaming = null;
+    // Rebuild even when nothing changed, so a refused change shows the saved value.
+    scenesKey = '';
+    await readScenes();
+    return ok;
+  }
+
+  function renameScene(scene, value) {
+    const name = String(value || '').trim();
+    if (!name || name === scene.name) { stopRename(scene.id); return; }
+    void changeScene(scene, { name }).then(ok => {
+      if (ok) {
+        const again = scenesBox.querySelector(`[data-focus-key="${CSS.escape(`rename-btn:${scene.id}`)}"]`);
+        if (again) again.focus();
+      }
+    });
+  }
+
+  function stopRename(id) {
+    if (renaming !== id) return;
+    renaming = null;
+    renderScenes();
+    const again = scenesBox.querySelector(`[data-focus-key="${CSS.escape(`rename-btn:${id}`)}"]`);
+    if (again) again.focus();
+  }
+
+  // Delete asks once: the first press arms it for 5 s, the second deletes.
+  function disarmDelete() {
+    if (!armedDelete) return;
+    clearTimeout(armedDelete.timer);
+    const node = scenesBox.querySelector(`.scene-delete[data-scene-id="${CSS.escape(armedDelete.id)}"]`);
+    if (node) {
+      node.textContent = 'Delete';
+      node.classList.remove('is-armed');
+      node.setAttribute('aria-label', `Delete ${armedDelete.name}`);
+    }
+    // The prompt goes with the armed button.
+    if (status.textContent === armedDelete.prompt) setStatus('', '', 'read');
+    armedDelete = null;
+  }
+
+  async function deleteScene(scene, node) {
+    if (sceneBusy || !hasApi('deleteLightScene')) return;
+    if (!armedDelete || armedDelete.id !== scene.id) {
+      disarmDelete();
+      const prompt = `Press Confirm delete to delete ${scene.name}. Your lights are not changed.`;
+      armedDelete = { id: scene.id, name: scene.name, prompt, timer: setTimeout(disarmDelete, 5000) };
+      node.textContent = 'Confirm delete';
+      node.classList.add('is-armed');
+      node.setAttribute('aria-label', `Confirm: delete ${scene.name}`);
+      setStatus(prompt, 'warn', 'change');
+      return;
+    }
+    disarmDelete();
+    setSceneBusy(true);
+    let result;
+    try {
+      result = await api.deleteLightScene({ id: scene.id });
+    } catch (_) {
+      result = { success: false, code: 'FAILED', message: 'The scene could not be deleted. Nothing was changed.' };
+    }
+    setSceneBusy(false);
+    setStatus((result && result.message) || 'Nothing was changed.', result && result.success ? 'ok' : 'bad', 'change');
+    if (renaming === scene.id) renaming = null;
+    await readScenes();
+    (btnSceneEdit.hidden ? btnSceneNew : btnSceneEdit).focus();
+  }
+
+  btnSceneEdit.addEventListener('click', () => {
+    disarmDelete();
+    editing = !editing;
+    renaming = null;
+    renderScenes();
+  });
+  btnSceneNew.addEventListener('click', () => {
+    if (sceneForm.hidden) openSceneForm(); else closeSceneForm(true);
+  });
+  btnSceneCancel.addEventListener('click', () => closeSceneForm(true));
+  sceneForm.addEventListener('submit', event => { event.preventDefault(); void saveScene(); });
+  sceneForm.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); closeSceneForm(true); }
+  });
+  sceneNameInput.addEventListener('input', () => sceneNameInput.removeAttribute('aria-invalid'));
+
   // ── Refresh while visible ────────────────────────────────────────────────
 
   function tick() {
@@ -546,6 +939,7 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
     if (timer === null) timer = setInterval(tick, M.REFRESH_MS);
     statusSource = 'read';
     void readLights();
+    void readScenes();
   }
 
   function stopLightsRefresh() {
@@ -553,6 +947,8 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
     timer = null;
     // A read still in flight is dropped: the page is no longer shown.
     readSeq++;
+    scenesSeq++;
+    disarmDelete();
   }
 
   btnRefresh.addEventListener('click', () => { statusSource = 'read'; void readLights(); });

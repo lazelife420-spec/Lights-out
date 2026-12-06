@@ -101,6 +101,7 @@
       "lights-panel.css",
       "wizLights.js",
       "lightControl.js",
+      "lightScenes.js",
       "renderer-signature.js",
       "tonightDial.js",
       "companion.js",
