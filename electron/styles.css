@@ -2436,6 +2436,38 @@ select.profile-item-accent-input {
   font-size: 10px;
   color: var(--text-muted);
 }
+/* Missed Schedule rules (renderer-calendar.js renderMissedNotice). */
+.sch-missed-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 55%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-amber) 8%, transparent);
+}
+.sch-missed-note[hidden] { display: none; }
+.sch-missed-text { flex: 1; margin: 0; font-size: 13px; color: var(--text-primary); }
+/* Per imported calendar: what Auto-start does with its bedtime events
+   (renderer-calendar.js setupImportPolicies). */
+.cal-import-policy {
+  margin: 4px 0 10px;
+  padding: 8px 10px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.cal-import-policy legend {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.cal-import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.cal-import-row label { min-width: 130px; font-size: 12px; color: var(--text-secondary); }
+.cal-import-help { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+.cal-import-help[data-tone="real"] { color: var(--accent-amber); }
 
 /* Day toggle grid */
 .day-toggle-grid {

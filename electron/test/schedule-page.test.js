@@ -47,7 +47,7 @@ function localInput(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const CAL_HELPERS = ['renderRoutineOutcomes', 'calendarArmed', 'isAutoStartEligible', 'eventEnd', 'schClockParts', 'schClock', 'addMinutes', 'ruleEventMinutes', 'ruleCountdownMinutes', 'schClockFromHHMM', 'schDayLabel', 'schDuration', 'setCalText', 'scheduleSpanAction', 'renderScheduleNext', 'renderArmState', 'rulesActionPhrase', 'ruleTruthLine', 'ruleClock', 'ruleDeleteClick', 'calStatusLine', 'calEmptyCopy', 'initialProviderPanel', 'showProviderPanel', 'loadCalendarConfig', 'renderSchedulePage'];
+const CAL_HELPERS = ['renderRoutineOutcomes', 'calendarArmed', 'isAutoStartEligible', 'eventEnd', 'schClockParts', 'schClock', 'addMinutes', 'ruleEventMinutes', 'ruleCountdownMinutes', 'schClockFromHHMM', 'schDayLabel', 'schDuration', 'setCalText', 'scheduleSpanAction', 'renderScheduleNext', 'renderArmState', 'autoStartRuns', 'calImportPolicy', 'calConfiguredProviders', 'ruleTruthLine', 'ruleClock', 'ruleDeleteClick', 'calStatusLine', 'calEmptyCopy', 'initialProviderPanel', 'showProviderPanel', 'loadCalendarConfig', 'renderSchedulePage', 'renderCalendarEvents'];
 
 function calendarSandbox({ events = [], armed = false, dryRun = true, running = false, paused = false, settingsLoaded = true } = {}) {
   const ids = ['sch-next', 'sch-next-eyebrow', 'sch-next-when', 'sch-next-ampm', 'sch-next-day', 'sch-next-span', 'sch-next-detail', 'sch-next-consequence', 'sch-next-in', 'sch-next-arc', 'sch-arm-hint', 'sch-arm-mode',
@@ -61,7 +61,7 @@ function calendarSandbox({ events = [], armed = false, dryRun = true, running = 
     String,
     Boolean,
     state: { settingsLoaded, dryRun, running, paused, clockFormat: '12h' },
-    els: { btnStartFromEvent: el(), timerInput: { max: '480' } },
+    els: { btnStartFromEvent: el(), timerInput: { max: '480' }, calendarEvents: el() },
     document: { getElementById: id => byId[id] || null },
     calEvents: events,
     calNextEvent: null,
@@ -77,12 +77,16 @@ function calendarSandbox({ events = [], armed = false, dryRun = true, running = 
     SCHEDULE_ACTION_LABELS: { shutdown: 'Shutdown', sleep: 'Sleep', hibernate: 'Hibernate' },
     CAL_STATUS_WINDOW_DAYS: 14,
     RULE_DELETE_MS: 4000,
-    escapeHtml: v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+    escapeHtml: v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`),
+    renderImportPolicies() {},
+    calImportChoices: {},
+    CAL_IMPORT_MODES: [['test', 'Start a Test Mode countdown'], ['real', 'Start a real countdown'], ['list', 'Only list them']],
+    CAL_IMPORT_ENDINGS: [['shutdown', 'Shutdown'], ['sleep', 'Sleep'], ['hibernate', 'Hibernate'], ['none', 'No PC action']]
   };
   vm.createContext(sandbox);
   // Fire 09: ruleDeleteClick delegates to the shared twoStepNext (renderer-utils.js).
   vm.runInContext([extractFunction(rendererSource, 'actionLabel'), extractFunction(utilsSource, 'twoStepNext'), ...CAL_HELPERS.map(n => extractFunction(calendarSource, n)),
-    'this.__cal = { addMinutes, ruleEventMinutes, ruleCountdownMinutes, ruleTruthLine, ruleClock, ruleDeleteClick, calStatusLine, calEmptyCopy, isAutoStartEligible, renderScheduleNext, renderArmState, calendarArmed, initialProviderPanel, loadCalendarConfig, renderSchedulePage };'].join('\n'), sandbox);
+    'this.__cal = { addMinutes, ruleEventMinutes, ruleCountdownMinutes, ruleTruthLine, ruleClock, ruleDeleteClick, calStatusLine, calEmptyCopy, isAutoStartEligible, renderScheduleNext, renderArmState, calendarArmed, initialProviderPanel, loadCalendarConfig, renderSchedulePage, renderCalendarEvents };'].join('\n'), sandbox);
   return { sandbox, byId, ...sandbox.__cal };
 }
 
@@ -219,6 +223,42 @@ test('hero: armed + REAL reads "Next lights-out" and a red Real <action>; no Sta
   assert.equal(sandbox.els.btnStartFromEvent.hidden, true, 'one run at a time: no manual start while running');
 });
 
+test('event list: each imported event says what will really happen, and names an action only for a real run', () => {
+  const at = h => new Date(Date.now() + h * 3600000).toISOString();
+  const events = [
+    { uid: 't', summary: 'Bedtime (Test)', source: 'ical', autoStartEligible: true, testMode: true, start: at(1), end: at(2), action: 'hibernate' },
+    { uid: 'r', summary: 'Bedtime (Real)', source: 'google', autoStartEligible: true, testMode: false, start: at(3), end: at(4), action: 'sleep' },
+    { uid: 'l', summary: 'Bedtime (List)', source: 'outlook', autoStartEligible: false, start: at(5), end: at(6), action: 'shutdown' },
+    { uid: 'x', summary: '<b>Dentist</b>', source: 'outlook', autoStartEligible: false, start: at(7), end: at(8), action: 'shutdown' }];
+  const { sandbox, renderCalendarEvents } = calendarSandbox({ events, armed: true, dryRun: false });
+  renderCalendarEvents();
+  const rows = sandbox.els.calendarEvents.innerHTML.split('<div class="calendar-event"').slice(1);
+  assert.equal(rows.length, 4);
+  assert.match(rows[0], /data-tone="test">Will auto-start · Test Mode</);
+  assert.match(rows[0], /sch-ev-meta">\d+:\d\d [AP]M → Test ends \d+:\d\d [AP]M</);
+  assert.doesNotMatch(rows[0], /Hibernate/, 'a Test Mode run never names a bare real action');
+  assert.match(rows[1], /data-tone="real">Will auto-start · Real</);
+  assert.match(rows[1], /→ Sleep at \d+:\d\d [AP]M</);
+  assert.match(rows[2], /data-tone="off">Listed only</);
+  assert.match(rows[2], /sch-ev-meta">\d+:\d\d [AP]M – \d+:\d\d [AP]M</, 'a listed event shows its times, no action');
+  assert.match(rows[3], /&#60;b&#62;Dentist&#60;\/b&#62;/, 'names are escaped');
+  // Auto-start off: everything is listed, nothing names an action.
+  const off = calendarSandbox({ events, armed: false, dryRun: false });
+  off.renderCalendarEvents();
+  assert.doesNotMatch(off.sandbox.els.calendarEvents.innerHTML, /Will auto-start|Shutdown|Sleep|Hibernate|Test ends/);
+});
+
+test('hero: an event main marks Test Mode (an imported calendar, a rule) never reads Real while global Test Mode is off', () => {
+  const start = new Date(Date.now() + 30 * 60000);
+  const end = new Date(start.getTime() + 45 * 60000);
+  const events = [{ uid: 'g', summary: 'Bedtime', source: 'google', autoStartEligible: true, testMode: true, importMode: 'test', start: start.toISOString(), end: end.toISOString(), action: 'hibernate' }];
+  const { byId, renderScheduleNext } = calendarSandbox({ events, armed: true, dryRun: false });
+  renderScheduleNext();
+  assert.equal(byId['sch-next-consequence'].textContent, 'Test Mode · no power action');
+  assert.equal(byId['sch-next-consequence'].dataset.tone, 'test');
+  assert.doesNotMatch(byId['sch-next-span'].textContent, /Hibernate/, 'Test Mode never states a bare real action');
+});
+
 test('hero: nothing scheduled says so and hides the span, the pill and the Start', () => {
   const { byId, sandbox, renderScheduleNext } = calendarSandbox({ events: [] });
   sandbox.scheduleRules = [];
@@ -274,6 +314,33 @@ test('arm row (Fire 09): the hint and the Test / REAL line say what Auto-start r
   real.renderArmState();
   assert.equal(real.byId['sch-arm-mode'].dataset.tone, 'real');
   assert.equal(real.byId['sch-arm-mode'].textContent, 'Real shutdown at the end of each run.');
+
+  // A rule in Test Mode, or one whose saved routine is, is named as the exception.
+  const mixed = calendarSandbox({ armed: true, dryRun: false });
+  mixed.sandbox.state.profiles = [{ id: 'quiet', dryRun: true }];
+  mixed.sandbox.scheduleRules = [{ id: 'a', action: 'sleep' }, { id: 'b', action: 'hibernate', testMode: true }, { id: 'c', action: 'shutdown', profileId: 'quiet' }, { id: 'd', action: 'shutdown', enabled: false }];
+  mixed.renderArmState();
+  assert.equal(mixed.byId['sch-arm-mode'].textContent, 'Real sleep at the end of each run, except rules and calendars set to Test Mode.');
+  assert.equal(mixed.byId['sch-arm-mode'].dataset.tone, 'real');
+
+  // Imported calendars count once set up: Test Mode by default, real by choice.
+  const imported = calendarSandbox({ armed: true, dryRun: false });
+  imported.sandbox.scheduleRules = [];
+  imported.sandbox.els.calIcalUrl = { value: 'https://example.invalid/a.ics' };
+  imported.renderArmState();
+  assert.equal(imported.byId['sch-arm-mode'].textContent, 'Every rule and calendar here is set to Test Mode: auto-started runs will not power off.');
+  assert.equal(imported.byId['sch-arm-mode'].dataset.tone, 'test');
+  imported.sandbox.calImportChoices = { ical: { mode: 'real', action: 'hibernate' } };
+  imported.renderArmState();
+  assert.equal(imported.byId['sch-arm-mode'].textContent, 'Real hibernate at the end of each run.');
+  imported.sandbox.calImportChoices = { ical: { mode: 'list' } };
+  imported.sandbox.scheduleRules = [{ id: 'n', action: 'none' }];
+  imported.renderArmState();
+  assert.equal(imported.byId['sch-arm-mode'].textContent, 'No PC action at the end of each run.', 'a listed calendar runs nothing');
+  assert.equal(imported.byId['sch-arm-mode'].dataset.tone, 'none');
+  imported.sandbox.scheduleRules = [{ id: 'n', action: 'none' }, { id: 's', action: 'shutdown' }];
+  imported.renderArmState();
+  assert.equal(imported.byId['sch-arm-mode'].textContent, 'Real power action at the end of each run.');
 
   // Nothing scheduled never hides the arm truth.
   const none = calendarSandbox({ events: [], armed: true });

@@ -693,6 +693,14 @@
           </div>
         </header>
 
+        <!-- Missed rules (renderer-calendar.js renderMissedNotice): rules that
+             came due while the PC slept or Lights Out was closed. Shown until
+             dismissed; Recent routine outcomes keeps every one. -->
+        <div class="sch-missed-note" id="sch-missed-note" role="status" hidden>
+          <p class="sch-missed-text" id="sch-missed-text"></p>
+          <button type="button" class="btn-secondary btn-compact" id="btn-sch-missed-dismiss">Dismiss</button>
+        </div>
+
         <!-- Next lights-out (Fire 09: the page's instrument): the END of the next
              eligible event (the moment the action lands) as big numerals in
              the logo's broken-O dial, the countdown start -> action span,

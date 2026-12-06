@@ -1839,7 +1839,7 @@ check('P01 truth: start paths, single run, and truthful live surfaces', () => {
   // An imported event never starts over a run; a rule finding a run is recorded skipped.
   assertMatch(cal, /\} else if \(isRunActive\(\)\) continue;/, 'calendar auto-start must use isRunActive()');
   assertMatch(cal, /if \(isRunActive\(\) \|\| \(event\.profileId && !profile\)\) \{/, 'a rule that finds a run going is skipped, never started');
-  assertMatch(cal, /startTimer\(\{[^}]*dryRun: Boolean\(appSettings\.dryRun \|\| profile\?\.dryRun \|\| event\.testMode\)/, 'calendar auto-start must preserve app, routine or per-rule Test Mode');
+  assertMatch(cal, /startTimer\(\{[^}]*dryRun: Boolean\(appSettings\.dryRun \|\| profile\?\.dryRun \|\| event\.testMode \|\| imported\?\.mode === 'test'\)/, 'calendar auto-start must preserve app, routine, per-rule or imported-calendar Test Mode');
 
   // Truthful OS surfaces.
   assertMatch(mainSrc, /setTaskbarProgress\(percent, !timerState\.dryRun && percent <= 10 \? 'error' : 'normal'\);/, 'red taskbar must be gated on a REAL run');
@@ -3303,7 +3303,7 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
   assert(!/autoStartFromEvents|provider:/.test(p03FnBody(calSrc, 'saveCalendarConfig')), 'saveCalendarConfig must not write Auto-start or the display-only provider');
 
   // main tags eligibility with its own rule; the renderer never guesses.
-  assertMatch(mainSrc, /autoStartEligible: e\.source === 'builtin' \|\| isBedtimeEvent\(e\)/, 'fetch-calendar-events must carry autoStartEligible');
+  assertMatch(mainSrc, /autoStartEligible: e\.source === 'builtin' \|\| calProviders\.importedEventPolicy\(calConfig, e\.source\)\.mode !== 'list' && isBedtimeEvent\(e\)/, 'fetch-calendar-events must carry autoStartEligible');
   assertMatch(p03FnBody(calSrc, 'isAutoStartEligible'), /evt\.source === 'builtin' \|\| evt\.autoStartEligible === true/, 'unknown eligibility is never "Will auto-start"');
   const recurrenceSrc = fs.readFileSync(path.join(root, 'calendarRecurrence.js'), 'utf8');
   assertMatch(recurrenceSrc, /function isPastDate\(value, todayValue\)[\s\S]*value < todayValue/, 'shared recurrence arithmetic identifies past Individual-date values');
@@ -3316,7 +3316,7 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
   const next = p03FnBody(calSrc, 'renderScheduleNext');
   assertMatch(next, /const end = eventEnd\(evt\);[\s\S]*schClockParts\(end\)/, 'the hero shows the action (END) time');
   assertMatch(next, /const armed = calendarArmed\(\);/, 'the hero arm state comes from the persisted arm state');
-  assertMatch(next, /state\.dryRun \? 'Test Mode · no power action' : `Real \$\{actionLabel\(action\)\}`/, 'the consequence pill follows the persisted Test Mode');
+  assertMatch(next, /const testRun = state\.dryRun \|\| evt\.testMode === true;[\s\S]*?testRun \? 'Test Mode · no power action' : `Real \$\{actionLabel\(action\)\}`/, 'the consequence pill follows the persisted Test Mode and the event’s own');
   assertMatch(calSrc, /els\.btnStartFromEvent\?\.addEventListener\('click', async \(\) => \{[\s\S]*?await startFromScheduleEvent\(calNextEvent\);[\s\S]*?handleSidebarNavigation\('lib'\)/, 'the hero start calls startFromScheduleEvent and lands on Tonight');
   assert(!/event-start-btn/.test(calSrc), 'no per-row Start buttons');
   assert(!/\\u\{1F|sourceIcons/.test(calSrc), 'no emoji source icons');
@@ -5470,7 +5470,8 @@ check('Fire 09 schedule', () => {
   assertMatch(next, /setCalText\(spanEl, ''\);\s*if \(spanEl\) spanEl\.hidden = true;/, 'state none hides and clears the span');
   assertMatch(next, /'All rules are off\. Turn one on below\.'/, 'all rules off says so');
   assert(!/\.sch-arm|sch-next-side|cal-auto-start/.test(next), 'the hero never hides the switch row');
-  assertMatch(p03FnBody(calSrc, 'scheduleSpanAction'), /if \(!state\.settingsLoaded\) return 'ends';\s*return state\.dryRun \? 'Test ends' : `\$\{actionLabel\(action\)\} at`;/, 'the span names a real action only in REAL mode');
+  assertMatch(p03FnBody(calSrc, 'scheduleSpanAction'), /if \(!state\.settingsLoaded\) return 'ends';\s*return state\.dryRun \|\| testRun \? 'Test ends' : `\$\{actionLabel\(action\)\} at`;/, 'the span names a real action only in REAL mode');
+  assertMatch(next, /const testRun = state\.dryRun \|\| evt\.testMode === true;[\s\S]*scheduleSpanAction\(action, testRun\)[\s\S]*testRun \? 'Test Mode · no power action'/, 'the span and the consequence share one Test Mode verdict');
 
   // Rule cards: the action time leads, the full truth line stays for readers.
   const card = p03FnBody(calSrc, 'ruleCardHtml');

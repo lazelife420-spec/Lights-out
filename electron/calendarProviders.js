@@ -441,7 +441,53 @@ function eventTimeIsTrusted(event) {
 // Exports
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Imported calendars: what Auto-start does with an event whose title has a
+// bedtime word, chosen per calendar in calendar.importedEvents[source]:
+//   mode 'test' (the default) starts a Test Mode countdown, 'real' a real
+//   one, 'list' only lists the event;
+//   action is the ending: shutdown, sleep, hibernate or none (No PC action).
+//   With none chosen, the legacy single-schedule action, else Shutdown.
+// Anything else stored there reads as the default, so a bad or foreign value
+// can only make an event safer (Test Mode), never real.
+const IMPORTED_SOURCES = Object.freeze(['ical', 'google', 'outlook', 'calendly']);
+const IMPORTED_MODES = Object.freeze(['test', 'real', 'list']);
+const IMPORTED_ENDINGS = Object.freeze(['shutdown', 'sleep', 'hibernate', 'none']);
+const ownValue = (object, key) => (object && typeof object === 'object' && !Array.isArray(object)
+  && Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined);
+
+function importedEventPolicy(calendar, source) {
+  const entry = IMPORTED_SOURCES.includes(source) ? ownValue(ownValue(calendar, 'importedEvents'), source) : undefined;
+  const mode = ownValue(entry, 'mode');
+  const action = ownValue(entry, 'action');
+  const legacy = ownValue(ownValue(calendar, 'builtin'), 'action');
+  return {
+    mode: IMPORTED_MODES.includes(mode) ? mode : 'test',
+    action: IMPORTED_ENDINGS.includes(action) ? action : (IMPORTED_ENDINGS.includes(legacy) ? legacy : 'shutdown')
+  };
+}
+
+// Only known calendars and values are kept (a save or an import).
+function sanitizeImportedEvents(value) {
+  const out = {};
+  for (const source of IMPORTED_SOURCES) {
+    const entry = ownValue(value, source);
+    if (entry === undefined) continue;
+    const mode = ownValue(entry, 'mode');
+    const action = ownValue(entry, 'action');
+    const clean = {};
+    if (IMPORTED_MODES.includes(mode)) clean.mode = mode;
+    if (IMPORTED_ENDINGS.includes(action)) clean.action = action;
+    if (Object.keys(clean).length) out[source] = clean;
+  }
+  return out;
+}
+
 module.exports = {
+  IMPORTED_SOURCES,
+  IMPORTED_MODES,
+  IMPORTED_ENDINGS,
+  importedEventPolicy,
+  sanitizeImportedEvents,
   getProviders,
   getProvider,
   getDefaultCalendarEvents,

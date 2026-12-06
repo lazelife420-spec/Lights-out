@@ -124,7 +124,7 @@ test('an imported event with an unresolved time zone is listed, never auto-start
   const gate = check.indexOf('if (!calProviders.eventTimeIsTrusted(event)) continue;');
   assert.ok(filter > 0 && gate > filter, 'trusted-time gate follows the bedtime filter');
   assert.ok(gate < check.indexOf('startTimer('), 'and runs before any start');
-  assert.match(handler('fetch-calendar-events'), /autoStartEligible: e\.source === 'builtin' \|\| isBedtimeEvent\(e\) && calProviders\.eventTimeIsTrusted\(e\)/,
+  assert.match(handler('fetch-calendar-events'), /autoStartEligible: e\.source === 'builtin' \|\| calProviders\.importedEventPolicy\(calConfig, e\.source\)\.mode !== 'list' && isBedtimeEvent\(e\) && calProviders\.eventTimeIsTrusted\(e\)/,
     'Schedule labels match what auto-start will really do');
   const calProviders = require('../calendarProviders');
   assert.equal(calProviders.eventTimeIsTrusted({ timeZoneUnresolved: true }), false);

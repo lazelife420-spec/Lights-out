@@ -181,7 +181,11 @@ system calls from the Electron main process, not as a separate app.) See
   by duration or a specific date/time, and right-click a profile to Start, Edit, or
   Delete it. The calendar supports weekly rules, monthly dates (including the last
   day), individual dates, and selected months, with saved routines and timers.
-  Imported calendars (.ics and connected providers) remain available.
+  Imported calendars (.ics and connected providers) remain available. Each one
+  chooses what its bedtime events do while Auto-start is on: a Test Mode
+  countdown (the default), a real countdown, or only list them, and its own
+  ending. A rule that was missed (the PC slept, or Lights Out was closed) is
+  told once and noted on the Schedule page until dismissed; it never runs late.
 - **Settings control room** - browse dedicated categories, use Ctrl+K or / to
   search, and use arrow keys to move between categories. Compact
   navigation fits the minimum window; Save and Cancel remain visible. Failed

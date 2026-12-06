@@ -28,6 +28,31 @@
   again. Nothing starts until it is written; until now the rule was lost.
 - Light rules now show on the **Plan your nights** month planner, marked as
   light rules and listed in time order with timer rules.
+- Each imported calendar (iCal, Google, Outlook, Calendly) now chooses what
+  its bedtime events do while Auto-start is on: **Start a Test Mode
+  countdown** (the default), **Start a real countdown** or **Only list
+  them**, and its own ending (Shutdown, Sleep, Hibernate or No PC action).
+  The choice is in that calendar's settings on the Schedule page.
+  **This changes what an imported calendar does:** until now its bedtime
+  events started real countdowns. They now start Test Mode countdowns until
+  you choose a real one for that calendar. Global Test Mode still makes every
+  run a test, and a settings import never turns a real countdown on.
+- The Schedule page says what each imported event will do: "Will auto-start
+  · Test Mode", "Will auto-start · Real" or "Listed only". A run that will be
+  a test no longer names a real action. Until now the next-run card said, for
+  example, "Hibernate at 11:12 PM" for a rule set to Test Mode, and a listed
+  event showed an ending it would never run.
+- A missed rule is now told once: a notification in the bell (and a pop-up
+  if the window is open), and a note at the top of the Schedule page until
+  you dismiss it. Only misses from the last 7 days are told.
+- **Start countdown now** on the Schedule page's next-run card now keeps a
+  rule's Test Mode and its saved routine. Until now, with Test Mode off, it
+  started a real countdown for a rule set to "Always use Test Mode" (or whose
+  saved routine is in Test Mode), and ignored the routine. Auto-start itself
+  always kept them.
+- The Auto-start line no longer says every run ends in a real power action
+  when some rules or calendars are set to Test Mode. It names them as the
+  exception, and says so when every run there is a test.
 
 ## v11.5.2 — 2026-12-06
 

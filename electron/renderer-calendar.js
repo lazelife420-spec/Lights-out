@@ -205,12 +205,6 @@ function setCalText(el, text) {
   if (el && el.textContent !== text) el.textContent = text;
 }
 
-// What the enabled rules end with, for the arm hint ("Real shutdown at the end").
-function rulesActionPhrase() {
-  const actions = [...new Set(scheduleRules.filter(r => r && r.enabled !== false).map(r => r.action || calBuiltinAction || 'shutdown'))];
-  return actions.length === 1 ? actionLabel(actions[0]).toLowerCase() : 'power action';
-}
-
 function setupCalendarHandlers() {
   // The provider select only switches the external provider panels; built-in
   // rules always show in #sch-rules (they used to hide behind this select
@@ -244,9 +238,117 @@ function setupCalendarHandlers() {
     if (started && typeof handleSidebarNavigation === 'function') handleSidebarNavigation('lib');
   });
 
+  setupImportPolicies();
   // Load initial config.
   loadCalendarConfig();
   fetchAndRenderEvents();
+}
+
+// ── Imported calendars: what Auto-start does with their bedtime events ─────
+// One choice per calendar (main: calProviders.importedEventPolicy, which also
+// validates every save): a Test Mode countdown (the default), a real
+// countdown, or only list them; and the ending.
+const CAL_IMPORT_SOURCES = ['ical', 'google', 'outlook', 'calendly'];
+const CAL_IMPORT_MODES = [['test', 'Start a Test Mode countdown'], ['real', 'Start a real countdown'], ['list', 'Only list them']];
+const CAL_IMPORT_ENDINGS = [['shutdown', 'Shutdown'], ['sleep', 'Sleep'], ['hibernate', 'Hibernate'], ['none', 'No PC action']];
+let calImportSaving = Promise.resolve();
+// The choices as main last returned them (for the Auto-start row).
+let calImportChoices = {};
+
+function calImportPolicy(cal, source) {
+  const entry = cal && cal.importedEvents && Object.prototype.hasOwnProperty.call(cal.importedEvents, source) ? cal.importedEvents[source] : null;
+  const endings = CAL_IMPORT_ENDINGS.map(([value]) => value);
+  const legacy = endings.includes(cal?.builtin?.action) ? cal.builtin.action : 'shutdown';
+  return {
+    mode: CAL_IMPORT_MODES.some(([value]) => value === entry?.mode) ? entry.mode : 'test',
+    action: endings.includes(entry?.action) ? entry.action : legacy
+  };
+}
+
+function calImportHelp(mode, action) {
+  if (mode === 'list') return 'Events are listed here and never start a countdown.';
+  const ending = action === 'none' ? 'no PC action' : actionLabel(action).toLowerCase();
+  return mode === 'real'
+    ? `Real: a bedtime event from this calendar starts a real countdown that ends in ${ending}.`
+    : `Test Mode: a bedtime event from this calendar starts a countdown that simulates ${ending}. Nothing powers off.`;
+}
+
+function setupImportPolicies() {
+  for (const source of CAL_IMPORT_SOURCES) {
+    const panel = document.getElementById(`cal-cfg-${source}`);
+    if (!panel || panel.querySelector('.cal-import-policy')) continue;
+    const box = document.createElement('fieldset');
+    box.className = 'cal-import-policy';
+    box.dataset.source = source;
+    const legend = document.createElement('legend');
+    legend.textContent = 'Events with a bedtime word';
+    box.append(legend);
+    const row = (id, label, options, className) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'cal-import-row';
+      const text = document.createElement('label');
+      text.htmlFor = id;
+      text.textContent = label;
+      const select = document.createElement('select');
+      select.id = id;
+      select.className = `sch-select ${className}`;
+      for (const [value, name] of options) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = name;
+        select.append(option);
+      }
+      select.addEventListener('change', () => { void saveImportPolicy(source); });
+      wrap.append(text, select);
+      box.append(wrap);
+      return select;
+    };
+    row(`cal-mode-${source}`, 'With Auto-start on', CAL_IMPORT_MODES, 'cal-import-mode');
+    row(`cal-ending-${source}`, 'Ending', CAL_IMPORT_ENDINGS, 'cal-import-ending');
+    const help = document.createElement('p');
+    help.className = 'cal-import-help';
+    help.id = `cal-import-help-${source}`;
+    box.append(help);
+    const check = panel.querySelector('button');
+    panel.insertBefore(box, check || null);
+  }
+}
+
+function renderImportPolicies(cal) {
+  const choices = cal && cal.importedEvents;
+  calImportChoices = choices && typeof choices === 'object' && !Array.isArray(choices) ? choices : {};
+  for (const source of CAL_IMPORT_SOURCES) {
+    const policy = calImportPolicy(cal, source);
+    const mode = document.getElementById(`cal-mode-${source}`);
+    const ending = document.getElementById(`cal-ending-${source}`);
+    if (mode) mode.value = policy.mode;
+    if (ending) { ending.value = policy.action; ending.disabled = policy.mode === 'list'; }
+    const help = document.getElementById(`cal-import-help-${source}`);
+    if (help) { help.textContent = calImportHelp(policy.mode, policy.action); help.dataset.tone = policy.mode; }
+  }
+}
+
+// Saves one calendar's choice (one save at a time), then re-reads main's
+// event list so the pills and the hero say what will really happen.
+function saveImportPolicy(source) {
+  const mode = document.getElementById(`cal-mode-${source}`)?.value;
+  const action = document.getElementById(`cal-ending-${source}`)?.value;
+  const run = calImportSaving.then(async () => {
+    try {
+      await api.saveCalendarSettings({ importedEvents: { [source]: { mode, action } } });
+      notify(mode === 'real' ? 'This calendar\u2019s bedtime events will start real countdowns.'
+        : mode === 'list' ? 'This calendar\u2019s events will only be listed.'
+          : 'This calendar\u2019s bedtime events will start Test Mode countdowns.', mode === 'real' ? 'warning' : 'success');
+    } catch (e) {
+      console.error('Failed to save the calendar choice:', e);
+      notify('Lights Out could not save that choice. Nothing was changed.', 'error');
+    }
+    // Re-read only the choices: a feed URL being typed stays as it is.
+    try { const cal = await api.getCalendarSettings(); if (cal) { renderImportPolicies(cal); renderArmState(); } } catch { /* keeps the shown values */ }
+    await fetchAndRenderEvents();
+  });
+  calImportSaving = run.catch(() => {});
+  return run;
 }
 
 function showProviderPanel(provider) {
@@ -338,6 +440,7 @@ async function loadCalendarConfig() {
     const cal = await api.getCalendarSettings();
     if (!cal) return;
     renderRoutineOutcomes(cal.routineOutcomes || []);
+    renderImportPolicies(cal);
     // Exactly main's test (checkCalendarAutoStart: `!calSettings.enabled`).
     calConfigEnabled = Boolean(cal.enabled);
     calAutoStartArmed = Boolean(cal.autoStartFromEvents);
@@ -373,6 +476,7 @@ function renderRoutineOutcomes(entries) {
     'timer-active': 'A timer was already running', 'routine-unavailable': 'Its saved routine was removed',
     'missed-late': 'The PC was asleep or Lights Out was busy at that time',
     'missed-not-running': 'Lights Out was not running at that time' };
+  renderMissedNotice(entries);
   container.replaceChildren();
   if (!entries.length) { container.textContent = 'No scheduled routine has run yet.'; return; }
   for (const entry of entries) {
@@ -381,6 +485,80 @@ function renderRoutineOutcomes(entries) {
     row.textContent = `${entry.name || 'Routine'} · ${label}${entry.reason ? ' · ' + (reasons[entry.reason] || entry.reason) : ''}${entry.proofSaved === false ? ' · receipt save unavailable' : ''}`;
     container.append(row);
   }
+}
+
+// ── Missed rules: told once, noted until dismissed ─────────────────────────
+// A rule that came due while the PC slept or Lights Out was closed is recorded
+// as missed in Recent routine outcomes (main never runs it late). New ones are
+// announced once (a notification in the bell, a toast if the window is open)
+// and noted at the top of the Schedule page until Dismiss. What was announced
+// or dismissed is remembered by occurrence (a timer whose countdown the PC
+// slept through turns missed after later rules, so a time mark would skip
+// it). Only misses from the last 7 days are told, so an update never
+// announces old history.
+const MISSED_ANNOUNCED_KEY = 'lightsout.missedAnnounced';
+const MISSED_DISMISSED_KEY = 'lightsout.missedDismissed';
+const MISSED_RECENT_MS = 7 * 24 * 60 * 60 * 1000;
+const MISSED_KEEP = 64;
+let missedPending = [];
+
+function readMissedKeys(key) {
+  try {
+    const list = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(list) ? list.filter(k => typeof k === 'string') : [];
+  } catch { return []; }
+}
+function writeMissedKeys(key, keys) {
+  try { localStorage.setItem(key, JSON.stringify(keys.slice(-MISSED_KEEP))); } catch { /* the note shows again next time */ }
+}
+function missedKey(entry) {
+  return String(entry.occurrenceKey || `${entry.name || ''}@${entry.scheduledFor || entry.at || ''}`);
+}
+function recentMissed(entries, seen, now = Date.now()) {
+  const known = new Set(seen);
+  return (entries || []).filter(e => e && e.status === 'missed' && !known.has(missedKey(e))
+    && now - Date.parse(e.scheduledFor || e.at) < MISSED_RECENT_MS);
+}
+function missedWhen(date, now = new Date()) {
+  if (!Number.isFinite(date.getTime())) return '';
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (date.toDateString() === now.toDateString()) return `at ${schClock(date)}`;
+  if (date.toDateString() === yesterday.toDateString()) return `yesterday at ${schClock(date)}`;
+  return `${date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} at ${schClock(date)}`;
+}
+function missedReason(entry) {
+  const text = String(entry.reason || '');
+  if (text === 'missed-not-running' || /not running/i.test(text)) return 'Lights Out was not running';
+  return 'the PC was asleep or Lights Out was busy';
+}
+function missedNoticeText(list, now = new Date()) {
+  if (!list.length) return '';
+  const name = e => `“${e.name || 'Routine'}”`;
+  const when = e => missedWhen(new Date(e.scheduledFor || e.at), now);
+  if (list.length === 1) return `${name(list[0])} ${when(list[0])} was missed: ${missedReason(list[0])}. Missed rules never run late.`;
+  const shown = list.slice(0, 3).map(e => `${name(e)} ${when(e)}`);
+  const more = list.length > 3 ? ` and ${list.length - 3} more` : '';
+  return `${list.length} rules were missed: ${shown.join(', ')}${more}. Missed rules never run late.`;
+}
+function renderMissedNotice(entries) {
+  const announced = readMissedKeys(MISSED_ANNOUNCED_KEY);
+  const fresh = recentMissed(entries, announced);
+  if (fresh.length) {
+    writeMissedKeys(MISSED_ANNOUNCED_KEY, [...announced, ...fresh.map(missedKey)]);
+    notify(missedNoticeText(fresh), 'warning', 8000);
+  }
+  missedPending = recentMissed(entries, readMissedKeys(MISSED_DISMISSED_KEY));
+  const note = document.getElementById('sch-missed-note');
+  if (!note) return;
+  note.hidden = missedPending.length === 0;
+  const text = document.getElementById('sch-missed-text');
+  if (text) text.textContent = missedNoticeText(missedPending);
+}
+function dismissMissedNotice() {
+  if (missedPending.length) writeMissedKeys(MISSED_DISMISSED_KEY, [...readMissedKeys(MISSED_DISMISSED_KEY), ...missedPending.map(missedKey)]);
+  missedPending = [];
+  const note = document.getElementById('sch-missed-note');
+  if (note) note.hidden = true;
 }
 
 // Saves everything EXCEPT builtin.rules, which is mutated + persisted directly
@@ -534,10 +712,40 @@ function renderArmState() {
     return;
   }
   mode.hidden = false;
-  mode.dataset.tone = state.dryRun ? 'test' : 'real';
-  setCalText(mode, state.dryRun
-    ? 'Test Mode: auto-started runs will not power off.'
-    : `Real ${rulesActionPhrase()} at the end of each run.`);
+  const runs = state.dryRun ? null : autoStartRuns();
+  if (!runs || (!runs.real.length && runs.test)) {
+    mode.dataset.tone = 'test';
+    setCalText(mode, runs ? 'Every rule and calendar here is set to Test Mode: auto-started runs will not power off.'
+      : 'Test Mode: auto-started runs will not power off.');
+    return;
+  }
+  const ending = runs.real.length === 1 ? runs.real[0] : null;
+  const except = runs.test ? ', except rules and calendars set to Test Mode' : '';
+  mode.dataset.tone = ending === 'none' ? 'none' : 'real';
+  setCalText(mode, ending === 'none' ? `No PC action at the end of each run${except}.`
+    : `Real ${ending ? actionLabel(ending).toLowerCase() : 'power action'} at the end of each run${except}.`);
+}
+
+// What an armed Auto-start will really run (main's checkCalendarAutoStart):
+// the endings of the enabled rules and imported calendars that run real, and
+// how many are set to Test Mode (a rule's own, its saved routine's, or a
+// calendar's choice). Imported calendars count once set up on this page.
+function autoStartRuns() {
+  const real = new Set();
+  let test = 0;
+  for (const rule of scheduleRules) {
+    if (!rule || rule.enabled === false) continue;
+    const profile = rule.profileId ? (state.profiles || []).find(p => p.id === rule.profileId) : null;
+    if (rule.testMode || profile?.dryRun) test++;
+    else real.add(rule.action || calBuiltinAction || 'shutdown');
+  }
+  const cal = { importedEvents: calImportChoices, builtin: { action: calBuiltinAction } };
+  for (const source of calConfiguredProviders()) {
+    const policy = calImportPolicy(cal, source);
+    if (policy.mode === 'test') test++;
+    else if (policy.mode === 'real') real.add(policy.action);
+  }
+  return { real: [...real], test };
 }
 
 // Next lights-out hero (Fire 09: the page's instrument): the first upcoming
@@ -545,9 +753,9 @@ function renderArmState() {
 // time); the span line spells out countdown start -> action; the arc fills by
 // real proximity over 24 h (no fake minimum). The eyebrow says 'Next
 // lights-out' only when armed: unarmed, nothing will happen by itself.
-function scheduleSpanAction(action) {
+function scheduleSpanAction(action, testRun = false) {
   if (!state.settingsLoaded) return 'ends';
-  return state.dryRun ? 'Test ends' : `${actionLabel(action)} at`;
+  return state.dryRun || testRun ? 'Test ends' : `${actionLabel(action)} at`;
 }
 
 function renderScheduleNext() {
@@ -596,6 +804,9 @@ function renderScheduleNext() {
   const start = new Date(evt.start);
   const end = eventEnd(evt);
   const action = evt.action || calBuiltinAction || 'shutdown';
+  // Test Mode: the global switch, or the event's own (main's testMode: a
+  // rule's Test Mode, its saved routine's, or an imported calendar's choice).
+  const testRun = state.dryRun || evt.testMode === true;
   card.dataset.state = armed ? 'armed' : 'unarmed';
   setCalText(eyebrowEl, armed ? 'Next lights-out' : 'Next bedtime');
 
@@ -603,16 +814,16 @@ function renderScheduleNext() {
   setCalText(whenEl, parts.hm);
   setCalText(ampmEl, parts.ampm);
   setCalText(dayEl, schDayLabel(end, now));
-  setCalText(spanEl, `Countdown from ${schClock(start)} · ${scheduleSpanAction(action)} ${schClock(end)}`);
+  setCalText(spanEl, `Countdown from ${schClock(start)} · ${scheduleSpanAction(action, testRun)} ${schClock(end)}`);
   if (spanEl) spanEl.hidden = false;
   setCalText(detailEl, `${evt.summary || 'Bedtime'} · ${Math.max(1, Math.round((end - start) / 60000))} min countdown`);
   if (detailEl) detailEl.title = 'Override Tax debt from an earlier run may shorten a countdown.';
 
   if (conseqEl) {
     conseqEl.hidden = false;
-    conseqEl.dataset.tone = !state.settingsLoaded ? 'off' : (state.dryRun ? 'test' : 'real');
+    conseqEl.dataset.tone = !state.settingsLoaded ? 'off' : (testRun ? 'test' : 'real');
     setCalText(conseqEl, !state.settingsLoaded ? 'Checking mode…'
-      : (state.dryRun ? 'Test Mode · no power action' : `Real ${actionLabel(action)}`));
+      : (testRun ? 'Test Mode · no power action' : `Real ${actionLabel(action)}`));
   }
 
   const msToStart = start - now;
@@ -1049,6 +1260,7 @@ async function saveRuleFromForm() {
 
 function setupScheduleRuleHandlers() {
   setupMonthPlanner();
+  document.getElementById('btn-sch-missed-dismiss')?.addEventListener('click', dismissMissedNotice);
   // Main records timer-rule outcomes (started, skipped, missed) while the page
   // is open: show them without waiting for the page to be reopened.
   if (typeof api.onRoutineOutcome === 'function') {
@@ -1107,19 +1319,25 @@ function renderCalendarEvents() {
     return;
   }
 
-  const willTone = !state.settingsLoaded ? 'off' : (state.dryRun ? 'test' : 'real');
   els.calendarEvents.innerHTML = imported.map(e => {
     const start = new Date(e.start);
     const end = eventEnd(e);
     const date = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
     const will = e.autoStartEligible === true && armed;
+    // Each calendar chooses Test Mode (the default) or a real countdown.
+    const testRun = state.dryRun || e.testMode === true;
+    const willTone = !state.settingsLoaded ? 'off' : (testRun ? 'test' : 'real');
+    // An action is named only for a run that will really end in it; a listed
+    // event shows its times, a Test Mode run says it is a test.
+    const meta = !will ? `${schClock(start)} – ${schClock(end)}`
+      : `${schClock(start)} → ${scheduleSpanAction(e.action || 'shutdown', testRun)} ${schClock(end)}`;
     return `<div class="calendar-event" data-uid="${escapeHtml(e.uid)}">
       <span class="sch-ev-date">${escapeHtml(date)}</span>
       <div class="sch-ev-main">
         <div class="sch-ev-name">${escapeHtml(e.summary || 'Untitled event')}</div>
-        <div class="sch-ev-meta">${escapeHtml(schClock(start))} → ${escapeHtml(actionLabel(e.action || 'shutdown'))} at ${escapeHtml(schClock(end))}</div>
+        <div class="sch-ev-meta">${escapeHtml(meta)}</div>
       </div>
-      <span class="sch-pill" data-tone="${will ? willTone : 'off'}">${will ? 'Will auto-start' : 'Listed only'}</span>
+      <span class="sch-pill" data-tone="${will ? willTone : 'off'}">${will ? (testRun ? 'Will auto-start · Test Mode' : 'Will auto-start · Real') : 'Listed only'}</span>
     </div>`;
   }).join('');
 }

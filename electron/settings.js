@@ -12,6 +12,7 @@ const fs = require('fs');
 const clockFaces = require(path.join(__dirname, 'clockFaces.js'));
 const lightScenes = require(path.join(__dirname, 'lightScenes.js'));
 const lightRules = require(path.join(__dirname, 'lightRules.js'));
+const calendarProviders = require(path.join(__dirname, 'calendarProviders.js'));
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -274,6 +275,16 @@ function importableSection(section, value) {
     if (calendar && typeof calendar === 'object' && !Array.isArray(calendar)) {
       calendar.runLightRules = false;
       if (Object.prototype.hasOwnProperty.call(calendar, 'lightRules')) calendar.lightRules = lightRules.validateRules(calendar.lightRules).rules;
+      // An imported calendar's Test Mode / List only / ending come in; a real
+      // countdown is chosen on this PC only, so 'real' keeps this PC's value.
+      if (Object.prototype.hasOwnProperty.call(calendar, 'importedEvents')) {
+        const choices = calendarProviders.sanitizeImportedEvents(calendar.importedEvents);
+        for (const source of Object.keys(choices)) {
+          if (choices[source].mode === 'real') delete choices[source].mode;
+          if (!Object.keys(choices[source]).length) delete choices[source];
+        }
+        calendar.importedEvents = choices;
+      }
     }
     return calendar;
   }
@@ -441,6 +452,10 @@ const DEFAULTS = {
     google: { apiKey: '', calendarId: '' },
     outlook: { accessToken: '' },
     calendly: { personalToken: '' },
+    // Per imported calendar: { mode: 'test' | 'real' | 'list', action }.
+    // Empty: every imported calendar starts Test Mode countdowns
+    // (calendarProviders.importedEventPolicy).
+    importedEvents: {},
     // Light rules (docs/LIGHT_CONTROL_V1.md, lightRules.js): their own key,
     // never builtin.rules, which older builds read as Shutdown timer rules.
     // They run only while runLightRules is on (off by default, separate from

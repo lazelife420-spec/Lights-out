@@ -163,7 +163,7 @@ async function autoStartRun(event) {
     CALENDAR_MISSED_LOOKBACK_MS: 24 * 3600 * 1000, calendarLaunchedAt: now - 3600000, notifyRoutineOutcome: () => {},
     settingsStore: { getSection: name => name === 'calendar' ? calendar : { dryRun: true }, updateSection: (name, patch) => Object.assign(calendar, patch) },
     isRunActive: () => false, isBedtimeEvent: e => /bedtime/i.test(e.summary || ''), getEventTitle: e => e.summary,
-    calProviders: { fetchAllEvents: async () => [{ ...event, start: new Date(now - 20000), end: new Date(now + 900000) }], eventTimeIsTrusted: cp.eventTimeIsTrusted },
+    calProviders: { fetchAllEvents: async () => [{ ...event, start: new Date(now - 20000), end: new Date(now + 900000) }], eventTimeIsTrusted: cp.eventTimeIsTrusted, importedEventPolicy: cp.importedEventPolicy },
     profiles: { getById: () => null }, startTimer: input => { starts.push(input); return { success: true }; }, showNativeNotification: () => {} };
   vm.createContext(context);
   vm.runInContext(checkSource + ';globalThis.checkCalendar=checkCalendarAutoStart;', context);
@@ -188,12 +188,13 @@ test('fetch-calendar-events maps an untrusted imported event to autoStartEligibl
   const handler = (mainSource.match(/ipcMain\.handle\('fetch-calendar-events'[\s\S]*?\n\}\);/) || [''])[0];
   const expression = (handler.match(/autoStartEligible:\s*([^\n]+)/) || [])[1];
   assert.ok(expression, 'autoStartEligible is computed in the fetch-calendar-events handler');
-  const eligible = e => vm.runInNewContext(expression, { e, isBedtimeEvent: x => /bedtime/i.test(x.summary || ''), calProviders: cp });
+  const eligible = (e, calConfig = {}) => vm.runInNewContext(expression, { e, calConfig, isBedtimeEvent: x => /bedtime/i.test(x.summary || ''), calProviders: cp });
   assert.equal(eligible({ ...one('DTSTART;TZID=Customized Time Zone:20261125T223000'), source: 'ical' }), false);
   assert.equal(eligible({ ...one('DTSTART;TZID=IST:20261125T223000'), source: 'ical' }), false);
   assert.equal(eligible({ ...one('DTSTART;TZID=Europe/Dublin:20261125T223000'), source: 'ical' }), true);
   assert.equal(eligible({ uid: 'r', summary: 'Movie night', start: new Date(), source: 'builtin' }), true, 'built-in rules are always eligible');
   assert.equal(eligible({ ...one('DTSTART;TZID=Europe/Dublin:20261125T223000'), summary: 'Dentist', source: 'ical' }), false, 'the keyword filter still applies');
+  assert.equal(eligible({ ...one('DTSTART;TZID=Europe/Dublin:20261125T223000'), source: 'ical' }, { importedEvents: { ical: { mode: 'list' } } }), false, 'a calendar set to list only');
 });
 
 test('every Windows zone mapping names a zone this runtime knows, and unknown names resolve to null', () => {

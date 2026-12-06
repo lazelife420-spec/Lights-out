@@ -2220,6 +2220,10 @@ async function checkCalendarAutoStart() {
       // An imported event whose TZID could not be resolved has no trustworthy
       // start instant: it is listed, never auto-started.
       if (!calProviders.eventTimeIsTrusted(event)) continue;
+      // An imported calendar's own choice (calProviders.importedEventPolicy):
+      // a Test Mode countdown unless the user chose a real one, or listed only.
+      const imported = event.source === 'builtin' ? null : calProviders.importedEventPolicy(calSettings, event.source);
+      if (imported && imported.mode === 'list') continue;
       const start = new Date(event.start);
       if (!Number.isFinite(start.getTime())) continue;
       if (start.getTime() <= from || start.getTime() > nowMs) continue;
@@ -2244,7 +2248,7 @@ async function checkCalendarAutoStart() {
       }
 
       const duration = Math.max(300, Math.round((end - now) / 1000));
-      const action = event.action || calSettings.builtin?.action || 'shutdown';
+      const action = imported ? imported.action : (event.action || calSettings.builtin?.action || 'shutdown');
       // Test Mode is read from the app section at fire time, like autopilot.
       const appSettings = settingsStore.getSection('app') || {};
       const profile = event.profileId ? profiles.getById(event.profileId) : null;
@@ -2267,7 +2271,7 @@ async function checkCalendarAutoStart() {
       // A removed saved routine must not silently fall back to another one.
       if (event.profileId && !profile) continue;
       const result = startTimer({ durationSeconds: duration, action,
-        profileId: profile?.id || null, dryRun: Boolean(appSettings.dryRun || profile?.dryRun || event.testMode),
+        profileId: profile?.id || null, dryRun: Boolean(appSettings.dryRun || profile?.dryRun || event.testMode || imported?.mode === 'test'),
         forceShutdown: false, muteSystem: Boolean(profile?.muteSystem),
         gracePeriod: profile?.gracePeriod, startOrigin: 'calendar', origin: 'calendar' }, undefined, claimed?.occurrenceKey || null);
       if (claimed) {
@@ -3271,6 +3275,7 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
   if (settings.calendar && typeof settings.calendar === 'object') {
     // Light rules and their switch change only through their own checked calls.
     const { lightRules: _rules, runLightRules: _run, ...calendarPatch } = settings.calendar;
+    if (Object.prototype.hasOwnProperty.call(calendarPatch, 'importedEvents')) calendarPatch.importedEvents = calProviders.sanitizeImportedEvents(calendarPatch.importedEvents);
     settingsStore.updateSection('calendar', calendarPatch);
   }
   if (settings.wifiGuard) settingsStore.updateSection('wifiGuard', capabilityTruth.sanitizeWifiGuard(settings.wifiGuard));
@@ -3572,17 +3577,29 @@ ipcMain.handle('fetch-calendar-events', async (event, withinDays) => {
       end: e.end?.toISOString() || null,
       location: e.location || '',
       source: e.source,
-      // The same action checkCalendarAutoStart would use (an older settings
-      // file can still carry a legacy builtin.action for imported events).
-      action: e.action || calConfig.builtin?.action || 'shutdown',
+      // The same ending and Test Mode checkCalendarAutoStart would use: a
+      // rule's own (its Test Mode, its saved routine's), or an imported
+      // calendar's choice (calProviders.importedEventPolicy). The global
+      // Test Mode is added by the page.
+      ...calendarEventTruth(e, calConfig),
       // The same rule checkCalendarAutoStart applies, so Schedule can say
       // "Will auto-start" vs "Listed only" from main's own logic.
-      autoStartEligible: e.source === 'builtin' || isBedtimeEvent(e) && calProviders.eventTimeIsTrusted(e)
+      autoStartEligible: e.source === 'builtin' || calProviders.importedEventPolicy(calConfig, e.source).mode !== 'list' && isBedtimeEvent(e) && calProviders.eventTimeIsTrusted(e)
     }));
   } catch (err) {
     return [];
   }
 });
+function calendarEventTruth(e, calConfig) {
+  if (e.source !== 'builtin') {
+    const policy = calProviders.importedEventPolicy(calConfig, e.source);
+    return { action: policy.action, testMode: policy.mode === 'test', importMode: policy.mode };
+  }
+  // A rule's saved routine too, so the hero's manual Start runs as that
+  // routine (or refuses a removed one), like Auto-start.
+  const profile = e.profileId ? profiles.getById(e.profileId) : null;
+  return { action: e.action || calConfig.builtin?.action || 'shutdown', testMode: Boolean(e.testMode || profile?.dryRun), profileId: e.profileId || null };
+}
 // UI-R3 Fire 09: additive, read-only, argument-free. Per configured provider,
 // whether the last Schedule fetch reached it ({ ok, at } or { ok:false, reason,
 // at }); the reason is a fixed category, never error text, a URL or a token.
@@ -3592,6 +3609,8 @@ ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   // Light rules and their switch change only through their own checked calls.
   delete patch.lightRules;
   delete patch.runLightRules;
+  // An imported calendar's choice: known calendars and values only.
+  if (Object.prototype.hasOwnProperty.call(patch, 'importedEvents')) patch.importedEvents = calProviders.sanitizeImportedEvents(patch.importedEvents);
   if (Array.isArray(calSettings?.builtin?.rules)) {
     patch.builtin = { ...calSettings.builtin, rules: calSettings.builtin.rules.map(rule => ({ ...rule, plan: routineModel.fromWindowsRule(rule) })) };
   }

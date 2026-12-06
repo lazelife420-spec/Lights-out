@@ -8,7 +8,12 @@
 // blocker off), no lights set up (two light rules exist; with no lights they
 // can change nothing). Every countdown is cancelled minutes before its end,
 // and the QA power lock refuses any power action anyway. Real minutes: about
-// 11 minutes in all.
+// 14 minutes in all.
+//
+// The imported calendar is an iCal feed served by this script on loopback
+// (https only, like a real feed) with a throwaway certificate made here by
+// openssl. Only the proof's own app process trusts it (NODE_EXTRA_CA_CERTS);
+// nothing is added to Windows' certificate store.
 //
 // What it proves, with rules made in the Schedule editor and Auto-start
 // turned on there:
@@ -25,20 +30,26 @@
 //      and leaves that timer alone;
 //   5. global Test Mode makes a rule's run a Test Mode run;
 //   6. light rules show on the month planner, marked as light rules;
-//   7. a timer rule and a light rule that come due while Lights Out is closed
+//   7. an imported calendar's bedtime event starts a Test Mode countdown by
+//      default with Test Mode off, ending in the calendar's chosen ending
+//      (chosen on the page); the list and its pills say so; set to "Only
+//      list them" on the page, its next bedtime event starts nothing;
+//   8. a timer rule and a light rule that come due while Lights Out is closed
 //      are recorded as missed ("Lights Out was not running at that time") at
-//      the next launch, and nothing starts or changes;
-//   8. after a restart, the rules and Auto-start are kept and no occurrence
+//      the next launch, and nothing starts or changes; they are told once
+//      (bell and toast) and noted on the Schedule page until Dismiss;
+//   9. after a restart, the rules and Auto-start are kept and no occurrence
 //      is started again.
 //
 // Usage: node scripts/calendar-electron-proof.js [--source] [--out <dir>]
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const https = require('node:https');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const WebSocket = require('ws');
 
 const source = process.argv.includes('--source');
@@ -66,11 +77,49 @@ async function until(check, message, timeout = 20000) {
   throw new Error(message);
 }
 
+// A loopback https iCal feed. The certificate is made here, for 127.0.0.1,
+// valid one day, and handed only to the app this proof starts.
+function openssl() {
+  const candidates = ['openssl', 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe', 'C:\\Program Files\\Git\\mingw64\\bin\\openssl.exe'];
+  const found = candidates.find(cmd => spawnSync(cmd, ['version'], { windowsHide: true }).status === 0);
+  if (!found) throw new Error('openssl is needed to serve the loopback https calendar feed (Git for Windows includes one)');
+  return found;
+}
+const icsTime = date => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+async function loopbackFeed() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lightsout-calendar-feed-'));
+  const key = path.join(dir, 'key.pem');
+  const cert = path.join(dir, 'cert.pem');
+  const made = spawnSync(openssl(), ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1',
+    '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert], { windowsHide: true });
+  if (made.status !== 0) throw new Error(`openssl could not make the feed certificate: ${made.stderr}`);
+  let events = [];
+  let requests = 0;
+  const server = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (request, response) => {
+    requests++;
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lights Out proof//EN',
+      ...events.flatMap(e => ['BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${icsTime(new Date())}`, `DTSTART:${icsTime(e.start)}`, `DTEND:${icsTime(e.end)}`, `SUMMARY:${e.summary}`, 'END:VEVENT']),
+      'END:VCALENDAR', ''].join('\r\n');
+    response.writeHead(200, { 'Content-Type': 'text/calendar' });
+    response.end(body);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `https://127.0.0.1:${server.address().port}/proof.ics`,
+    ca: cert,
+    requests: () => requests,
+    setEvents: list => { events = list; },
+    close: async () => { await new Promise(resolve => server.close(resolve)); fs.rmSync(dir, { recursive: true, force: true }); }
+  };
+}
+let feedCa = null;
+
 async function launch(userData) {
   const port = await freePort();
   const args = [`--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, '--no-auto-start', '--disable-features=CalculateNativeWinOcclusion'];
   if (source) args.unshift(ROOT);
   const env = { ...process.env, LIGHTS_OUT_SUPPRESS_TRAY: '1', LIGHTS_OUT_QA_POWER_LOCK: '1' };
+  if (feedCa) env.NODE_EXTRA_CA_CERTS = feedCa;
   if (env.LIGHTS_OUT_QA_POWER_LOCK !== '1') throw new Error('refusing to run without the QA power lock');
   const child = spawn(executable(), args, { windowsHide: true, stdio: 'ignore', env });
   let page;
@@ -125,12 +174,16 @@ const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).pad
 async function main() {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'lightsout-calendar-'));
   const settingsFile = path.join(userData, 'settings.json');
+  const feed = await loopbackFeed();
+  feedCa = feed.ca;
   fs.writeFileSync(settingsFile, JSON.stringify({
     app: { dryRun: false, onboarded: true, sound: 'Off' },
+    // The imported calendar: this proof's own loopback feed.
+    calendar: { ical: { url: feed.url } },
     companion: { enabled: false }, family: { enabled: false }, remoteControl: { enabled: false, mode: 'off' },
     wifiGuard: { enabled: false }, contentBlocker: { enabled: false }
   }, null, 2));
-  const results = { executable: executable(), source, userData, checks: [], scope: 'Real Electron app, isolated profile, QA power lock, no LAN features and no lights. Every countdown was cancelled long before its end.' };
+  const results = { executable: executable(), source, userData, checks: [], scope: 'Real Electron app, isolated profile, QA power lock, no LAN features and no lights; the imported calendar is a loopback https iCal feed whose throwaway certificate only the proof’s app process trusts. Every countdown was cancelled long before its end.' };
   const pass = name => { results.checks.push(name); console.log(`  PASS  ${name}`); };
   const shot = async (app, name) => {
     if (!outDir) return;
@@ -179,9 +232,14 @@ async function main() {
     await evaluate(`(async () => { state.profiles = await api.getAllProfiles(); handleSidebarNavigation('sch'); })()`);
     await until(() => evaluate(`Boolean(document.getElementById('btn-add-schedule-rule'))`), 'The Schedule page did not open');
 
-    // Rules at consecutive minutes, the first at least 105 s away (time to make them).
-    const t0 = new Date(Math.ceil((Date.now() + 105000) / 60000) * 60000);
+    // Rules at consecutive minutes, the first at least 120 s away (time to make them).
+    const t0 = new Date(Math.ceil((Date.now() + 120000) / 60000) * 60000);
     const at = k => new Date(t0.getTime() + k * 60000);
+    // The imported calendar's two bedtime events (step 7).
+    const plus12 = date => new Date(date.getTime() + 12 * 60000);
+    feed.setEvents([
+      { uid: 'proof-a@lightsout', summary: 'Bedtime proof A', start: at(5), end: plus12(at(5)) },
+      { uid: 'proof-b@lightsout', summary: 'Bedtime proof B', start: at(6), end: plus12(at(6)) }]);
     const addRule = async ({ label, time, minutes, action, testMode = false, profileId = '', repeat = 'weekly', date = '' }) => {
       const before = await evaluate('scheduleRules.length');
       await evaluate(`document.getElementById('btn-add-schedule-rule').click()`);
@@ -220,8 +278,8 @@ async function main() {
     const r3 = await addRule({ label: 'Proof routine rule', time: hhmm(at(2)), minutes: 8, action: 'none', profileId: routineId });
     const r4 = await addRule({ label: 'Proof busy', time: hhmm(at(3)), minutes: 6, action: 'shutdown' });
     const r5 = await addRule({ label: 'Proof global test', time: hhmm(at(4)), minutes: 9, action: 'shutdown' });
-    // Due while the app is closed (step 7).
-    const closed = await addRule({ label: 'Proof while closed', time: hhmm(at(6)), minutes: 5, action: 'shutdown', repeat: 'once', date: dateKey(at(6)) });
+    // Due while the app is closed (step 8).
+    const closed = await addRule({ label: 'Proof while closed', time: hhmm(at(8)), minutes: 5, action: 'shutdown', repeat: 'once', date: dateKey(at(8)) });
     await evaluate(`document.querySelector('.rule-enabled-toggle[data-rule-id="${off.id}"]').click()`);
     await until(() => readSettings().calendar?.builtin?.rules?.find(r => r.id === off.id)?.enabled === false, 'The disabled rule was not saved off');
     const stored = readSettings().calendar.builtin.rules;
@@ -230,9 +288,9 @@ async function main() {
     assert.equal(stored.find(r => r.id === r2.id).testMode, true);
     assert.equal(readSettings().calendar.autoStartFromEvents, false, 'saving rules turned Auto-start on');
     // 6. Light rules on the month planner: one due while the app is closed
-    // (step 7), one at 00:01 every day (first on each day, so it shows).
+    // (step 8), one at 00:01 every day (first on each day, so it shows).
     const lightRules = [
-      { id: 'light-proof-lamp', label: 'Proof lamp', repeat: 'once', date: dateKey(at(6)), time: hhmm(at(6)), enabled: true,
+      { id: 'light-proof-lamp', label: 'Proof lamp', repeat: 'once', date: dateKey(at(8)), time: hhmm(at(8)), enabled: true,
         change: { mode: 'on', level: 60, lights: { scope: 'all' } } },
       { id: 'light-proof-night', label: 'Proof night lamp', repeat: 'weekly', time: '00:01', days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], enabled: true,
         change: { mode: 'off', lights: { scope: 'all' } } }];
@@ -243,7 +301,7 @@ async function main() {
     const today = dateKey(new Date());
     await until(() => evaluate(`(document.querySelector('.planner-day[data-date="${today}"] .planner-rule') || {}).textContent === 'Proof night lamp'`),
       'The planner does not show the light rule first on today', 10000);
-    const planner = await evaluate(`(() => { const day = document.querySelector('.planner-day[data-date="${dateKey(at(6))}"]');
+    const planner = await evaluate(`(() => { const day = document.querySelector('.planner-day[data-date="${dateKey(at(8))}"]');
       const chip = document.querySelector('.planner-day[data-date="${today}"] .planner-rule');
       return { label: day.getAttribute('aria-label'), chipClass: chip.className, chipTitle: chip.title }; })()`);
     assert.equal(planner.chipClass, 'planner-rule planner-light-rule');
@@ -262,6 +320,32 @@ async function main() {
     const hero = (await evaluate(`document.getElementById('sch-next').innerText`)).replace(/\s+/g, ' ').trim();
     pass(`the Schedule editor saved eight rules (two at one minute, one off, one with a saved routine, one in Test Mode) and Auto-start is on; the hero reads "${hero}"`);
     await shot(app, 'schedule-rules');
+
+    // 7 (set-up). The imported calendar's events, listed with what will
+    // happen: a Test Mode countdown by default, though Test Mode is off.
+    const eventRow = summary => `[...document.querySelectorAll('#calendar-events .calendar-event')].find(row => row.querySelector('.sch-ev-name').textContent === ${JSON.stringify(summary)})`;
+    const rowText = summary => evaluate(`(() => { const row = ${eventRow(summary)}; return row ? { pill: row.querySelector('.sch-pill').textContent, tone: row.querySelector('.sch-pill').dataset.tone, meta: row.querySelector('.sch-ev-meta').textContent } : null; })()`);
+    await evaluate('fetchAndRenderEvents()');
+    await until(async () => (await rowText('Bedtime proof A'))?.pill === 'Will auto-start · Test Mode', 'The imported event is not listed as a Test Mode auto-start', 20000);
+    const listedA = await rowText('Bedtime proof A');
+    assert.equal(listedA.tone, 'test');
+    assert.match(listedA.meta, /→ Test ends /, 'a Test Mode run names no real action');
+    assert.equal(readSettings().app.dryRun, false, 'Test Mode is off');
+    // The Auto-start row names the exceptions (a rule in Test Mode, a routine
+    // in Test Mode, the calendar), and the routine rule reaches the page with
+    // its routine, so the hero's manual Start would run as that routine.
+    const armLine = await evaluate(`document.getElementById('sch-arm-mode').textContent`);
+    assert.equal(armLine, 'Real power action at the end of each run, except rules and calendars set to Test Mode.');
+    const routineEvent = await evaluate(`(calEvents.find(e => e.summary === 'Proof routine rule') || {})`);
+    assert.equal(routineEvent.profileId, routineId, 'the rule’s routine did not reach the page');
+    assert.equal(routineEvent.testMode, true, 'the routine’s Test Mode did not reach the page');
+    // The calendar's ending, chosen on the page.
+    await evaluate(`(() => { const s = document.getElementById('cal-ending-ical'); s.value = 'hibernate'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await until(() => JSON.stringify(readSettings().calendar.importedEvents?.ical) === JSON.stringify({ mode: 'test', action: 'hibernate' }), 'The ending choice did not reach the settings file');
+    await until(() => evaluate(`/simulates hibernate\\. Nothing powers off\\./.test(document.getElementById('cal-import-help-ical').textContent)`), 'The help line does not say Test Mode Hibernate');
+    await evaluate(`document.getElementById('cal-cfg-ical').scrollIntoView({ block: 'center' })`);
+    await shot(app, 'schedule-import-choice');
+    pass(`the imported calendar's bedtime events are listed "${listedA.pill}" ("${listedA.meta}") with Test Mode off, and its ending set to Hibernate on the page was saved as { mode: test, action: hibernate }; the Auto-start row reads "${armLine}", and the routine rule reaches the page with its routine`);
 
     // 1. A real rule.
     console.log(`  ...   waiting for ${hhmm(at(0))} and the next one-minute check`);
@@ -338,17 +422,46 @@ async function main() {
     await cancelRun(run5.id);
     pass(`"Proof global test" under global Test Mode started a Test Mode Shutdown of ${run5.durationSeconds} s`);
 
+    // 7. The imported calendar, with Test Mode off again.
+    await evaluate(`api.saveAppSettings({ app: { dryRun: false } })`);
+    await until(() => readSettings().app.dryRun === false, 'Test Mode did not turn off');
+    const runA = await nextReceipt('The imported bedtime event did not start', at(5).getTime() - Date.now() + 75000);
+    assert.equal(runA.origin, 'calendar');
+    assert.equal(runA.dryRun, true, 'an imported calendar started a real run by default');
+    assert.equal(runA.action, 'hibernate', 'the calendar’s ending was not used');
+    assert.ok(!runA.routineOccurrenceKey, 'an imported event is not a rule');
+    assert.ok(Date.parse(runA.startedAt) >= at(5).getTime(), 'it started before its time');
+    expectLength(runA, 12, at(5));
+    await cancelRun(runA.id);
+    pass(`"Bedtime proof A" from the iCal feed started a Test Mode Hibernate countdown of ${runA.durationSeconds} s with Test Mode off (the calendar's default); cancelled`);
 
-    // 7 and 8. Closed while "Proof while closed" and "Proof lamp" come due;
+    // "Only list them", chosen on the page: the next event starts nothing.
+    await evaluate(`(() => { const s = document.getElementById('cal-mode-ical'); s.value = 'list'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await until(() => readSettings().calendar.importedEvents?.ical?.mode === 'list', 'List only did not reach the settings file');
+    const listSavedAt = Date.now();
+    await until(async () => (await rowText('Bedtime proof B'))?.pill === 'Listed only', 'The event is not shown as listed only', 10000);
+    const listedB = await rowText('Bedtime proof B');
+    assert.doesNotMatch(listedB.meta, /→|Hibernate|Test ends/, 'a listed event names no action');
+    assert.equal(await evaluate(`document.getElementById('cal-ending-ical').disabled`), true, 'list only has no ending');
+    assert.equal(await evaluate(`document.getElementById('cal-import-help-ical').textContent`), 'Events are listed here and never start a countdown.');
+    await shot(app, 'schedule-import-list');
+    console.log(`  ...   list only saved ${Math.round((at(6).getTime() - listSavedAt) / 1000)} s before ${hhmm(at(6))}; waiting past it`);
+    const feedReads = feed.requests();
+    await wait(Math.max(0, at(6).getTime() + 75000 - Date.now()));
+    assert.ok(feed.requests() > feedReads, 'the feed was not read again after list only');
+    assert.ok(!(await receipts()).some(r => !seen.has(r.id)), 'a calendar set to list only started a run');
+    pass(`set to "Only list them" on the page, the calendar's next bedtime event ("Bedtime proof B" at ${hhmm(at(6))}) is listed "${listedB.pill}" ("${listedB.meta}") and started nothing`);
+
+    // 8 and 9. Closed while "Proof while closed" and "Proof lamp" come due;
     // relaunched more than a minute after them.
     const before = (await receipts()).length;
     const watermarkFile = path.join(userData, 'schedule-checked-through.json');
     await until(() => { try { const w = JSON.parse(fs.readFileSync(watermarkFile, 'utf8')); return Number.isFinite(w.timer) && Number.isFinite(w.lights); } catch { return false; } },
       'The checks did not save how far they got', 75000);
-    assert.ok(Date.now() < at(6).getTime() - 5000, 'too late to close before the closed-window rules');
+    assert.ok(Date.now() < at(8).getTime() - 5000, 'too late to close before the closed-window rules');
     await app.close();
-    console.log(`  ...   closed at ${new Date().toTimeString().slice(0, 8)}; relaunching after ${hhmm(new Date(at(6).getTime() + 60000))}`);
-    await wait(Math.max(0, at(6).getTime() + 75000 - Date.now()));
+    console.log(`  ...   closed at ${new Date().toTimeString().slice(0, 8)}; relaunching after ${hhmm(new Date(at(8).getTime() + 60000))}`);
+    await wait(Math.max(0, at(8).getTime() + 75000 - Date.now()));
     app = await launch(userData);
     const after = await app.evaluate(`(async () => { const c = await api.getCalendarSettings(); return { rules: c.builtin.rules.length, auto: c.autoStartFromEvents, receipts: (await api.listReceipts(50)).length }; })()`);
     assert.deepEqual([after.rules, after.auto], [startingRules + 8, true]);
@@ -369,6 +482,23 @@ async function main() {
     await shot(app, 'schedule-missed');
     pass('a timer rule and a light rule due while Lights Out was closed were recorded missed at the next launch ("Lights Out was not running at that time"); nothing started');
 
+    // Told once (bell and toast), noted on the Schedule page until Dismiss.
+    await until(() => app.evaluate(`(() => { const t = document.getElementById('sch-missed-text').textContent;
+      return !document.getElementById('sch-missed-note').hidden && t.includes('Proof while closed') && t.includes('Proof lamp'); })()`), 'The missed note does not name both rules', 10000);
+    const noteText = await app.evaluate(`document.getElementById('sch-missed-text').textContent`);
+    assert.match(noteText, /^2 rules were missed: .+\. Missed rules never run late\.$/);
+    const told = () => app.evaluate(`['Proof while closed', 'Proof lamp'].map(name => notificationFeed.filter(n => n.type === 'warning' && n.message.includes(name)).length)`);
+    assert.deepEqual(await told(), [1, 1], 'each missed rule is told once in the bell');
+    await app.evaluate(`document.getElementById('sch-missed-note').scrollIntoView({ block: 'start' })`);
+    await shot(app, 'schedule-missed-note');
+    await app.evaluate(`document.getElementById('btn-sch-missed-dismiss').click()`);
+    await until(() => app.evaluate(`document.getElementById('sch-missed-note').hidden === true`), 'Dismiss did not hide the note');
+    await app.evaluate('loadCalendarConfig()');
+    await wait(500);
+    assert.equal(await app.evaluate(`document.getElementById('sch-missed-note').hidden`), true, 'a dismissed note came back');
+    assert.deepEqual(await told(), [1, 1], 'a re-read told them again');
+    pass(`the missed rules were told once in the bell and noted on the Schedule page ("${noteText}"); Dismiss hid the note and a re-read kept it hidden`);
+
     await wait(15000);
     const later = await app.evaluate(`(async () => ({ receipts: await api.listReceipts(50), running: state.running === true }))()`);
     assert.equal(later.receipts.length, before, 'an occurrence was started after the restart');
@@ -381,6 +511,7 @@ async function main() {
     pass(`all ${later.receipts.length} runs ended cancelled; no power command was recorded`);
   } finally {
     if (app) await app.close();
+    try { await feed.close(); } catch {}
     try { fs.rmSync(userData, { recursive: true, force: true }); } catch {}
   }
   results.finishedAt = new Date().toISOString();

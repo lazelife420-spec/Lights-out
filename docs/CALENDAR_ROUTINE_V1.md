@@ -34,7 +34,10 @@ forward and autumn overlaps choose the first instant. Existing platform late
 windows (Windows 60s, Android 120s) remain unchanged. On Windows, a rule more
 than 5 minutes late (the PC slept), or due while Lights Out was closed, is
 recorded as missed and never started; the time the checks reached is saved
-while Auto-start is on, and at most a day is recorded. An occurrence key combines
+while Auto-start is on, and at most a day is recorded. New misses from the last
+7 days are told once (a notification in the bell, a toast if the window is
+open) and noted at the top of the Schedule page until Dismiss; the renderer
+remembers which occurrences it told (localStorage, at most 64). An occurrence key combines
 v1, platform, local, rule ID and local calendar date, not editable time or action
 parameters. Existing consumed keys remain honored. The two installations keep
 separate ledgers; this key is not a cross-device synchronization mechanism.
@@ -89,7 +92,17 @@ link update failed. Existing run-receipt storage remains best effort, so these
 records are not a transactional audit guarantee. Pending rituals are interrupted
 on restart; linked timers retain the existing explicit recovery flow.
 Imported external events retain their existing
-legacy path; the v1 write-ahead model currently covers built-in local rules.
+legacy path; the v1 write-ahead model currently covers built-in local rules, so
+an imported event is never recorded as missed or skipped. Each imported
+calendar has its own choice, `calendar.importedEvents[source] = { mode, action }`
+for `ical`, `google`, `outlook` and `calendly`: `mode` is `test` (a Test
+Mode countdown, the default and the reading of any odd value), `real` or
+`list` (listed, never started); `action` is Shutdown, Sleep, Hibernate or No
+PC action, defaulting to the legacy `builtin.action`, else Shutdown. Main
+reads it in one place (`calendarProviders.importedEventPolicy`) for the
+dispatcher and for the Schedule list, validates every save, and a settings
+import never brings `real` in (this PC keeps its own). Global Test Mode still
+makes every run a test.
 
 Android atomically saves the new receipt and both old/new occurrence keys in
 one preferences edit. Timer progress and WiZ target acknowledgements update

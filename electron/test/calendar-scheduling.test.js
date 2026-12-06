@@ -11,7 +11,7 @@ function runtime(events,options={}) {
     calendarCheckedThrough:options.checkedThrough??null,CALENDAR_START_MAX_LATENESS_MS:5*60*1000,
     CALENDAR_MISSED_LOOKBACK_MS:24*3600*1000,calendarLaunchedAt:options.launchedAt??now-3600000,notifyRoutineOutcome:()=>{},
     settingsStore:{getSection:name=>name==='calendar'?calendar:{dryRun:options.dryRun!==false},updateSection:(name,patch)=>Object.assign(calendar,patch)},
-    isRunActive:()=>false,calProviders:{fetchAllEvents:async()=>events,eventTimeIsTrusted:require('../calendarProviders').eventTimeIsTrusted},isBedtimeEvent:()=>true,
+    isRunActive:()=>false,calProviders:{fetchAllEvents:async()=>events,eventTimeIsTrusted:require('../calendarProviders').eventTimeIsTrusted,importedEventPolicy:require('../calendarProviders').importedEventPolicy},isBedtimeEvent:()=>true,
     profiles:{getById:id=>options.profile?.id===id?options.profile:null},
     startTimer:input=>{starts.push(input);return {success:true};},showNativeNotification:()=>{},getEventTitle:()=>''};
   vm.createContext(context);vm.runInContext(check+';globalThis.checkCalendar=checkCalendarAutoStart;',context);
@@ -86,4 +86,50 @@ test('a failed fetch does not advance the watermark, so the next check catches u
   failing.context.calendarCheckedThrough = now - 90000;
   await failing.context.checkCalendar();
   assert.equal(failing.context.calendarCheckedThrough, now - 90000);
+});
+
+// An imported calendar chooses its own auto-start: a Test Mode countdown by
+// default, a real countdown only when the user picked one, or list only.
+const importedEvent=(source='ical')=>({uid:'cal-night',source,title:'Bedtime',start:new Date(now-20000).toISOString(),end:new Date(now+900000).toISOString(),action:'hibernate'});
+test('an imported calendar starts a Test Mode countdown by default, with Test Mode off', async () => {
+  const run = runtime([importedEvent()], { dryRun: false });
+  await run.context.checkCalendar();
+  assert.equal(run.starts.length, 1);
+  assert.equal(run.starts[0].dryRun, true, 'default: Test Mode countdown');
+  assert.equal(run.starts[0].action, 'shutdown', "the ending is the calendar's, never the event's own");
+  assert.equal(run.starts[0].forceShutdown, false);
+});
+test('a calendar set to a real countdown starts a real run with its chosen ending', async () => {
+  const run = runtime([importedEvent('google')], { dryRun: false, calendar: { importedEvents: { google: { mode: 'real', action: 'sleep' } } } });
+  await run.context.checkCalendar();
+  assert.equal(run.starts.length, 1);
+  assert.equal(run.starts[0].dryRun, false);
+  assert.equal(run.starts[0].action, 'sleep');
+  assert.equal(run.starts[0].forceShutdown, false);
+});
+test('global Test Mode still wins over a calendar set to real', async () => {
+  const run = runtime([importedEvent('google')], { dryRun: true, calendar: { importedEvents: { google: { mode: 'real', action: 'sleep' } } } });
+  await run.context.checkCalendar();
+  assert.equal(run.starts[0].dryRun, true);
+});
+test('a calendar set to list only starts nothing; another calendar keeps its own choice', async () => {
+  const run = runtime([importedEvent('outlook'), { ...importedEvent('ical'), uid: 'other' }],
+    { dryRun: false, calendar: { importedEvents: { outlook: { mode: 'list' } } } });
+  await run.context.checkCalendar();
+  assert.equal(run.starts.length, 1, 'only the iCal event starts');
+  assert.equal(run.starts[0].dryRun, true);
+});
+test('an odd stored choice reads as a Test Mode countdown', async () => {
+  for (const choice of [{ mode: 'REAL' }, { mode: 'force' }, 'real', ['real'], { mode: null }]) {
+    const run = runtime([importedEvent()], { dryRun: false, calendar: { importedEvents: { ical: choice } } });
+    await run.context.checkCalendar();
+    assert.equal(run.starts.length, 1);
+    assert.equal(run.starts[0].dryRun, true, JSON.stringify(choice));
+  }
+});
+test('a calendar with no ending of its own keeps the legacy builtin ending', async () => {
+  const run = runtime([importedEvent()], { dryRun: false, calendar: { builtin: { action: 'sleep' }, importedEvents: { ical: { mode: 'real' } } } });
+  await run.context.checkCalendar();
+  assert.equal(run.starts[0].action, 'sleep');
+  assert.equal(run.starts[0].dryRun, false);
 });
