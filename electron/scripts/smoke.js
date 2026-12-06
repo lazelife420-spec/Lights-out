@@ -1612,6 +1612,20 @@ check('light scenes: primary-window IPC, saved scenes validated on every read, Q
   assert(pkg.build.files.includes('lightScenes.js'), 'lightScenes.js must ship (package.json build.files)');
 });
 
+check('light rule model: lights.set is Windows-only with no timer, a light rule is never a timer rule, Android copy identical', () => {
+  const model = require(path.join(root, 'routineModel.js'));
+  const rule = { id: 'light-smoke', label: 'Smoke', repeat: 'weekly', time: '07:00', days: ['mon'], change: { mode: 'off', lights: { scope: 'all' } } };
+  const plan = model.fromWindowsLightRule(rule);
+  assert(plan.actions.length === 1 && plan.actions[0].type === 'lights.set', 'a light rule must be one lights.set action');
+  assert(!plan.actions.some(a => a.type === 'timer.start'), 'a light rule must carry no timer');
+  let refused = false;
+  try { model.fromWindowsRule(rule); } catch { refused = true; }
+  assert(refused, 'fromWindowsRule must refuse a light rule (it would default to Shutdown)');
+  assert(/:lights:light-smoke:2026-12-07$/.test(model.occurrenceKey(plan, '2026-12-07')), 'light rules need their own occurrence keys');
+  const android = path.join(root, '..', 'companion-android', 'app', 'src', 'main', 'assets', 'phone', 'routine-model.js');
+  assert(fs.readFileSync(android).equals(fs.readFileSync(path.join(root, 'routineModel.js'))), 'the Android routine model must be byte-identical');
+});
+
 check('receipts: export-receipts IPC handler and preload bridge wired', () => {
   assertMatch(mainSrc, /ipcMain\.handle\('export-receipts'.*\n.*runReceipts\.getAllReceiptsForExport\(\)/, 'export-receipts IPC handler missing or not wired to runReceipts.getAllReceiptsForExport');
   assertMatch(preloadSrc, /exportReceipts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\('export-receipts'\)/, 'preload exportReceipts bridge missing');

@@ -9,9 +9,13 @@ Step 1 (`lightControl.js`, the run release, IPC and tests) is committed
 (`f2695c7`). Step 3 (scenes) is built: `lightScenes.js`, scene apply and save
 in `lightControl.js`, five primary-window IPC calls, the Scenes section of the
 Lights page, the `lightScenes` settings section with import and export, with
-`test/light-scenes.test.js` (fuzz included) and a smoke check. Steps 2 and 3
-were checked in the static preview against stubbed lights only; no real bulb
-has been driven by them. Steps 4 to 6 are not started.
+`test/light-scenes.test.js` (fuzz included) and a smoke check, committed as
+`8a49163`. Steps 2 and 3 were checked in the static preview against stubbed
+lights only; no real bulb has been driven by them. Step 4 (the rule model) is
+built: `lights.set` and `fromWindowsLightRule` in `routineModel.js` (and its
+byte-identical Android copy), and `test/light-rules-downgrade.test.js`, which
+runs the published v11.5.2 loader and scheduler (`test/fixtures/v11.5.2`)
+against a file with light rules. Steps 5 and 6 are not started.
 
 As built in step 2:
 - A light that is off shows its level and look controls disabled until it is
@@ -37,6 +41,21 @@ As built in step 3:
 - A scene saved from WiZ lights cannot be applied after a switch to Hue (and
   the other way), and says so.
 - An import adds valid scenes to this PC's (same ID replaced, at most 16).
+
+As built in step 4:
+- A light rule's change is `{ mode: 'on' | 'adjust' | 'off', level?, white?,
+  scene?, lights? }`. `lights` is `{ scope: 'all' }`, `{ scope: 'room', room }`
+  or `{ scope: 'lights', ids }`; a saved scene names its own lights. Only
+  listed keys are accepted.
+- A light plan is one `lights.set` action on a schedule with no timer, owned
+  by Windows. A timer plan cannot gain a light action.
+- Light rules have their own occurrence keys (`v1:windows:local:lights:…`),
+  so a light rule can never claim a timer rule's day in the ledger.
+- `fromWindowsRule` refuses a light rule, so even a light rule misplaced in
+  `builtin.rules` never becomes a Shutdown timer in this or later builds.
+- v11.5.2 loads, saves and imports a file with `calendar.lightRules` without
+  scheduling anything from it, and keeps the key as it is, so an upgrade gets
+  the rules back. Routine files refuse light rules.
 
 Lights Out controls lights, but on the PC only as part of a timer. A run dims
 the selected lights and can switch them off at the end, and First Light

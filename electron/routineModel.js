@@ -37,6 +37,37 @@
     requireValue(s.kind !== 'once' || validDate(s.date), 'Choose a valid date');
     return s;
   }
+  // A light rule's one action (Windows only, docs/LIGHT_CONTROL_V1.md). It
+  // never starts a timer and never touches power. mode: 'on' may switch lights
+  // on; 'adjust' changes only lights that are on; 'off' switches them off.
+  // A level and warmth go to all lights, a room or chosen lights; a saved
+  // scene names its own lights.
+  const isLightPlan = plan => Array.isArray(plan?.actions) && plan.actions.some(a => a?.type === 'lights.set');
+  function onlyKeys(value, allowed, message) {
+    requireValue(value && typeof value === 'object' && !Array.isArray(value) &&
+      Object.keys(value).every(k => allowed.includes(k)), message);
+  }
+  function lightParameters(p) {
+    onlyKeys(p, ['mode', 'level', 'white', 'scene', 'lights'], 'Unsupported light rule field');
+    requireValue(['on', 'adjust', 'off'].includes(p.mode), 'Choose what happens to the lights');
+    const look = ['level', 'white', 'scene'].filter(k => p[k] !== undefined);
+    requireValue(p.mode === 'off' ? look.length === 0 : look.length > 0,
+      p.mode === 'off' ? 'Switching lights off takes no level, warmth or scene' : 'Choose a level and warmth, or a scene');
+    requireValue(p.level === undefined || (Number.isInteger(p.level) && p.level >= 10 && p.level <= 100), 'Invalid brightness');
+    requireValue(p.white === undefined || (Number.isInteger(p.white) && p.white >= 2200 && p.white <= 6500), 'Invalid warmth');
+    if (p.scene !== undefined) {
+      requireValue(typeof p.scene === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(p.scene), 'Choose a saved scene');
+      requireValue(look.length === 1 && p.lights === undefined, 'A scene sets its own lights and look');
+      return;
+    }
+    const l = p.lights;
+    onlyKeys(l, ['scope', 'room', 'ids'], 'Choose which lights');
+    if (l.scope === 'all') requireValue(l.room === undefined && l.ids === undefined, 'Choose which lights');
+    else if (l.scope === 'room') requireValue(typeof l.room === 'string' && l.room.trim().length > 0 && l.room.length <= 64 &&
+      !/[\u0000-\u001f\u007f\u2028\u2029]/.test(l.room) && l.ids === undefined, 'Choose a room');
+    else requireValue(l.scope === 'lights' && l.room === undefined && Array.isArray(l.ids) && l.ids.length >= 1 && l.ids.length <= 64 &&
+      new Set(l.ids).size === l.ids.length && l.ids.every(id => typeof id === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(id)), 'Choose lights');
+  }
   function validate(plan) {
     requireValue(plan?.schemaVersion === 1, 'Unsupported routine version');
     requireValue(/^[a-zA-Z0-9_-]{1,80}$/.test(plan.id || ''), 'Invalid routine identity');
@@ -49,7 +80,7 @@
         plan.schedule.lateSeconds === normalized.lateSeconds, 'Unsupported clock or late policy');
     }
     requireValue(Array.isArray(plan.actions) && plan.actions.length > 0 && plan.actions.length <= 3, 'Choose supported actions');
-    const ids = new Set(); let timers = 0;
+    const ids = new Set(); let timers = 0, lights = 0;
     for (const action of plan.actions) {
       requireValue(/^[a-zA-Z0-9_-]{1,64}$/.test(action.id || '') && !ids.has(action.id), 'Duplicate or invalid action identity'); ids.add(action.id);
       requireValue(action.target === 'local', 'Remote device actions are unavailable');
@@ -59,6 +90,10 @@
         requireValue(action.phase === 'start' && Number.isInteger(p.seconds) && p.seconds >= 60 && p.seconds <= 86400, 'Invalid timer duration');
         requireValue((platform === 'android' ? ['reminder'] : ['shutdown', 'sleep', 'hibernate']).includes(p.endAction), 'Unsupported timer end action');
         requireValue(p.testMode === undefined || (platform === 'windows' && typeof p.testMode === 'boolean'), 'Invalid Test Mode preference');
+      } else if (action.type === 'lights.set') {
+        lights++;
+        requireValue(platform === 'windows' && action.phase === 'start', 'Adapter unavailable on this owner');
+        lightParameters(action.parameters);
       } else {
         requireValue(platform === 'android' && ['wiz.warm', 'wiz.off'].includes(action.type), 'Adapter unavailable on this owner');
         requireValue(action.phase === (action.type === 'wiz.off' ? 'timer-complete' : 'start'), 'Unsupported action phase');
@@ -66,10 +101,25 @@
         if (action.type === 'wiz.warm') requireValue(Number.isInteger(p.brightness) && p.brightness >= 10 && p.brightness <= 100, 'Invalid brightness');
       }
     }
-    requireValue(timers === 1, 'Exactly one local timer is supported');
+    // A light rule is one light action, on a schedule, with no timer.
+    if (lights) requireValue(lights === 1 && timers === 0 && plan.actions.length === 1 && plan.schedule, 'A light rule has one light action and no timer');
+    else requireValue(timers === 1, 'Exactly one local timer is supported');
     return plan;
   }
+  // A light rule as Schedule stores it (calendar.lightRules, never
+  // builtin.rules): { id, label, repeat, time, days, monthDays, months, date,
+  // actionId?, change: { mode, level?, white?, scene?, lights? } }.
+  function fromWindowsLightRule(rule) {
+    requireValue(rule && typeof rule === 'object' && !Array.isArray(rule), 'Invalid light rule');
+    return validate({ schemaVersion: 1, id: rule.id, name: String(rule.label || 'Lights').slice(0, 120),
+      owner: { platform: 'windows', deviceId: 'local' },
+      schedule: schedule({ kind: rule.repeat || 'weekly', time: rule.time || '07:00', weekdays: (rule.days || DAYS).map(d => (DAYS.indexOf(d) || 7)),
+        monthDays: rule.monthDays || [], months: rule.months, date: rule.date }, 'windows'),
+      actions: [{ id: rule.actionId || 'lights', type: 'lights.set', target: 'local', phase: 'start', parameters: rule.change }] });
+  }
   function fromWindowsRule(rule) {
+    // A light rule is never read as a timer rule, whatever list it is found in.
+    requireValue(rule.change === undefined, 'A light rule is not a timer rule');
     if (rule.plan) { validate(rule.plan); requireValue(rule.plan.owner.platform === 'windows', 'Rule belongs to another device'); }
     const kind = rule.repeat || 'weekly';
     requireValue(rule.testMode === undefined || typeof rule.testMode === 'boolean', 'Invalid Test Mode preference');
@@ -99,7 +149,8 @@
   }
   function occurrenceKey(plan, day) {
     validate(plan); requireValue(validDate(day), 'Invalid occurrence date');
-    return `v1:${plan.owner.platform}:local:${plan.id}:${day}`;
+    // Light rules have keys of their own, so one can never claim a timer rule's day.
+    return `v1:${plan.owner.platform}:local:${isLightPlan(plan) ? 'lights:' : ''}${plan.id}:${day}`;
   }
   function availability(plan, platform, available = true) {
     try { validate(plan); } catch (error) { return { available: false, reason: error.message }; }
@@ -206,6 +257,7 @@
   }
   function portableFromPlan(plan, configuredBindings = {}) {
     validate(plan);
+    requireValue(!isLightPlan(plan), 'Routine files do not carry light rules');
     const addresses = [...new Set(plan.actions.flatMap(a => a.parameters.targets || []))].sort();
     const slots = new Map(), used = new Set();
     for (const [slot,ip] of Object.entries(configuredBindings)) if(addresses.includes(ip) && /^[a-zA-Z0-9_-]{1,32}$/.test(slot) && !slots.has(ip)){slots.set(ip,slot);used.add(slot);}
@@ -233,5 +285,5 @@
   }
   const interchange = { maxBytes:MAX_FILE_BYTES, validate:portableValidate, parse:portableParse, prepare:portablePrepare, inspect:portableInspect,
     fromPlan:portableFromPlan, rule:portableRule, phoneExport };
-  return { validate, schedule, fromWindowsRule, fromPhoneRoutine, occurrenceKey, matchesDate, availability, interchange };
+  return { validate, schedule, fromWindowsRule, fromWindowsLightRule, isLightPlan, fromPhoneRoutine, occurrenceKey, matchesDate, availability, interchange };
 });
