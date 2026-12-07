@@ -156,3 +156,22 @@ Current checkout qualification on the isolated `C:\Users\KickA\AppData\Local\And
 | Emulator Calendar | **6/6 PASS** | `android-standalone-lifecycle-proof.js --calendar-only --allow-emulator-clock-change` on API 36 |
 | Live WebView CDP UI & First Light | **PASS** | 0 runtime exceptions; `ReleaseGates.HANDOFF_PAIRING = false` (`#handoff-pairing` hidden); First Light defaults OFF, surfaces `Needs alarm access` when denied, switches to `Armed` with `lightsout://phone-first-light` PendingIntent when granted; live AlarmManager fired First Light and delivered real UDP `setPilot(dimming:10, temp:2200)` to loopback WiZ fixture; single ongoing notification ID 41 (`1/5`, zero duplicate ID 44); Stop sunrise tore down ramp + notification immediately (67ms); touch targets `>= 48px`, font `>= 12px`, `0px` horizontal overflow across all 4 tabs at 320px / 200% font scale |
 | Physical device / real WiZ bulb | NOT RUN — UNKNOWN | OEM battery managers, real screen-off morning wake, and physical WiZ UDP sunrise remain `ANDROID_FIELD_QA.md` items |
+
+## Phone copy aligned with the v11.6.0 desktop names — isolated API-36 build & emulator check (2026-12-07)
+
+Visible text only (bundled home `assets/phone`, Android README). The **Tonight** tab is now **Timer**, with heading **Phone reminder** and a **Quick lights** strip. The Lights and Schedule headings match the desktop pages. The idle dial, PC card, permission and First Light lines no longer say "bedtime". No ids, `data-tab` values, storage keys, intents, alarms or timer behaviour changed. `routine-model.js` is untouched and stays byte-identical to `electron/routineModel.js`, so it keeps its `'Bedtime'` fallback.
+
+Built with `electron/scripts/android-debug-qa.ps1`. It copies only the source and Gradle wrapper into a temp project, uses explicit QA properties, isolates the Gradle and Android user homes and clears the signing variables; no `keystore.properties` is read. SDK: `C:\Users\KickA\AppData\Local\Android\LightsOut-QA-SDK`. The emulator was an ephemeral headless AVD, `LightsOut_QA_Copy_API36` (API 36 google_apis x86_64, `emulator-5596`, isolated ADB port `5049`, isolated `ANDROID_USER_HOME`/`ANDROID_AVD_HOME`). Its folders were deleted afterwards. Only `com.lightsout.companion.debug` was installed; the production package was never installed, replaced or uninstalled.
+
+| Gate | Result | Notes |
+| --- | --- | --- |
+| Android JUnit | **138 passed / 0 failed** | `:app:testDebugUnitTest` in the isolated temp project |
+| Android lint | PASS | `:app:lintDebug` |
+| Debug APK | PASS — v11.6.0-debug, 90 source inputs hashed, unchanged during the build | SHA-256 `7a5f84fe44b820a78d0e3d005eca6418b4f3bcc45304d7535bb51c4456a85c47`; production signing NOT used |
+| Emulator lifecycle | **6/6 PASS**, 0 renderer errors | `android-standalone-lifecycle-proof.js` against that APK and inventory |
+| Live WebView copy check | **32/32 PASS**, 0 exceptions or console errors | Read over WebView devtools: tabs read Timer / Lights / Routines / Schedule. No visible "tonight", "bedtime", "call it a night" or "your night" text on any tab. The new headings, dial label, PC card and both permission lines read as intended. The Ember card has the desktop description and fits its card. No horizontal overflow on any tab at 412 px, at 100% and 200% font scale |
+| Desktop guards | lint 0, `npm test` 2128/2128, `npm run smoke` 384/384 | `android-phone-ui-contract` now pins the Timer tab and fails if bedtime copy returns to `index.html`, `phone.js` or `home.js`; `docs-hardening-copy` pins the README tab names |
+| Physical device | NOT RUN | `ANDROID_FIELD_QA.md` items remain open |
+| Calendar lane | NOT RUN | No schedule or alarm code changed |
+
+Observed and left alone (not caused by this change): at 200% font scale the idle dial label wraps onto the ring, and the bottom tabs truncate to "Routin…" and "Sched…". The old dial label was longer.

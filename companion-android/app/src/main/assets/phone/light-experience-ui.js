@@ -69,7 +69,7 @@
         ['off', 'Off', 'Leave the lights as they are.'],
         ['hourglass', 'Room Hourglass', 'Warm light drains across the room.'],
         ['orbit', 'Orbit', 'A cool accent, a warm landing.'],
-        ['ember', 'Ember', 'A slow breath into the night.']
+        ['ember', 'Ember', 'A slow, warm breath that fades with your countdown.']
       ];
       const modeGrid = el('div', undefined, 'light-mode-grid');
       modeGrid.setAttribute('role', 'group'); modeGrid.setAttribute('aria-label', 'Timer light mode');

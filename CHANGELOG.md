@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Android (standalone app, separate release train): the phone uses the same
+  names as the desktop. The **Tonight** tab is now **Timer**, its heading is
+  **Phone reminder**, and the lights strip on it is **Quick lights**. The
+  Lights and Schedule headings match the desktop pages (**Your lights, right
+  now.** and **Lights out, on schedule.**), and the remaining "bedtime"
+  wording is gone from the timer, PC card and permission lines. Nothing the
+  phone does has changed.
+
 ## v11.6.0 — 2026-12-07
 
 See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).

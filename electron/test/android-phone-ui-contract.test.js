@@ -153,7 +153,12 @@ test('Android LO-UX-R1 markup & CSS enforce locked copy, 4-tab nav, safe-area in
   assert.match(indexHtml, /viewport-fit=cover/);
   assert.match(indexHtml, /THIS PHONE/);
   assert.match(indexHtml, /Alerts when time is up\. Does not switch off this phone\./);
-  assert.match(indexHtml, /data-tab="timer"[\s\S]*Tonight/);
+  assert.match(indexHtml, /<button type="button" data-tab="timer"[^>]*>[\s\S]*?<span>Timer<\/span><\/button>/);
+  // v11.6.0 names: the phone home uses Timer, not Tonight, and no bedtime framing
+  // (routine-model.js keeps its byte-identical 'Bedtime' fallback and is not read here).
+  for (const [name, src] of [['index.html', indexHtml], ['phone.js', phoneJs], ['home.js', homeJs]]) {
+    assert.doesNotMatch(src, /tonight|bedtime|call it a night|your night/i, `${name} must not bring back bedtime copy`);
+  }
   assert.match(indexHtml, /data-tab="lighting"[\s\S]*Lights/);
   assert.match(indexHtml, /data-tab="routines"[\s\S]*Routines/);
   assert.match(indexHtml, /data-tab="calendar"[\s\S]*Schedule/);

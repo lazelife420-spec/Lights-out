@@ -53,7 +53,7 @@
         ? 'Ends ' + new Date(Date.now() + left * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
         : finished
           ? 'Your reminder fired — no phone action taken'
-          : 'a reminder to call it a night');
+          : 'Ends with a reminder');
     if ($('arc')) {
       $('arc').style.strokeDashoffset = String(active ? 100 - 100 * left / Math.max(1, state.totalSeconds) : finished ? 100 : 0);
     }
@@ -87,7 +87,7 @@
         ? 'Allow precise alerts and notifications so your reminder can fire on time with the screen off.'
         : !state.exact
           ? 'Allow precise alerts for an on-time reminder with the screen off. Android may delay the alert without this access.'
-          : 'Enable notifications so Lights Out can alert you when your bedtime reminder finishes.');
+          : 'Enable notifications so Lights Out can alert you when your reminder finishes.');
       const paired = Boolean(state.paired);
       const pcState = $('pc-state');
       if (pcState) {
@@ -96,8 +96,8 @@
       }
       text('pc-title', paired ? 'Windows PC paired' : 'No PC paired');
       text('pc-detail', paired
-        ? 'Open PC controls to check status or manage a Windows bedtime session.'
-        : 'Pair to control a Windows bedtime session from here.');
+        ? 'Open PC controls to check status or manage a Windows PC timer.'
+        : 'Pair to control a Windows PC timer from here.');
       text('pc', paired ? 'Open PC controls' : 'Pair PC');
     }
   }

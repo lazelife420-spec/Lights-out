@@ -4,7 +4,7 @@ Open the app to a **phone timer that works offline**, with no PC, account or pai
 required. Start, pause, resume, add five minutes or cancel. Countdown ring is the
 default; an optional analog clock appears while idle. Timers remain saved when you
 leave the screen, close the app normally or reopen it. They finish with an Android
-notification, rather than a phone power action. The bottom tabs are **Tonight**
+notification, rather than a phone power action. The bottom tabs are **Timer**
 (the reminder timer), **Lights**, **Routines** and **Schedule**. Lights, Routines
 and Schedule are also native phone features: their saved settings and alarms do
 not need the PC or the PC companion server.
@@ -27,7 +27,7 @@ control, as requested; the PC does not control the phone timer.
 3. Open **Schedule**, choose a saved routine and a local start time. Rules support
    ISO weekdays, selected months with days 1–31 or **last**, and individual dates.
    The month planner covers all months and can create a date rule by tapping a day.
-4. Grant **Allow precise alerts** on the Tonight tab (Android Alarms & reminders).
+4. Grant **Allow precise alerts** on the Timer tab (Android Alarms & reminders).
    Saved calendar rules remain paused without this access. Android displays
    scheduled routines as alarms. Notifications are separate permission for
    visible finish alerts.
@@ -206,7 +206,7 @@ ADB, just hit Run and skip the manual install.)
 ## First run
 
 1. Open **Lights Out** on the phone.
-2. Use **Start reminder** on the Tonight tab independently, or tap **Pair PC**
+2. Use **Start reminder** on the Timer tab independently, or tap **Pair PC**
    (it reads **Open PC controls** once paired). For PC control,
    enable **Same Wi-Fi** in the desktop Phone Companion settings (it shows a QR).
 3. Tap **Scan QR code** and point the camera at it — the app pairs and connects

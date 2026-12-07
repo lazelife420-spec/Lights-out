@@ -353,7 +353,7 @@
         line = `${reminderLead[fl.reminderState] || 'Sunrise ended'} · wake reminder ${verb} ${when}.`;
         if (fl.reminderInexact && exact === false) line += ' Without Alarms & reminders access Android may deliver it up to an hour late.';
       } else if (exact === false) {
-        line = 'Paused until precise alerts are allowed on Tonight.';
+        line = 'Paused until precise alerts are allowed on the Timer tab.';
       } else if (fl.nextWakeEpochMs > 0) {
         const when = new Date(fl.nextWakeEpochMs).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
         const sunriseTag = cfg.sunriseEnabled && (cfg.lightTargets || []).length ? ` · sunrise ${cfg.sunriseMinutes} min earlier` : '';
@@ -361,7 +361,7 @@
       } else {
         line = 'Choose wake days to schedule First Light.';
       }
-      if (needsAlerts) line += `${/[.!?]$/.test(line) ? '' : '.'} Notifications are off, so the wake reminder cannot appear. Enable notifications on Tonight.`;
+      if (needsAlerts) line += `${/[.!?]$/.test(line) ? '' : '.'} Notifications are off, so the wake reminder cannot appear. Enable notifications on the Timer tab.`;
       $('fl-next').textContent = line;
     }
     if ($('fl-last-event')) {
@@ -457,7 +457,7 @@
       if ($('calendar-readiness')) {
         $('calendar-readiness').textContent = state.exact
           ? 'Ready to run on this phone, even with the PC off. Lights need the same Wi-Fi. Keep the phone powered on.'
-          : 'Saved routines are paused. Allow precise alerts on Tonight so Android can start them with the screen off.';
+          : 'Saved routines are paused. Allow precise alerts on the Timer tab so Android can start them with the screen off.';
       }
       if ($('phone-event')) { $('phone-event').textContent = state.event || ''; $('phone-event').hidden = !state.event; }
       const lightRes = $('light-result');

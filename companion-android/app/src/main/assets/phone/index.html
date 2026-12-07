@@ -25,15 +25,15 @@
       <span class="scope-pill">THIS PHONE</span>
     </header>
 
-    <!-- ======= TONIGHT ======= -->
-    <section id="view-timer" class="home-view" aria-label="Tonight">
+    <!-- ======= TIMER ======= -->
+    <section id="view-timer" class="home-view" aria-label="Timer">
       <div class="hero">
-        <p class="eyebrow">TONIGHT</p>
-        <h1 class="hero-title">Bedtime reminder</h1>
+        <p class="eyebrow">TIMER</p>
+        <h1 class="hero-title">Phone reminder</h1>
         <p class="truth" id="reminder-truth">Alerts when time is up. Does not switch off this phone.</p>
       </div>
 
-      <section class="timer-panel" aria-label="Phone bedtime reminder">
+      <section class="timer-panel" aria-label="Phone reminder">
         <div class="dial" id="dial">
           <svg viewBox="0 0 240 240" aria-hidden="true">
             <circle class="ring-track" cx="120" cy="120" r="104"/>
@@ -42,7 +42,7 @@
           <div class="dial-inner">
             <span class="dial-phase" id="phase">READY</span>
             <strong id="time" role="timer" aria-live="off">30:00</strong>
-            <span class="end-label" id="end">a reminder to call it a night</span>
+            <span class="end-label" id="end">Ends with a reminder</span>
           </div>
           <div class="analog" id="analog" aria-label="Current time" hidden>
             <div class="hour" id="hour"></div>
@@ -96,14 +96,14 @@
         </div>
         <div class="pc-body">
           <strong id="pc-title">No PC paired</strong>
-          <span class="muted" id="pc-detail">Pair to control a Windows bedtime session from here.</span>
+          <span class="muted" id="pc-detail">Pair to control a Windows PC timer from here.</span>
         </div>
         <button class="secondary full" id="pc" type="button">Pair PC</button>
       </section>
 
-      <section class="control-card lights-strip" id="lights-strip" aria-label="Lights tonight">
+      <section class="control-card lights-strip" id="lights-strip" aria-label="Quick lights">
         <div class="card-head">
-          <span class="card-eyebrow">LIGHTS TONIGHT</span>
+          <span class="card-eyebrow">QUICK LIGHTS</span>
           <span class="muted" id="lights-count">0 lights</span>
         </div>
         <div class="button-row strip-row">
@@ -129,7 +129,7 @@
     <section id="view-lighting" class="home-view" hidden aria-label="WiZ lighting">
       <div class="hero">
         <p class="eyebrow">LIGHTS</p>
-        <h1 class="hero-title">Set the night.</h1>
+        <h1 class="hero-title">Your lights, right now.</h1>
         <p class="truth">Local WiZ only — on your Wi-Fi, no cloud, works with the PC off.</p>
       </div>
 
@@ -240,7 +240,7 @@
     <section id="view-calendar" class="home-view" hidden aria-label="Phone schedule">
       <div class="hero">
         <p class="eyebrow">SCHEDULE</p>
-        <h1 class="hero-title">Your nights, planned.</h1>
+        <h1 class="hero-title">Lights out, on schedule.</h1>
         <p class="truth" id="calendar-readiness">Calendar routines run on this phone, with the PC off.</p>
       </div>
 
@@ -354,12 +354,12 @@
     <p class="phone-event" id="phone-event" role="status" hidden></p>
     <p class="error" id="error" role="alert" hidden></p>
 
-    <footer><span>YOUR NIGHT. YOUR CALL.</span><span id="stars" role="status"></span></footer>
+    <footer><span>YOUR TIME. YOUR CALL.</span><span id="stars" role="status"></span></footer>
     <div class="sr-only" id="announcer" role="status" aria-live="polite"></div>
   </main>
 
   <nav class="home-tabs bottomnav" aria-label="Primary">
-    <button type="button" data-tab="timer" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 8 8 6.5 6.5 0 0 1-8-8z"/></svg><span>Tonight</span></button>
+    <button type="button" data-tab="timer" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 8 8 6.5 6.5 0 0 1-8-8z"/></svg><span>Timer</span></button>
     <button type="button" data-tab="lighting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.5c-4.5-4-2-10.5 3-10.5s7.5 6.5 3 10.5l-1 3h-4zM10 20h4"/></svg><span>Lights</span></button>
     <button type="button" data-tab="routines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6M5 20h14"/></svg><span>Routines</span></button>
     <button type="button" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Schedule</span></button>
