@@ -68,11 +68,20 @@ configure them.
 
 ### Standalone phone app
 
-The [Android app](companion-android/README.md) has its own offline reminder timer,
-with the countdown ring, optional analog clock, and native background alerts.
-Use **Pair PC** (then **Open PC controls**) to pair with a desktop and control its
-timer and routines over the same Wi-Fi. Phone and PC timers stay independent; the phone works with the PC
-off. PC power actions and PC-connected lighting routines require a running PC.
+The [Android app](companion-android/README.md) is a standalone Lights Out for
+the phone (in testing, not part of the Windows download). It needs no PC, account
+or pairing:
+- its own offline reminder timer, with the countdown ring, an optional analog
+  clock and native background alerts;
+- **Lights**: direct WiZ control on your Wi-Fi;
+- **Routines** and **Schedule**: phone routines on weekdays, chosen months or
+  dates, with a month planner and a First Light morning wake.
+
+Its settings are the phone's own and are not synced with a PC. Pairing is
+optional: **Pair PC** (then **Open PC controls**) controls a running Lights Out
+desktop over the same Wi-Fi. Phone and PC timers stay independent, and the phone
+works with the PC off. PC power actions and PC-connected lighting routines
+require a running PC.
 
 ### Proof-backed releases
 

@@ -373,6 +373,19 @@
     @media (max-width: 1040px) { .system-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 560px) { .system-grid { grid-template-columns: 1fr; } }
 
+    /* The standalone Android app */
+    .android { margin-top: 18px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px; align-items: center; padding: 26px 28px; border-radius: var(--radius); background: linear-gradient(110deg, rgba(0, 255, 209, 0.07), rgba(155, 147, 214, 0.05) 60%, rgba(255,255,255,0.01)); box-shadow: inset 0 0 0 1px rgba(0, 255, 209, 0.22); }
+    .android-icon { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: var(--teal); background: var(--teal-soft); }
+    .android-icon svg { width: 28px; height: 28px; }
+    .android-copy { display: grid; gap: 8px; }
+    .android h3 { font-size: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .android p { margin: 0; color: var(--muted); font-size: 15px; max-width: 72ch; }
+    .tag-soft { color: var(--teal); background: var(--teal-soft); box-shadow: inset 0 0 0 1px rgba(0, 255, 209, 0.35); }
+    .android-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .android-chips li { padding: 3px 10px; border-radius: 999px; font-size: 13px; color: var(--muted); background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px var(--line); }
+    .android .android-note { font-size: 13.5px; color: var(--faint); white-space: nowrap; align-self: start; }
+    @media (max-width: 860px) { .android { grid-template-columns: 1fr; } .android .android-note { white-space: normal; } }
+
     /* Steps, joined by a line through their numbers */
     .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; position: relative; }
     .step { position: relative; padding: 30px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
@@ -735,8 +748,8 @@
           </article>
           <article class="sys">
             <div class="sys-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
-            <h3>Phone &amp; other PCs</h3>
-            <p>Start, pause, snooze or cancel from your phone, and look after the other Lights Out PCs in your home over your own network.</p>
+            <h3>Phone control &amp; other PCs</h3>
+            <p>Start, pause, snooze or cancel this PC's timer from your phone, and look after the other Lights Out PCs in your home over your own network.</p>
           </article>
           <article class="sys">
             <div class="sys-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
@@ -744,6 +757,18 @@
             <p>Let a partner know when you start, cancel or override — over Discord, Slack or any webhook you choose.</p>
           </article>
         </div>
+
+        <aside class="android" aria-labelledby="android-title">
+          <div class="android-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/><circle cx="12" cy="10" r="3.2"/><path d="M12 5.2v1.1M16.8 10h-1.1M8.3 10H7.2"/></svg></div>
+          <div class="android-copy">
+            <h3 id="android-title">Lights Out for Android <span class="tag tag-soft">In testing</span></h3>
+            <p>A standalone app for your phone, with its own timer, WiZ lights, routines and schedule. It works with the PC off, and needs no PC, account or pairing. Its settings are the phone's own. Pairing with a Lights Out PC is optional, and the phone and PC timers stay independent.</p>
+            <ul class="plain android-chips" aria-label="On the phone">
+              <li>Offline phone timer</li><li>Direct WiZ lights</li><li>Routines</li><li>Month planner &amp; First Light</li><li>Optional: control a PC</li>
+            </ul>
+          </div>
+          <p class="android-note">Not part of this Windows download.</p>
+        </aside>
       </div>
     </section>
 
@@ -909,6 +934,10 @@
           <details>
             <summary>Do light rules need a timer running?</summary>
             <p>No. A light rule changes your lights at its time and never starts a countdown or a power action. Light rules run on this PC while Lights Out is open, and only after you turn on Run light rules. If a timer is using the lights at that moment, the rule is skipped and listed as skipped.</p>
+          </details>
+          <details>
+            <summary>Is there a phone app?</summary>
+            <p>Yes: Lights Out for Android, a standalone app that is in testing and is not part of this download. It has its own timer, WiZ lights, routines and schedule, and works with the PC off. You can pair it with a Lights Out PC to control that PC's timer, but you don't have to; the phone and PC keep their own settings and timers.</p>
           </details>
           <details>
             <summary>Will it ever shut down my PC without me starting it?</summary>
