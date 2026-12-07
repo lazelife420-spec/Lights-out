@@ -1,12 +1,14 @@
 # Lights Out
 
-**The bedtime system for Windows. One routine to end the night.**
+**Light control, schedules, Wi-Fi control and timers for Windows.**
 Forged by [The Proof Foundry](https://theprooffoundry.com).
 
-Set a time. Press START. Lights Out walks you through a calm wind-down, then
-(if you turn it on) a cinematic Last Light finale before your PC shuts off. You
-can cancel right up until the power request is sent to Windows. No surprise force-quits.
-No cloud account. No drama.
+Lights Out runs your smart lights (WiZ, Philips Hue, webhooks) with scenes and
+light rules, starts things by date and time with repeats, and runs timers that
+can end with your PC sleeping or shutting down. Wi-Fi Guard (experimental) can
+block chosen devices, or this PC's Wi-Fi, while a timer runs. A timer can be
+cancelled right up until the power request is sent to Windows. No surprise
+force-quits. No cloud account.
 
 [![Release v11.5.2](https://img.shields.io/badge/Release-v11.5.2-blue?style=for-the-badge)](https://github.com/lazelife420-spec/Lights-out/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
@@ -295,4 +297,4 @@ for every push.
 
 ---
 
-<sub>Lights Out™ — the bedtime system for Windows. Forged by [The Proof Foundry](https://theprooffoundry.com). Built for Windows 10/11.</sub>
+<sub>Lights Out™ — light control, schedules, Wi-Fi control and timers for Windows. Forged by [The Proof Foundry](https://theprooffoundry.com). Built for Windows 10/11.</sub>

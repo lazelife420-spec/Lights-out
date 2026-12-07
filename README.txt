@@ -1,4 +1,4 @@
-Lights Out: the bedtime system for Windows (v11.6.0)
+Lights Out: light control, schedules, Wi-Fi control and timers for Windows (v11.6.0)
 Forged by The Proof Foundry. MIT License.
 
 APP (Electron)

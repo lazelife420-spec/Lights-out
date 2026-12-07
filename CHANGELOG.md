@@ -4,6 +4,9 @@
 
 See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
 
+- Lights Out now describes itself as light control, schedules, Wi-Fi control
+  and timers for Windows, in About, the README and the site page, instead of
+  "the bedtime system for Windows".
 - Light control: a Lights page, scenes and light rules. See
   [docs/LIGHT_CONTROL_V1.md](docs/LIGHT_CONTROL_V1.md).
 - A Schedule rule set to **No PC action (lights only)** can now be saved.

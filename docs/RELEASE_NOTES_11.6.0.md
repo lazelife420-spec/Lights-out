@@ -1,28 +1,15 @@
 # Lights Out v11.6.0 (Windows)
 
-## Before you update: imported calendars now start Test Mode countdowns
-
-Each imported calendar (iCal, Google, Outlook, Calendly) now chooses what its
-bedtime events do while Auto-start is on:
-- **Start a Test Mode countdown**, the default;
-- **Start a real countdown**;
-- **Only list them**.
-
-It also chooses its own ending: Shutdown, Sleep, Hibernate or No PC action.
-The choice is in that calendar's settings on the Schedule page.
-
-Until now an imported calendar's bedtime events started real countdowns. After
-this update they start Test Mode countdowns until you choose **Start a real
-countdown** for that calendar. Global Test Mode still makes every run a test,
-and a settings import never turns a real countdown on.
+Lights Out now controls your lights directly, on their own or on a schedule,
+without a countdown. Schedules also keep a record of every rule, including the
+ones that could not run.
 
 ## Light control
 
-Lights Out can now run your lights directly, without a countdown.
-
-- **Lights page.** Each light is listed with on/off, level, and warmth or
-  colour where the bulb takes it. **All on** and **All off** act on the lights
-  of the room you show. All on switches lights on with their own look.
+- **Lights page.** Each WiZ, Philips Hue or webhook light is listed with
+  on/off, level, and warmth or colour where the bulb takes it. **All on** and
+  **All off** act on the lights of the room you show. All on switches lights
+  on with their own look.
 - **Scenes.** There are five built-in scenes:
   - Night and Dim lower lights that are already on;
   - Bright and Off switch every light;
@@ -35,14 +22,14 @@ Lights Out can now run your lights directly, without a countdown.
   switches lights on, adjusts lights that are on, applies a scene or switches
   lights off, at a time on the days you choose. Up to 32 rules are allowed.
   - **Run light rules** is off until you turn it on.
-  - Light rules show on the **Plan your nights** month planner, marked as
-    light rules.
+  - Light rules show on the Schedule page's month planner, marked as light
+    rules.
   - A light rule never starts a countdown or a power action.
 
 If you go back to v11.5.2, it leaves light rules and saved scenes alone and
 never turns a light rule into a countdown.
 
-## Nothing on the Schedule disappears without a trace
+## Schedules: every rule leaves a record
 
 In **Recent routine outcomes**:
 - A rule that came due while the PC was asleep, or while Lights Out was closed,
@@ -61,6 +48,26 @@ A missed rule is told once: in the bell (and as a pop-up if the window is
 open), and as a note at the top of the Schedule page until you dismiss it. Only
 misses from the last 7 days are told.
 
+## Imported calendars: a choice per calendar (behaviour change)
+
+Each imported calendar (iCal, Google, Outlook, Calendly) now chooses what its
+events with a bedtime word do while Auto-start is on:
+- **Start a Test Mode countdown**, the default;
+- **Start a real countdown**;
+- **Only list them**.
+
+It also chooses its own ending: Shutdown, Sleep, Hibernate or No PC action.
+The choice is in that calendar's settings on the Schedule page.
+
+**This changes what an imported calendar does.** Until now those events
+started real countdowns. After this update they start Test Mode countdowns
+until you choose **Start a real countdown** for that calendar. Global Test
+Mode still makes every run a test, and a settings import never turns a real
+countdown on.
+
+The Schedule page says what each imported event will do: "Will auto-start ·
+Test Mode", "Will auto-start · Real" or "Listed only".
+
 ## Fixes
 
 - **Start countdown now** on the Schedule page's next-run card keeps a rule's
@@ -71,9 +78,8 @@ misses from the last 7 days are told.
 - A Schedule rule set to **No PC action (lights only)** can be saved. Since
   v11.5.0 the editor offered that ending, but saving failed with "The schedule
   could not be saved".
-- The Schedule page says what each imported event will do: "Will auto-start ·
-  Test Mode", "Will auto-start · Real" or "Listed only". A run that will be a
-  test no longer names a real action.
+- A run that will be a test no longer names a real action on the Schedule
+  page.
 - The Auto-start line names rules and calendars set to Test Mode as the
   exception, instead of saying every run ends in a real power action.
 - The Schedule page shows an imported event's ending as Auto-start would run
