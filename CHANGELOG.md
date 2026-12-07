@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v11.6.0 — Candidate
+
+See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
 
 - Light control: a Lights page, scenes and light rules. See
   [docs/LIGHT_CONTROL_V1.md](docs/LIGHT_CONTROL_V1.md).
