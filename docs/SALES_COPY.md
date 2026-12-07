@@ -4,19 +4,21 @@
 
 Use this as direct copy for a sales/landing page. Keep it lean. No fake claims. No missing receipts. Ship with proof.
 
+The copy uses the screen names and light control of v11.6.0 and later (Timer, Modes, Repeat rules, Plan by date, Lights).
+
 ## Hero
 
 Eyebrow:
 
 ```text
-Windows shutdown, with a spine.
+Light control · schedules · Wi-Fi control · timers
 ```
 
 H1:
 
 ```text
-Lights Out: the bedtime system for Windows
-Make your PC keep the bedtime promise.
+Lights Out: light control, schedules, Wi-Fi control and timers for Windows
+Your lights, Wi-Fi and PC, on your schedule.
 ```
 
 Product Lockup:
@@ -28,7 +30,7 @@ Lights Out, forged by The Proof Foundry
 Subhead:
 
 ```text
-One routine to end the night: wind-down rituals, schedules, smart lights and an on-time shutdown, plus profiles, streaks and proof receipts. The controls stay out of your way until it matters.
+Smart lights with scenes and light rules, repeat schedules by date and time, Wi-Fi Guard for chosen devices, and timers that can end with your PC asleep or shut down, plus Modes, streaks and proof receipts. One Windows app that starts nothing until you say so.
 ```
 
 Primary CTA:
@@ -54,22 +56,22 @@ Latest: v11.6.0. Installer, portable ZIP, and SHA256 checksums available.
 Headline:
 
 ```text
-The problem is not knowing bedtime. It is obeying it.
+The lights, the Wi-Fi and the PC each run on their own clock.
 ```
 
 Body:
 
 ```text
-One more video turns into two hours. One quick check turns into a wrecked morning. Lights Out turns the shutdown decision into a visible countdown, then backs it with receipts.
+The lamps stay on, the tablet stays online, and the PC runs until someone remembers it. Lights Out puts all three on one schedule: light rules for the room, Wi-Fi Guard for chosen devices, and a visible countdown for the PC, backed by receipts.
 ```
 
 Bullets:
 
 ```text
-- Start a hard stop in seconds.
-- Save routines for different nights.
-- Watch streaks build from real sessions.
-- Keep proof of what happened.
+- Switch, dim and scene every light from one page.
+- Repeat rules by day and time, or on one date.
+- Take chosen devices offline while a timer winds down.
+- Start a hard stop in seconds, and keep proof of what happened.
 ```
 
 ## Product Section
@@ -77,25 +79,34 @@ Bullets:
 Headline:
 
 ```text
-A shutdown cockpit, not a toy timer.
+One control surface, not four apps.
 ```
 
 Body:
 
 ```text
-Lights Out gives you a clean command surface for nightly shutdowns, saved profiles, snooze control, power status, streaks, and proof receipts.
+Lights Out gives you a clean command surface for lights, schedules, Wi-Fi Guard and timers, with saved Modes, snooze control, power status, streaks, and proof receipts.
 ```
 
 Feature copy:
 
 ```text
+Lights
+Every WiZ, Philips Hue or webhook light on one page, with five built-in scenes and up to 16 of your own. A change here never starts, pauses or ends a timer.
+
+Repeat schedules
+Repeat rules and light rules by day and time, on days of the month or on one date, all on the Plan by date month planner. A light rule never starts a countdown or a power action. A rule the PC slept through is listed as missed and never runs late.
+
+Wi-Fi control
+Wi-Fi Guard (experimental, off by default) can block chosen devices while a timer winds down. When the timer finishes, Lights Out asks for the block to be undone; a cancel undoes it too, unless you turn off Restore on cancel.
+
 Visible countdown
 See the shutdown window clearly before it happens.
 
-Saved profiles
-Reuse routines like movie night, hard stop, or a two-hour limit.
+My Modes
+Save plans like movie night, a hard stop, or a two-hour limit, next to the ready-made Modes.
 
-Streaks
+Run streak
 Track nights from actual recorded events, not fake wellness guesses. A night counts when a real timer finishes or you log an emergency override (recorded as a snoozed night).
 
 Receipts
@@ -108,7 +119,7 @@ Verified updates
 Release assets include installer, portable build, and checksums. The app checks The Proof Foundry's public release record at launch and every 4 hours, and downloads a verified installer (for installed copies) or ZIP only when you click Download.
 
 Honest power actions
-Sleep and Hibernate run only when Windows offers them on this PC; otherwise the action is blocked and nothing runs. Test Mode rehearses the night with no power action and no automatic device changes.
+Sleep and Hibernate run only when Windows offers them on this PC; otherwise the action is blocked and nothing runs. Test Mode rehearses a timer run with no power action and no automatic device changes. It covers timer runs only: the Lights page and light rules still switch your real lights.
 ```
 
 ## Proof Section
@@ -143,16 +154,16 @@ Quote test counts only from a named release's qualification record (for v11.2.0,
 Headline:
 
 ```text
-Set it. See it. Let it end the night.
+Set it. See it. Let it run.
 ```
 
 Steps:
 
 ```text
-1. Pick a duration.
-2. Start the countdown.
-3. Pause or snooze if needed.
-4. Let Lights Out shut things down (or cancel with Ctrl+Shift+X).
+1. Add your lights, or go straight to a timer.
+2. Pick the times: repeat rules, light rules, or one date.
+3. Try any timer in Test Mode first.
+4. Let Lights Out run it. Pause or snooze if needed, or cancel with Ctrl+Shift+X until the power request is sent.
 5. Check the receipt and streak later.
 ```
 
@@ -161,13 +172,13 @@ Steps:
 Headline:
 
 ```text
-For people who need the machine to stop.
+For people who want the house to run on time.
 ```
 
 Body:
 
 ```text
-Lights Out is for Windows users who know exactly how they lose the night: streaming, browsing, tinkering, working, scrolling, or gaming past the point where tomorrow gets punished.
+Lights Out is for Windows users who want their lamps, devices and PC to keep a schedule: lights that come on and dim at set times, a tablet that goes offline while the timer winds down, and a PC that stops when they said it would, instead of streaming, scrolling or gaming past the point where tomorrow gets punished.
 ```
 
 ## Who It Is Not For
@@ -195,7 +206,7 @@ Make the computer blink first.
 Body:
 
 ```text
-Download Lights Out™ for Windows and turn bedtime from a negotiation into a command.
+Download Lights Out™ for Windows and put your lights, Wi-Fi and PC on your schedule.
 ```
 
 Buttons:
@@ -230,6 +241,10 @@ Proof-first software forged for builders.
 ### Does Lights Out force shutdown?
 
 Only when the user explicitly chooses a force-shutdown path. The normal workflow keeps shutdown controls visible and user-controlled.
+
+### Does it control my lights without a timer?
+
+Yes. The Lights page and light rules change your lights on their own. A light rule never starts a countdown or a power action, and Run light rules stays off until you turn it on.
 
 ### Does it track my sleep?
 

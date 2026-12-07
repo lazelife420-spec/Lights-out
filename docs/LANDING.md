@@ -1,10 +1,12 @@
-# Lights Out: the bedtime system for Windows
+# Lights Out: light control, schedules, Wi-Fi control and timers for Windows
 
-I built a bedtime system for Windows that I would actually use every night.
+I built one Windows app for my lights, my schedules, my Wi-Fi and my timers,
+and I actually use it every day.
 
 Windows commands work, but they are annoying.
 Old shutdown timer apps work, but most feel clunky and only turn the PC off.
-Lights Out is one routine to end the night.
+Lights Out puts your lights, Wi-Fi and PC on one schedule, and starts nothing
+until you say so.
 
 Lights Out is free:
 No account.
@@ -15,25 +17,63 @@ Installer, portable build, SHA256 checksums, and proof-backed releases are all p
 
 **Download:** https://github.com/lazelife420-spec/Lights-out/releases/latest
 
-![Lights Out v10.0.4 cockpit - the earlier hybrid clock face and the desk-lamp logo](release/screenshots/v10.0.4/01_clock_face_hybrid.png)
+![The Lights page: Sofa lamp and Desk lamp on, Bedside off, each with level and warmth, above the Night, Dim, Bright, Proof Foundry and Off scenes](assets/product/lights.png)
 
 ## What it does
 
-- **Nightly tray utility.** It sits in your tray and shows the current time while
+### Lights
+
+- **Every light on one page.** The Lights page lists each WiZ, Philips Hue or
+  webhook light with on/off, level, and warmth or colour where the bulb takes
+  it. **All on** and **All off** act on the room you show.
+- **Scenes.** Night, Dim, Bright, Off and a cool-teal Proof Foundry are built
+  in, and you can save up to 16 looks of your own. A change on the Lights page
+  never starts, pauses or ends a timer, and never touches power or Wi-Fi.
+
+### Schedules
+
+- **Repeat rules** start a timer countdown at the time you choose: on chosen
+  weekdays, on days of the month, or on one date.
+- **Light rules** switch your lights on, adjust the ones that are on, apply a
+  scene or switch everything off, on the same kinds of repeats. A light rule
+  never starts a countdown or a power action, and **Run light rules** stays off
+  until you turn it on.
+- **Plan by date** shows every rule on a month planner. Imported calendars
+  (iCal, Google, Outlook, Calendly) start a Test Mode countdown by default, and
+  a real one only if you choose it for that calendar.
+- **Autopilot** (opt-in) learns when your timers usually end and auto-starts a
+  timer at that time, with a 5-minute warning.
+- Rules run on this PC while Lights Out is open. A rule that comes due while
+  the PC is asleep, or while Lights Out is closed, is listed as missed, with
+  the reason, and never starts late.
+
+### Wi-Fi control
+
+- **Wi-Fi Guard** (experimental, off by default) can block the devices you pick
+  through a supported TP-Link, ASUS or Netgear router (model-dependent) or your
+  own webhook, or turn off this PC's Wi-Fi adapter, while a timer winds down.
+  When the timer finishes, Lights Out asks for the block to be undone; a cancel
+  undoes it too, unless you turn off **Restore on cancel**. Test Mode skips
+  Wi-Fi Guard completely.
+
+### Timers
+
+- **Countdown to shutdown, restart, sleep, hibernate, lock, or log out - or
+  None, where the timer just ends and Windows is left alone.** Sleep and
+  Hibernate run only when Windows offers them on this PC (Hibernate needs
+  hibernation turned on); otherwise the action is blocked and nothing runs.
+- **Modes** - Quick Sleep, Lights Down, Movie Wind-Down and Full Shutdown
+  cards arm the Timer page's plan; nothing starts until you press Start.
+- **Tray utility.** It sits in your tray and shows the current time while
   idle (Clock Mode) - choose the countdown ring or an analog clock face and
   recolor the hands. Start common timers (28 min / 1 hour), or pause / resume /
   snooze / cancel straight from the tray. The live countdown stays in the tray
   tooltip. `Ctrl+Shift+X` cancels from anywhere; `Ctrl+Shift+S` only shows or
   hides the window.
-- **Countdown to shutdown, restart, sleep, hibernate, lock, or log out.** Sleep and
-  Hibernate run only when Windows offers them on this PC (Hibernate needs
-  hibernation turned on); otherwise the action is blocked and nothing runs.
-- **Night Modes** - Quick Sleep, Lights Down, Movie Wind-Down and Full Shutdown
-  cards arm tonight's plan; nothing starts until you press Start.
 - **Wind-down phase** with ambient visuals (fireplace, rain, starfield, aurora),
   a warm color shift, and optional Night Light / media pause.
-- **Smart lights, saved profiles, calendar scheduling (.ics), and a Last Light
-  finale** for the people who want the full ritual.
+- **Extras, all opt-in:** saved profiles, phone control on your own network, a
+  First Light sunrise alarm and a cinematic Last Light finale.
 
 ## Safe by default
 
@@ -43,15 +83,20 @@ Installer, portable build, SHA256 checksums, and proof-backed releases are all p
 - "Run at login" means start minimized and idle, nothing more.
 - System actions (Night Light, media pause, window lockout during wind-down) are
   all OFF by default. The app never touches your OS unless you turn them on.
-- Test Mode rehearses the night without the power action or any automatic
-  light, network or system change.
+- Test Mode rehearses a timer run without the power action or any automatic
+  light, network or system change. It covers timer runs only: the Lights page
+  and light rules still switch your real lights, and the app says so.
+- Every cancel - the window, the tray, `Ctrl+Shift+X`, your phone - works until
+  the power request is sent to Windows. A countdown whose end passed more than
+  5 minutes before the PC woke never fires its power action; it is recorded as
+  missed.
 - Until you set up calendar feeds, smart lights, webhooks or Wi-Fi Guard, the
   only automatic connection is an update check of The Proof Foundry's public
   release record at launch and every 4 hours. A verified installer (for a copy
   installed with Setup) or ZIP downloads only when you click Download, and you
   run or extract it yourself.
 
-![Settings - wind-down system actions OFF by default](release/screenshots/v10.0.2/04_settings_winddown.png)
+![A Test Mode countdown on the Timer page: no PC power action will run, with Pause, Snooze and Cancel session](assets/product/running.png)
 
 ## Proof-backed releases
 
@@ -107,8 +152,9 @@ profiles and the clock.
 
 ### Short version (for social / forum posts)
 
-> Lights Out - a free bedtime system for Windows that lives in your tray.
-> Shows the clock while idle, starts a 28-min or 1-hour timer in one click, winds
-> down with ambient visuals, and never force-shuts-down unless you ask it to.
+> Lights Out - free light control, schedules, Wi-Fi control and timers for Windows.
+> Smart lights with scenes and light rules, repeat rules by day and time, Wi-Fi
+> Guard for chosen devices, and timers that end in sleep or shutdown - Test Mode
+> first, cancel until the power request is sent, never a force shutdown unless you ask.
 > No account, no ads. Installer + portable + SHA256 checksums, all public.
 > https://github.com/lazelife420-spec/Lights-out/releases/latest

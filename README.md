@@ -24,7 +24,7 @@ No cloud account.
 - `Lights-Out-Portable-v11.6.0-win-x64.zip` — extract, then run `Lights Out.exe`; no install needed
 - `SHA256SUMS.txt` — checksums for both artifacts
 
-<img src="docs/assets/brand/lights-out-social-card.png" width="720" alt="Lights Out lamp wordmark with the tagline The bedtime system for Windows and the line One routine to end the night, beside the Tonight screen">
+<img src="docs/assets/brand/lights-out-social-card.png" width="720" alt="Lights Out lamp wordmark with the line Your lights, Wi-Fi and PC, on your schedule, beside the Lights page">
 
 ### Why I built it
 
