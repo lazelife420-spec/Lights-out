@@ -7780,7 +7780,11 @@ body.mini-mode:has(.modal.active, .last-light-overlay.active.active, .context-me
 .routine-test-choice { display: flex; align-items: center; gap: 10px; font: 12px/1.6 var(--font-ui); }
 #sch-rules #schedule-rule-form #rule-test-mode { width: 18px; min-height: 18px; accent-color: var(--accent-cyan); }
 @media (max-width: 600px) { .routine-action-editor { grid-template-columns: minmax(0, 1fr); } }
-.routine-history summary { cursor: pointer; font: 600 12px/1.6 var(--font-ui); color: var(--text-primary); }
+/* The same chevron as the other disclosures, not the browser's triangle. */
+.routine-history summary { display: inline-flex; align-items: center; gap: 9px; list-style: none; cursor: pointer; font: 600 12px/1.6 var(--font-ui); color: var(--text-primary); }
+.routine-history summary::-webkit-details-marker { display: none; }
+.routine-history summary::before { content: ''; flex: none; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease-out); }
+.routine-history[open] summary::before { transform: rotate(45deg); }
 .routine-history summary:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 4px; border-radius: 3px; }
 #routine-outcomes { margin-top: 10px; font: 400 12px/1.7 var(--font-ui); color: var(--text-muted); }
 #routine-outcomes p { margin: 5px 0; overflow-wrap: anywhere; }
@@ -13379,7 +13383,8 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
    Small buttons reach a 32 px target; the first-run bedtime step keeps its
    "pick your own time" row clear of the pinned Back/Continue bar on short
    windows (the 900x640 minimum). */
-.device-link { display: inline-flex; align-items: center; min-height: 32px; padding: 6px 4px; }
+/* inline-flex drops the space before the chevron, so the gap restores it. */
+.device-link { display: inline-flex; align-items: center; gap: 0.3em; min-height: 32px; padding: 6px 4px; }
 .trend-toggle-btn { min-height: 32px; padding: 7px 12px; }
 @media (max-height: 720px) {
   .onboard-choice { padding: 10px 12px; }
