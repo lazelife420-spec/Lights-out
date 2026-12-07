@@ -13528,3 +13528,25 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
   white-space: nowrap;
 }
 :root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) > .time-label { display: none; }
+
+/* -- UI polish (Dec 2026) ----------------------------------------------------
+   Timer fit: the roomy plan card (min-height 800px) was ~50px too tall for
+   windows 800-920px high, so the readiness strip sat under the footer at
+   1180x860. Trim its vertical rhythm in that band only. */
+@media (min-height: 800px) and (max-height: 920px) and (min-width: 761px) {
+  body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card.ns-hero-card { padding-block: 20px; gap: 10px; }
+  body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-field { padding-block: 9px; }
+  body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-facts { padding-block: 11px; }
+}
+
+/* Ending chips: below 1100px wide the six choices wrapped and left "None"
+   alone on a second row. Tighten them so all six stay on one row. */
+@media (max-width: 1099px) {
+  body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card #action-chips-row { flex-wrap: nowrap; gap: 0; }
+  body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card #action-chips-row .action-chip { padding-inline: 5px; font-size: 12.5px; flex: 1 1 auto; min-width: 0; }
+}
+@media (min-height: 800px) and (max-height: 860px) and (min-width: 761px) {
+  :root body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .ns-hero-title { font-size: 32px; line-height: 1.1; }
+  body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card.ns-hero-card { padding-block: 16px; gap: 8px; }
+  body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-field { padding-block: 7px; }
+}
