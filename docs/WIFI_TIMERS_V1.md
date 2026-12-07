@@ -1,10 +1,54 @@
 # Wi-Fi timers v1 — plan
 
-Status: **proposed, not built.** Written 2026-12-06 after the owner asked for
+Status: **first version built (steps 1 and 2), not released, decisions not
+yet confirmed by the owner.** Written 2026-12-06 after the owner asked for
 Wi-Fi timers alongside light rules. `docs/LIGHT_CONTROL_V1.md` left Wi-Fi
 rules out of v1 "because unattended network changes need their own safety
-review". This is that review. Nothing here is built until the owner accepts
-the answers under Decisions.
+review". This is that review. On 2026-12-07 a first version was built on the
+branch `claude/project-thread-dsvopy` using the recommended answer to every
+question under Decisions; those answers, and the guesses listed under "As
+built", still need the owner's word before a release. Step 3 (the Electron
+proof against a loopback webhook) is not built. No real router or webhook has
+been driven by it.
+
+## As built (first version)
+
+- `wifiTimers.js`: validation, windows across midnight, the engine and its own
+  recovery record (`wifi-timer-recovery.json`: timer, provider, device MACs and
+  end time, never a credential). `test/wifi-timers.test.js` covers it with fake
+  providers, including a restart in the window, a late end, a failed block and
+  a failed restore.
+- `main.js`: the one-minute check, startup restore, the IPC calls
+  `get-wifi-timers`, `save-wifi-timers` and `set-run-wifi-timers` (primary
+  window only), and the run/timer meeting rules.
+- `renderer-wifi-timers.js` and a **Wi-Fi timers** section on the Schedule
+  page under Light rules, with **Run Wi-Fi timers** (off by default). Outcomes
+  show in Recent routine outcomes as **Wi-Fi blocked**, **Wi-Fi given back**,
+  Failed, Missed or Blocked (QA).
+- Decisions 1 to 5 follow the recommended answers.
+
+Guesses made while building (each needs the owner's word):
+- **Devices are owned one by one.** A device blocked by a run and a timer, or
+  by two timers, comes back only when no owner holds it any more. A run's
+  restore skips a timer's devices, and a timer's end skips a run's. A run whose
+  devices are all held by a timer sends nothing. The run's receipt does not yet
+  say "Wi-Fi: held by the … timer"; only the startup log does.
+- **Each timer picks its devices** from the MACs already listed in Wi-Fi Guard
+  (at least one, at most 32). A device must be listed there to be saved.
+- **A window lasts 15 minutes to 16 hours.** Up to 16 Wi-Fi timers.
+- **Ends run even while Run Wi-Fi timers is off**, and turning the switch off
+  gives Wi-Fi back at once.
+- **Restore internet** (Settings) ends every timer window early, too.
+- **Quitting Lights Out gives Wi-Fi back** (bounded, like a run's block),
+  because nothing would be left running to restore it at the end. A crash or
+  power loss leaves the record, and the next launch restores once the end has
+  passed.
+- A timer needs Wi-Fi Guard **set up** (a router or webhook), not switched on:
+  Wi-Fi Guard's own switch still only controls blocking during a run.
+- A QA launch never calls a provider, not even to restore.
+- Settings saves and the generic settings call never change timers or their
+  switch; only the timer calls do. An import keeps valid timers and turns
+  Run Wi-Fi timers off.
 
 ## What a Wi-Fi timer is
 

@@ -469,10 +469,18 @@ function renderRoutineOutcomes(entries) {
     action_requested: 'Power requested; Windows outcome unverified', command_spawned: 'Command started; Windows outcome unverified',
     command_returned_failure: 'Command returned an error; Windows outcome unverified', spawn_failed: 'Command could not start',
     cancelled: 'Cancelled', interrupted: 'Interrupted', skipped: 'Skipped', failed: 'Failed', unavailable: 'Unavailable',
-    done: 'Lights changed', partial: 'Some lights changed', missed: 'Missed', blocked: 'Blocked' };
+    done: 'Lights changed', partial: 'Some lights changed', missed: 'Missed', blocked: 'Blocked',
+    wifi_blocked: 'Wi-Fi blocked', wifi_restored: 'Wi-Fi given back' };
   // Fixed reason codes in plain words; any other reason is main's own text.
   const reasons = { 'app-restarted-before-timer': 'Lights Out restarted before the timer started',
     'app-restarted-before-lights': 'Lights Out restarted before the lights changed',
+    'app-restarted-before-wifi': 'Lights Out restarted while blocking; Wi-Fi still comes back at the end',
+    'qa-launch': 'A QA launch never changes the network', 'already-blocked': 'Its devices were already blocked',
+    'restored-late': 'Given back late: the PC was asleep or Lights Out was closed at the end time',
+    'restored-by-user': 'Given back early by Restore internet', 'restored-switch-off': 'Given back when Run Wi-Fi timers was turned off',
+    'restored-on-quit': 'Given back when Lights Out quit', 'restore-failed': 'Could not give Wi-Fi back yet; trying every minute',
+    'block-failed': 'The router or webhook did not confirm the block',
+    'block-failed-restore-pending': 'The block was not confirmed and Wi-Fi could not be given back yet; trying every minute',
     'timer-active': 'A timer was already running', 'routine-unavailable': 'Its saved routine was removed',
     'missed-late': 'The PC was asleep or Lights Out was busy at that time',
     'missed-not-running': 'Lights Out was not running at that time' };

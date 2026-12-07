@@ -40,17 +40,32 @@ const unsavedGuard = require('./unsavedGuard');
 const family = require('./family');
 const remoteControl = require('./remoteControl');
 const wifiGuard = require('./wifiGuard');
+const wifiTimers = require('./wifiTimers');
 // Durable, credential-free record of a timer-owned block (provider + adapter
 // GUID), written before any network change and cleared only after a confirmed
 // restore, so a crash, forced quit or power loss cannot strand the PC offline.
 const wifiRecoveryJournal = require('./wifiGuardLifecycle').createFileJournal({
   getFilePath: () => path.join(app.getPath('userData'), 'wifi-guard-recovery.json')
 });
+// Wi-Fi timers (wifiTimers.js) own their blocks per device. Set up with the
+// Schedule checks below; null until then.
+let wifiTimerEngine = null;
+// A run's restore never undoes a device a Wi-Fi timer is blocking: the timer
+// restores it at its own end (docs/WIFI_TIMERS_V1.md).
+function withoutTimerDevices(config) {
+  const held = wifiTimerEngine ? wifiTimerEngine.heldMacs() : new Set();
+  if (!held.size || !config || config.provider === 'adapter') return config;
+  return { ...config, deviceMacs: (config.deviceMacs || []).filter(mac => !held.has(wifiTimers.macKey(mac))) };
+}
 const wifiLifecycle = require('./wifiGuardLifecycle').createLifecycle({
   blockingAllowed: true,
   journal: wifiRecoveryJournal,
   block: (config, hooks) => wifiGuard.blockInternet(config, hooks),
-  unblock: config => wifiGuard.unblockInternet(config),
+  unblock: config => {
+    const remaining = withoutTimerDevices(config);
+    if (remaining !== config && !remaining.deviceMacs.length) return Promise.resolve({ success: true, heldByTimer: true });
+    return wifiGuard.unblockInternet(remaining);
+  },
   onStatus: status => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-guard-status', status);
     if (status.recoveryRequired) showNativeNotification('Lights Out', status.error);
@@ -1878,7 +1893,14 @@ function applyDimPhase(remainingSeconds, totalSeconds, { dryRun = typeof timerSt
     if (!windDownChanges.wifiSession || windDownChanges.wifiSession.closed) {
       windDownChanges.wifiSession = wifiLifecycle.begin({ dryRun });
     }
-    wifiLifecycle.block(windDownChanges.wifiSession, wifiConfig).catch(() => {});
+    // A Wi-Fi timer already blocking these devices owns them: the run neither
+    // blocks nor restores them (docs/WIFI_TIMERS_V1.md).
+    const runConfig = withoutTimerDevices(wifiConfig);
+    if (runConfig !== wifiConfig && !runConfig.deviceMacs.length) {
+      writeStartupLog('Wi-Fi Guard: devices held by a Wi-Fi timer; the run leaves them to it');
+    } else {
+      wifiLifecycle.block(windDownChanges.wifiSession, runConfig).catch(() => {});
+    }
   }
   // Content Blocker: block distracting websites during dim phase.
   const cbConfig = settingsStore.getSection('contentBlocker');
@@ -2338,6 +2360,43 @@ const lightRuleRunner = lightRules.createRunner({
 async function checkLightRules() {
   try { await lightRuleRunner.check(); }
   catch (error) { writeStartupLog('Light rules check failed', { message: error && error.message }); }
+}
+
+// Wi-Fi timers (wifiTimers.js, docs/WIFI_TIMERS_V1.md): block chosen devices
+// for a window, then give Wi-Fi back. They run only while Run Wi-Fi timers is
+// on, never start a countdown and never touch power or lights. Starts are
+// never late; ends always happen, at the next check if the PC was asleep or
+// Lights Out was closed. Their recovery record is separate from the run's, so
+// a run's power gate never waits on a timer. QA launches never change the
+// network.
+const wifiTimerJournal = wifiTimers.createFileJournal({
+  getFilePath: () => path.join(app.getPath('userData'), 'wifi-timer-recovery.json')
+});
+let wifiTimerRestoreNotified = false;
+wifiTimerEngine = wifiTimers.createEngine({
+  now: () => Date.now(),
+  getWifiGuard: () => settingsStore.getSection('wifiGuard') || {},
+  ledger: routineLedger,
+  journal: wifiTimerJournal,
+  block: config => wifiGuard.blockInternet(config),
+  unblock: config => wifiGuard.unblockInternet(config),
+  networkAllowed: () => !(QA_POWER_LOCK || INSTALLER_QA_MODE),
+  runHeldMacs: () => new Set(wifiLifecycle.heldConfigs().filter(c => c.provider !== 'adapter').flatMap(c => c.deviceMacs || [])),
+  onChange: event => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-timer-outcome');
+    if (event && event.type === 'restore-failed' && !wifiTimerRestoreNotified) {
+      wifiTimerRestoreNotified = true;
+      showNativeNotification('Lights Out', `The ${event.label || 'Wi-Fi'} timer could not give Wi-Fi back. Lights Out tries again every minute; Restore internet in Settings does it now.`);
+    }
+    if (event && event.type === 'restored') wifiTimerRestoreNotified = false;
+  },
+  launchedAt: calendarLaunchedAt,
+  savedCheckedThrough: () => scheduleWatermark.get('wifi'),
+  saveCheckedThrough: value => scheduleWatermark.set('wifi', value)
+});
+async function checkWifiTimers() {
+  try { await wifiTimerEngine.check(); }
+  catch (error) { writeStartupLog('Wi-Fi timers check failed', { message: error && error.message }); }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3278,7 +3337,11 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
     if (Object.prototype.hasOwnProperty.call(calendarPatch, 'importedEvents')) calendarPatch.importedEvents = calProviders.sanitizeImportedEvents(calendarPatch.importedEvents);
     settingsStore.updateSection('calendar', calendarPatch);
   }
-  if (settings.wifiGuard) settingsStore.updateSection('wifiGuard', capabilityTruth.sanitizeWifiGuard(settings.wifiGuard));
+  if (settings.wifiGuard && typeof settings.wifiGuard === 'object') {
+    // Wi-Fi timers and their switch change only through their own checked calls.
+    const { timers: _timers, runTimers: _runTimers, ...wifiPatch } = settings.wifiGuard;
+    settingsStore.updateSection('wifiGuard', capabilityTruth.sanitizeWifiGuard(wifiPatch));
+  }
   if (settings.contentBlocker) settingsStore.updateSection('contentBlocker', mergedContentBlockerSettings(settings.contentBlocker));
   if (settings.accountability) settingsStore.updateSection('accountability', capabilityTruth.sanitizeAccountability(settings.accountability));
   return {
@@ -3524,7 +3587,10 @@ ipcMain.handle('import-all-data', async (event, jsonData, options = {}) => {
         // cannot disable a configured provider.
         try {
           if (section === 'wifiGuard') {
-            settingsStore.updateSection(section, capabilityTruth.sanitizeWifiGuard({ ...settingsStore.getSection(section), ...value }), { requireSave: true });
+            // Imported Wi-Fi timers come in checked, with Run Wi-Fi timers off.
+            const timerImport = { runTimers: false };
+            if (Object.prototype.hasOwnProperty.call(value, 'timers')) timerImport.timers = wifiTimers.validateTimers(value.timers).timers;
+            settingsStore.updateSection(section, capabilityTruth.sanitizeWifiGuard({ ...settingsStore.getSection(section), ...value, ...timerImport }), { requireSave: true });
           } else if (section === 'accountability') {
             settingsStore.updateSection(section, capabilityTruth.sanitizeAccountability({ ...settingsStore.getSection(section), ...value }), { requireSave: true });
           } else {
@@ -3811,11 +3877,19 @@ ipcMain.handle('wifi-guard-block', async () => {
 ipcMain.handle('wifi-guard-unblock', async () => {
   const config = settingsStore.getSection('wifiGuard');
   if (!config) return { success: false };
-  if (wifiLifecycle.hasPending()) return wifiLifecycle.restorePending();
+  // Restore internet ends every Wi-Fi timer window now, too.
+  const timers = wifiTimerEngine.held().length ? await wifiTimerEngine.restoreAll({ why: 'restored-by-user' }) : { success: true };
+  if (wifiLifecycle.hasPending()) {
+    const run = await wifiLifecycle.restorePending();
+    return { ...run, success: run.success && timers.success };
+  }
+  if (!timers.success) return { success: false, error: 'A Wi-Fi timer could not give Wi-Fi back. Lights Out tries again every minute.' };
   return wifiGuard.unblockInternet(config);
 });
 ipcMain.handle('save-wifi-guard-settings', async (e, wifiSettings) => {
-  const sanitized = capabilityTruth.sanitizeWifiGuard(wifiSettings);
+  // Wi-Fi timers and their switch change only through their own checked calls.
+  const { timers: _timers, runTimers: _runTimers, ...wifiPatch } = wifiSettings && typeof wifiSettings === 'object' ? wifiSettings : {};
+  const sanitized = capabilityTruth.sanitizeWifiGuard(wifiPatch);
   settingsStore.updateSection('wifiGuard', sanitized);
   return { saved: true, settings: { ...sanitized, blockingAvailable: wifiLifecycle.blockingAvailable } };
 });
@@ -4170,6 +4244,54 @@ ipcMain.handle('set-run-light-rules', async (event, enabled) => {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
   }
   return { success: true, code: 'OK', runLightRules: enabled };
+});
+// Wi-Fi timers: read, save (every timer valid, or nothing is saved) and the
+// Run Wi-Fi timers switch. Primary window only.
+function wifiTimersView() {
+  const config = settingsStore.getSection('wifiGuard') || {};
+  const { timers, dropped } = wifiTimers.validateTimers(config.timers);
+  const devices = (config.deviceMacs || []).map(mac => wifiTimers.macKey(mac)).filter(Boolean);
+  return {
+    success: true, code: 'OK', timers, dropped, runTimers: config.runTimers === true, max: wifiTimers.MAX_TIMERS,
+    setupProblem: wifiTimers.setupProblem(config), provider: config.provider || null,
+    devices,
+    held: wifiTimerEngine.held().map(w => ({ key: w.key, timerId: w.timerId, label: w.label, endsAt: w.endsAt, devices: w.macs.length, restoreFailed: w.restoreFailed })),
+    qaLaunch: Boolean(QA_POWER_LOCK || INSTALLER_QA_MODE)
+  };
+}
+ipcMain.handle('get-wifi-timers', async (event) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL, timers: [], runTimers: false, max: wifiTimers.MAX_TIMERS };
+  return wifiTimersView();
+});
+ipcMain.handle('save-wifi-timers', async (event, timers) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const checked = wifiTimers.checkTimersForSave(timers);
+  if (!checked.ok) return { success: false, code: 'INVALID_TIMERS', message: checked.error };
+  // Only devices set up in Wi-Fi Guard can be chosen.
+  const config = settingsStore.getSection('wifiGuard') || {};
+  const known = new Set((config.deviceMacs || []).map(mac => wifiTimers.macKey(mac)).filter(Boolean));
+  if (checked.timers.some(timer => timer.devices.some(mac => !known.has(mac)))) {
+    return { success: false, code: 'UNKNOWN_DEVICE', message: 'A chosen device is not set up in Wi-Fi Guard. Nothing was saved.' };
+  }
+  try {
+    // An array replaces whole (deepMerge), so a removed timer is gone.
+    settingsStore.updateSection('wifiGuard', { timers: checked.timers }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your Wi-Fi timers. Nothing was changed.' };
+  }
+  return wifiTimersView();
+});
+ipcMain.handle('set-run-wifi-timers', async (event, enabled) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  if (typeof enabled !== 'boolean') return { success: false, code: 'INVALID_REQUEST', message: 'The switch value is not valid. Nothing was changed.' };
+  try {
+    settingsStore.updateSection('wifiGuard', { runTimers: enabled }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
+  }
+  // Turning the switch off gives Wi-Fi back at once.
+  if (!enabled && wifiTimerEngine.held().length) await wifiTimerEngine.restoreAll({ why: 'restored-switch-off' });
+  return wifiTimersView();
 });
 ipcMain.handle('delete-light-scene', async (event, request) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
@@ -4779,6 +4901,9 @@ app.whenReady().then(async () => {
   // A previous process that ended with internet still blocked hands its
   // restore to this one (never blocks startup).
   recoverInterruptedWifiBlock().catch(error => writeStartupLog('Wi-Fi Guard recovery failed', { message: error && error.message }));
+  // A Wi-Fi timer window whose end passed while Lights Out was closed is
+  // restored now (never blocks startup).
+  checkWifiTimers();
 
   // Load custom Last Light sequences from settings.
   const llSettings = settingsStore.getSection('lastLight') || {};
@@ -4928,6 +5053,10 @@ app.whenReady().then(async () => {
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);
 
+  // Wi-Fi timers: the same one-minute check. Ends run even while Run Wi-Fi
+  // timers is off; starts only while it is on.
+  setInterval(checkWifiTimers, 60000);
+
   // Content Blocker recurring schedules: check every minute, plus once
   // immediately so a schedule that's already active doesn't wait up to a
   // minute after launch to take effect.
@@ -4970,12 +5099,17 @@ app.on('before-quit', (event) => {
   // power action.
   quitRequested = true;
   completionGuardController?.abort();
-  if (!quitWifiRestoreAttempted && wifiLifecycle.hasUnretainedPending()) {
+  if (!quitWifiRestoreAttempted && (wifiLifecycle.hasUnretainedPending() || (wifiTimerEngine && wifiTimerEngine.held().length > 0))) {
     quitWifiRestoreAttempted = true;
     event.preventDefault();
     writeStartupLog('Restoring Wi-Fi Guard block before quit');
     Promise.race([
-      wifiLifecycle.restoreForQuit(),
+      // A Wi-Fi timer's window ends when Lights Out quits: nothing would be
+      // left running to give Wi-Fi back at its end.
+      Promise.all([
+        wifiTimerEngine && wifiTimerEngine.held().length ? wifiTimerEngine.restoreAll({ why: 'restored-on-quit' }) : { success: true },
+        wifiLifecycle.restoreForQuit()
+      ]).then(([timers, run]) => ({ success: Boolean(timers && timers.success && run && run.success) })),
       new Promise(resolve => setTimeout(() => resolve({ success: false, timedOut: true }), QUIT_WIFI_RESTORE_TIMEOUT_MS))
     ]).then(result => {
       if (!result || !result.success) writeStartupLog('Wi-Fi Guard restore before quit unconfirmed; the next launch will retry', { timedOut: Boolean(result && result.timedOut) });

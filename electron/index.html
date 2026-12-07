@@ -875,6 +875,51 @@
           <p class="routine-owner">Runs on this PC while Lights Out is open, never starts a timer and never touches power. Outcomes appear under Recent routine outcomes.</p>
         </section>
 
+        <!-- Wi-Fi timers (renderer-wifi-timers.js, docs/WIFI_TIMERS_V1.md):
+             block chosen devices for a window, then give Wi-Fi back. They never
+             start a countdown and never touch power or lights. "Run Wi-Fi
+             timers" is off by default and separate from Auto-start. -->
+        <section class="sch-section lr-section wt-section" id="sch-wifi-timers" aria-labelledby="wt-title" data-run="off">
+          <div class="sch-section-head">
+            <h3 class="sch-eyebrow" id="wt-title">Wi-Fi timers</h3>
+            <button class="btn-quiet btn-compact" id="btn-add-wifi-timer" type="button" aria-controls="wt-form" aria-expanded="false" disabled>
+              <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Add Wi-Fi timer
+            </button>
+          </div>
+          <label class="checkbox-label sch-arm lr-arm" for="chk-run-wifi-timers">
+            <span class="sch-arm-text"><strong>Run Wi-Fi timers</strong><small id="wt-arm-hint">Off: Wi-Fi timers are listed but never block a device.</small></span>
+            <input type="checkbox" id="chk-run-wifi-timers" aria-describedby="wt-arm-hint">
+          </label>
+          <p class="lr-status" id="wt-status" role="status" hidden></p>
+          <ul class="lr-list" id="wt-list" aria-label="Wi-Fi timers" hidden></ul>
+          <p class="lr-empty" id="wt-empty" hidden>No Wi-Fi timers yet. Add one to block chosen devices for a window, such as school nights from 21:00 to 07:00.</p>
+          <form class="lr-form" id="wt-form" hidden novalidate aria-labelledby="wt-form-title">
+            <h4 class="lr-form-title" id="wt-form-title">New Wi-Fi timer</h4>
+            <div class="lr-grid">
+              <label class="lr-field"><span class="lr-label">Name</span><input type="text" id="wt-name" maxlength="40" placeholder="e.g. School nights" autocomplete="off" spellcheck="false"></label>
+              <label class="lr-field"><span class="lr-label">Block from</span><input type="time" id="wt-start" value="21:00"></label>
+              <label class="lr-field"><span class="lr-label">Wi-Fi back at</span><input type="time" id="wt-end" value="07:00"></label>
+              <label class="lr-field"><span class="lr-label">Repeat</span><select id="wt-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
+              <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="wt-date" min="2000-01-01" max="2199-12-31"></label>
+            </div>
+            <div class="lr-field lr-wide" data-repeat="weekly"><span class="lr-label" id="wt-days-label">Days it starts</span><div class="lr-toggles" id="wt-days" role="group" aria-labelledby="wt-days-label"></div></div>
+            <div class="lr-field lr-wide" data-repeat="monthly" hidden><span class="lr-label" id="wt-monthdays-label">Days of the month it starts</span><div class="lr-toggles lr-toggles--dates" id="wt-monthdays" role="group" aria-labelledby="wt-monthdays-label"></div></div>
+            <div class="lr-field lr-wide" data-repeat="weekly monthly"><span class="lr-label" id="wt-months-label">Months</span><div class="lr-toggles" id="wt-months" role="group" aria-labelledby="wt-months-label"></div></div>
+            <fieldset class="lr-fieldset">
+              <legend>Devices to block</legend>
+              <div class="lr-light-list" id="wt-device-list" role="group" aria-label="Devices to block"></div>
+              <p class="help-text lr-help" id="wt-devices-note">Devices come from Settings › Protection › Wi-Fi Guard.</p>
+            </fieldset>
+            <p class="lr-preview" id="wt-preview" aria-live="polite"></p>
+            <p class="lr-error" id="wt-error" role="alert" hidden></p>
+            <div class="lr-actions">
+              <button class="btn-secondary btn-sm" id="btn-wt-cancel" type="button">Cancel</button>
+              <button class="btn-primary btn-sm" id="btn-wt-save" type="submit">Save Wi-Fi timer</button>
+            </div>
+          </form>
+          <p class="routine-owner">Runs on this PC while Lights Out is open, through your router or webhook from Wi-Fi Guard. It never starts a countdown and never touches power or lights. A start the PC sleeps through is missed, never started late; Wi-Fi always comes back, at the next launch or wake if it has to. Real router behaviour is not yet tested.</p>
+        </section>
+
         <!-- One night only: not saved; it only changes what Tonight's Start counts down to. -->
         <section class="sch-section" id="sch-once" aria-labelledby="sch-once-title">
           <div class="sch-section-head">
@@ -3111,6 +3156,7 @@
   <script src="renderer.js"></script>
   <script src="renderer-lights.js"></script>
   <script src="renderer-light-rules.js"></script>
+  <script src="renderer-wifi-timers.js"></script>
   <script src="releaseGates.js"></script>
   <script src="handoff-ui.js"></script>
   <script src="renderer-handoff.js"></script>

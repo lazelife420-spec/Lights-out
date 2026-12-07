@@ -216,5 +216,5 @@ test('main wires the record, launch recovery and quit restore', () => {
   assert.match(main, /getFilePath: \(\) => path\.join\(app\.getPath\('userData'\), 'wifi-guard-recovery\.json'\)/);
   assert.match(main, /recoverInterruptedWifiBlock\(\)\.catch\(/);
   const quit = main.slice(main.indexOf("app.on('before-quit', (event) => {"));
-  assert.match(quit, /if \(!quitWifiRestoreAttempted && wifiLifecycle\.hasUnretainedPending\(\)\) \{[\s\S]*?event\.preventDefault\(\);[\s\S]*?wifiLifecycle\.restoreForQuit\(\)[\s\S]*?QUIT_WIFI_RESTORE_TIMEOUT_MS[\s\S]*?\.finally\(\(\) => app\.quit\(\)\)/);
+  assert.match(quit, /if \(!quitWifiRestoreAttempted && \(wifiLifecycle\.hasUnretainedPending\(\) \|\| \(wifiTimerEngine && wifiTimerEngine\.held\(\)\.length > 0\)\)\) \{[\s\S]*?event\.preventDefault\(\);[\s\S]*?wifiLifecycle\.restoreForQuit\(\)[\s\S]*?QUIT_WIFI_RESTORE_TIMEOUT_MS[\s\S]*?\.finally\(\(\) => app\.quit\(\)\)/);
 });

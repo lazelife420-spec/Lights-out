@@ -604,8 +604,19 @@ check('bedtime-reminder: runtime honors disabled state and avoids duplicate rend
   assertMatch(mainSrc, /minutesBefore: appSettings\.bedtimeReminderEnabled === false \? 0 : \(appSettings\.bedtimeReminderMinutes \|\| 15\)/, 'bedtime reminder startup should honor saved enabled state');
 });
 
+check('wifi-timers: the Schedule section ships, and a timer never uses the adapter or touches power', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  for (const file of ['wifiTimers.js', 'renderer-wifi-timers.js']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
+  const pageHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert(pageHtml.includes('id="sch-wifi-timers"') && pageHtml.includes('<script src="renderer-wifi-timers.js"></script>'), 'the Wi-Fi timers section must be on the Schedule page');
+  const engineSrc = fs.readFileSync(path.join(root, 'wifiTimers.js'), 'utf8');
+  assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
+  assert(!/startTimer|powerAction|setLights/.test(engineSrc), 'Wi-Fi timers must never start a countdown or touch power or lights');
+});
+
 check('settings: save-app-settings persists the auxiliary protection sections', () => {
-  assertMatch(mainSrc, /if \(settings\.wifiGuard\) settingsStore\.updateSection\('wifiGuard', capabilityTruth\.sanitizeWifiGuard\(settings\.wifiGuard\)\);/, 'wifiGuard truth-gated save missing');
+  // Wi-Fi timers and their switch are stripped: only their own calls change them.
+  assertMatch(mainSrc, /const \{ timers: _timers, runTimers: _runTimers, \.\.\.wifiPatch \} = settings\.wifiGuard;\s*settingsStore\.updateSection\('wifiGuard', capabilityTruth\.sanitizeWifiGuard\(wifiPatch\)\);/, 'wifiGuard truth-gated save missing');
   // Truth-gated on the merged section (a partial save cannot read as "off").
   assertMatch(mainSrc, /if \(settings\.contentBlocker\) settingsStore\.updateSection\('contentBlocker', mergedContentBlockerSettings\(settings\.contentBlocker\)\);/, 'contentBlocker truth-gated save missing');
   assertMatch(mainSrc, /return capabilityTruth\.sanitizeContentBlocker\(\{ \.\.\.current, \.\.\.\(patch && typeof patch === 'object' \? patch : \{\}\) \}\);/, 'contentBlocker saves sanitize the merged section');
