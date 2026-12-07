@@ -527,7 +527,7 @@ test('render() keeps the dial in sync and previews only an idle drag', () => {
 
 test('markup: one focusable role=slider inside the instrument, loaded before renderer.js and packaged', () => {
   const ring = htmlSource.slice(htmlSource.indexOf('<div class="ring-container">'), htmlSource.indexOf('<div class="clock-face-controls"'));
-  assert.match(ring, /<div class="tonight-dial" id="tonight-dial" role="slider" tabindex="-1" aria-label="Tonight's duration" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="480" aria-valuenow="\d+" aria-valuetext="[^"]+" aria-disabled="true" aria-describedby="tonight-dial-desc">/);
+  assert.match(ring, /<div class="tonight-dial" id="tonight-dial" role="slider" tabindex="-1" aria-label="Timer duration" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="480" aria-valuenow="\d+" aria-valuetext="[^"]+" aria-disabled="true" aria-describedby="tonight-dial-desc">/);
   assert.match(ring, /id="tonight-dial-readout" aria-hidden="true"[\s\S]*id="tonight-dial-value"[\s\S]*id="tonight-dial-ends"/);
   assert.match(ring, /class="tonight-dial-hint" aria-hidden="true">[\s\S]*Drag to set<\/span>/);
   assert.equal((htmlSource.match(/role="slider"/g) || []).length, 1);

@@ -269,8 +269,8 @@ function calImportHelp(mode, action) {
   if (mode === 'list') return 'Events are listed here and never start a countdown.';
   const ending = action === 'none' ? 'no PC action' : actionLabel(action).toLowerCase();
   return mode === 'real'
-    ? `Real: a bedtime event from this calendar starts a real countdown that ends in ${ending}.`
-    : `Test Mode: a bedtime event from this calendar starts a countdown that simulates ${ending}. Nothing powers off.`;
+    ? `Real: a matching event from this calendar starts a real countdown that ends in ${ending}.`
+    : `Test Mode: a matching event from this calendar starts a countdown that simulates ${ending}. Nothing powers off.`;
 }
 
 function setupImportPolicies() {
@@ -281,7 +281,7 @@ function setupImportPolicies() {
     box.className = 'cal-import-policy';
     box.dataset.source = source;
     const legend = document.createElement('legend');
-    legend.textContent = 'Events with a bedtime word';
+    legend.textContent = 'Events with a trigger word';
     box.append(legend);
     const row = (id, label, options, className) => {
       const wrap = document.createElement('div');
@@ -336,9 +336,9 @@ function saveImportPolicy(source) {
   const run = calImportSaving.then(async () => {
     try {
       await api.saveCalendarSettings({ importedEvents: { [source]: { mode, action } } });
-      notify(mode === 'real' ? 'This calendar\u2019s bedtime events will start real countdowns.'
+      notify(mode === 'real' ? 'This calendar\u2019s matching events will start real countdowns.'
         : mode === 'list' ? 'This calendar\u2019s events will only be listed.'
-          : 'This calendar\u2019s bedtime events will start Test Mode countdowns.', mode === 'real' ? 'warning' : 'success');
+          : 'This calendar\u2019s matching events will start Test Mode countdowns.', mode === 'real' ? 'warning' : 'success');
     } catch (e) {
       console.error('Failed to save the calendar choice:', e);
       notify('Lights Out could not save that choice. Nothing was changed.', 'error');
@@ -387,11 +387,11 @@ async function startFromScheduleEvent(evt) {
   const start = new Date(evt.start);
   const end = evt.end ? new Date(evt.end) : new Date(start.getTime() + 3600000);
   const ms = end - Date.now();
-  if (!(ms > 60000)) { notify('That bedtime has already passed', 'warning'); return false; }
+  if (!(ms > 60000)) { notify('That time has already passed', 'warning'); return false; }
   // Same cap the Tonight timer input enforces (its max, in minutes).
   const capMinutes = Number(els.timerInput?.max);
   if (!Number.isFinite(capMinutes) || ms > capMinutes * 60000) {
-    notify(`That bedtime is more than ${Number.isFinite(capMinutes) ? capMinutes / 60 : 'a few'} hours away. Start it closer to bedtime.`, 'warning');
+    notify(`That time is more than ${Number.isFinite(capMinutes) ? capMinutes / 60 : 'a few'} hours away. Start it closer to the time.`, 'warning');
     return false;
   }
   const action = evt.action || calBuiltinAction || 'shutdown';
@@ -634,7 +634,7 @@ function calStatusLine(provider, status, count, checkedAt) {
 // configured provider was reached; a broken feed never looks like a healthy,
 // empty one.
 function calEmptyCopy(configured, statusMap) {
-  if (!configured.length) return 'No calendar connected. Bedtime rules above work without one.';
+  if (!configured.length) return 'No calendar connected. Repeat rules above work without one.';
   const status = statusMap || {};
   if (configured.every(p => status[p]?.ok === true)) return `No imported events in the next ${CAL_STATUS_WINDOW_DAYS} days.`;
   if (configured.some(p => status[p]?.ok === false)) return 'A calendar could not be reached; see above.';
@@ -780,7 +780,7 @@ function renderScheduleNext() {
 
   if (!evt) {
     card.dataset.state = 'none';
-    setCalText(eyebrowEl, 'Next bedtime');
+    setCalText(eyebrowEl, 'Next scheduled time');
     setCalText(whenEl, '--:--');
     setCalText(ampmEl, '');
     setCalText(dayEl, '');
@@ -788,7 +788,7 @@ function renderScheduleNext() {
     if (spanEl) spanEl.hidden = true;
     const rules = scheduleRules.filter(Boolean);
     setCalText(detailEl, !rules.length
-      ? 'No bedtime scheduled. Add a rule below.'
+      ? 'Nothing scheduled. Add a rule below.'
       : rules.some(r => r.enabled !== false)
         ? 'No rule falls in the next 14 days.'
         : 'All rules are off. Turn one on below.');
@@ -808,7 +808,7 @@ function renderScheduleNext() {
   // rule's Test Mode, its saved routine's, or an imported calendar's choice).
   const testRun = state.dryRun || evt.testMode === true;
   card.dataset.state = armed ? 'armed' : 'unarmed';
-  setCalText(eyebrowEl, armed ? 'Next lights-out' : 'Next bedtime');
+  setCalText(eyebrowEl, armed ? 'Next lights-out' : 'Next scheduled time');
 
   const parts = schClockParts(end);
   setCalText(whenEl, parts.hm);
@@ -816,7 +816,7 @@ function renderScheduleNext() {
   setCalText(dayEl, schDayLabel(end, now));
   setCalText(spanEl, `Countdown from ${schClock(start)} · ${scheduleSpanAction(action, testRun)} ${schClock(end)}`);
   if (spanEl) spanEl.hidden = false;
-  setCalText(detailEl, `${evt.summary || 'Bedtime'} · ${Math.max(1, Math.round((end - start) / 60000))} min countdown`);
+  setCalText(detailEl, `${evt.summary || 'Scheduled event'} · ${Math.max(1, Math.round((end - start) / 60000))} min countdown`);
   if (detailEl) detailEl.title = 'Override Tax debt from an earlier run may shorten a countdown.';
 
   if (conseqEl) {
@@ -1138,7 +1138,7 @@ function renderScheduleRules() {
   const list = document.getElementById('schedule-rules-list');
   if (!list) return;
   if (!scheduleRules.length) {
-    list.innerHTML = '<div class="schedule-rules-empty">No bedtime rules yet. Add one: at its time, a countdown starts on this PC (only while Auto-start is on).</div>';
+    list.innerHTML = '<div class="schedule-rules-empty">No repeat rules yet. Add one: at its time, a countdown starts on this PC (only while Auto-start is on).</div>';
     return;
   }
   list.innerHTML = scheduleRules.map(ruleCardHtml).join('');

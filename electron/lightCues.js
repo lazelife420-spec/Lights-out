@@ -95,7 +95,7 @@ const CUE_DEFINITIONS = Object.freeze({
     color: BULB_COLORS.autopilotSoon, hueSpacingMs: 3000
   }),
   remote: Object.freeze({
-    label: 'Tonight\'s run changed from your phone or family PC', count: 2, periodMs: 1000, floor: 0.5, holdMs: 500,
+    label: 'The current run changed from your phone or family PC', count: 2, periodMs: 1000, floor: 0.5, holdMs: 500,
     colorByAction: Object.freeze({ pause: BULB_COLORS.pause, snooze: BULB_COLORS.snooze, cancel: BULB_COLORS.cancel }),
     hueSpacingMs: 1250
   })

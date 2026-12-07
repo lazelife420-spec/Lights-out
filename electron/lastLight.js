@@ -128,7 +128,7 @@
       if (custom) {
         return {
           id,
-          finalLine: custom.steps[custom.steps.length - 1]?.line || 'Night secured.',
+          finalLine: custom.steps[custom.steps.length - 1]?.line || 'Session secured.',
           sequenceLabel: custom.name.toUpperCase(),
           cinematicTitle: custom.name.toUpperCase(),
           stampLine: dryRun ? 'TEST MODE' : 'UNPLUGGED'
@@ -138,9 +138,9 @@
     let finalLine;
     switch (id) {
       case 'ExitTheGrid': finalLine = 'You are no longer available to the system.'; break;
-      case 'AntiAlgorithm': finalLine = 'The algorithm lost tonight.'; break;
-      case 'SignalSeverance': finalLine = 'Signal severed. Night secured.'; break;
-      default: finalLine = dryRun ? 'No power action will run.' : 'Night recovered.';
+      case 'AntiAlgorithm': finalLine = 'The algorithm lost.'; break;
+      case 'SignalSeverance': finalLine = 'Signal severed. Session secured.'; break;
+      default: finalLine = dryRun ? 'No power action will run.' : 'Time reclaimed.';
     }
     const sequenceLabel = {
       ExitTheGrid: 'EXIT THE GRID',

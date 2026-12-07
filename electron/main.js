@@ -2284,7 +2284,7 @@ async function checkCalendarAutoStart() {
         if (calendarStartedOccurrences.size > 128) calendarStartedOccurrences.delete(calendarStartedOccurrences.values().next().value);
         const recent = [...(calSettings.lastStartedOccurrences || []), occurrence].slice(-128);
         settingsStore.updateSection('calendar', { lastStartedOccurrences: recent });
-        showNativeNotification('Lights Out', `Auto-started from calendar: ${getEventTitle(event) || 'Bedtime'}`);
+        showNativeNotification('Lights Out', `Auto-started from calendar: ${getEventTitle(event) || 'untitled event'}`);
       }
     }
     calendarCheckedThrough = reached;
@@ -2478,7 +2478,7 @@ function handleCompanionMessage(msg, client, v3Context = null) {
               action: 'startNightMode',
               success: false,
               code: 'ACTION_NOT_REMOTE',
-              message: 'This Night Mode can only be started on the PC.'
+              message: 'This mode can only be started on the PC.'
             });
           }
           resolveV3Rejected(REASON.MODE_UNAVAILABLE);

@@ -1,6 +1,6 @@
 # Lights Out: Windows desktop app
 
-The Windows desktop app for Lights Out, the bedtime system for Windows. It is built with Electron: a frameless cockpit window with its own controls, a tray menu, and Windows system calls made from the main process.
+The Windows desktop app for Lights Out: light control, schedules, Wi-Fi control and timers for Windows. It is built with Electron: a frameless cockpit window with its own controls, a tray menu, and Windows system calls made from the main process.
 
 ## Agent Handoff
 
@@ -46,11 +46,11 @@ automatic `postinstall` hook.
 - No application menu bar; the tray menu and the sidebar are the navigation
 
 ### Cockpit Dashboard UI
-- **Sidebar pages** - Tonight, Lights, Night Modes, Schedule, Devices, Proof, Settings, About
-- **Timer Ring** - Visual countdown with progress ring. While idle the ring (or analog face) is also a slider for tonight's duration: drag up for longer and down for shorter (about 1 min per 6 px, `Shift` for 5 min steps), scroll it, or focus it and use the arrow keys, `PageUp`/`PageDown`, `Home`/`End`; pressing Escape during a drag puts the duration back. It writes through the same path as the -/+ stepper (`tonightDial.js`, `applyTonightDuration`), never starts or changes a run, and is inert during a run, a ritual, mini mode, the fullscreen clock, before settings load and while a Schedule › One night only time sets the end
+- **Sidebar pages** - Timer, Lights, Modes, Schedule, Devices, Proof, Settings, About
+- **Timer Ring** - Visual countdown with progress ring. While idle the ring (or analog face) is also a slider for the timer's duration: drag up for longer and down for shorter (about 1 min per 6 px, `Shift` for 5 min steps), scroll it, or focus it and use the arrow keys, `PageUp`/`PageDown`, `Home`/`End`; pressing Escape during a drag puts the duration back. It writes through the same path as the -/+ stepper (`tonightDial.js`, `applyTonightDuration`), never starts or changes a run, and is inert during a run, a ritual, mini mode, the fullscreen clock, before settings load and while a Schedule › One time only time sets the end
 - **Quick Actions** - Start, pause, resume, snooze, cancel
-- **Status** - Tonight's plan shows the ending and end time; the Devices page shows battery, power plan, lights, Wi-Fi Guard and phone status
-- **Night Modes** - Declarative mode cards and My Modes; choosing one never starts it
+- **Status** - The Timer plan shows the ending and end time; the Devices page shows battery, power plan, lights, Wi-Fi Guard and phone status
+- **Modes** - Declarative mode cards and My Modes; choosing one never starts it
 - **Lights** - Each configured WiZ or Hue light (or the webhook) with its live state, an on/off switch, level, warmth, colour for colour bulbs and WiZ scenes, plus All on / All off and a room filter (`renderer-lights.js`, `lightControl.js`). It sends light IDs only; main maps and checks every change. Live state is read when the page opens, every 5 s while it is shown, and after each change; nothing is read while it is hidden. It works in Test Mode, never starts, pauses or ends a timer, and never touches power or Wi-Fi. A light changed here while a run holds the lights leaves that run. The webhook cannot report its state, so it is read-only while a run holds the lights
 - **Scenes** - On the Lights page: Night, Dim, Bright, Proof Foundry (cool teal, #00d1b2, on every colour light; the rest come on at 80%) and Off, plus up to 16 saved scenes made with **Save current as scene** (`lightScenes.js`). One click applies a scene. Night, Dim and a scene marked **Only lights already on** adjust lights that are on and never switch one on or off. **Edit scenes** renames or deletes saved scenes. A light a scene names but the current setup does not have is skipped and counted. Scenes are in Export all data, and an import adds valid ones to this PC's
 - **Light rules** - On the Schedule page: rules that turn lights on, adjust lights that are on, or switch lights off at a time, weekly, monthly or on one date, for all lights, a room, chosen lights, or a scene: Night, Dim, Bright, Proof Foundry or one of your own (`lightRules.js`, `renderer-light-rules.js`). They never start a timer and never touch power or Wi-Fi. They run only while **Run light rules** is on (off by default, separate from Auto-start), checked every minute while Lights Out is open. Each occurrence is claimed in the routine ledger before anything is sent and is never sent twice; one more than 5 minutes late (the PC slept) is recorded as missed, and one that comes while a run is changing the lights is skipped. Outcomes appear in Recent routine outcomes. An import brings light rules in with Run light rules off. Rules live in `calendar.lightRules`, which v11.5.2 keeps but never runs
@@ -68,7 +68,7 @@ automatic `postinstall` hook.
 - The quick-start hotkeys `Ctrl+Shift+L` and `Ctrl+Shift+1`..`4` start real timers from inside other apps, so they are off by default (`app.globalQuickStartShortcuts: false` in settings.json; read at launch). Quit Lights Out (tray > Quit) before editing settings.json, then start it again: the app rewrites the file from memory while it runs, so an edit made while it is open is lost. Portable builds keep it at `<extracted folder>\user-data\settings.json`
 
 ### Clock Studio
-- Settings > Appearance & Sound > **Open Clock Studio**: design the idle analog clock beside a live preview, start from a starter face, save up to 24 named faces, dim the face at night, give a Night Mode its own face, and export, open, copy or paste faces
+- Settings > Appearance & Sound > **Open Clock Studio**: design the idle analog clock beside a live preview, start from a starter face, save up to 24 named faces, dim the face at night, give a mode its own face, and export, open, copy or paste faces
 - A face is appearance only. `clockFaces.js` is the one validator: known fields and values only, `#rrggbb` colours, plain text, 8 KB import limit, no images, links or scripts. Nothing in a face reaches timer, power, lights or settings code
 - Proof in the real app: `node scripts/clock-studio-electron-proof.js --source` (or packaged, without `--source`)
 

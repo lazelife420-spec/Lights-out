@@ -7,6 +7,15 @@ See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
 - Lights Out now describes itself as light control, schedules, Wi-Fi control
   and timers for Windows, in About, the README and the site page, instead of
   "the bedtime system for Windows".
+- The screens use the same words. **Tonight** is now **Timer** and **Night
+  Modes** is now **Modes**. On the Schedule page, **Bedtime rules** are now
+  **Repeat rules**, **One night only** is **One time only** and the month
+  planner is **Plan by date**. Imported calendars start countdowns from
+  events with a trigger word (the words have not changed). The first-start
+  time and its reminder are your **lights-out time** and the **Lights-out
+  reminder**, and **Autopilot Bedtime** is now **Autopilot**. Nothing they
+  do has changed; Sleep, Hibernate and Shutdown keep their names, and so
+  does every line about Test Mode, cancelling and missed runs.
 - Light control: a Lights page, scenes and light rules. See
   [docs/LIGHT_CONTROL_V1.md](docs/LIGHT_CONTROL_V1.md).
 - A Schedule rule set to **No PC action (lights only)** can now be saved.
@@ -31,10 +40,10 @@ See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
   gives its reasons in plain words.
 - If a rule's history cannot be written, the next check tries that rule
   again. Nothing starts until it is written; until now the rule was lost.
-- Light rules now show on the **Plan your nights** month planner, marked as
+- Light rules now show on the **Plan by date** month planner, marked as
   light rules and listed in time order with timer rules.
 - Each imported calendar (iCal, Google, Outlook, Calendly) now chooses what
-  its bedtime events do while Auto-start is on: **Start a Test Mode
+  events with a trigger word do while Auto-start is on: **Start a Test Mode
   countdown** (the default), **Start a real countdown** or **Only list
   them**, and its own ending (Shutdown, Sleep, Hibernate or No PC action).
   The choice is in that calendar's settings on the Schedule page.

@@ -298,7 +298,7 @@ test('WiZ: a hand change during the dim takes the light out of the dim, the fina
   const res = await lightControl.setLights({ ids: [A], change: { on: true, level: 70 } });
   assert.equal(res.success, true);
   assert.deepEqual(res.releasedFromRun, [A]);
-  assert.match(res.message, /This light is now yours; tonight's run will leave it alone\./);
+  assert.match(res.message, /This light is now yours; the current run will leave it alone\./);
 
   smart.updateSmartLightTick(300);
   await smart.whenIdle();

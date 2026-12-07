@@ -295,11 +295,11 @@ async function runElectronProof() {
     assert(layout.linkBar.every(item => item.visible && item.inBar && item.left >= 0 && item.right <= layout.innerWidth), `${width}px link bar clips pc-name/freshness ${JSON.stringify(layout.linkBar)}`);
     assert(layout.scrollWidth <= layout.innerWidth, `${width}px has horizontal overflow ${layout.scrollWidth}/${layout.innerWidth}`);
     assert(layout.boxes.every(box => box.left >= 0 && box.right <= layout.innerWidth && box.height >= 48), `${width}px clips or shrinks a primary control`);
-    const stopBox = layout.boxes.find(box => box.text === 'Stop tonight’s run');
-    assert(stopBox && stopBox.top >= 0 && stopBox.bottom <= height, `${width}px Stop tonight’s run is outside the initial frame`);
+    const stopBox = layout.boxes.find(box => box.text === 'Stop this run');
+    assert(stopBox && stopBox.top >= 0 && stopBox.bottom <= height, `${width}px Stop this run is outside the initial frame`);
     assert(layout.badge === 'TEST MODE', `${width}px safety badge missing`);
     assert(layout.pc.includes('Target PC:'), `${width}px target PC missing`);
-    assert(layout.stop === 'Stop tonight’s run', `${width}px stop control missing`);
+    assert(layout.stop === 'Stop this run', `${width}px stop control missing`);
     await capture(name);
   }
 
@@ -662,7 +662,7 @@ async function runElectronProof() {
   await waitFor(() => phoneEval("stateIsAuthoritative() && !latestState.running && !latestState.paused"), 'completed timer did not restore idle', 10000);
   await check('timer completion while disconnected restores honest idle', async () => {
     // Fire 06: idle previews tonight's plan (body.is-plan) instead of 'Idle'.
-    const value = await phoneEval("({ plan: document.body.classList.contains('is-plan') && timerName.textContent === 'Tonight’s plan', activeHidden: activeControls.style.display === 'none', stale: document.body.classList.contains('stale-state') })");
+    const value = await phoneEval("({ plan: document.body.classList.contains('is-plan') && timerName.textContent === 'Timer plan', activeHidden: activeControls.style.display === 'none', stale: document.body.classList.contains('stale-state') })");
     assert(value.plan && value.activeHidden && !value.stale, JSON.stringify(value));
   });
 
@@ -800,7 +800,7 @@ async function runElectronProof() {
   await check('keyboard and repeated activation send one Cancel', () => assert(commandLog.filter(message => message.action === 'cancel').length - cancelBefore === 1, 'cancel duplicated'));
   await check('Cancel success appears only after authoritative idle', async () => {
     const value = await phoneEval("({ idle: !latestState.running && !latestState.paused, toast: document.getElementById('toast').textContent })");
-    assert(value.idle && value.toast === 'Tonight’s run stopped', JSON.stringify(value));
+    assert(value.idle && value.toast === 'Run stopped', JSON.stringify(value));
   });
   await check('desktop cancelled receipt behavior remains intact', () => assert(receipts.getLatestReceipt()?.result === 'cancelled', 'cancelled receipt missing'));
 
@@ -933,7 +933,7 @@ async function runElectronProof() {
     const value = await phoneEval("({ pending: pendingOperation, text: pendingStatus.textContent, toast: document.getElementById('toast').textContent, shown: document.getElementById('toast').classList.contains('show'), selectedId: nmSelectedId })");
     assert(value.pending === null, `pending operation should have cleared: ${JSON.stringify(value)}`);
     assert(value.text !== 'PC did not confirm the change', `false negative ACK: ${JSON.stringify(value)}`);
-    assert(value.shown && value.toast === 'Night Mode started', `success toast missing: ${JSON.stringify(value)}`);
+    assert(value.shown && value.toast === 'Mode started', `success toast missing: ${JSON.stringify(value)}`);
     assert(value.selectedId === null, 'detail sheet should have closed (nmSelectedId reset) once the run went active');
   });
   await phone.setContentSize(390, 844);

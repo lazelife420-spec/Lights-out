@@ -284,7 +284,7 @@ test('renderNightStrip reads listReceipts(100) and the real streak; empty state'
   assert.equal(s.document.getElementById('night-strip').children.length, 14);
   assert.equal(s.document.getElementById('night-strip-empty').hidden, false);
   assert.equal(s.document.getElementById('night-strip-empty').textContent, 'No runs recorded on this PC yet');
-  assert.equal(s.document.getElementById('routine-streak').textContent, "No ritual endings yet · Test Mode runs don't count");
+  assert.equal(s.document.getElementById('routine-streak').textContent, "No run endings yet · Test Mode runs don't count");
 
   const s2 = createSandbox({
     api: {
@@ -294,7 +294,7 @@ test('renderNightStrip reads listReceipts(100) and the real streak; empty state'
   });
   await s2.renderNightStrip();
   assert.equal(s2.document.getElementById('night-strip-empty').hidden, true);
-  assert.equal(s2.document.getElementById('routine-streak').textContent, 'Ritual streak · 2 nights · best 5');
+  assert.equal(s2.document.getElementById('routine-streak').textContent, 'Run streak · 2 nights · best 5');
   const cell = s2.document.getElementById('night-strip').children[13];
   assert.match(cell.attrs['aria-label'], /1 unverified ending/);
   // Only one receipt (tonight): the 13 older nights are 'no data', so only
@@ -592,22 +592,22 @@ test('Fire 10 Routine: the streak line is muted until live; the live count is it
   };
   const empty = await run({ streak: 0, bestStreak: 0, totalNights: 0 });
   assert.equal(empty.dataset.state, 'empty');
-  assert.equal(empty.textContent, "No ritual endings yet · Test Mode runs don't count");
+  assert.equal(empty.textContent, "No run endings yet · Test Mode runs don't count");
   assert.equal(empty.children.length, 0, 'no numeral in the empty state');
 
   const broken = await run({ streak: 0, bestStreak: 5, totalNights: 9 });
   assert.equal(broken.dataset.state, 'broken');
-  assert.equal(broken.textContent, 'Ritual streak · 0 nights · best 5');
+  assert.equal(broken.textContent, 'Run streak · 0 nights · best 5');
   assert.equal(broken.children.length, 0, 'a zero never gets the big numeral');
 
   const live = await run({ streak: 2, bestStreak: 5, totalNights: 9 });
   assert.equal(live.dataset.state, 'live');
-  assert.equal(live.textContent, 'Ritual streak · 2 nights · best 5');
+  assert.equal(live.textContent, 'Run streak · 2 nights · best 5');
   const num = live.children.find(c => typeof c === 'object');
   assert.ok(num && num.className === 'routine-streak-n' && num.textContent === '2', 'the current count is wrapped in b.routine-streak-n');
 
   const one = await run({ streak: 1, bestStreak: 1, totalNights: 1 });
-  assert.equal(one.textContent, 'Ritual streak · 1 night · best 1');
+  assert.equal(one.textContent, 'Run streak · 1 night · best 1');
 
   const failed = await run(new Error('x'));
   assert.equal(failed.textContent, '');
@@ -726,7 +726,7 @@ test('Fire 10 Start from Proof: lands on Tonight, then starts; a refused navigat
   }
 });
 
-test("Fire 10 'Plan tonight': opens Tonight and focuses Start; it never starts anything", async () => {
+test("Fire 10 'Plan a run': opens Timer and focuses Start; it never starts anything", async () => {
   const ok = await runListener('btn-proof-empty-plan', true);
   assert.equal(ok.calls.nav.length, 1);
   assert.equal(ok.calls.nav[0][0], 'lib');

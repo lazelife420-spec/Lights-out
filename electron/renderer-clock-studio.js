@@ -175,7 +175,7 @@ function renderClockStudioModes() {
   if (!studioModes || !studioModes.length) {
     const p = document.createElement('p');
     p.className = 'set-hint';
-    p.textContent = studioModes ? 'No Night Modes to show.' : 'Loading Night Modes…';
+    p.textContent = studioModes ? 'No modes to show.' : 'Loading modes…';
     host.appendChild(p);
     return;
   }
@@ -393,7 +393,7 @@ async function studioUse() {
     state.clockStudioFace = face;
     studioAdopt(app, legacy);
     clockStudio.original = studioCurrentFace();
-    studioSetStatus(`${face.name} is now the Tonight clock.`);
+    studioSetStatus(`${face.name} is now the Timer page clock.`);
   } catch (error) {
     studioSetStatus(`Could not save: ${error?.message || 'unknown error'}. The clock is unchanged.`);
   }

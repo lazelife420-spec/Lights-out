@@ -831,7 +831,7 @@
            start opens the branded Start sheet. 'Ends with' sits inside the
            card, so it visibly applies only to this plan, never to the Night
            Modes below (each mode carries its own ending). -->
-      <section class="plan-card" id="plan-card" aria-label="Tonight’s plan">
+      <section class="plan-card" id="plan-card" aria-label="Timer plan">
         <div class="section-label" id="plan-chips-label">Duration</div>
         <div class="plan-chips" role="group" aria-labelledby="plan-chips-label">
           <button class="btn plan-chip" type="button" data-min="15" aria-pressed="false" aria-label="15 minutes">15<span class="plan-chip-unit" aria-hidden="true">min</span></button>
@@ -874,7 +874,7 @@
            duration and ending. -->
       <div class="night-mode-section" id="night-mode-section">
         <div class="night-mode-header">
-          <span class="night-mode-title" id="night-mode-title">Or pick a Night Mode</span>
+          <span class="night-mode-title" id="night-mode-title">Or pick a mode</span>
           <button class="night-mode-toggle" id="night-mode-toggle" type="button" aria-expanded="true" aria-controls="night-mode-grid">Hide</button>
         </div>
         <div class="night-mode-grid visible" id="night-mode-grid" role="group" aria-labelledby="night-mode-title"></div>
@@ -891,7 +891,7 @@
         <button class="btn btn-addtime timer-mutation" data-add-seconds="1800" type="button" aria-label="Add 30 minutes">+30</button>
       </div>
       <button class="btn btn-secondary primary-control timer-mutation" id="btn-pause" type="button"><svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><span class="btn-label">Pause</span></button>
-      <button class="btn btn-danger primary-control timer-mutation" id="btn-cancel" type="button"><svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>Stop tonight’s run</button>
+      <button class="btn btn-danger primary-control timer-mutation" id="btn-cancel" type="button"><svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>Stop this run</button>
     </div>
 
     <details class="details" id="details-panel">
@@ -964,12 +964,12 @@
 
     <div class="confirm-backdrop" id="cancel-confirm" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cancel-title" aria-describedby="cancel-copy cancel-connection-status">
       <div class="confirm-card">
-        <h2 id="cancel-title">Stop tonight’s run?</h2>
+        <h2 id="cancel-title">Stop this run?</h2>
         <p id="cancel-copy"></p>
         <div class="cancel-connection-status" id="cancel-connection-status" role="status" hidden>PC connection unavailable. Stop is disabled until current PC state returns.</div>
         <div class="confirm-actions">
           <button class="btn btn-secondary" id="cancel-keep">Keep running</button>
-          <button class="btn btn-danger timer-mutation" id="cancel-stop">Stop tonight’s run</button>
+          <button class="btn btn-danger timer-mutation" id="cancel-stop">Stop this run</button>
         </div>
       </div>
     </div>
@@ -979,7 +979,7 @@
          text that holds the PC name (LAN data) is set with textContent. -->
     <div class="confirm-backdrop" id="start-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="start-title" aria-describedby="start-run-type">
       <div class="confirm-card">
-        <div class="start-eyebrow" id="start-eyebrow">TONIGHT’S PLAN</div>
+        <div class="start-eyebrow" id="start-eyebrow">NEXT RUN</div>
         <h2 class="start-title" id="start-title">30:00</h2>
         <div class="start-facts">
           <div class="start-fact"><span class="start-fact-k">Ends with</span><span class="start-fact-v" id="start-action"></span></div>
@@ -1116,8 +1116,8 @@
       no_active_timer: 'No active timer on this PC',
       already_paused: 'Timer is already paused',
       already_running: 'Timer is already running',
-      mode_unknown: 'That Night Mode was not found on this PC',
-      mode_unavailable: 'That Night Mode is unavailable on this PC',
+      mode_unknown: 'That mode was not found on this PC',
+      mode_unavailable: 'That mode is unavailable on this PC',
       request_id_conflict: 'Request conflict — please try again',
       idempotency_capacity: 'PC is busy processing requests — try again shortly',
       upgrade_required: 'Incompatible protocol — reload companion to reconnect',
@@ -1327,8 +1327,8 @@
       renderNmUnavailable(nmCatalogue.filter(mode => mode.status !== 'ready'));
       if (!ready.length) {
         let message = '';
-        if (nmCatalogueRefreshing) message = 'Loading bedtime modes…';
-        else if (catalogueAcceptedGeneration !== null) message = 'No Night Modes are ready on this PC';
+        if (nmCatalogueRefreshing) message = 'Loading modes…';
+        else if (catalogueAcceptedGeneration !== null) message = 'No modes are ready on this PC';
         if (message) {
           const empty = document.createElement('p');
           empty.className = 'night-mode-empty';
@@ -1563,7 +1563,7 @@
       }
       const test = latestState.dryRunPolicy === true;
       const words = actionWords(selectedAction);
-      setText(timerName, 'Tonight’s plan');
+      setText(timerName, 'Timer plan');
       setText(timerMain, formatTime(planSeconds));
       setText(timerLabel, test ? 'Test run · no power action' : `then ${words ? words.verb : 'its PC action'}`);
       setText(targetEl, `${test ? 'Test would end' : 'Lights out'} ${clockAt(planSeconds)} if started now`);
@@ -1635,7 +1635,7 @@
       const policy = latestState ? latestState.dryRunPolicy : undefined;
       const test = policy === true;
       const words = actionWords(selectedAction);
-      setText(startEyebrow, `TONIGHT’S PLAN · ${pcName || 'this PC'}`);
+      setText(startEyebrow, `NEXT RUN · ${pcName || 'this PC'}`);
       setText(startTitle, formatTime(startSheetSeconds));
       setText(startActionEl, test ? `${actionLabel(selectedAction)} · test only` : actionLabel(selectedAction));
       setText(startWhenLabel, test ? 'Test would end ≈' : 'Lights out ≈');
@@ -2642,7 +2642,7 @@
       const requestedNightModeId = nmSelectedId;
       if (!beginPending({
         kind: 'startNightMode',
-        success: 'Night Mode started',
+        success: 'Mode started',
         matches: state => Boolean(state.running || state.paused) && state.nightModeId === requestedNightModeId
       })) return;
       if (!send({ action: 'startNightMode', nightModeId: requestedNightModeId })) clearPending({ timeout: true });
@@ -2757,7 +2757,7 @@
       } : null;
       if (!beginPending({
         kind: 'cancel',
-        success: 'Tonight’s run stopped',
+        success: 'Run stopped',
         snapshot,
         matches: state => !state.running && !state.paused
       })) {

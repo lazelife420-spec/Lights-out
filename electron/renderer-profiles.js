@@ -234,8 +234,8 @@ function renderProfiles() {
       <button type="button" class="profile-card profile-card--create" id="profiles-empty-create">
         <span class="profile-mono profile-mono--create" aria-hidden="true"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg></span>
         <span class="profile-main">
-          <span class="profile-name">Make tonight's plan a mode</span>
-          <span class="profile-hint">Saves tonight's action and duration</span>
+          <span class="profile-name">Make the current plan a mode</span>
+          <span class="profile-hint">Saves the current action and duration</span>
         </span>
       </button>
     `;
@@ -555,7 +555,7 @@ function renderProfilesList() {
 
   if (filtered.length === 0) {
     if (state.profiles.length === 0) {
-      els.profilesList.innerHTML = '<div class="empty-profiles">Nothing saved yet. Name tonight\'s plan above to save it.</div>';
+      els.profilesList.innerHTML = '<div class="empty-profiles">Nothing saved yet. Name the current plan above to save it.</div>';
       return;
     }
     els.profilesList.innerHTML = '<div class="empty-profiles">No modes match. <button type="button" class="btn-quiet btn-compact" id="profiles-clear-search">Clear search</button></div>';

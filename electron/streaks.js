@@ -456,15 +456,15 @@ function getWeeklyReport(opts = {}) {
 function buildWeeklyNarrative(report) {
   if (!report || !report.nightsThisWeek) {
     if (report && Number(report.testModeRunsThisWeek) > 0) {
-      return 'No non-Test ritual records this week. Test Mode runs are recorded in Proof but don\'t count toward your routine.';
+      return 'No non-Test run records this week. Test Mode runs are recorded in Proof but don\'t count toward your routine.';
     }
-    return 'No nights logged this week yet. Start a timer tonight to begin this week\'s report.';
+    return 'No nights logged this week yet. Start a timer to begin this week\'s report.';
   }
   const lines = [];
   lines.push(`${report.nightsThisWeek} of the last 7 nights logged (${report.totalNights} total since you started).`);
   lines.push(`Current streak: ${report.streak} night${report.streak === 1 ? '' : 's'} (best ever: ${report.bestStreak}).`);
   if (report.trend.length > 1) {
-    lines.push(`Bedtime varied by about ${report.consistency} minutes night to night this week.`);
+    lines.push(`Your logged time varied by about ${report.consistency} minutes night to night this week.`);
   }
   lines.push(`Snoozed on ${report.snoozeRate}% of logged nights this week.`);
   // Only events recorded as REAL (source:'real') are called Real-mode. The
@@ -472,7 +472,7 @@ function buildWeeklyNarrative(report) {
   // completed in Real mode -- not that a power action ran.
   const actionParts = Object.entries(report.realActionCounts || {})
     .map(([action, count]) => `${count} ${action}`);
-  if (actionParts.length) lines.push(`Non-Test ritual records: ${actionParts.join(', ')}.`);
+  if (actionParts.length) lines.push(`Non-Test run records: ${actionParts.join(', ')}.`);
   // Older nights can't be told apart (they may include Test Mode runs), so
   // they are stated neutrally, never as Real-mode.
   const legacyNights = Number(report.legacyNightsThisWeek) || 0;
@@ -486,7 +486,7 @@ function buildWeeklyNarrative(report) {
   // UI-R3 Fire 10: Routine no longer shows achievements, so the narrative
   // stops counting them (read-out only: report.achievements and every stored
   // field are unchanged).
-  lines.push('Ritual records include timer endings and emergency overrides, with legacy entries retained. They do not verify Windows actions or measured sleep.');
+  lines.push('Run records include timer endings and emergency overrides, with legacy entries retained. They do not verify Windows actions or measured sleep.');
   return lines.join('\n');
 }
 

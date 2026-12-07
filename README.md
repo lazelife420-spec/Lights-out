@@ -154,14 +154,14 @@ system calls from the Electron main process, not as a separate app.) See
   `userData\settings.json` (installed: `%APPDATA%\lights-out-electron\settings.json`;
   portable: `<extracted folder>\user-data\settings.json`), then start Lights Out
   again.
-- **Backups** - **Export all data** (Night Modes › My Modes › Manage) saves settings,
+- **Backups** - **Export all data** (Modes › My Modes › Manage) saves settings,
   streaks and modes to a JSON file. It leaves out router, webhook, calendar and
   Hue credentials, the phone pairing code and any running timer. **Import all
   data** keeps this PC's own credentials and pairing code, and never restores
   or starts a timer.
-- **Night Modes Library** — arm Quick Sleep, Lights Down, Movie Wind-Down, or
+- **Modes library** — arm Quick Sleep, Lights Down, Movie Wind-Down, or
   Full Shutdown from declarative cards; selecting a mode never auto-starts.
-- **Nightly tray utility** - sit in the tray and show the current time while idle
+- **Tray utility** - sit in the tray and show the current time while idle
   (Clock Mode), start common timers (28 min / 1 hour) and pause / resume / snooze /
   cancel straight from the tray, with the live countdown kept in the tray tooltip.
 - **Countdown ring and optional analog clock** - the countdown ring is the default.
@@ -194,7 +194,7 @@ system calls from the Electron main process, not as a separate app.) See
   Delete it. The calendar supports weekly rules, monthly dates (including the last
   day), individual dates, and selected months, with saved routines and timers.
   Imported calendars (.ics and connected providers) remain available. Each one
-  chooses what its bedtime events do while Auto-start is on: a Test Mode
+  chooses what its matching events do while Auto-start is on: a Test Mode
   countdown (the default), a real countdown, or only list them, and its own
   ending. A rule that was missed (the PC slept, or Lights Out was closed) is
   told once and noted on the Schedule page until dismissed; it never runs late.
@@ -208,7 +208,7 @@ system calls from the Electron main process, not as a separate app.) See
 - **Phone Companion Easy Connect** - control Lights Out from your phone on the same
   Wi-Fi via a simple QR scan + pairing code. Off by default, token-protected, and never
   exposes LAN access in "This PC only" mode. The phone can start, pause, snooze or
-  cancel, but never force a shutdown, log out or hibernate; a Night Mode started
+  cancel, but never force a shutdown, log out or hibernate; a mode started
   from the phone can only end with Shutdown, Sleep or Restart.
 - **Last Light finale** - a cinematic timer-zero sequence with countdown ring,
   atmospheric panels, and UNPLUG visual (v10.3.0 northstar design). The power

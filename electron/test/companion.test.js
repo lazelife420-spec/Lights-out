@@ -366,7 +366,7 @@ function outcomeSandbox() {
     ${['confirmPendingFromState', 'outcomeEligible', 'outcomeStripText', 'showOutcome', 'hideOutcome', 'expireOutcome', 'syncOutcomeWithState'].map(n => liftFunction(companionHtml, n)).join('\n')}
     this.confirm = confirmPendingFromState; this.eligible = outcomeEligible; this.expire = expireOutcome;
     this.sync = syncOutcomeWithState; this.hide = hideOutcome;`, sandbox);
-  const cancel = snapshot => ({ kind: 'cancel', success: 'Tonight’s run stopped', snapshot, matches: s => !s.running && !s.paused });
+  const cancel = snapshot => ({ kind: 'cancel', success: 'Run stopped', snapshot, matches: s => !s.running && !s.paused });
   return { sandbox, strip, text, toasts, cancel, advance: ms => { now += ms; }, now: () => now };
 }
 
@@ -377,7 +377,7 @@ test('Fire 05: the outcome strip speaks only after a confirmed cancel with a saf
   o.sandbox.confirm({ running: false, paused: false });
   assert.equal(o.strip.hidden, false);
   assert.equal(o.text.textContent, 'Run stopped · 1:14 AM · DESKTOP-1 will not shut down for this run');
-  assert.deepEqual(o.toasts, ['Tonight’s run stopped']);
+  assert.deepEqual(o.toasts, ['Run stopped']);
   assert.doesNotMatch(o.text.textContent, /from this phone/);
 
   // Under 15 s, or in Last Light: toast only, no claim about the PC.
@@ -386,7 +386,7 @@ test('Fire 05: the outcome strip speaks only after a confirmed cancel with a saf
     p.sandbox.pendingOperation = p.cancel(snapshot);
     p.sandbox.confirm({ running: false, paused: false });
     assert.equal(p.strip.hidden, true, JSON.stringify(snapshot));
-    assert.deepEqual(p.toasts, ['Tonight’s run stopped']);
+    assert.deepEqual(p.toasts, ['Run stopped']);
   }
   // Another kind never shows it; an unmatched state confirms nothing.
   const q = outcomeSandbox();
@@ -627,7 +627,7 @@ test('Fire 06: the Start sheet states Test Mode, makes the page inert and sends 
   assert.equal(t.sandbox.appShell.getAttribute('aria-hidden'), 'true');
   assert.equal(t.doc.activeElement, t.sandbox.startCancel, 'initial focus is Not now, never Start');
   assert.equal(t.sent.length, 0, 'opening the sheet sends nothing');
-  assert.equal(t.sandbox.startEyebrow.textContent, 'TONIGHT’S PLAN · DESKTOP-1');
+  assert.equal(t.sandbox.startEyebrow.textContent, 'NEXT RUN · DESKTOP-1');
   assert.equal(t.sandbox.startTitle.textContent, '15:00');
   assert.equal(t.sandbox.startRunType.textContent, 'TEST MODE · No PC power action will run.');
   assert.ok(t.sandbox.startRunType.classList.contains('dry') && !t.sandbox.startRunType.classList.contains('real'));
@@ -823,12 +823,12 @@ test('Fire 06: the idle ring previews tonight\'s plan only from an authoritative
     this.render = renderIdlePlan;`, sandbox);
   const read = () => [sandbox.timerName.textContent, sandbox.timerMain.textContent, sandbox.timerLabel.textContent, sandbox.targetEl.textContent];
   sandbox.render();
-  assert.deepEqual(read(), ['Tonight’s plan', '30:00', 'then shut down', 'Lights out 1:14 AM if started now']);
+  assert.deepEqual(read(), ['Timer plan', '30:00', 'then shut down', 'Lights out 1:14 AM if started now']);
   assert.ok(doc.body.classList.contains('is-plan'));
   assert.deepEqual(rings.pop(), [1, 'idle']);
   sandbox.latestState = { running: false, paused: false, dryRunPolicy: true };
   sandbox.render();
-  assert.deepEqual(read(), ['Tonight’s plan', '30:00', 'Test run · no power action', 'Test would end 1:14 AM if started now']);
+  assert.deepEqual(read(), ['Timer plan', '30:00', 'Test run · no power action', 'Test would end 1:14 AM if started now']);
   assert.doesNotMatch(read().join(' '), /shut down|Lights out/, "Test Mode never reads 'then shut down'");
   // Checking (no policy) or not authoritative: '—', no plan copy.
   for (const setup of [() => { sandbox.latestState = { running: false, paused: false }; }, () => { sandbox.latestState = { running: false, paused: false, dryRunPolicy: true }; sandbox.authoritative = false; }]) {
@@ -947,7 +947,7 @@ test('C3-B: handleCommandAck reconciles accepted, completed, rejected, and incom
       requestId: reqId,
       awaitingAck: true,
       ackStatus: null,
-      success: 'Tonight’s run stopped',
+      success: 'Run stopped',
       snapshot: { remainingSeconds: 180, phase: 'focus', dryRun: false, action: 'shutdown' }
     },
     setTimeout: () => 1,
@@ -981,7 +981,7 @@ test('C3-B: handleCommandAck reconciles accepted, completed, rejected, and incom
   // Completed clears pending, triggers success + outcome strip
   sandbox.ack({ type: 'commandAck', protocolVersion: 3, requestId: reqId, action: 'cancel', status: 'completed', duplicate: false, reason: null, stateRevision: 4 });
   assert.equal(cleared.length, 1);
-  assert.equal(cleared[0].success, 'Tonight’s run stopped');
+  assert.equal(cleared[0].success, 'Run stopped');
   assert.equal(outcomes.length, 1);
   assert.equal(sandbox.lastStateRevision, 4);
 
@@ -992,7 +992,7 @@ test('C3-B: handleCommandAck reconciles accepted, completed, rejected, and incom
   sandbox.nightModeBackdrop = { classList: { contains: c => c === 'show' } };
   sandbox.closeNightModeDetail = () => { nmClosed++; };
   const req2 = 'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee';
-  sandbox.pendingOperation = { kind: 'startNightMode', requestId: req2, awaitingAck: true, success: 'Night Mode started' };
+  sandbox.pendingOperation = { kind: 'startNightMode', requestId: req2, awaitingAck: true, success: 'Mode started' };
   sandbox.ack({ type: 'commandAck', protocolVersion: 3, requestId: req2, action: 'startNightMode', status: 'rejected', duplicate: false, reason: 'unsupported_protocol_version', stateRevision: 4 });
   assert.equal(sandbox.protocolIncompatible, true);
   assert.equal(refreshCount, 1);

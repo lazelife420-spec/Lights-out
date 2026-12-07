@@ -461,8 +461,8 @@ function summarize(provider, rawResults, releasedFromRun, note = '') {
   if (unconfirmed.length) parts.push(`${unconfirmed.length} did not confirm.`);
   if (note) parts.push(note);
   if (releasedFromRun.length) {
-    parts.push(releasedFromRun.length === 1 ? 'This light is now yours; tonight\'s run will leave it alone.'
-      : 'These lights are now yours; tonight\'s run will leave them alone.');
+    parts.push(releasedFromRun.length === 1 ? 'This light is now yours; the current run will leave it alone.'
+      : 'These lights are now yours; the current run will leave them alone.');
   }
   return { success, code, provider, message: parts.join(' '), confirmed, total, skippedOff, unconfirmed, releasedFromRun, lights: results };
 }

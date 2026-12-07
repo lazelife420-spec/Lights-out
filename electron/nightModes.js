@@ -52,7 +52,7 @@ const BUILT_IN_CATALOGUE = Object.freeze([
     id: 'lights-down',
     version: 1,
     title: 'Lights Down',
-    subtitle: 'Wind down with a guided ritual before sleep.',
+    subtitle: 'A guided ritual, then sleep this PC.',
     artworkId: 'lights-down',
     status: 'ready',
     availability: { supported: true, reason: null },
@@ -84,7 +84,7 @@ const BUILT_IN_CATALOGUE = Object.freeze([
     id: 'full-shutdown',
     version: 1,
     title: 'Full Shutdown',
-    subtitle: 'A firm end to the night with a guided ritual.',
+    subtitle: 'A guided ritual, then shut down this PC.',
     artworkId: 'full-shutdown',
     status: 'ready',
     availability: { supported: true, reason: null },
@@ -116,7 +116,7 @@ const BUILT_IN_CATALOGUE = Object.freeze([
     id: 'school-night',
     version: 1,
     title: 'School Night',
-    subtitle: 'Enforce bedtime with scheduled shutdown and content blocking.',
+    subtitle: 'Scheduled shutdown with content blocking.',
     artworkId: 'school-night',
     status: 'needs_router_setup',
     availability: { supported: false, reason: 'Needs router-level Wi-Fi control that is qualified for whole-house use. Today Wi-Fi Guard is experimental.' },
@@ -211,7 +211,7 @@ function getById(id) {
 
 function resolveForExecution(nightModeId) {
   const mode = getById(nightModeId);
-  if (!mode) return { success: false, error: `Unknown night mode: ${nightModeId}` };
+  if (!mode) return { success: false, error: `Unknown mode: ${nightModeId}` };
 
   const validation = validateMode(mode);
   if (!validation.valid) return { success: false, error: validation.error };

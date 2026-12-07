@@ -48,7 +48,7 @@
             </g>
           </svg>
         </div>
-        <h2>When do you go to bed?</h2>
+        <h2>What's your usual lights-out time?</h2>
         <p class="onboarding-sub">We'll set a gentle reminder so you never miss your window.</p>
         <div class="onboarding-choice-grid">
           <button class="onboard-choice" data-bed="21:00">9 PM<span class="choice-sub">Early bird</span></button>
@@ -57,7 +57,7 @@
           <button class="onboard-choice" data-bed="00:00">Midnight<span class="choice-sub">Still going</span></button>
         </div>
         <div class="onboarding-custom">
-          <input type="time" id="onboard-custom-bed" value="22:30" aria-label="Custom bedtime">
+          <input type="time" id="onboard-custom-bed" value="22:30" aria-label="Custom lights-out time">
           <label for="onboard-custom-bed">Or pick your own time</label>
         </div>
       </div>
@@ -65,8 +65,8 @@
       <!-- Step 2: What distracts you? -->
       <div class="onboarding-panel" id="onboard-step-2">
         <div class="onboarding-illustration">&#x1F6AB;</div>
-        <h2>What keeps you up?</h2>
-        <p class="onboarding-sub">We'll help close distracting apps when it's time to wind down.</p>
+        <h2>What distracts you?</h2>
+        <p class="onboarding-sub">We'll help close distracting apps as a timer winds down.</p>
         <div class="onboarding-choice-grid">
           <button class="onboard-choice" data-focus="chrome,msedge">Browsers<span class="choice-sub">One more tab...</span></button>
           <button class="onboard-choice" data-focus="discord,slack,telegram">Chat apps<span class="choice-sub">Just one message</span></button>
@@ -100,8 +100,8 @@
             <span class="onboard-mode-sub"><span id="onboard-mode-real-sub">This PC really shuts down.</span> Cancel any time before it ends.</span>
           </button>
         </fieldset>
-        <h2 class="onboard-ritual-heading">How should Lights Out send you off?</h2>
-        <p class="onboarding-sub">Each ritual is a cinematic Last Light sequence. Pick your vibe.</p>
+        <h2 class="onboard-ritual-heading">Choose your Last Light finale</h2>
+        <p class="onboarding-sub">Each one is a cinematic Last Light sequence. Pick your vibe.</p>
         <div class="onboarding-ritual-grid">
           <button class="onboard-ritual" data-seq="ClassicFade">
             <span class="ritual-icon">&#x1F319;</span>
@@ -116,12 +116,12 @@
           <button class="onboard-ritual" data-seq="AntiAlgorithm">
             <span class="ritual-icon">&#x1F9E0;</span>
             <span class="ritual-name">Anti-Algorithm</span>
-            <span class="ritual-sub">The algorithm lost tonight.</span>
+            <span class="ritual-sub">The algorithm lost.</span>
           </button>
           <button class="onboard-ritual" data-seq="SignalSeverance">
             <span class="ritual-icon">&#x26A1;</span>
             <span class="ritual-name">Signal Severance</span>
-            <span class="ritual-sub">Night secured. Period.</span>
+            <span class="ritual-sub">Signal cut. Period.</span>
           </button>
         </div>
         <label class="onboard-sound-toggle">
@@ -187,18 +187,18 @@
         <img src="assets/brand/lights-out-icon.svg" alt="Lights Out" draggable="false">
       </div>
       <nav class="ns-sidebar-nav">
-        <button class="ns-nav-item active" id="nav-lib" data-ns-tab="lib" title="Tonight" aria-label="Open tonight">
+        <button class="ns-nav-item active" id="nav-lib" data-ns-tab="lib" title="Timer" aria-label="Open timer">
           <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M14.5 10.8A6.3 6.3 0 0 1 7.2 3.5a6.3 6.3 0 1 0 7.3 7.3z"/></svg></span>
-          <span class="ns-nav-label">Tonight</span>
+          <span class="ns-nav-label">Timer</span>
         </button>
         <!-- Lights: see and change each light now (docs/LIGHT_CONTROL_V1.md). -->
         <button class="ns-nav-item" id="nav-lights" data-ns-tab="lights" title="Open lights" aria-label="Open lights">
           <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 12.4c0-1.6-2.2-2.6-2.2-5.4a5 5 0 0 1 10 0c0 2.8-2.2 3.8-2.2 5.4z"/><path d="M6.6 14.6h4.8M7.4 16.4h3.2"/></svg></span>
           <span class="ns-nav-label">Lights</span>
         </button>
-        <button class="ns-nav-item" id="nav-modes" data-ns-tab="modes" title="Night Modes" aria-label="Open night modes">
+        <button class="ns-nav-item" id="nav-modes" data-ns-tab="modes" title="Modes" aria-label="Open modes">
           <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.2 2.6 5.4v7.4L9 15l6.4-2.2V5.4L9 3.2z"/><path d="M9 3.2V15"/></svg></span>
-          <span class="ns-nav-label">Night Modes</span>
+          <span class="ns-nav-label">Modes</span>
         </button>
         <button class="ns-nav-item" id="nav-sch" data-ns-tab="sch" title="Open schedule" aria-label="Open schedule">
           <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2.5" y="3.5" width="13" height="12" rx="1.5"/><path d="M2.5 7h13M6 2v3M12 2v3"/><circle cx="9" cy="11" r="1" fill="currentColor" stroke="none"/></svg></span>
@@ -376,11 +376,11 @@
       <!-- Armed Night Mode banner (shown when Use Tonight loads a mode into the lobby) -->
       <div class="armed-mode-banner" id="armed-mode-banner" style="display:none" role="status" aria-live="polite">
         <div class="armed-mode-info">
-          <span class="armed-mode-label">NIGHT MODE</span>
+          <span class="armed-mode-label">MODE</span>
           <span class="armed-mode-title" id="armed-mode-title"></span>
           <span class="armed-mode-meta" id="armed-mode-meta"></span>
         </div>
-        <button class="armed-mode-clear" id="armed-mode-clear" title="Remove night mode selection" aria-label="Remove night mode selection">&times;</button>
+        <button class="armed-mode-clear" id="armed-mode-clear" title="Remove mode selection" aria-label="Remove mode selection">&times;</button>
       </div>
 
       <!-- Test Mode / REAL ACTION truth pill: always visible beside (mini: above)
@@ -392,8 +392,8 @@
            shown in the lobby/idle state. Every fact is written by render() /
            renderTonightHero() from the same state Start reads; nothing here
            is static status. -->
-      <section class="ns-hero-card" id="ns-hero-card" style="display:none" aria-label="Tonight's plan">
-        <div class="ns-hero-label" id="ns-hero-label">TONIGHT'S PLAN</div>
+      <section class="ns-hero-card" id="ns-hero-card" style="display:none" aria-label="Timer plan">
+        <div class="ns-hero-label" id="ns-hero-label">NEXT RUN</div>
         <!-- What starts by itself, whichever is first: Autopilot or the next
              armed Schedule rule. Written by renderNextAutoRun() from the same
              saved settings the run will use; hidden when nothing is armed.
@@ -560,14 +560,14 @@
                stepper's own path: it never starts a run, and render() makes it
                inert during a run, a ritual, mini mode, the fullscreen clock,
                before settings load and while One night only sets the end. -->
-          <div class="tonight-dial" id="tonight-dial" role="slider" tabindex="-1" aria-label="Tonight's duration" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="480" aria-valuenow="28" aria-valuetext="28 minutes" aria-disabled="true" aria-describedby="tonight-dial-desc">
+          <div class="tonight-dial" id="tonight-dial" role="slider" tabindex="-1" aria-label="Timer duration" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="480" aria-valuenow="28" aria-valuetext="28 minutes" aria-disabled="true" aria-describedby="tonight-dial-desc">
             <div class="tonight-dial-readout" id="tonight-dial-readout" aria-hidden="true">
               <span class="tdr-eyebrow">If started now</span>
               <span class="tdr-value" id="tonight-dial-value"></span>
               <span class="tdr-ends" id="tonight-dial-ends"></span>
             </div>
             <span class="tonight-dial-hint" aria-hidden="true"><svg class="chip-glyph" viewBox="0 0 18 18" focusable="false"><path d="M5.8 7.2 9 4l3.2 3.2M5.8 10.8 9 14l3.2-3.2"/></svg>Drag to set</span>
-            <span id="tonight-dial-desc" hidden>Drag up or down, scroll, or use the arrow keys. It sets tonight's duration only and never starts the timer.</span>
+            <span id="tonight-dial-desc" hidden>Drag up or down, scroll, or use the arrow keys. It sets the duration only and never starts the timer.</span>
           </div>
           <button class="fullscreen-clock-btn" id="btn-fullscreen-clock" title="Full screen clock" aria-label="Full screen clock" style="display:none"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span>Full screen</span></button>
         </div>
@@ -601,11 +601,11 @@
       <div class="ns-main-panel" id="ns-panel-modes" style="display:none">
         <header class="page-head">
           <div class="page-head-text">
-            <div class="page-eyebrow">Night Modes</div>
-            <h2 class="page-title">Choose how tonight ends</h2>
-            <p class="page-sub">Pick a preset, or save tonight's plan as your own.</p>
+            <div class="page-eyebrow">Modes</div>
+            <h2 class="page-title">Choose how a timer ends</h2>
+            <p class="page-sub">Pick a preset, or save the current plan as your own.</p>
           </div>
-          <button type="button" class="btn-quiet" id="btn-save-current-profile" title="Save tonight's timer as one of My Modes"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Save tonight's plan</button>
+          <button type="button" class="btn-quiet" id="btn-save-current-profile" title="Save the current timer as one of My Modes"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Save current plan</button>
         </header>
         <!-- UI-R3 P12: presets in two honest tiers. Ready cards and the "Not
              available yet" shelf are both built from the catalogue
@@ -670,7 +670,7 @@
               <div class="nm-detail-actions">
                 <p class="nm-detail-truth" id="nm-detail-truth" hidden></p>
                 <p class="nm-detail-scope" id="nm-detail-scope" hidden></p>
-                <button type="button" class="nm-btn-use-tonight" id="nm-btn-use-tonight" disabled><svg class="chip-glyph nm-cta-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M7 4.5L11.5 9 7 13.5"/></svg><span class="nm-cta-main">Use Tonight</span></button>
+                <button type="button" class="nm-btn-use-tonight" id="nm-btn-use-tonight" disabled><svg class="chip-glyph nm-cta-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M7 4.5L11.5 9 7 13.5"/></svg><span class="nm-cta-main">Use this mode</span></button>
               </div>
             </div>
           </div>
@@ -689,7 +689,7 @@
           <div class="page-head-text">
             <div class="page-eyebrow">Schedule</div>
             <h2 class="page-title" id="sch-title">Lights out, on schedule</h2>
-            <p class="page-sub">Repeat bedtimes, one-off nights and calendar events, counted down on this PC while Lights Out is running.</p>
+            <p class="page-sub">Repeat rules by day and time, one-off dates and calendar events, counted down on this PC while Lights Out is running.</p>
           </div>
         </header>
 
@@ -715,10 +715,10 @@
             <svg class="sch-next-glyph" x="42" y="42" width="36" height="36" viewBox="0 0 18 18"><path d="M14.5 11.2A6 6 0 0 1 6.8 3.5a6 6 0 1 0 7.7 7.7z"/></svg>
           </svg>
           <div class="sch-next-body">
-            <div class="sch-eyebrow" id="sch-next-eyebrow">Next bedtime</div>
+            <div class="sch-eyebrow" id="sch-next-eyebrow">Next scheduled time</div>
             <div class="sch-next-time"><span class="sch-next-when" id="sch-next-when">--:--</span><span class="sch-next-ampm" id="sch-next-ampm"></span><span class="sch-next-day" id="sch-next-day"></span></div>
             <div class="sch-next-span" id="sch-next-span" hidden></div>
-            <div class="sch-next-detail" id="sch-next-detail">No bedtime scheduled. Add a rule below.</div>
+            <div class="sch-next-detail" id="sch-next-detail">Nothing scheduled. Add a rule below.</div>
           </div>
           <div class="sch-next-side">
             <label class="checkbox-label sch-arm sch-arm--hero" for="cal-auto-start">
@@ -739,7 +739,7 @@
         <!-- Bedtime rules (armed by the hero's Auto-start switch). -->
         <section class="sch-section" id="sch-rules" aria-labelledby="sch-rules-title">
           <div class="sch-section-head">
-            <h3 class="sch-eyebrow" id="sch-rules-title">Bedtime rules</h3>
+            <h3 class="sch-eyebrow" id="sch-rules-title">Repeat rules</h3>
             <button class="btn-quiet btn-compact" id="btn-add-schedule-rule" type="button">
               <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Add rule
             </button>
@@ -878,24 +878,24 @@
         <!-- One night only: not saved; it only changes what Tonight's Start counts down to. -->
         <section class="sch-section" id="sch-once" aria-labelledby="sch-once-title">
           <div class="sch-section-head">
-            <h3 class="sch-eyebrow" id="sch-once-title">One night only</h3>
-            <span class="sch-section-note">One time only. Not saved, starts nothing by itself.</span>
+            <h3 class="sch-eyebrow" id="sch-once-title">One time only</h3>
+            <span class="sch-section-note">Not saved. Starts nothing by itself.</span>
           </div>
           <div class="schedule-controls">
             <label class="checkbox-label sch-arm" for="chk-schedule">
               <span class="sch-arm-text">
                 <strong><span id="sch-once-action">Shutdown</span> at a set time</strong>
-                <small>Sets Tonight's timer to end at this time (used by Start and Tonight's plan).</small>
+                <small>Sets the timer to end at this time (used by Start and the Timer plan).</small>
               </span>
               <input type="checkbox" id="chk-schedule">
             </label>
-            <input type="datetime-local" id="schedule-time" aria-label="One night only: date and time">
+            <input type="datetime-local" id="schedule-time" aria-label="One time only: date and time">
             <small class="schedule-hint" id="schedule-hint"></small>
           </div>
         </section>
 
         <section class="sch-section month-planner" aria-labelledby="month-planner-title">
-          <div class="sch-section-head"><div><h3 class="sch-eyebrow" id="month-planner-title">Plan your nights</h3><p class="planner-hint">Choose any date to add a routine and countdown. Saved rules and light rules appear on the calendar.</p></div></div>
+          <div class="sch-section-head"><div><h3 class="sch-eyebrow" id="month-planner-title">Plan by date</h3><p class="planner-hint">Choose any date to add a routine and countdown. Saved rules and light rules appear on the calendar.</p></div></div>
           <div class="planner-toolbar">
             <button type="button" class="btn-secondary" id="planner-prev" aria-label="Previous month">‹</button>
             <label class="sr-only" for="planner-month">Month</label><select id="planner-month"></select>
@@ -913,7 +913,7 @@
         <section class="sch-section" id="sch-calendars" aria-labelledby="sch-cal-title">
           <div class="sch-section-head">
             <h3 class="sch-eyebrow" id="sch-cal-title">Calendars</h3>
-            <span class="sch-section-note">With Auto-start on, imported events start a countdown when the title includes a bedtime word such as bedtime, lights out or goodnight.</span>
+            <span class="sch-section-note">With Auto-start on, imported events start a countdown when the title includes a trigger word such as lights out, shutdown or bedtime.</span>
           </div>
           <div class="sch-cal-picker">
             <label class="sch-cal-label" for="sel-calendar-provider">Provider</label>
@@ -1027,7 +1027,7 @@
               <span class="device-icon" aria-hidden="true"><svg viewBox="0 0 18 18"><rect x="5" y="1.8" width="8" height="14.4" rx="1.8"/><path d="M8 13.6h2"/></svg></span>
               <div class="device-title-wrap">
                 <h3 class="device-title" id="device-phone-title">Phone Companion</h3>
-                <span class="device-sub">Bedside control over your LAN</span>
+                <span class="device-sub">Remote control over your LAN</span>
               </div>
               <span class="device-status" role="status"><span class="dev-dot" aria-hidden="true"></span><span id="stats-companion-status">Off</span></span>
             </div>
@@ -1038,7 +1038,7 @@
               <div class="status-row"><span>Connected phones</span><span id="stats-companion-clients">0</span></div>
               <div class="status-row" id="device-phone-rejected-row" hidden><span>Rejected pairing attempts</span><span id="device-phone-rejected" class="warn"></span></div>
             </div>
-            <p class="device-off-hint">Pause, add time or stop from bed. Pair once with a QR code.</p>
+            <p class="device-off-hint">Pause, add time or stop from your phone. Pair once with a QR code.</p>
             <p class="device-check-result" id="device-phone-error" role="status" aria-live="polite"></p>
             <div class="device-actions">
               <button type="button" class="device-link" data-devices-settings="phone"><span class="dl-off">Set up phone</span><span class="dl-on">Pair &amp; manage</span><span class="dl-err">Fix in Phone settings</span> <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
@@ -1249,7 +1249,7 @@
             <div class="ns-proof-actions">
               <button type="button" class="ns-proof-btn ns-proof-btn-primary" id="btn-proof-again">
                 <svg class="glyph-solid" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M5.6 3.6v10.8L14.4 9z"/></svg>
-                <span>Start tonight's plan</span>
+                <span>Start the current plan</span>
                 <span class="btn-truth" id="proof-again-truth"></span>
               </button>
               <button type="button" class="ns-proof-btn ns-proof-btn-secondary" id="btn-proof-details">Open receipt</button>
@@ -1268,7 +1268,7 @@
             <h3 class="proof-empty-title" id="proof-empty-title">No runs yet</h3>
             <p class="proof-empty-line">Your first countdown leaves a receipt here. Test Mode runs are recorded too.</p>
           </div>
-          <button type="button" class="btn-secondary proof-empty-cta" id="btn-proof-empty-plan">Plan tonight</button>
+          <button type="button" class="btn-secondary proof-empty-cta" id="btn-proof-empty-plan">Plan a run</button>
         </div>
 
         <section class="status-section">
@@ -1312,7 +1312,7 @@
                  runs only). No ring, no trophies, no 30-day grid. Static. -->
             <div class="routine-spec" id="sleep-score-section">
               <div class="routine-cell">
-                <span class="routine-cell-label">Ritual streak</span>
+                <span class="routine-cell-label">Run streak</span>
                 <span class="routine-cell-val streak-number" id="streak-count">0</span>
               </div>
               <div class="routine-cell">
@@ -1320,7 +1320,7 @@
                 <span class="routine-cell-val" id="streak-best">0</span>
               </div>
               <div class="routine-cell">
-                <span class="routine-cell-label">Ritual nights</span>
+                <span class="routine-cell-label">Nights logged</span>
                 <span class="routine-cell-val" id="streak-total">0</span>
               </div>
               <div class="routine-cell">
@@ -1381,9 +1381,9 @@
   <div class="ns-main-panel" id="ns-panel-set" style="display:none">
     <div class="settings-panel">
       <div class="modal-header">
-        <div class="settings-heading"><span class="settings-kicker">Make the night yours</span><h2>Settings</h2></div>
+        <div class="settings-heading"><span class="settings-kicker">Make it yours</span><h2>Settings</h2></div>
         <div class="settings-search"><label class="sr-only" for="settings-search">Find a setting</label><svg class="settings-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="settings-search" placeholder="Find a setting…" autocomplete="off" aria-controls="settings-search-results" aria-expanded="false"><kbd class="settings-search-key" aria-hidden="true">Ctrl K</kbd><div id="settings-search-results" class="settings-search-results" hidden></div></div>
-        <button class="modal-close settings-back" id="modal-close" aria-label="Back to Tonight">Back</button>
+        <button class="modal-close settings-back" id="modal-close" aria-label="Back to Timer">Back</button>
       </div>
       <div class="modal-body">
         <nav class="settings-rail" aria-label="Settings categories">
@@ -1482,7 +1482,7 @@
           <div class="checkbox-label set-row-static">
             <span class="set-row-text">
               <span class="set-row-title">Local time until you start</span>
-              <span class="set-row-desc">The ring shows local time until you start. Duration stays in Tonight's Plan. Choose your clock face in Appearance.</span>
+              <span class="set-row-desc">The ring shows local time until you start. Duration stays in the Timer plan. Choose your clock face in Appearance.</span>
             </span>
           </div>
         </div>
@@ -1695,9 +1695,9 @@
             <div class="lighting-beacon-card" id="light-cues-card">
               <div class="lighting-step-title"><span class="lighting-step-number">04</span><h4>Light cues</h4></div>
               <p class="help-text" id="light-cues-provider-note">Colours and slow breaths on WiZ lights that are already on.</p>
-              <div class="option-group"><label class="checkbox-label" for="chk-light-cue-bedtime"><span class="set-row-text"><span class="set-row-title">Wind-down heads-up</span><span class="set-row-desc">Three slow warm breaths when your bedtime reminder fires.</span></span><input type="checkbox" id="chk-light-cue-bedtime"></label><button type="button" class="btn-small" id="btn-preview-cue-bedtime" data-cue-preview="bedtime" disabled>Preview</button></div>
+              <div class="option-group"><label class="checkbox-label" for="chk-light-cue-bedtime"><span class="set-row-text"><span class="set-row-title">Wind-down heads-up</span><span class="set-row-desc">Three slow warm breaths when your lights-out reminder fires.</span></span><input type="checkbox" id="chk-light-cue-bedtime"></label><button type="button" class="btn-small" id="btn-preview-cue-bedtime" data-cue-preview="bedtime" disabled>Preview</button></div>
               <div class="option-group"><label class="checkbox-label" for="chk-light-cue-autopilot"><span class="set-row-text"><span class="set-row-title">Autopilot starts soon</span><span class="set-row-desc">Two slow violet breaths five minutes before Autopilot starts a run.</span></span><input type="checkbox" id="chk-light-cue-autopilot"></label><button type="button" class="btn-small" id="btn-preview-cue-autopilot" data-cue-preview="autopilotSoon" disabled>Preview</button></div>
-              <div class="option-group"><label class="checkbox-label" for="chk-light-cue-remote"><span class="set-row-text"><span class="set-row-title">Phone or family changes tonight's run</span><span class="set-row-desc">One soft double pulse when your phone or a family PC pauses, snoozes or cancels: amber pause, violet snooze, teal cancel.</span></span><input type="checkbox" id="chk-light-cue-remote"></label><button type="button" class="btn-small" data-cue-preview="remote" data-cue-action="pause" disabled>Preview pause</button><button type="button" class="btn-small" data-cue-preview="remote" data-cue-action="snooze" disabled>Preview snooze</button><button type="button" class="btn-small" data-cue-preview="remote" data-cue-action="cancel" disabled>Preview cancel</button></div>
+              <div class="option-group"><label class="checkbox-label" for="chk-light-cue-remote"><span class="set-row-text"><span class="set-row-title">Phone or family changes the current run</span><span class="set-row-desc">One soft double pulse when your phone or a family PC pauses, snoozes or cancels: amber pause, violet snooze, teal cancel.</span></span><input type="checkbox" id="chk-light-cue-remote"></label><button type="button" class="btn-small" data-cue-preview="remote" data-cue-action="pause" disabled>Preview pause</button><button type="button" class="btn-small" data-cue-preview="remote" data-cue-action="snooze" disabled>Preview snooze</button><button type="button" class="btn-small" data-cue-preview="remote" data-cue-action="cancel" disabled>Preview cancel</button></div>
               <p class="help-text">Uses lights that are already on, and puts them back exactly. Never switches a light on. Change or switch off a light during a cue and it stays the way you set it. A countdown that is dimming your lights always wins; during Hourglass, Orbit and Ember only pause and cancel can show a cue. Preview uses your saved, verified lights.</p>
               <p class="help-text" id="light-cues-test-mode-note" hidden>Skipped in Test Mode. Preview still plays once.</p>
               <span id="light-cues-preview-result" class="help-text" role="status" aria-live="polite"></span>
@@ -2166,8 +2166,8 @@
 
         <!-- Autopilot Bedtime Section -->
         <div class="option-section autopilot-section" data-settings-category="automations">
-          <details class="advanced-settings-group"><summary><h3>Autopilot Bedtime <span class="set-live-tag">Applies now</span></h3></summary>
-          <p class="help-text">Learns your pattern and auto-starts the timer at your habitual bedtime. You get a 5-minute warning. In an installed or portable copy, Autopilot also keeps a Windows Scheduled Task (LightsOut-AutopilotWatchdog) that reopens Lights Out minimized 15 minutes before bedtime if it is closed. The task never runs a power action, and turning Autopilot off removes this copy's task.</p>
+          <details class="advanced-settings-group"><summary><h3>Autopilot <span class="set-live-tag">Applies now</span></h3></summary>
+          <p class="help-text">Learns the time you usually run a timer and auto-starts it then. You get a 5-minute warning. In an installed or portable copy, Autopilot also keeps a Windows Scheduled Task (LightsOut-AutopilotWatchdog) that reopens Lights Out minimized 15 minutes before that time if it is closed. The task never runs a power action, and turning Autopilot off removes this copy's task.</p>
 
           <div class="option-group">
             <label class="checkbox-label">
@@ -2179,7 +2179,7 @@
           <div id="autopilot-config" style="display:none">
             <div class="option-group" style="padding:10px;border-radius:8px;background:var(--bg-card)">
               <div style="display:flex;justify-content:space-between;align-items:center">
-                <span style="font-size:11px;color:var(--text-secondary)">Learned bedtime:</span>
+                <span style="font-size:11px;color:var(--text-secondary)">Learned time:</span>
                 <span id="autopilot-learned" style="font-size:14px;font-weight:700;color:var(--accent)">--:--</span>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
@@ -2192,7 +2192,7 @@
               </div>
             </div>
             <div class="option-group" style="margin-top:8px">
-              <label for="autopilot-override-time">Override bedtime (leave blank to use learned)</label>
+              <label for="autopilot-override-time">Override time (leave blank to use learned)</label>
               <input type="time" id="autopilot-override-time" data-live="1">
               <small class="help-text">Set a fixed time instead of using the learned pattern.</small>
             </div>
@@ -2396,14 +2396,14 @@
           <div class="option-group">
             <label class="checkbox-label">
               <input type="checkbox" id="chk-bedtime-reminder" checked data-live="1">
-              Bedtime reminder (15 min before) <span class="set-live-tag">Applies now</span>
+              Lights-out reminder (15 min before) <span class="set-live-tag">Applies now</span>
             </label>
           </div>
 
           <div class="option-group">
             <label class="checkbox-label">
               <input type="checkbox" id="chk-calendar-autostart" data-live="1">
-              Auto-start from bedtime rules and calendar events (the same switch as Schedule) <span class="set-live-tag">Applies now</span>
+              Auto-start from repeat rules and calendar events (the same switch as Schedule) <span class="set-live-tag">Applies now</span>
             </label>
           </div>
 
@@ -2645,12 +2645,12 @@
           <fieldset class="cs-group">
             <legend>Extras</legend>
             <label class="checkbox-label"><input type="checkbox" id="cs-show-date"> Show the date</label>
-            <div class="set-range-head"><label for="cs-scale">Size on Tonight</label><span id="cs-scale-val">100%</span></div>
+            <div class="set-range-head"><label for="cs-scale">Size on the Timer page</label><span id="cs-scale-val">100%</span></div>
             <input type="range" id="cs-scale" min="0.8" max="1.35" step="0.05">
           </fieldset>
           <fieldset class="cs-group">
-            <legend>Night Modes</legend>
-            <p class="set-hint">Give a Night Mode its own saved face. It shows while that mode is chosen for tonight.</p>
+            <legend>Modes</legend>
+            <p class="set-hint">Give a mode its own saved face. It shows while that mode is chosen on the Timer page.</p>
             <div class="cs-mode-faces" id="cs-mode-faces"></div>
           </fieldset>
           <fieldset class="cs-group">
@@ -2681,7 +2681,7 @@
       <div class="modal-body">
         <!-- Save tonight's plan as a mode -->
         <div class="profile-form">
-          <h3>Save tonight’s plan as a mode</h3>
+          <h3>Save the current plan as a mode</h3>
           <div class="profile-save-preview" id="profile-save-preview">Will save the current timer.</div>
           <div class="option-group">
             <label for="new-profile-name">Name</label>
@@ -2813,16 +2813,16 @@
       <div class="override-header">
         <span class="ov-glyph-tile override-icon" aria-hidden="true"><svg viewBox="0 0 18 18" focusable="false"><circle cx="9" cy="9" r="6.2"/><path d="M4.6 4.6l8.8 8.8"/></svg></span>
         <h2 id="override-modal-title" tabindex="-1">Emergency Override</h2>
-        <p class="ov-sub" id="override-modal-sub">You CAN stay up, but it costs.</p>
+        <p class="ov-sub" id="override-modal-sub">You CAN override it, but it costs.</p>
       </div>
       <div class="override-consequences" id="override-consequences"></div>
       <div class="override-reason">
-        <label for="override-reason-input" style="font-size:11px;color:var(--text-secondary)">Why are you staying up?</label>
+        <label for="override-reason-input" style="font-size:11px;color:var(--text-secondary)">Why are you overriding?</label>
         <input type="text" id="override-reason-input" placeholder="Type your reason..." style="width:100%">
       </div>
       <div class="override-actions">
         <button class="btn-danger" id="btn-override-confirm">Override (I accept the consequences)</button>
-        <button class="btn-primary" id="btn-override-cancel">Never mind, wind down</button>
+        <button class="btn-primary" id="btn-override-cancel">Never mind, keep the timer</button>
       </div>
     </div>
   </div>
@@ -2838,13 +2838,13 @@
       </div>
       <div id="snooze-tax-consequences" class="ov-consequences"></div>
       <div id="snooze-tax-reason-wrap" class="ov-field" style="display:none">
-        <label for="snooze-tax-reason">Why are you staying up?</label>
+        <label for="snooze-tax-reason">Why are you snoozing?</label>
         <input type="text" id="snooze-tax-reason" placeholder="Type a reason..." aria-describedby="snooze-tax-reason-error">
         <p class="ov-field-error" id="snooze-tax-reason-error" hidden>Type a reason to snooze.</p>
       </div>
       <div class="ov-actions ov-actions-row">
         <button class="btn-secondary ov-btn-attn" id="btn-snooze-tax-confirm">Snooze anyway</button>
-        <button class="btn-primary" id="btn-snooze-tax-cancel">Go to sleep</button>
+        <button class="btn-primary" id="btn-snooze-tax-cancel">Don't snooze</button>
       </div>
     </div>
   </div>
@@ -2890,7 +2890,7 @@
       <div style="margin-bottom:16px">
         <span class="ov-glyph-tile ritual-step-icon" id="ritual-step-icon" aria-hidden="true"><svg class="ritual-step-glyph" viewBox="0 0 18 18" focusable="false"><path d="M14.5 11.2A6 6 0 0 1 6.8 3.5a6 6 0 1 0 7.7 7.7z"/></svg></span>
       </div>
-      <h3 id="ritual-step-title" tabindex="-1" style="margin:0 0 8px;font-size:18px">Bedtime Ritual</h3>
+      <h3 id="ritual-step-title" tabindex="-1" style="margin:0 0 8px;font-size:18px">Guided Ritual</h3>
       <p id="ritual-step-desc" style="font-size:12px;color:var(--text-muted);margin:0 0 16px">Preparing your wind-down sequence...</p>
       <div id="ritual-progress" style="display:flex;gap:4px;justify-content:center;margin-bottom:16px">
         <!-- progress dots rendered dynamically -->
@@ -2938,11 +2938,11 @@
   <div class="modal" id="streak-celebration-modal" role="dialog" aria-modal="true" aria-labelledby="streak-celebration-title">
     <div class="modal-content streak-celebration-content" style="text-align:center; max-width: 320px;">
       <div class="celebration-seal" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle class="seal-track" cx="32" cy="32" r="26"/><circle class="seal-arc" cx="32" cy="32" r="26" pathLength="100"/><path class="seal-check" d="M22 33l7 7 13-15"/></svg></div>
-      <h3 id="streak-celebration-title" tabindex="-1" style="font-size:18px; color: var(--accent-amber); margin-bottom: 8px;">Ritual Complete!</h3>
+      <h3 id="streak-celebration-title" tabindex="-1" style="font-size:18px; color: var(--accent-amber); margin-bottom: 8px;">Timer complete!</h3>
       <p style="font-size:13px; color: var(--text-secondary); margin-bottom: 16px;">Your timer finished. Windows outcome remains unverified.</p>
       <div class="celebration-streak-number" id="celebration-streak-number" style="font-size: 64px; font-weight: 800; color: #fff; text-shadow: 0 0 20px rgba(245,166,35,0.5); line-height: 1;">0</div>
       <div style="font-size:11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 24px;">Completion Streak</div>
-      <button class="btn btn-primary" id="btn-celebration-dismiss" style="width: 100%;">Good night</button>
+      <button class="btn btn-primary" id="btn-celebration-dismiss" style="width: 100%;">Done</button>
     </div>
   </div>
 
@@ -3005,7 +3005,7 @@
           <div><dt><kbd>Ctrl+Shift+Z</kbd></dt><dd>Snooze 5 minutes</dd></div>
           <div><dt><kbd>Ctrl+M</kbd></dt><dd>Mini mode</dd></div>
           <div><dt><kbd>1</kbd>&ndash;<kbd>6</kbd></dt><dd>Start a 5-120 min preset now (idle only)</dd></div>
-          <div><dt><kbd>&uarr;</kbd> <kbd>&darr;</kbd></dt><dd>Tonight's duration, 1 min (idle only); or drag or scroll the dial</dd></div>
+          <div><dt><kbd>&uarr;</kbd> <kbd>&darr;</kbd></dt><dd>Timer duration, 1 min (idle only); or drag or scroll the dial</dd></div>
           <div><dt><kbd>Ctrl+Shift+S</kbd></dt><dd>Show or hide the window</dd></div>
           <div><dt><kbd>Ctrl+Shift+P</kbd></dt><dd>Preview Last Light</dd></div>
         </dl>

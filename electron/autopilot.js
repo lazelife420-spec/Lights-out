@@ -97,7 +97,7 @@ function recordMissedFireIfAny(appSettings) {
       result: 'missed',
       startedAt: priorFireAt,
       endedAt: priorFireAt,
-      notes: 'Autopilot bedtime was armed but the app was not running at fire time; nothing happened.'
+      notes: 'Autopilot was armed but the app was not running at fire time; nothing happened.'
     });
     return receipt.id;
   } catch {

@@ -61,7 +61,7 @@ function checkBedtime(now = new Date()) {
 
   if (minutesUntil > 0 && minutesUntil <= reminderMinutesBefore) {
     lastReminderDate = targetKey;
-    const message = `Your bedtime is in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}. Start winding down?`;
+    const message = `Your lights-out time is in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}. Ready to start a timer?`;
 
     // Show native notification via Electron (never spawning PowerShell WinForms).
     showNativeNotification('Lights Out', message);

@@ -173,7 +173,7 @@ const LightsPanelModel = (() => {
     else if (item.code === 'UNSUPPORTED') text = 'This light cannot do that.';
     else text = 'Did not confirm. It may not have changed.';
     if (item.ok && Array.isArray(releasedFromRun) && releasedFromRun.includes(item.id)) {
-      text += ' This light is now yours; tonight\'s run will leave it alone.';
+      text += ' This light is now yours; the current run will leave it alone.';
     }
     return text;
   }

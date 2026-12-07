@@ -167,7 +167,7 @@ test('result tone and per-light lines follow the acknowledgements', () => {
   assert.equal(M.resultTone(null), 'bad');
 
   assert.equal(M.itemText({ id: 'a', ok: true }), 'Confirmed.');
-  assert.match(M.itemText({ id: 'a', ok: true }, ['a']), /now yours; tonight's run will leave it alone/);
+  assert.match(M.itemText({ id: 'a', ok: true }, ['a']), /now yours; the current run will leave it alone/);
   assert.doesNotMatch(M.itemText({ id: 'a', ok: false, code: 'NO_ANSWER' }, ['a']), /now yours/);
   assert.match(M.itemText({ id: 'a', ok: false, code: 'NO_ANSWER' }), /Did not confirm/);
   assert.match(M.itemText({ id: 'a', ok: false, skipped: 'off', code: 'OFF' }), /left off/);

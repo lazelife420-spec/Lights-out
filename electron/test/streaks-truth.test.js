@@ -258,7 +258,7 @@ test('a Test-Mode-only history gives totalNights 0, streak 0, no achievements an
     assert.equal(report.nightsThisWeek, 0);
     assert.deepEqual(report.actionCounts, {});
     assert.equal(report.testModeRunsThisWeek, 3);
-    assert.match(report.narrative, /^No non-Test ritual records this week\. Test Mode runs are recorded in Proof but don't count toward your routine\./);
+    assert.match(report.narrative, /^No non-Test run records this week\. Test Mode runs are recorded in Proof but don't count toward your routine\./);
     assert.equal(streaks.getHistory30().filter(day => day.hasEvent).length, 0, 'a Test-Mode-only night is not a filled cell');
     assert.equal(streaks.getTrend('week').length, 0);
     assert.equal(streaks.getSleepScore().score, null);
@@ -282,7 +282,7 @@ test('Test Mode receipts this week are acknowledged in the report without counti
     const report = streaks.getWeeklyReport({ receipts });
     assert.equal(report.testModeRunsThisWeek, 1);
     assert.equal(report.nightsThisWeek, 0);
-    assert.match(report.narrative, /^No non-Test ritual records this week\./);
+    assert.match(report.narrative, /^No non-Test run records this week\./);
     // With no Test Mode runs at all, the original empty wording stays.
     assert.match(streaks.getWeeklyReport().narrative, /^No nights logged this week/);
   } finally {
@@ -424,7 +424,7 @@ for (const tz of ['America/New_York', 'America/Adak', 'UTC', 'Asia/Tokyo', 'Paci
     const m = /(\d+) of the last 7 nights/.exec(r.narrative);
     assert.ok(m && Number(m[1]) <= 7, r.narrative);
     assert.match(r.narrative, /^7 of the last 7 nights logged \(8 total since you started\)\./);
-    assert.match(r.narrative, /Non-Test ritual records: 1 shutdown\./);
+    assert.match(r.narrative, /Non-Test run records: 1 shutdown\./);
     assert.match(r.narrative, /6 logged nights were recorded before Test Mode tracking\./);
   });
 }
@@ -441,7 +441,7 @@ test('a mixed legacy + Test Mode receipt week is reported neutrally, never as Re
     assert.equal(report.legacyNightsThisWeek, 1);
     assert.deepEqual(report.realActionCounts, {});
     assert.equal(report.testModeRunsThisWeek, 0, 'the receipt is the same run as the counted legacy night');
-    assert.doesNotMatch(report.narrative, /Non-Test ritual records/);
+    assert.doesNotMatch(report.narrative, /Non-Test run records/);
     assert.doesNotMatch(report.narrative, /not counted/);
     assert.match(report.narrative, /1 logged night was recorded before Test Mode tracking\./);
 
@@ -452,7 +452,7 @@ test('a mixed legacy + Test Mode receipt week is reported neutrally, never as Re
     streaks.recordEvent('22:00', 'sleep', false);
     const mixed = streaks.getWeeklyReport({ receipts });
     assert.deepEqual(mixed.realActionCounts, { sleep: 1 });
-    assert.match(mixed.narrative, /Non-Test ritual records: 1 sleep\./);
+    assert.match(mixed.narrative, /Non-Test run records: 1 sleep\./);
     assert.match(mixed.narrative, /1 logged night was recorded before Test Mode tracking\./);
 
     // A later Test Mode run the same UTC day (a different run: the legacy

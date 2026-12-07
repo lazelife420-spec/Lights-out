@@ -95,8 +95,8 @@ As built in step 4:
 As built in step 5 (two changes from the plan below; both need the owner's
 word before a release):
 - **A section of its own, not a Timer/Lights picker.** Light rules have their
-  own **Light rules** section on the Schedule page, under Bedtime rules, with
-  **Add light rule** and the **Run light rules** switch. The Bedtime rules form
+  own **Light rules** section on the Schedule page, under Repeat rules, with
+  **Add light rule** and the **Run light rules** switch. The Repeat rules form
   is all about a timer (routine, minutes, ending, Test Mode), so it stays as it
   is, and a light rule is never one click away from a timer field.
 - **QA launches reach loopback lights only, instead of never running.** In a
@@ -115,7 +115,7 @@ word before a release):
   still runs. With nothing saved, a launch looks back one minute, as timer
   rules do. After a sleep or a closed app, occurrences up to a day old are
   recorded; older ones are not listed.
-- Light rules show on the Schedule page's month planner ("Plan your nights") as
+- Light rules show on the Schedule page's month planner ("Plan by date") as
   outline chips with a lamp dot, in time order with timer rules.
 - Up to 32 rules, names up to 40 characters. Each rule is checked again in
   main before a save, and every saved rule is checked again on every read;
@@ -131,7 +131,7 @@ word before a release):
   scene that changes only lights already on (Night, Dim, or a saved scene
   marked so) reads "Apply the scene … to lights that are on", never "Turn on".
   **Adjust** applies Bright or Proof Foundry without switching a light on.
-- The calendar save the Bedtime rules use cannot change light rules or the
+- The calendar save the Repeat rules use cannot change light rules or the
   switch: only the light-rule calls can.
 - Outcomes in Recent routine outcomes: Lights changed, Some lights changed,
   Failed, Missed, Skipped, Blocked, and Interrupted (Lights Out restarted

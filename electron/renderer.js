@@ -14,11 +14,11 @@ const fallbackApi = (() => {
   };
   const previewNightModes = [
     { id: 'quick-sleep', version: 1, title: 'Quick Sleep', subtitle: 'A short countdown, then sleep this PC.', artworkId: 'quick-sleep', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 900, action: 'sleep', ritualId: 'none' } },
-    { id: 'lights-down', version: 1, title: 'Lights Down', subtitle: 'Wind down with a guided ritual before sleep.', artworkId: 'lights-down', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 2700, action: 'sleep', ritualId: 'standard' } },
+    { id: 'lights-down', version: 1, title: 'Lights Down', subtitle: 'A guided ritual, then sleep this PC.', artworkId: 'lights-down', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 2700, action: 'sleep', ritualId: 'standard' } },
     { id: 'movie-wind-down', version: 1, title: 'Movie Wind-Down', subtitle: 'Finish watching, then let this PC sleep.', artworkId: 'movie-wind-down', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 5400, action: 'sleep', ritualId: 'standard' } },
-    { id: 'full-shutdown', version: 1, title: 'Full Shutdown', subtitle: 'A firm end to the night with a guided ritual.', artworkId: 'full-shutdown', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 3600, action: 'shutdown', ritualId: 'standard' } },
+    { id: 'full-shutdown', version: 1, title: 'Full Shutdown', subtitle: 'A guided ritual, then shut down this PC.', artworkId: 'full-shutdown', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 3600, action: 'shutdown', ritualId: 'standard' } },
     { id: 'quiet-house', version: 1, title: 'Quiet House', subtitle: 'Silence networked devices and settle the house.', artworkId: 'quiet-house', status: 'coming_soon', availability: { supported: false, reason: 'A house-wide mode that settles every device at once is not built yet.' }, timer: { durationSeconds: 1800, action: 'sleep', ritualId: 'none' } },
-    { id: 'school-night', version: 1, title: 'School Night', subtitle: 'Enforce bedtime with scheduled shutdown and content blocking.', artworkId: 'school-night', status: 'needs_router_setup', availability: { supported: false, reason: 'Needs router-level Wi-Fi control that is qualified for whole-house use. Today Wi-Fi Guard is experimental.' }, timer: { durationSeconds: 1800, action: 'shutdown', ritualId: 'standard' } }
+    { id: 'school-night', version: 1, title: 'School Night', subtitle: 'Scheduled shutdown with content blocking.', artworkId: 'school-night', status: 'needs_router_setup', availability: { supported: false, reason: 'Needs router-level Wi-Fi control that is qualified for whole-house use. Today Wi-Fi Guard is experimental.' }, timer: { durationSeconds: 1800, action: 'shutdown', ritualId: 'standard' } }
   ];
 
   function emit(type, extra = {}) {
@@ -145,7 +145,7 @@ const fallbackApi = (() => {
     })),
     useNightModeTonight: async id => {
       const mode = previewNightModes.find(item => item.id === id);
-      if (!mode || mode.status !== 'ready') return { success: false, error: 'Night mode is not available in preview.' };
+      if (!mode || mode.status !== 'ready') return { success: false, error: 'This mode is not available in preview.' };
       return {
         success: true,
         nightModeId: mode.id,
@@ -1531,8 +1531,7 @@ function updatePlanFacts(now = new Date()) {
   const secs = planSecondsNow();
   setTextIfChanged(document.getElementById('plan-out-at'), formatClockTarget(new Date(now.getTime() + secs * 1000), now));
   setTextIfChanged(document.getElementById('plan-out-at-label'), 'If started now');
-  const hour = now.getHours();
-  setTextIfChanged(document.getElementById('ns-hero-label'), (hour >= 17 || hour < 5) ? "TONIGHT'S PLAN" : 'NEXT RUN');
+  setTextIfChanged(document.getElementById('ns-hero-label'), 'NEXT RUN');
 }
 
 // -- The Tonight dial ---------------------------------------------------------
@@ -1783,7 +1782,7 @@ function switchSettingsCategory(categoryId) {
 // Display names for the Back button's accessible name -- must match
 // settingsReturnTab's possible values (lib/modes/sch/devices/stats), not
 // just assume "Tonight".
-const NS_TAB_DISPLAY_NAME = { lib: 'Tonight', lights: 'Lights', modes: 'Night Modes', sch: 'Schedule', devices: 'Devices', stats: 'Proof' };
+const NS_TAB_DISPLAY_NAME = { lib: 'Timer', lights: 'Lights', modes: 'Modes', sch: 'Schedule', devices: 'Devices', stats: 'Proof' };
 
 function openSettingsPanel() {
   if (typeof settingsDiscardInFlight !== 'undefined' && settingsDiscardInFlight && els.panelSet) els.panelSet.inert = true;
@@ -1798,7 +1797,7 @@ function openSettingsPanel() {
   // The Back button always returns to settingsReturnTab (see
   // closeSettingsPanel()), which is not always Tonight -- keep its
   // accessible name honest about the actual destination.
-  const returnLabel = NS_TAB_DISPLAY_NAME[settingsReturnTab] || 'Tonight';
+  const returnLabel = NS_TAB_DISPLAY_NAME[settingsReturnTab] || 'Timer';
   els.modalClose?.setAttribute('aria-label', `Back to ${returnLabel}`);
   // UI-R3 P13: a freshly opened panel holds no unsaved edits.
   els.panelSet?.classList?.remove('is-dirty');
@@ -3377,7 +3376,7 @@ function renderFooterTruth(isIdle) {
     const namesMode = !modeWords || visibleLabel.startsWith(state.dryRun ? 'Test Mode' : 'Real');
     pillLabel = `${visibleLabel}${namesMode ? '' : ` · ${modeWords}`}`;
   }
-  if (!pill.disabled) pillLabel += isIdle ? ', change in Settings' : ', open Tonight';
+  if (!pill.disabled) pillLabel += isIdle ? ', change in Settings' : ', open Timer';
   if (pill.getAttribute('aria-label') !== pillLabel) pill.setAttribute('aria-label', pillLabel);
 }
 
@@ -3479,7 +3478,7 @@ function render() {
       setTextIfChanged(els.timerLabel, 'Local time');
       if (els.timerLabel) els.timerLabel.title = idleBezelLabel(planSeconds, now);
       const past = planEndsPastBedtime(new Date(now.getTime() + planSeconds * 1000), state.bedtime);
-      setTextIfChanged(els.timerSub, [compactDateText, past ? 'past bedtime' : ''].filter(Boolean).join(' · '));
+      setTextIfChanged(els.timerSub, [compactDateText, past ? 'past lights-out time' : ''].filter(Boolean).join(' · '));
     } else {
       if (els.timerSub) els.timerSub.textContent = dateText;
       setTextIfChanged(els.timerLabel, 'Local time');
@@ -4890,7 +4889,7 @@ function renderStreaks(summary, report, sleepScore, trend) {
   if (els.streakOnTime) els.streakOnTime.textContent = `${summary.weekOnTime || 0}%`;
 
   if (els.weeklyReportText) {
-    els.weeklyReportText.textContent = report?.narrative || 'No nights logged this week yet. Start a timer tonight to begin this week\'s report.';
+    els.weeklyReportText.textContent = report?.narrative || 'No nights logged this week yet. Start a timer to begin this week\'s report.';
   }
 
   renderTrend(trend);
@@ -4990,7 +4989,7 @@ function updateScheduleHint() {
   const armed = Boolean(state.armedNightMode);
   let hint = '';
   if (target && armed) {
-    hint = `${state.armedNightMode.nightModeTitle || 'A Night Mode'} is armed on Tonight. Pick the time again to use it instead.`;
+    hint = `${state.armedNightMode.nightModeTitle || 'A mode'} is armed on the Timer page. Pick the time again to use it instead.`;
   } else if (target && past) {
     hint = 'That time has passed. Start would run in 1 min. Clear or pick a new time.';
   } else if (target) {
@@ -5377,11 +5376,11 @@ if (els.chkAutopilot) {
 api.onAutopilotWarning?.((data) => {
   // autopilot.js sends minutesUntil (older builds' field name was minutes).
   const mins = Number(data?.minutesUntil ?? data?.minutes) || 5;
-  notify(`Autopilot will start your bedtime timer in ${mins} min.`, 'warning', 5000);
+  notify(`Autopilot will start your timer in ${mins} min.`, 'warning', 5000);
 });
 
 api.onAutopilotStarted?.((data) => {
-  notify(data?.dryRun ? 'Autopilot started a Test Mode timer' : 'Autopilot started your bedtime timer', 'info', 4000);
+  notify(data?.dryRun ? 'Autopilot started a Test Mode timer' : 'Autopilot started your timer', 'info', 4000);
   refreshAutopilotStatus();
 });
 
@@ -5400,7 +5399,7 @@ if (els.autopilotOverrideTime) {
       if (els.chkAutopilot?.checked) await api.enableAutopilot?.(true);
       refreshAutopilotStatus();
     } catch (error) {
-      notify(`Autopilot bedtime was not saved: ${error?.message || error}`, 'error');
+      notify(`Autopilot time was not saved: ${error?.message || error}`, 'error');
     }
   });
 }
@@ -5456,7 +5455,7 @@ api.onRitualStep?.((data) => {
 
 api.onRitualComplete?.(() => {
   hideRitualOverlay();
-  notify('Bedtime ritual complete. Sweet dreams.', 'success');
+  notify('Ritual complete.', 'success');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -5550,7 +5549,7 @@ if (els.btnOverrideConfirm) {
     // the shutdown is stopped authoritatively even if this handler errors after.
     await api.executeOverride?.(reason);
     hideOverrideModal();
-    notify('Override recorded. Sleep well... eventually.', 'warning');
+    notify('Override recorded.', 'warning');
   });
 }
 
@@ -5820,14 +5819,14 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
       const summary = await api.getStreaks();
       const history = await api.getStreaksHistory();
       
-      let ledger = `LIGHTS OUT BEDTIME LEDGER\n`;
-      ledger += `=========================\n`;
+      let ledger = `LIGHTS OUT RUN LEDGER\n`;
+      ledger += `=====================\n`;
       ledger += `Generated: ${new Date().toLocaleString()}\n`;
       ledger += `Streak measure: logged non-Test timer endings and emergency overrides; legacy events retained. Not verified Windows actions or measured sleep.\n`;
       ledger += `Current Streak: ${summary.streak} nights\n`;
       ledger += `Best Streak: ${summary.bestStreak} nights\n`;
-      ledger += `Total Rituals: ${summary.totalNights}\n`;
-      ledger += `Avg Bedtime (7d): ${summary.weekAvg}\n`;
+      ledger += `Nights logged: ${summary.totalNights}\n`;
+      ledger += `Avg logged time (7d): ${summary.weekAvg}\n`;
       ledger += `On-Time Rate (7d): ${summary.weekOnTime}%\n\n`;
       
       ledger += `DAILY HISTORY (30 DAYS):\n`;

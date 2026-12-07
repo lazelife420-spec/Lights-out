@@ -175,12 +175,12 @@ test('during a session the pill is enabled only while Tonight is off screen, and
     const onTonight = createFooter({ ...MODES.test, action: 'shutdown', running: !paused, paused, phase: 'focus', remainingSeconds: 90 }, { panelLib: { style: { display: '' } } });
     onTonight.run(false);
     assert.equal(onTonight.pill.disabled, true, 'Tonight on screen: nothing to go back to');
-    assert.ok(!onTonight.attrs['aria-label'].includes('open Tonight') && !onTonight.attrs['aria-label'].includes('change in Settings'));
+    assert.ok(!onTonight.attrs['aria-label'].includes('open Timer') && !onTonight.attrs['aria-label'].includes('change in Settings'));
 
     const away = createFooter({ ...MODES.test, action: 'shutdown', running: !paused, paused, phase: 'focus', remainingSeconds: 90 }, { panelLib: { style: { display: 'none' } } });
     away.run(false);
     assert.equal(away.pill.disabled, false, 'another page: the pill leads back');
-    assert.ok(away.attrs['aria-label'].endsWith(', open Tonight'), away.attrs['aria-label']);
+    assert.ok(away.attrs['aria-label'].endsWith(', open Timer'), away.attrs['aria-label']);
     assert.equal((away.attrs['aria-label'].match(/Test Mode/g) || []).length, 1, 'the mode words still appear once');
     assert.equal(away.statusText.textContent, paused ? 'Test Mode · Paused' : 'Test Mode · Running');
     assert.equal(away.statusTime.textContent, '1:30');

@@ -1040,7 +1040,7 @@ test('Escape handler is unchanged except the single, intentional closeHelpPanel(
   assert.match(branch, /if \(state\.fullscreenClock\) \{\s*exitFullscreenClock\(\);/, 'fullscreen-clock-exit must still be the first, highest-priority branch, unchanged');
 });
 
-test('Escape on the snooze-tax modal clicks its "Go to sleep" cancel, resolving the pending choice, and cancels no timer', async () => {
+test('Escape on the snooze-tax modal clicks its "Don\'t snooze" cancel, resolving the pending choice, and cancels no timer', async () => {
   // It used to only remove .active, leaving showSnoozeTaxModal()'s promise
   // pending with its listeners attached, so the next confirm also resolved
   // the stale promise and snoozed twice.

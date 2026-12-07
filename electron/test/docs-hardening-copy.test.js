@@ -255,7 +255,7 @@ test('in-app copy: jump list, Autopilot task, media pause and the finale cancel'
   const lead = watchdog.match(/const LEAD_MINUTES = (\d+);/)[1];
   const autopilot = htmlText((indexHtml.match(/<div class="option-section autopilot-section"[\s\S]*?<p class="help-text">([\s\S]*?)<\/p>/) || [])[1] || '');
   assert.ok(autopilot.includes(task), 'Autopilot names its Scheduled Task');
-  assert.ok(autopilot.includes(`${lead} minutes before bedtime`));
+  assert.ok(autopilot.includes(`${lead} minutes before that time`));
   assert.match(autopilot, /never runs a power action/);
 
   assert.match(indexHtml, /<input type="checkbox" id="chk-pausemedia-dim">\s*Pause media that is playing when wind-down starts/);

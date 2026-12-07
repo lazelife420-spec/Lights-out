@@ -772,13 +772,13 @@ async function renderNightStrip() {
         const num = document.createElement('b');
         num.className = 'routine-streak-n';
         num.textContent = String(streak);
-        streakEl.append('Ritual streak · ', num, ` night${streak === 1 ? '' : 's'} · best ${best}`);
+        streakEl.append('Run streak · ', num, ` night${streak === 1 ? '' : 's'} · best ${best}`);
         streakEl.dataset.state = 'live';
       } else if (best || total) {
-        streakEl.textContent = `Ritual streak · 0 nights · best ${best}`;
+        streakEl.textContent = `Run streak · 0 nights · best ${best}`;
         streakEl.dataset.state = 'broken';
       } else {
-        streakEl.textContent = 'No ritual endings yet · Test Mode runs don\'t count';
+        streakEl.textContent = 'No run endings yet · Test Mode runs don\'t count';
         streakEl.dataset.state = 'empty';
       }
     } catch {

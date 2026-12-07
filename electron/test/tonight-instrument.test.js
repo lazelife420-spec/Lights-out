@@ -224,12 +224,12 @@ test('past bedtime compares only with the most recent bedtime within 12 h (midni
   assert.equal(t.planEndsPastBedtime(new Date(at(23, 0)), 'soon'), false);
 });
 
-test('plan facts: Ends at from the same plan Start reads, a mode-aware dt, and a time-of-day eyebrow', () => {
+test('plan facts: Ends at from the same plan Start reads, a mode-aware dt, and one eyebrow at any hour', () => {
   const t = createInstrument();
   t.updatePlanFacts();
   assert.equal(t.elements['plan-out-at'].textContent, '00:08 · tomorrow');
   assert.equal(t.elements['plan-out-at-label'].textContent, 'If started now');
-  assert.equal(t.elements['ns-hero-label'].textContent, "TONIGHT'S PLAN");
+  assert.equal(t.elements['ns-hero-label'].textContent, 'NEXT RUN');
 
   const real = createInstrument({ now: at(10, 0), state: { dryRun: false, armedNightMode: { action: 'sleep', durationSeconds: 5400 } } });
   real.updatePlanFacts();

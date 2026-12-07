@@ -340,7 +340,7 @@ check('streaks: buildWeeklyNarrative summarizes only real computed fields (no in
   assert(report.narrative.includes('3 of the last 7 nights logged'), `narrative should state the real night count, got: ${report.narrative}`);
   assert(report.narrative.includes('Current streak: 3 nights (best ever: 3)'), `narrative should state the real (recomputed) streak numbers, got: ${report.narrative}`);
   assert(report.narrative.includes('Snoozed on 33% of logged nights'), `narrative should state the real snooze rate, got: ${report.narrative}`);
-  assert(report.narrative.includes('Non-Test ritual records: 2 shutdown, 1 sleep'), `narrative should break down real action counts, got: ${report.narrative}`);
+  assert(report.narrative.includes('Non-Test run records: 2 shutdown, 1 sleep'), `narrative should break down real action counts, got: ${report.narrative}`);
   assert(!/Actions taken/.test(report.narrative), 'narrative must not claim power actions ran');
   // UI-R3 Fire 10: Routine shows no achievements, so the narrative never
   // mentions them (the rebuilt count itself is still pinned above).
@@ -352,7 +352,7 @@ check('streaks: buildWeeklyNarrative summarizes only real computed fields (no in
   const testOnly = streaks.getWeeklyReport();
   assert(testOnly.nightsThisWeek === 0 && testOnly.totalNights === 0 && testOnly.streak === 0, 'Test Mode events must not count');
   assert(testOnly.testModeRunsThisWeek === 1, `expected 1 Test Mode run this week, got ${testOnly.testModeRunsThisWeek}`);
-  assert(testOnly.narrative.startsWith('No non-Test ritual records this week. Test Mode runs are recorded in Proof but don\'t count toward your routine.'), `Test-Mode-only narrative wrong, got: ${testOnly.narrative}`);
+  assert(testOnly.narrative.startsWith('No non-Test run records this week. Test Mode runs are recorded in Proof but don\'t count toward your routine.'), `Test-Mode-only narrative wrong, got: ${testOnly.narrative}`);
 
   // Per night, never per event: a daily 23:00 user's last legacy week plus
   // tonight's REAL run never reads "8 of the last 7 nights".
@@ -567,7 +567,7 @@ check('calendar: runtime uses the provider API that actually exists', () => {
 check('calendar: bedtime matching and notifications use normalized event titles', () => {
   assertMatch(mainSrc, /function getEventTitle\(event\) \{[\s\S]*event\?\.summary \|\| event\?\.title/s, 'event title helper missing');
   assertMatch(mainSrc, /function isBedtimeEvent\(event\) \{[\s\S]*getEventTitle\(event\)\.toLowerCase\(\)/s, 'bedtime matcher should read normalized event title');
-  assertMatch(mainSrc, /showNativeNotification\('Lights Out', `Auto-started from calendar: \$\{getEventTitle\(event\) \|\| 'Bedtime'\}`\);/, 'calendar notification should use normalized event title');
+  assertMatch(mainSrc, /showNativeNotification\('Lights Out', `Auto-started from calendar: \$\{getEventTitle\(event\) \|\| 'untitled event'\}`\);/, 'calendar notification should use normalized event title');
 });
 
 check('first-light: morning briefing uses live calendar and sleep-debt APIs', () => {
@@ -689,7 +689,7 @@ check('F2: Settings › General is a real page (startup truth, idle clock, About
     assert(at > last, `#${id} must be in Settings › General, in order`);
     last = at;
   }
-  assert(general.includes('Idle clock') && general.includes("The ring shows local time until you start. Duration stays in Tonight's Plan."), 'General explains the always-visible idle clock');
+  assert(general.includes('Idle clock') && general.includes("The ring shows local time until you start. Duration stays in the Timer plan."), 'General explains the always-visible idle clock');
   const appAt = htmlSrc.search(/<div class="option-section[^"]*" data-settings-category="appearance">/);
   const appearance = htmlSrc.slice(appAt, htmlSrc.indexOf('<div class="option-section', appAt + 10));
   assert(!appearance.includes('id="chk-clock-mode"') && !appearance.includes('id="cz-clock-format"'), 'the idle-clock toggle and Time Format moved out of Appearance');
@@ -704,7 +704,7 @@ check('layout: Settings migrates persisted nsActiveTab "set"/"help" to Tonight o
 });
 
 check('ui: icon-only navigation and footer buttons have accessible labels', () => {
-  assertMatch(htmlSrc, /data-ns-tab="lib"[^>]*aria-label="Open tonight"/, 'TONIGHT aria-label missing');
+  assertMatch(htmlSrc, /data-ns-tab="lib"[^>]*aria-label="Open timer"/, 'Timer aria-label missing');
   assertMatch(htmlSrc, /data-ns-tab="sch"[^>]*aria-label="Open schedule"/, 'SCH aria-label missing');
   assertMatch(htmlSrc, /data-ns-tab="set"[^>]*aria-label="Open settings"/, 'SET aria-label missing');
   assertMatch(htmlSrc, /data-ns-tab="help"[^>]*aria-label="Open help and about"/, 'Help aria-label missing');
@@ -1911,7 +1911,7 @@ check('P02 records: only real completions count; Test Mode never leaves as a suc
   // Legacy events (no source) are never deleted: recordEvent replaces only an
   // earlier REAL event for the same night key.
   assertMatch(streaksSrc, /function recordEvent\([\s\S]*?data\.events = data\.events\.filter\(e => !\(e && e\.source === 'real' && e\.date === tonight\)\)/, 'recordEvent must only replace same-night REAL events, never legacy ones');
-  assertMatch(streaksSrc, /function buildWeeklyNarrative[\s\S]*?Object\.entries\(report\.realActionCounts/, 'Non-Test ritual records must come from source:real events only');
+  assertMatch(streaksSrc, /function buildWeeklyNarrative[\s\S]*?Object\.entries\(report\.realActionCounts/, 'Non-Test run records must come from source:real events only');
   // Counts are per night, never per event: legacy UTC-keyed events map to
   // their local night at read time, so a week can never read "8 of the last 7".
   assertMatch(streaksSrc, /function getWeeklyReport\([\s\S]*?const counted = countedNights\(data\.events\);/, 'getWeeklyReport must count nights, not events');
@@ -2952,7 +2952,7 @@ check('P09 phone: link bar, ring truth, honest stale, pairing, controls and Nigh
   assert(!/btn-amber/.test(html), 'no amber add-time buttons');
   assert(!/btnPause\.textContent\s*=/.test(html), 'handleUpdate sets only the Pause label span, never btnPause.textContent');
   assertMatch(html, /btnPause\.classList\.toggle\('btn-primary', paused\);/, 'Resume becomes the primary action');
-  assertMatch(html, /id="btn-cancel" type="button"><svg class="btn-glyph"[^>]*><rect[^>]*\/><\/svg>Stop tonight’s run<\/button>/, "Stop keeps its exact (sentence-case, Fire 05) text with a text-free glyph");
+  assertMatch(html, /id="btn-cancel" type="button"><svg class="btn-glyph"[^>]*><rect[^>]*\/><\/svg>Stop this run<\/button>/, "Stop keeps its exact (sentence-case, Fire 05) text with a text-free glyph");
 
   // Night Modes up front, one vocabulary.
   assert(html.includes('let nmGridVisible = true;'), 'Night Modes are visible by default');
@@ -2978,8 +2978,8 @@ check('P09 phone: link bar, ring truth, honest stale, pairing, controls and Nigh
     assert(nmDesktop.includes(text.replace(/'/g, '')), `desktop label ${text} missing (parity)`);
   }
   assert(!/COMING SOON|Coming soon|NEEDS SETUP<|COMING LATER/.test(`${html}\n${nmDesktop}`), 'old unavailable wording is gone on both surfaces');
-  assertMatch(html, /'Loading bedtime modes…'/, 'loading copy only while refreshing');
-  assertMatch(html, /'No Night Modes are ready on this PC'/, 'truthful empty state');
+  assertMatch(html, /'Loading modes…'/, 'loading copy only while refreshing');
+  assertMatch(html, /'No modes are ready on this PC'/, 'truthful empty state');
   assert(!/textContent = availability|innerHTML = [^;]*reason/.test(html), 'reasons are rendered with textContent only');
 
   // Sheets and motion: open-only entrance, opacity/transform keyframes.
@@ -3137,7 +3137,7 @@ check('Fire 05 phone run: instrument ring, phase truth, phone clock, thumb dock,
   assert(!/live/i.test(p03FnBody(html, 'updateFreshness').replace(/\/\/.*$/gm, '')), "freshness never says 'live'");
   const copy = p03FnBody(html, 'cancelCopyText');
   assert(/remaining on/.test(copy) && /This will stop the timer/.test(copy) && /if \(state\.dryRun === true\)/.test(copy), 'the stop sheet keeps remaining / stop the timer and gates the Test sentence on dryRun === true');
-  for (const text of ['>Stop tonight’s run?<', '>Keep running<', '>Stop tonight’s run<']) assert(html.includes(text), `sentence-case ${text} missing`);
+  for (const text of ['>Stop this run?<', '>Keep running<', '>Stop this run<']) assert(html.includes(text), `sentence-case ${text} missing`);
   assert(!/planned either way/.test(copy), 'the Test Mode stop copy never implies a planned action');
 
   // Fix round 1: the paused target line fits the ring and is clipped on
@@ -3184,7 +3184,7 @@ check('Fire 06 phone idle: plan preview, plan card, Start sheet, Night Mode moda
   const sheetMarkup = html.slice(html.indexOf('id="start-sheet"'), html.indexOf('id="start-cancel"'));
   assert(sheetMarkup.indexOf('id="start-run-type"') > 0 && sheetMarkup.indexOf('id="start-run-type"') < sheetMarkup.indexOf('id="start-go"'), 'the truth band sits above Start');
   const render = p03FnBody(html, 'renderStartSheet');
-  assert(!/innerHTML/.test(render) && /setText\(startEyebrow, `TONIGHT’S PLAN · \$\{pcName \|\| 'this PC'\}`\)/.test(render), 'the eyebrow (pcName is LAN data) is set with textContent');
+  assert(!/innerHTML/.test(render) && /setText\(startEyebrow, `NEXT RUN · \$\{pcName \|\| 'this PC'\}`\)/.test(render), 'the eyebrow (pcName is LAN data) is set with textContent');
   assert(/startGo\.classList\.toggle\('is-real', policy === false\)/.test(render) && /'Start test run'/.test(render), "Start reads 'Start test run' in Test Mode and carries the REAL edge only for a REAL policy");
   const edge = rules.find(r => r.selector === '#start-go.is-real');
   assert(edge && /inset 0 -3px 0 var\(--danger\)/.test(edge.body) && !/animation|transition/.test(edge.body), 'the REAL edge is a static inset red line');
@@ -3212,7 +3212,7 @@ check('Fire 06 phone idle: plan preview, plan card, Start sheet, Night Mode moda
   assert(chips.length === 5 && ['15', '30', '45', '60', '90'].every(m => plan.includes(`data-min="${m}"`)), 'the plan card holds the 15 / 30 / 45 / 1h / 90 chips');
   assert(/id="custom-min"/.test(plan) && /id="custom-minus"/.test(plan) && /id="custom-plus"/.test(plan) && /id="plan-start"/.test(plan), 'the plan card holds the Custom stepper and the Start pill');
   assert(!/quick-grid|custom-start/.test(html), 'the four quick-start buttons and #custom-start are gone');
-  assertMatch(html, /<span class="night-mode-title" id="night-mode-title">Or pick a Night Mode<\/span>/, "Night Modes follow under 'Or pick a Night Mode'");
+  assertMatch(html, /<span class="night-mode-title" id="night-mode-title">Or pick a mode<\/span>/, "Modes follow under 'Or pick a mode'");
 
   // The Night Mode sheet: one plan statement, a real modal.
   assert(!/nm-detail-timeline|buildNightModeTimeline|night-mode-timeline|night-mode-meta-row/.test(html), 'the timeline and its dead CSS are gone');
@@ -4185,7 +4185,7 @@ check('P12 Night Modes: page head, tiers, scenes, truthful detail, states and My
   assertMatch(rendererSrc, /if \(els\.panelModes && els\.panelModes\.style\.display !== 'none' && typeof renderDetailTruth === 'function'\) renderDetailTruth\(\);/, 'render() refreshes the open detail truth');
   const truthFn = p03FnBody(nmSrc, 'renderDetailTruth');
   assertMatch(truthFn, /state\.armedNightMode\.nightModeId === mode\.id/, 'the armed label reads state.armedNightMode');
-  for (const label of ["'Use Tonight'", "'Armed: Go to Tonight'", "'Not Available'"]) assert(truthFn.includes(label), `CTA label ${label} missing`);
+  for (const label of ["'Use this mode'", "'Armed: Go to Timer'", "'Not Available'"]) assert(truthFn.includes(label), `CTA label ${label} missing`);
   assert(!/innerHTML/.test(truthFn), 'the truth line and CTA label are written with textContent');
 
   // Timeline: the real ritual steps from api.ritualConfig, never defaults.
@@ -4758,7 +4758,7 @@ checkAsync('Fire 01 craft system: inherited fonts, one pill system, working hove
   const modal = htmlSrc.slice(modalAt, htmlSrc.indexOf('<!-- Imminent-action warning dialog -->', modalAt));
   assertMatch(modal, /<h2 id="profiles-modal-title" tabindex="-1">My Modes<\/h2>/, '#profiles-modal-title reads My Modes');
   for (const old of ['Saved Profiles', 'Save Profile', 'Your Profiles']) assert(!htmlSrc.includes(old), `index.html no longer says "${old}"`);
-  for (const copy of ['Save tonight’s plan as a mode', '>Name</label>', '>Kind</label>', '>Save mode</button>', '<h3>Your modes</h3>', 'placeholder="Search modes…"', 'aria-label="Close My Modes"']) assert(modal.includes(copy), `My Modes shows ${copy}`);
+  for (const copy of ['Save the current plan as a mode', '>Name</label>', '>Kind</label>', '>Save mode</button>', '<h3>Your modes</h3>', 'placeholder="Search modes…"', 'aria-label="Close My Modes"']) assert(modal.includes(copy), `My Modes shows ${copy}`);
   assertMatch(modal, /<select id="new-profile-kind">\s*<option value="timer">Routine<\/option>\s*<option value="family">Family member<\/option>/, 'Routine is the first kind');
   const emoji = /&#x1F[0-9A-F]{3};|&#x2[3-7][0-9A-F]{2};|[\u{1F300}-\u{1FAFF}\u{2300}-\u{27BF}]/u;
   assert(!emoji.test(modal), 'no emoji in #profiles-modal');
@@ -4936,7 +4936,7 @@ check('Fire 03 shell', () => {
   // The footer pill leads back to the session.
   const footer = p03FnBody(rendererJs, 'renderFooterTruth');
   assertMatch(footer, /const tonightVisible = !els\.panelLib \|\| els\.panelLib\.style\.display !== 'none';/, 'the pill reads whether Tonight is on screen');
-  assertMatch(footer, /if \(!pill\.disabled\) pillLabel \+= isIdle \? ', change in Settings' : ', open Tonight';/, "the pill's name says where it goes");
+  assertMatch(footer, /if \(!pill\.disabled\) pillLabel \+= isIdle \? ', change in Settings' : ', open Timer';/, "the pill's name says where it goes");
   const clickAt = rendererJs.indexOf("els.statusPill?.addEventListener('click'");
   const click = rendererJs.slice(clickAt, rendererJs.indexOf('\n});', clickAt));
   const activeAt = click.indexOf("if (state.running || state.paused) { await handleSidebarNavigation('lib'); return; }");
@@ -5341,7 +5341,7 @@ check('Fire 08 night modes', () => {
   const specFn = p03FnBody(nmSrc, 'nmDetailSpec');
   assert(/'Direct start'/.test(specFn) && /nmRitualSteps\(\) \? 'Guided ritual' : 'Ritual mode'/.test(specFn), "the spec line never contradicts the ritual timeline");
   assert(/spec\.textContent = text/.test(p03FnBody(nmSrc, 'renderDetailSpec')), 'the spec line is textContent');
-  assert(!/<path d="M6 4\.5v9l7\.5-4\.5z"/.test(htmlSrc) && /<svg class="chip-glyph nm-cta-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M7 4\.5L11\.5 9 7 13\.5"\/><\/svg><span class="nm-cta-main">Use Tonight<\/span>/.test(htmlSrc), 'the CTA carries a static chevron, never a play glyph');
+  assert(!/<path d="M6 4\.5v9l7\.5-4\.5z"/.test(htmlSrc) && /<svg class="chip-glyph nm-cta-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M7 4\.5L11\.5 9 7 13\.5"\/><\/svg><span class="nm-cta-main">Use this mode<\/span>/.test(htmlSrc), 'the CTA carries a static chevron, never a play glyph');
   assert(/display:\s*none/.test((rule('.nm-btn-use-tonight:disabled .nm-cta-glyph') || {}).body || ''), 'the chevron hides while disabled');
 
   // Test Mode scope: windDownEffects, loaded Test Mode only, static amber.
@@ -5442,7 +5442,7 @@ check('Fire 09 schedule', () => {
   const sch = htmlSrc.slice(htmlSrc.indexOf('id="ns-panel-sch"'), htmlSrc.indexOf('<!-- DEVICES: operational center'));
 
   // Page head: one honest line, no auto-start claim; the arm truth is in the hero.
-  assertMatch(sch, /<p class="page-sub">Repeat bedtimes, one-off nights and calendar events, counted down on this PC while Lights Out is running\.<\/p>/, 'the Schedule page-sub is the one-line purpose');
+  assertMatch(sch, /<p class="page-sub">Repeat rules by day and time, one-off dates and calendar events, counted down on this PC while Lights Out is running\.<\/p>/, 'the Schedule page-sub is the one-line purpose');
   assert(rule('.sch-page .page-sub') && /max-width:\s*none/.test(rule('.sch-page .page-sub').body), 'the page-sub may use the full column (one line at 900px)');
 
   // Hero: a 120-unit broken-O dial, static teal particles shown only when armed.
@@ -5465,8 +5465,8 @@ check('Fire 09 schedule', () => {
   assert(heroCss && /background:\s*transparent/.test(heroCss.body) && /border-color:\s*var\(--border-strong\)/.test(heroCss.body), 'the hero switch out-specifies the P10 arm row');
   assert(!p03CssRules(css).some(r => /^#sch-rules \.sch-arm\b/.test(r.selector)), 'no #sch-rules .sch-arm rules are left');
   const next = p03FnBody(calSrc, 'renderScheduleNext');
-  assertMatch(next, /setCalText\(eyebrowEl, armed \? 'Next lights-out' : 'Next bedtime'\);/, "the eyebrow says 'Next lights-out' only when armed");
-  assertMatch(next, /card\.dataset\.state = 'none';\s*setCalText\(eyebrowEl, 'Next bedtime'\);/, "nothing scheduled reads 'Next bedtime'");
+  assertMatch(next, /setCalText\(eyebrowEl, armed \? 'Next lights-out' : 'Next scheduled time'\);/, "the eyebrow says 'Next lights-out' only when armed");
+  assertMatch(next, /card\.dataset\.state = 'none';\s*setCalText\(eyebrowEl, 'Next scheduled time'\);/, "nothing scheduled reads 'Next scheduled time'");
   assertMatch(next, /setCalText\(spanEl, ''\);\s*if \(spanEl\) spanEl\.hidden = true;/, 'state none hides and clears the span');
   assertMatch(next, /'All rules are off\. Turn one on below\.'/, 'all rules off says so');
   assert(!/\.sch-arm|sch-next-side|cal-auto-start/.test(next), 'the hero never hides the switch row');
@@ -5512,7 +5512,7 @@ check('Fire 09 schedule', () => {
   const once = sch.slice(sch.indexOf('id="sch-once"'), sch.indexOf('id="sch-calendars"'));
   assertMatch(once, /<input type="datetime-local" id="schedule-time"/, '#schedule-time keeps its id, type and place');
   assert(/display:\s*none/.test((rule('#sch-once .schedule-controls:not(:has(#chk-schedule:checked)) #schedule-time') || {}).body || ''), '#schedule-time is hidden while #chk-schedule is unchecked');
-  assertMatch(once, /One time only\. Not saved, starts nothing by itself\./, 'the One night only note');
+  assertMatch(once, /Not saved\. Starts nothing by itself\./, 'the One night only note');
   const sel = p03FnBody(coreSrc, 'selectClockTarget');
   assert(!/Schedule target selected/.test(sel) && /state\.dryRun \? `Test Mode countdown to \$\{when\}` : state\.action === 'none' \? `Timer ends at \$\{when\}` : `\$\{actionLabel\(\)\} at \$\{when\}`/.test(sel) && /target > new Date\(\)/.test(sel), 'the toast names Test Mode or the action, and skips a past target');
 
@@ -5542,8 +5542,8 @@ check('Fire 09 schedule', () => {
   // The keyword note only quotes words main's bedtime rule really matches.
   const kw = (mainSrc.match(/const AUTO_START_KEYWORDS = \[([^\]]+)\];/) || [])[1] || '';
   const keywords = [...kw.matchAll(/'([^']+)'/g)].map(m => m[1]);
-  const note = (sch.match(/With Auto-start on, imported events start a countdown when the title includes a bedtime word such as ([^<]+)\.<\/span>/) || [])[1];
-  assert(note, 'the calendar note names its bedtime words');
+  const note = (sch.match(/With Auto-start on, imported events start a countdown when the title includes a trigger word such as ([^<]+)\.<\/span>/) || [])[1];
+  assert(note, 'the calendar note names its trigger words');
   const quoted = note.split(/, | or /).map(w => w.trim()).filter(Boolean);
   assert(quoted.length === 3 && quoted.every(w => keywords.includes(w)), `every quoted word is in AUTO_START_KEYWORDS (${quoted.join(' / ')})`);
 });
@@ -5583,13 +5583,13 @@ check('Fire 10 proof', () => {
   assertMatch(statsPanel, /<span class="page-meta" id="proof-page-meta" hidden><\/span>/, '#proof-page-meta ships hidden in the Proof page head');
   assertMatch(statsPanel, /<div class="proof-empty" id="proof-empty" hidden>/, '#proof-empty ships hidden');
   assert(statsPanel.indexOf('id="proof-empty"') < statsPanel.indexOf('id="stats-session-summary"'), 'the empty state sits above the history');
-  assertMatch(statsPanel, /class="btn-secondary proof-empty-cta" id="btn-proof-empty-plan">Plan tonight<\/button>/, "'Plan tonight' is a secondary pill");
+  assertMatch(statsPanel, /class="btn-secondary proof-empty-cta" id="btn-proof-empty-plan">Plan a run<\/button>/, "'Plan a run' is a secondary pill");
   assert(rule('.proof-empty[hidden]') && rule('.page-meta[hidden]'), 'the hidden attribute wins over the display rules');
   const planAt = coreSrc.indexOf("getElementById('btn-proof-empty-plan')");
-  assert(planAt > 0, "the 'Plan tonight' handler is wired");
+  assert(planAt > 0, "the 'Plan a run' handler is wired");
   const plan = coreSrc.slice(planAt, coreSrc.indexOf('});', coreSrc.indexOf('});', planAt) + 3) + 3);
-  assert(/handleSidebarNavigation\('lib'\)/.test(plan) && /ns-play-btn'\)\?\.focus\(\)/.test(plan), "'Plan tonight' opens Tonight and focuses Start");
-  assert(!/startTonightPlan|startTimer/.test(plan), "'Plan tonight' never starts anything");
+  assert(/handleSidebarNavigation\('lib'\)/.test(plan) && /ns-play-btn'\)\?\.focus\(\)/.test(plan), "'Plan a run' opens Timer and focuses Start");
+  assert(!/startTonightPlan|startTimer/.test(plan), "'Plan a run' never starts anything");
   const load = p03FnBody(receiptSrc, 'loadMorningProof');
   assert(/emptyEl\.hidden = receipt !== null;/.test(load) && /catch \(e\) \{\s*if \(emptyEl\) emptyEl\.hidden = true;/.test(load), 'the empty state shows only for a null receipt, never on a failed read');
 
@@ -5704,7 +5704,7 @@ check('concentric analog face centers the dial, keeps custom dial fills behind t
   assertMatch(block, /\.has-dial-color:not\(\[style\*="none"\]\)\)::before \{[^}]*background:\s*var\(--clock-dial-color\);[^}]*z-index:\s*-1;/, 'custom dial fill paints behind text');
   assertMatch(block, /> \.analog-clock\.has-dial-color \.analog-dial \{ fill: none; \}/, 'SVG dial fill yields to ::before backdrop on Tonight');
   assertMatch(block, /> \.analog-clock \.analog-date \{ display: none; \}/, 'duplicate SVG .analog-date is suppressed when #timer-sub is inside the dial');
-  assertMatch(rendererSrc, /setTextIfChanged\(els\.timerSub, \[compactDateText, past \? 'past bedtime' : ''\]\.filter\(Boolean\)\.join\(' · '\)\);/, 'analog mode uses compact date inside the dial');
+  assertMatch(rendererSrc, /setTextIfChanged\(els\.timerSub, \[compactDateText, past \? 'past lights-out time' : ''\]\.filter\(Boolean\)\.join\(' · '\)\);/, 'analog mode uses compact date inside the dial');
   assertMatch(settingsSrc, /els\.timerDisplay\.dataset\.dialTone = hexContrast\(dialColor, '#ffffff'\) >= hexContrast\(dialColor, '#14110d'\) \? 'dark' : 'light';/, 'custom dial tone selects contrasting watch ink');
 });
 

@@ -195,9 +195,9 @@ test('hero: shows the END (action) time of the next eligible event, unarmed in T
   assert.equal(byId['sch-next-ampm'].textContent, end.getHours() >= 12 ? 'PM' : 'AM');
   assert.equal(byId['sch-next-detail'].textContent, 'Bedtime · 60 min countdown');
   assert.equal(byId['sch-next-detail'].title, 'Override Tax debt from an earlier run may shorten a countdown.', 'the caveat stays on a visible element');
-  // Fire 09: unarmed reads 'Next bedtime' (nothing happens by itself) and the
+  // Fire 09: unarmed reads 'Next scheduled time' (nothing happens by itself) and the
   // span spells out start -> end without naming a real action in Test Mode.
-  assert.equal(byId['sch-next-eyebrow'].textContent, 'Next bedtime');
+  assert.equal(byId['sch-next-eyebrow'].textContent, 'Next scheduled time');
   assert.equal(byId['sch-next-span'].hidden, false);
   const fmt = d => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() >= 12 ? 'PM' : 'AM'}`;
   assert.equal(byId['sch-next-span'].textContent, `Countdown from ${fmt(start)} · Test ends ${fmt(end)}`);
@@ -265,9 +265,9 @@ test('hero: nothing scheduled says so and hides the span, the pill and the Start
   byId['sch-next-span'].textContent = 'stale';
   renderScheduleNext();
   assert.equal(byId['sch-next'].dataset.state, 'none');
-  assert.equal(byId['sch-next-eyebrow'].textContent, 'Next bedtime');
+  assert.equal(byId['sch-next-eyebrow'].textContent, 'Next scheduled time');
   assert.equal(byId['sch-next-when'].textContent, '--:--');
-  assert.equal(byId['sch-next-detail'].textContent, 'No bedtime scheduled. Add a rule below.');
+  assert.equal(byId['sch-next-detail'].textContent, 'Nothing scheduled. Add a rule below.');
   assert.equal(byId['sch-next-span'].hidden, true);
   assert.equal(byId['sch-next-span'].textContent, '', 'state none clears the span');
   assert.equal(byId['sch-next-consequence'].hidden, true);
@@ -398,7 +398,7 @@ test('calendar status (Fire 09): reached with N events, or a fixed reason, never
     assert.match(line.text, /Rules above still work\.$/, reason);
   }
   // The empty list never looks healthy unless every configured feed answered.
-  assert.equal(calEmptyCopy([], {}), 'No calendar connected. Bedtime rules above work without one.');
+  assert.equal(calEmptyCopy([], {}), 'No calendar connected. Repeat rules above work without one.');
   assert.equal(calEmptyCopy(['ical'], { ical: { ok: true } }), 'No imported events in the next 14 days.');
   assert.equal(calEmptyCopy(['ical', 'google'], { ical: { ok: true }, google: { ok: false, reason: 'timeout' } }), 'A calendar could not be reached; see above.');
   assert.equal(calEmptyCopy(['ical'], {}), 'Not checked since the last change. Use Check to fetch.');
@@ -486,7 +486,7 @@ test('One night only + an armed Night Mode: no line promises an end time the arm
   run();
   assert.equal(els.tonightTargetNote.hidden, true, 'the Tonight note never sits beside an armed Night Mode');
   assert.equal(els.timerInput.getAttribute('aria-describedby'), null);
-  assert.equal(els.scheduleHint.textContent, 'Wind Down is armed on Tonight. Pick the time again to use it instead.');
+  assert.equal(els.scheduleHint.textContent, 'Wind Down is armed on the Timer page. Pick the time again to use it instead.');
   assert.doesNotMatch(els.scheduleHint.textContent, /\bat\b.+\bin\b/, 'no end time is promised');
 });
 

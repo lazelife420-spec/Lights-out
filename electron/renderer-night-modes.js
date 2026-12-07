@@ -242,7 +242,7 @@ function renderCards() {
   if (ready.length === 0 && nmCatalogue.length > 0) {
     const note = document.createElement('p');
     note.className = 'nm-empty-note';
-    note.textContent = 'No Night Modes are ready on this PC.';
+    note.textContent = 'No modes are ready on this PC.';
     grid.appendChild(note);
   }
 }
@@ -409,7 +409,7 @@ function renderDetailTruth() {
   if (btn) {
     const armed = typeof state !== 'undefined' && Boolean(state && state.armedNightMode
       && state.armedNightMode.nightModeId === mode.id);
-    const label = mode.status !== 'ready' ? 'Not Available' : (armed ? 'Armed: Go to Tonight' : 'Use Tonight');
+    const label = mode.status !== 'ready' ? 'Not Available' : (armed ? 'Armed: Go to Timer' : 'Use this mode');
     let main = btn.querySelector('.nm-cta-main');
     if (!main) {
       btn.textContent = '';
@@ -734,8 +734,8 @@ async function loadNightModes() {
     if (grid) {
       const box = nmText('div', 'nm-empty');
       box.setAttribute('role', 'status');
-      box.appendChild(nmText('strong', '', "Night Modes didn't load."));
-      box.appendChild(nmText('span', '', 'Tonight still works manually.'));
+      box.appendChild(nmText('strong', '', "Modes didn't load."));
+      box.appendChild(nmText('span', '', 'The Timer page still works manually.'));
       const retry = nmText('button', 'btn-quiet btn-compact', 'Try again');
       retry.type = 'button';
       retry.id = 'nm-retry';

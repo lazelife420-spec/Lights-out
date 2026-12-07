@@ -51,7 +51,7 @@ misses from the last 7 days are told.
 ## Imported calendars: a choice per calendar (behaviour change)
 
 Each imported calendar (iCal, Google, Outlook, Calendly) now chooses what its
-events with a bedtime word do while Auto-start is on:
+events with a trigger word do while Auto-start is on:
 - **Start a Test Mode countdown**, the default;
 - **Start a real countdown**;
 - **Only list them**.
@@ -67,6 +67,23 @@ countdown on.
 
 The Schedule page says what each imported event will do: "Will auto-start ·
 Test Mode", "Will auto-start · Real" or "Listed only".
+
+## New names on the screens
+
+The screens now describe light control, schedules, Wi-Fi control and timers,
+not only bedtime. Nothing they do has changed.
+- **Tonight** is now **Timer**, and **Night Modes** is now **Modes**.
+- On the Schedule page, **Bedtime rules** are now **Repeat rules**, **One
+  night only** is **One time only**, and the month planner is **Plan by
+  date**. The words that let an imported event start a countdown (such as
+  lights out, shutdown or bedtime) are called trigger words; the words
+  themselves have not changed.
+- The time you pick when you first start Lights Out is your **lights-out
+  time**, and its reminder is the **Lights-out reminder** (15 minutes
+  before).
+- **Autopilot Bedtime** is now **Autopilot**.
+- Sleep, Hibernate and Shutdown keep their names, and so does every line
+  about Test Mode, cancelling and missed runs.
 
 ## Fixes
 
