@@ -1,6 +1,6 @@
 # Changelog
 
-## v11.6.0 — Candidate
+## v11.6.0 — 2026-12-07
 
 See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
 

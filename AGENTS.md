@@ -59,12 +59,17 @@ The important behavior is:
 - force shutdown is never the default launcher behavior; it must be chosen explicitly
 - "Run at login" means "start minimized and idle" — login startup never silently
   implies a force shutdown or an active countdown
-- the current source version is `v11.6.0`, a Windows candidate awaiting
-  qualification. The published `v11.5.2` release is dated 2026-12-06 (tag on
-  `4db94d2`). Verify GitHub Releases before claiming publication. CI publishes
-  only when a version tag is pushed. `docs/RELEASE_QUALIFICATION_11.5.2.md`
-  records the qualified scope and evidence of the published release. `electron/scripts/build-proof-foundry-kit.js` builds the
-  Proof Foundry upload kit (product page, truth record) from the published release. Windows installer/portable publication and Android debug-source
+- the current source version is `v11.6.0`, published 2026-12-07 (tag on
+  `6400112`). Verify GitHub Releases before claiming publication. CI publishes
+  only when a version tag is pushed. `docs/RELEASE_QUALIFICATION_11.6.0.md`
+  records the qualified scope and evidence (`docs/RELEASE_QUALIFICATION_11.5.2.md`
+  for the previous release). Installed copies are offered updates by the
+  Proof Foundry record (`https://theprooffoundry.com/truth/products/lights-out.json`)
+  and download from its mirror, not from GitHub. Both moved to v11.6.0 on
+  2026-12-07. The live record is generated and deployed by the separate
+  `proof-foundry-site` repo. `electron/scripts/build-proof-foundry-kit.js`
+  builds an upload kit (product page, truth record) from a published release,
+  but that kit is not how the live record is published. Windows installer/portable publication and Android debug-source
   qualification remain separate from Android production signing and physical QA
 - `npm run build` produces a native Windows installer, portable ZIP, checksums
   and source/runtime manifest; installer QA uses isolated paths and registration

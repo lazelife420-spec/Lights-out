@@ -10,7 +10,7 @@ block chosen devices, or this PC's Wi-Fi, while a timer runs. You can cancel
 right up until the power request is sent to Windows. No surprise force-quits.
 No cloud account.
 
-[![Release v11.5.2](https://img.shields.io/badge/Release-v11.5.2-blue?style=for-the-badge)](https://github.com/lazelife420-spec/Lights-out/releases/latest)
+[![Release v11.6.0](https://img.shields.io/badge/Release-v11.6.0-blue?style=for-the-badge)](https://github.com/lazelife420-spec/Lights-out/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge)](https://theprooffoundry.com/lights-out/)
 
@@ -20,8 +20,8 @@ No cloud account.
 
 **[→ Lights Out releases — installer, portable ZIP, SHA256 checksums](https://github.com/lazelife420-spec/Lights-out/releases/latest)**
 
-- `Lights-Out-Setup-v11.5.2.exe` — NSIS installer, standard Windows install
-- `Lights-Out-Portable-v11.5.2-win-x64.zip` — extract, then run `Lights Out.exe`; no install needed
+- `Lights-Out-Setup-v11.6.0.exe` — NSIS installer, standard Windows install
+- `Lights-Out-Portable-v11.6.0-win-x64.zip` — extract, then run `Lights Out.exe`; no install needed
 - `SHA256SUMS.txt` — checksums for both artifacts
 
 <img src="docs/assets/brand/lights-out-social-card.png" width="720" alt="Lights Out lamp wordmark with the tagline The bedtime system for Windows and the line One routine to end the night, beside the Tonight screen">
@@ -92,7 +92,8 @@ runtime checks and installer/portable verification before publication. Source on
 main alone does not establish that a release is published.
 
 - Latest release: https://github.com/lazelife420-spec/Lights-out/releases/latest
-- Source candidate v11.6.0: [Windows release notes](docs/RELEASE_NOTES_11.6.0.md).
+- v11.6.0 (published 2026-12-07): https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.6.0
+  ([release notes](docs/RELEASE_NOTES_11.6.0.md), [qualification record](docs/RELEASE_QUALIFICATION_11.6.0.md)).
 - v11.5.2 (published 2026-12-06): https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.5.2
   ([release notes](docs/RELEASE_NOTES_11.5.2.md), [qualification record](docs/RELEASE_QUALIFICATION_11.5.2.md)).
 - v11.5.1 (published 2026-12-05): https://github.com/lazelife420-spec/Lights-out/releases/tag/v11.5.1
