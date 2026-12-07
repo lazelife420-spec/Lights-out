@@ -32,7 +32,7 @@ const REPO_URL = 'https://github.com/lazelife420-spec/Lights-out';
 // Everything under docs/assets the page uses (og:image is an absolute URL, so the
 // social card is listed explicitly; src/href assets are also checked below).
 const SITE_ASSETS = ['icon-512.png', 'brand/lights-out-wordmark.svg', 'brand/lights-out-icon.svg', 'brand/lights-out-social-card.png'];
-const PRODUCT_SHOTS = ['tonight', 'running', 'night-modes', 'schedule', 'proof'];
+const PRODUCT_SHOTS = ['tonight', 'running', 'lights', 'light-rules', 'night-modes', 'schedule', 'proof'];
 
 function arg(name, fallback = null) {
   const at = process.argv.indexOf(name);
@@ -88,24 +88,37 @@ function downloadBase(option, version) {
 function fillPage(html, release, base, version) {
   const fills = {
     'version-label': `v${version}`,
+    'setup-name': release.setup.name,
+    'portable-name': release.portable.name,
     'sha256-setup': release.setup.sha256,
     'sha256-portable': release.portable.sha256
   };
   const hrefs = {
     setup: base + release.setup.name,
     portable: base + release.portable.name,
-    release: `${REPO_URL}/releases/tag/v${version}`
+    release: `${REPO_URL}/releases/tag/v${version}`,
+    changelog: `${REPO_URL}/blob/v${version}/CHANGELOG.md`
   };
-  let out = html.replace(/(<([a-z0-9]+)\b[^>]*\bdata-fill="([a-z0-9-]+)"[^>]*>)([\s\S]*?)(<\/\2>)/g, (whole, open, tag, key, inner, close) => {
+  // Content only a source candidate shows (data-candidate) has no place on
+  // the page of a published release.
+  let out = html.replace(/[ \t]*<(script|div)\b[^>]*\bdata-candidate\b[^>]*>[\s\S]*?<\/\1>[ \t]*\r?\n?/g, '');
+  out = out.replace(/(<([a-z0-9]+)\b[^>]*\bdata-fill="([a-z0-9-]+)"[^>]*>)([\s\S]*?)(<\/\2>)/g, (whole, open, tag, key, inner, close) => {
     if (!(key in fills)) throw new Error(`Unknown data-fill "${key}"`);
     return open + escapeHtml(fills[key]) + close;
   });
-  out = out.replace(/(<a\b[^>]*\bdata-href="([a-z-]+)"[^>]*\bhref=")([^"]*)(")/g, (whole, start, key, old, end) => {
-    if (!(key in hrefs)) throw new Error(`Unknown data-href "${key}"`);
-    return start + escapeHtml(hrefs[key]) + end;
+  // data-href and href may come in either order in the tag.
+  out = out.replace(/<a\b[^>]*\bdata-href="[^"]*"[^>]*>/g, tag => {
+    const key = tag.match(/\bdata-href="([a-z-]+)"/)?.[1];
+    if (!key || !(key in hrefs)) throw new Error(`Unknown data-href "${key}"`);
+    if (!/\shref="[^"]*"/.test(tag)) throw new Error(`data-href "${key}" has no href`);
+    return tag.replace(/(\shref=")[^"]*(")/, `$1${escapeHtml(hrefs[key])}$2`);
   });
+  out = out.replace(/("softwareVersion": ")[^"]*(")/, `$1${version}$2`);
   out = out.replace(/("downloadUrl": ")[^"]*(")/, `$1${base + release.portable.name}$2`);
   if (out.includes('Listed in SHA256SUMS.txt on the release page')) throw new Error('A checksum placeholder was not filled');
+  if (/\bdata-candidate\b/.test(out.replace(/<!--[\s\S]*?-->/g, ''))) throw new Error('Candidate-only content was left on the page');
+  const stale = [...out.matchAll(/Lights-Out-(?:Setup|Portable)-v(\d+\.\d+\.\d+)/g)].map(m => m[1]).filter(v => v !== version);
+  if (stale.length) throw new Error(`The page still names another release's files (v${[...new Set(stale)].join(', v')})`);
   return out;
 }
 

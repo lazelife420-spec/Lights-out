@@ -35,7 +35,14 @@ test('the kit fills the product page from the release manifest and links GitHub 
   for (const a of f.artifacts) assert.ok(page.includes(a.sha256), `page shows ${a.name} SHA-256`);
   assert.ok(page.includes(`href="https://github.com/lazelife420-spec/Lights-out/releases/download/v${f.v}/Lights-Out-Setup-v${f.v}.exe"`));
   assert.doesNotMatch(page, /Listed in SHA256SUMS\.txt on the release page/, 'no unfilled checksum placeholder');
-  for (const rel of ['assets/icon-512.png', 'assets/product/tonight.webp', 'assets/product/proof.png']) {
+  // Every file name, version and link on the page is this release's.
+  for (const m of page.matchAll(/Lights-Out-(?:Setup|Portable)-v(\d+\.\d+\.\d+)/g)) assert.equal(m[1], f.v, `${m[0]} is this release's`);
+  for (const m of page.matchAll(/"softwareVersion": "([^"]+)"/g)) assert.equal(m[1], f.v, 'JSON-LD names this release');
+  assert.ok(page.includes(`<span data-fill="setup-name">Lights-Out-Setup-v${f.v}.exe</span> -Algorithm SHA256`), 'the hash command names this installer');
+  assert.ok(page.includes(`data-href="release" href="https://github.com/lazelife420-spec/Lights-out/releases/tag/v${f.v}"`), 'release notes link');
+  assert.ok(page.includes(`data-href="changelog" href="https://github.com/lazelife420-spec/Lights-out/blob/v${f.v}/CHANGELOG.md"`), 'changelog link');
+  assert.doesNotMatch(page.replace(/<!--[\s\S]*?-->/g, ''), /data-candidate|Unpublished|locally built/, 'no candidate-only content on a release page');
+  for (const rel of ['assets/icon-512.png', 'assets/product/tonight.webp', 'assets/product/proof.png', 'assets/product/lights.webp', 'assets/product/light-rules.png']) {
     assert.ok(fs.existsSync(path.join(result.kit, 'site', 'lights-out', rel)), `${rel} is in the kit`);
   }
   // Every srcset candidate the page can pick is uploaded with it.

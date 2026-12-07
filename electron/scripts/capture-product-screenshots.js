@@ -6,12 +6,15 @@
 // (every real power action is blocked and receipted as blocked), Test Mode
 // seeded on, tray suppressed, and no LAN features enabled. The only timer it
 // starts is a Test Mode countdown that it cancels a second later. Input events
-// are ignored so the owner's mouse/keyboard never drives the QA window.
+// are ignored so the owner's mouse/keyboard never drives the QA window. The
+// only lights are three simulated WiZ bulbs on loopback (127.0.0.1-3, UDP
+// 38899); a QA launch refuses any other light, so no real bulb is reached.
 //
 // Output: docs/assets/product/<name>.png and .webp (resized with sharp), plus
 // the <name>-800.webp / <name>-1200.webp srcset variants.
 // Usage: node scripts/capture-product-screenshots.js [--source] [--out <dir>]
 
+const dgram = require('node:dgram');
 const fs = require('node:fs');
 const net = require('node:net');
 const os = require('node:os');
@@ -84,6 +87,48 @@ function seedProfile(dir) {
   fs.writeFileSync(path.join(dir, 'run-receipts.json'), JSON.stringify({ receipts: sampleReceipts() }, null, 2));
 }
 
+// Simulated WiZ bulbs on loopback, answering like real ones (as in
+// light-control-electron-proof.js). Sample names and rooms for the Lights page.
+const BULBS = [
+  { ip: '127.0.0.1', name: 'Sofa lamp', room: 'Living room', moduleName: 'ESP01_SHRGB1C_31', pilot: { state: true, dimming: 60, temp: 2700 } },
+  { ip: '127.0.0.2', name: 'Desk lamp', room: 'Office', moduleName: 'ESP03_SHTW1C_01', pilot: { state: true, dimming: 80, temp: 4000 } },
+  { ip: '127.0.0.3', name: 'Bedside', room: 'Bedroom', moduleName: 'ESP01_SHDW_01', pilot: { state: false, dimming: 30 } }
+];
+const sockets = [];
+async function fakeBulb({ ip, moduleName, pilot }) {
+  const socket = dgram.createSocket('udp4');
+  await new Promise((resolve, reject) => { socket.once('error', reject); socket.bind(38899, ip, resolve); });
+  sockets.push(socket);
+  const state = { ...pilot };
+  socket.on('message', (packet, remote) => {
+    let command;
+    try { command = JSON.parse(packet.toString()); } catch { return; }
+    let result = { success: true };
+    if (command.method === 'getPilot') result = { ...state };
+    else if (command.method === 'getSystemConfig') result = { moduleName };
+    else if (command.method === 'setPilot') {
+      const params = command.params || {};
+      if ('temp' in params) { delete state.r; delete state.g; delete state.b; }
+      if ('r' in params) delete state.temp;
+      Object.assign(state, params);
+    }
+    socket.send(Buffer.from(JSON.stringify({ method: command.method, result })), remote.port, remote.address);
+  });
+}
+
+// Sample light rules for the Schedule page (same repeats as timer rules).
+const EVERY_DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const LIGHT_RULES = [
+  { id: 'light-morning', label: 'Morning desk', repeat: 'weekly', time: '07:00', days: ['mon', 'tue', 'wed', 'thu', 'fri'], enabled: true,
+    change: { mode: 'on', level: 100, white: 4000, lights: { scope: 'room', room: 'Office' } } },
+  { id: 'light-evening', label: 'Evening lamps', repeat: 'weekly', time: '19:30', days: EVERY_DAY, enabled: true,
+    change: { mode: 'on', level: 60, white: 2700, lights: { scope: 'room', room: 'Living room' } } },
+  { id: 'light-wind-down', label: 'Wind down', repeat: 'weekly', time: '22:30', days: EVERY_DAY, enabled: true,
+    change: { mode: 'adjust', scene: 'dim' } },
+  { id: 'light-all-off', label: 'All off', repeat: 'weekly', time: '00:15', days: EVERY_DAY, enabled: true,
+    change: { mode: 'off', lights: { scope: 'all' } } }
+];
+
 async function freePort() {
   const server = net.createServer();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -103,6 +148,7 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'lightsout-product-shots-'));
   seedProfile(userData);
+  for (const bulb of BULBS) await fakeBulb(bulb);
   const port = await freePort();
   const args = [`--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, '--no-auto-start', '--disable-features=CalculateNativeWinOcclusion'];
   if (source) args.unshift(path.resolve(__dirname, '..'));
@@ -158,13 +204,37 @@ async function main() {
     };
     const tab = async name => { await evaluate(`document.querySelector('[data-ns-tab="${name}"]').click()`); await wait(400); };
 
+    // The simulated bulbs, set up the way a user does: save, then Verify
+    // (Verify reads the bulbs and changes none). smartLights stays off, so a
+    // run never drives them; the Lights page and light rules still can.
+    await evaluate(`(async () => {
+      state.smartLights = await api.saveSmartLightConfig({ provider: 'wiz', enabled: false, mode: 'gradual_dim',
+        wizAddresses: ${JSON.stringify(BULBS.map(b => b.ip))},
+        wizDevices: ${JSON.stringify(BULBS.map(({ ip, name, room }) => ({ ip, name, room })))} });
+      updateLightsUIFromState(); document.querySelector('[data-ns-tab="set"]').click(); switchSettingsCategory('lighting');
+    })()`);
+    await wait(300);
+    await evaluate(`document.getElementById('btn-test-lights').click()`);
+    await until(async () => Boolean((await evaluate('api.getSmartLightConfig()')).verifiedConfigKey), 'Verify did not complete');
+    const saved = await evaluate(`api.saveLightRules(${JSON.stringify(LIGHT_RULES)})`);
+    if (!saved || saved.success !== true) throw new Error(`light rules were not saved: ${JSON.stringify(saved)}`);
+    if ((await evaluate('api.setRunLightRules(true)'))?.success !== true) throw new Error('Run light rules did not turn on');
+    await evaluate('window.refreshLightRules()');
+
     const sizes = {};
     await tab('lib');
     sizes.tonight = await shoot('tonight');
+    await evaluate(`handleSidebarNavigation('lights')`);
+    await until(() => evaluate(`document.querySelectorAll('#lights-list .light-row').length === ${BULBS.length}`), 'Lights page did not list the bulbs');
+    await until(() => evaluate(`!document.getElementById('btn-lights-all-off').disabled`), 'The Lights page stayed busy');
+    sizes.lights = await shoot('lights');
     await tab('modes');
     sizes['night-modes'] = await shoot('night-modes');
     await tab('sch');
     sizes.schedule = await shoot('schedule');
+    await until(() => evaluate(`document.querySelectorAll('#sch-light-rules .lr-card').length >= ${LIGHT_RULES.length}`), 'Light rules did not list');
+    await evaluate(`document.getElementById('sch-light-rules').scrollIntoView({ block: 'start' })`);
+    sizes['light-rules'] = await shoot('light-rules');
     await tab('stats');
     sizes.proof = await shoot('proof');
     // A Test Mode countdown (QA power lock also on), cancelled right after.
@@ -179,6 +249,7 @@ async function main() {
   } finally {
     try { ws?.close(); } catch {}
     try { child.kill(); } catch {}
+    for (const socket of sockets) { try { socket.close(); } catch {} }
     await wait(500);
     fs.rmSync(userData, { recursive: true, force: true });
   }
