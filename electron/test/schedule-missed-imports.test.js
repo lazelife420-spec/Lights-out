@@ -67,8 +67,18 @@ function sandbox(extra = {}) {
   return { context, ids, store, notices, register };
 }
 
+// The missed-rule wording depends on the calendar day ("at 9:14 PM" today,
+// "yesterday at 11:34 PM" before midnight), so the note runs on a fixed clock:
+// today at local noon. On the real clock these tests failed whenever they ran
+// in the hour after midnight.
+const NOON = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })();
+class NoonDate extends Date {
+  constructor(...args) { if (args.length) super(...args); else super(NOON); }
+  static now() { return NOON; }
+}
+
 function missedPage() {
-  const box = sandbox();
+  const box = sandbox({ Date: NoonDate });
   vm.runInContext(`${MISSED_BLOCK}
 this.render = renderMissedNotice; this.dismiss = dismissMissedNotice; this.text = missedNoticeText;`, box.context);
   box.ids['sch-missed-note'] = { hidden: true };
@@ -76,7 +86,7 @@ this.render = renderMissedNotice; this.dismiss = dismissMissedNotice; this.text 
   return box;
 }
 
-const at = (minutesAgo, now = Date.now()) => new Date(now - minutesAgo * 60000).toISOString();
+const at = (minutesAgo, now = NOON) => new Date(now - minutesAgo * 60000).toISOString();
 const missed = (key, minutesAgo, extra = {}) => ({ occurrenceKey: key, name: 'Bedtime', status: 'missed', reason: 'missed-late', scheduledFor: at(minutesAgo), at: at(minutesAgo - 1), ...extra });
 
 test('a new missed rule is announced once (toast and bell) and noted until Dismiss', () => {
@@ -133,6 +143,20 @@ test('several misses are summed up with at most three named', () => {
   const list = [1, 2, 3, 4, 5].map(i => missed(`k${i}`, i * 10, { name: `Rule ${i}` }));
   page.context.render(list);
   assert.match(page.notices[0].text, /^5 rules were missed: “Rule 1” at .*, “Rule 2” at .*, “Rule 3” at .* and 2 more\. Missed rules never run late\.$/);
+});
+
+test('a miss before midnight says yesterday; an older one names its day', () => {
+  const page = missedPage();
+  const lateYesterday = new Date(NOON);
+  lateYesterday.setDate(lateYesterday.getDate() - 1);
+  lateYesterday.setHours(23, 30, 0, 0);
+  page.context.render([missed('late', 0, { scheduledFor: lateYesterday.toISOString(), at: new Date(NOON).toISOString() })]);
+  assert.equal(page.notices.length, 1);
+  assert.match(page.notices[0].text, /^“Bedtime” yesterday at 11:30 PM was missed: /);
+
+  const older = page.context.text([missed('older', 3 * 24 * 60)]);
+  assert.doesNotMatch(older, /yesterday|“Bedtime” at /, 'three days back is neither today nor yesterday');
+  assert.match(older, /^“Bedtime” .+ at \d+:\d\d [AP]M was missed: /);
 });
 
 test('remembered occurrences are capped and damaged storage reads as none', () => {
