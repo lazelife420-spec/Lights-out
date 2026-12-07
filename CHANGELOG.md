@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Desktop Timer: the end time in the Timer plan ("11:58 PM · today") stays on
+  one line in wide windows too. At 1180x860 it used to wrap, leaving "· today"
+  on its own line and pushing the readiness strip further under the footer.
+
 - Android (standalone app, separate release train): the phone uses the same
   names as the desktop. The **Tonight** tab is now **Timer**, its heading is
   **Phone reminder**, and the lights strip on it is **Quick lights**. The

@@ -13287,6 +13287,11 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card #plan-out-at { white-space: nowrap; }
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-facts { grid-template-columns: minmax(max-content, 1.2fr) 1fr 1fr; }
 }
+/* Wide windows too: at 1180x860 the 24px end time wrapped as "11:58 PM" over
+   an orphaned "· today", which made the plan card taller and pushed the
+   readiness strip under the footer. Keep it on one line at every width. */
+body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card #plan-out-at { white-space: nowrap; text-wrap: nowrap; }
+body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-facts { grid-template-columns: minmax(max-content, 1.2fr) 1fr 1fr; }
 
 /* -- Clock Studio (v1 step 4) ------------------------------------------------
    A two-column dialog: the live preview, name, starters and saved faces on
