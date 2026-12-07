@@ -13550,3 +13550,65 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card.ns-hero-card { padding-block: 16px; gap: 8px; }
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-field { padding-block: 7px; }
 }
+
+/* First run: the same room as the app (teal lamp glow over deep navy), one
+   glass card, line icons in a lit badge instead of colour emoji. */
+.onboarding-overlay {
+  background:
+    radial-gradient(ellipse 60% 55% at 22% 0%, rgba(0, 209, 178, 0.16), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 50% 110%, rgba(124, 108, 220, 0.10), transparent 70%),
+    linear-gradient(170deg, #0a0f18 0%, #070a11 46%, #04060a 100%);
+}
+.onboarding-overlay .onboarding-container {
+  width: min(520px, 92vw);
+  max-height: min(760px, 94vh);
+  padding: 36px 40px 0;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(22, 30, 40, 0.78), rgba(12, 17, 24, 0.86));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(18px);
+}
+.onboarding-overlay .onboarding-progress { gap: 8px; margin-bottom: 28px; }
+.onboarding-overlay .onboarding-step-dot { width: 22px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+.onboarding-overlay .onboarding-step-dot.active { width: 34px; transform: none; background: var(--accent-cyan); }
+.onboarding-overlay .onboarding-illustration.ob-badge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 18px;
+  border-radius: 20px;
+  color: #3df5da;
+  background: radial-gradient(circle at 50% 30%, rgba(0, 209, 178, 0.22), rgba(0, 209, 178, 0.04) 70%);
+  border: 1px solid rgba(61, 245, 218, 0.22);
+  box-shadow: 0 0 32px rgba(0, 209, 178, 0.18);
+  filter: none;
+  font-size: 0;
+}
+.onboarding-overlay .ob-badge .ob-ico { width: 30px; height: 30px; }
+.onboarding-overlay .onboarding-container h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.2px; text-wrap: balance; }
+.onboarding-overlay .onboarding-sub { margin-bottom: 22px; text-wrap: balance; }
+.onboarding-overlay :is(.onboard-choice, .onboard-ritual, .onboard-mode-choice) {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+.onboarding-overlay :is(.onboard-choice, .onboard-ritual):hover { transform: none; background: rgba(255, 255, 255, 0.05); border-color: rgba(61, 245, 218, 0.35); box-shadow: none; }
+.onboarding-overlay :is(.onboard-choice, .onboard-ritual).selected { background: rgba(0, 209, 178, 0.10); border-color: rgba(61, 245, 218, 0.6); box-shadow: 0 0 0 1px rgba(61, 245, 218, 0.25) inset; }
+.onboarding-overlay .onboard-choice { padding: 14px 12px; font-size: 15px; font-weight: 550; }
+.onboarding-overlay .onboard-ritual { padding: 14px 12px; }
+.onboarding-overlay .ritual-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 8px; border-radius: 10px; color: #3df5da; background: rgba(0, 209, 178, 0.08); font-size: 0; }
+.onboarding-overlay .ritual-icon .ob-ico { width: 20px; height: 20px; }
+.onboarding-overlay .onboard-ritual-heading { margin-top: 22px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 18px; }
+.onboarding-overlay .onboarding-nav { margin: 20px -40px 0; padding: 18px 40px 24px; background: linear-gradient(to bottom, rgba(13, 18, 25, 0), #0d1219 18px); border-radius: 0 0 24px 24px; }
+@media (max-height: 760px) {
+  .onboarding-overlay .onboarding-container { padding-top: 24px; }
+  .onboarding-overlay .onboarding-progress { margin-bottom: 18px; }
+  .onboarding-overlay .onboarding-illustration.ob-badge { width: 48px; height: 48px; border-radius: 15px; margin-bottom: 12px; }
+  .onboarding-overlay .ob-badge .ob-ico { width: 24px; height: 24px; }
+  .onboarding-overlay #onboard-step-3 .ob-badge { display: none; }
+  .onboarding-overlay .onboard-ritual { padding: 10px; }
+  .onboarding-overlay .ritual-icon { width: 30px; height: 30px; margin-bottom: 4px; }
+  .onboarding-overlay .onboard-ritual-heading { margin-top: 14px; padding-top: 14px; }
+}

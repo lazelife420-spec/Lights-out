@@ -21,7 +21,7 @@
         <div class="onboarding-step-dot" data-step="3"></div>
       </div>
 
-      <!-- Step 1: When do you go to bed? -->
+      <!-- Step 1: daily reminder time -->
       <div class="onboarding-panel active" id="onboard-step-1">
         <!-- The Lights Out lamp (from assets/brand/lights-out-icon.svg, flattened:
              no filters; one uniquely named gradient for the teal beam).
@@ -48,30 +48,30 @@
             </g>
           </svg>
         </div>
-        <h2>What's your usual lights-out time?</h2>
-        <p class="onboarding-sub">We'll set a gentle reminder so you never miss your window.</p>
+        <h2>When should Lights Out check in?</h2>
+        <p class="onboarding-sub">Pick a time for a daily reminder to start a timer. You can change it in Settings.</p>
         <div class="onboarding-choice-grid">
-          <button class="onboard-choice" data-bed="21:00">9 PM<span class="choice-sub">Early bird</span></button>
-          <button class="onboard-choice" data-bed="22:00">10 PM<span class="choice-sub">On schedule</span></button>
-          <button class="onboard-choice" data-bed="23:00">11 PM<span class="choice-sub">Night owl</span></button>
-          <button class="onboard-choice" data-bed="00:00">Midnight<span class="choice-sub">Still going</span></button>
+          <button class="onboard-choice" data-bed="21:00">9 PM<span class="choice-sub">Early evening</span></button>
+          <button class="onboard-choice" data-bed="22:00">10 PM<span class="choice-sub">Evening</span></button>
+          <button class="onboard-choice" data-bed="23:00">11 PM<span class="choice-sub">Late</span></button>
+          <button class="onboard-choice" data-bed="00:00">Midnight<span class="choice-sub">Very late</span></button>
         </div>
         <div class="onboarding-custom">
-          <input type="time" id="onboard-custom-bed" value="22:30" aria-label="Custom lights-out time">
+          <input type="time" id="onboard-custom-bed" value="22:30" aria-label="Custom reminder time">
           <label for="onboard-custom-bed">Or pick your own time</label>
         </div>
       </div>
 
       <!-- Step 2: What distracts you? -->
       <div class="onboarding-panel" id="onboard-step-2">
-        <div class="onboarding-illustration">&#x1F6AB;</div>
+        <div class="onboarding-illustration ob-badge"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 21h6M12 17v4"/><path d="M9.8 8.6l4.4 4.4M14.2 8.6l-4.4 4.4"/></svg></div>
         <h2>What distracts you?</h2>
-        <p class="onboarding-sub">We'll help close distracting apps as a timer winds down.</p>
+        <p class="onboarding-sub">Lights Out can close these apps near the end of a timer. Pick any, or none.</p>
         <div class="onboarding-choice-grid">
-          <button class="onboard-choice" data-focus="chrome,msedge">Browsers<span class="choice-sub">One more tab...</span></button>
-          <button class="onboard-choice" data-focus="discord,slack,telegram">Chat apps<span class="choice-sub">Just one message</span></button>
-          <button class="onboard-choice" data-focus="spotify,vlc">Media<span class="choice-sub">Background noise</span></button>
-          <button class="onboard-choice" data-focus="">Nothing<span class="choice-sub">I'm disciplined</span></button>
+          <button class="onboard-choice" data-focus="chrome,msedge">Browsers<span class="choice-sub">Chrome, Edge</span></button>
+          <button class="onboard-choice" data-focus="discord,slack,telegram">Chat apps<span class="choice-sub">Discord, Slack, Telegram</span></button>
+          <button class="onboard-choice" data-focus="spotify,vlc">Media<span class="choice-sub">Spotify, VLC</span></button>
+          <button class="onboard-choice" data-focus="">None<span class="choice-sub">Leave my apps open</span></button>
         </div>
         <div class="onboarding-custom">
           <input type="text" id="onboard-custom-focus" placeholder="e.g. chrome,discord,steam" aria-label="Custom distracting apps">
@@ -81,7 +81,7 @@
 
       <!-- Step 3: Choose your ritual -->
       <div class="onboarding-panel" id="onboard-step-3">
-        <div class="onboarding-illustration">&#x2728;</div>
+        <div class="onboarding-illustration ob-badge"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c.9 3.6 3.1 5.8 6.7 6.7-3.6.9-5.8 3.1-6.7 6.7-.9-3.6-3.1-5.8-6.7-6.7C8.9 8.8 11.1 6.6 12 3z"/><path d="M19 15.5c.4 1.4 1.1 2.1 2.5 2.5-1.4.4-2.1 1.1-2.5 2.5-.4-1.4-1.1-2.1-2.5-2.5 1.4-.4 2.1-1.1 2.5-2.5z"/></svg></div>
         <!-- Required choice, asked FIRST on this step with its own heading:
              new installs default to real power actions (settings
              dryRun:false), so first run states it and asks. Neither option is
@@ -100,33 +100,33 @@
             <span class="onboard-mode-sub"><span id="onboard-mode-real-sub">This PC really shuts down.</span> Cancel any time before it ends.</span>
           </button>
         </fieldset>
-        <h2 class="onboard-ritual-heading">Choose your Last Light finale</h2>
-        <p class="onboarding-sub">Each one is a cinematic Last Light sequence. Pick your vibe.</p>
+        <h2 class="onboard-ritual-heading">Pick a Last Light finale</h2>
+        <p class="onboarding-sub">How the screen goes dark when a timer ends.</p>
         <div class="onboarding-ritual-grid">
           <button class="onboard-ritual" data-seq="ClassicFade">
-            <span class="ritual-icon">&#x1F319;</span>
+            <span class="ritual-icon"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M15.2 4.7v14.6M18.2 7v10"/></svg></span>
             <span class="ritual-name">Classic Fade</span>
             <span class="ritual-sub">Calm. Simple. Dignified.</span>
           </button>
           <button class="onboard-ritual" data-seq="ExitTheGrid">
-            <span class="ritual-icon">&#x1F310;</span>
+            <span class="ritual-icon"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/><path d="M3.5 9h11M9 3.5v11"/><path d="M14 14l6.5 6.5M20.5 15.5v5h-5"/></svg></span>
             <span class="ritual-name">Exit the Grid</span>
             <span class="ritual-sub">Unplug from the feed.</span>
           </button>
           <button class="onboard-ritual" data-seq="AntiAlgorithm">
-            <span class="ritual-icon">&#x1F9E0;</span>
+            <span class="ritual-icon"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6h8M7 8l2 4M17 8l-1.2 2.4M14.6 13.2 13 16"/></svg></span>
             <span class="ritual-name">Anti-Algorithm</span>
             <span class="ritual-sub">The algorithm lost.</span>
           </button>
           <button class="onboard-ritual" data-seq="SignalSeverance">
-            <span class="ritual-icon">&#x26A1;</span>
+            <span class="ritual-icon"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19v-3M9.3 19v-6M13.6 19v-9M18 19V6"/><path d="M3.5 4.5l17 15"/></svg></span>
             <span class="ritual-name">Signal Severance</span>
             <span class="ritual-sub">Signal cut. Period.</span>
           </button>
         </div>
         <label class="onboard-sound-toggle">
           <input type="checkbox" id="onboard-sound">
-          Play ambient rain during wind-down
+          Play ambient rain while a timer runs
         </label>
       </div>
 
