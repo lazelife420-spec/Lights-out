@@ -188,7 +188,7 @@
       </div>
       <nav class="ns-sidebar-nav">
         <button class="ns-nav-item active" id="nav-lib" data-ns-tab="lib" title="Timer" aria-label="Open timer">
-          <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M14.5 10.8A6.3 6.3 0 0 1 7.2 3.5a6.3 6.3 0 1 0 7.3 7.3z"/></svg></span>
+          <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="10" r="6"/><path d="M9 7v3l2 1.4M7.2 1.8h3.6M14 4.4l1 1"/></svg></span>
           <span class="ns-nav-label">Timer</span>
         </button>
         <!-- Lights: see and change each light now (docs/LIGHT_CONTROL_V1.md). -->
@@ -465,8 +465,8 @@
             <p class="plan-help" id="plan-quick-note">Uses the ending above; replaces the selected mode.</p>
           </div>
           <div class="plan-ritual-entry">
-            <button class="btn-secondary btn-ritual" id="btn-ritual" aria-describedby="plan-ritual-note"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5c.6 2.4 2.1 3.9 4.5 4.5-2.4.6-3.9 2.1-4.5 4.5-.6-2.4-2.1-3.9-4.5-4.5 2.4-.6 3.9-2.1 4.5-4.5z"/><path d="M14 11.5c.3 1 .9 1.6 1.9 1.9-1 .3-1.6.9-1.9 1.9-.3-1-.9-1.6-1.9-1.9 1-.3 1.6-.9 1.9-1.9z"/></svg>Begin Ritual</button>
-            <p class="plan-help" id="plan-ritual-note">Guided wind-down using your ritual settings.</p>
+            <button class="btn-secondary btn-ritual" id="btn-ritual" aria-describedby="plan-ritual-note"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5c.6 2.4 2.1 3.9 4.5 4.5-2.4.6-3.9 2.1-4.5 4.5-.6-2.4-2.1-3.9-4.5-4.5 2.4-.6 3.9-2.1 4.5-4.5z"/><path d="M14 11.5c.3 1 .9 1.6 1.9 1.9-1 .3-1.6.9-1.9 1.9-.3-1-.9-1.6-1.9-1.9 1-.3 1.6-.9 1.9-1.9z"/></svg>Start ritual</button>
+            <p class="plan-help" id="plan-ritual-note">A guided countdown that steps through your ritual.</p>
           </div>
         </div>
       </section>
@@ -1084,7 +1084,7 @@
             <p class="device-check-result" id="device-lights-check-result" role="status" aria-live="polite"></p>
             <div class="device-actions">
               <button type="button" class="peer-act" id="btn-device-lights-check" hidden>Check connection</button>
-              <button type="button" class="device-link" id="btn-device-lights-open" hidden>Open Lights <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
+              <button type="button" class="device-link" id="btn-device-lights-open" hidden>Open lights <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
               <button type="button" class="device-link" data-devices-settings="lighting"><span class="dl-off">Connect lights</span><span class="dl-on">Configure</span> <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
             </div>
           </article>
@@ -1390,7 +1390,7 @@
           <span class="settings-nav-group">Your setup</span>
           <button type="button" class="settings-rail-btn" data-settings-category="general"><span class="settings-nav-number settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></span><span>General<small>App & startup</small></span></button>
           <button type="button" class="settings-rail-btn" data-settings-category="power-safety"><span class="settings-nav-number settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6Z"/><path d="m8 12 3 3 5-6"/></svg></span><span>Power &amp; Safety<small>Timers & endings</small></span></button>
-          <button type="button" class="settings-rail-btn" data-settings-category="wind-down"><span class="settings-nav-number settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 15.4A8.5 8.5 0 0 1 8.6 4 8.5 8.5 0 1 0 20 15.4Z"/></svg></span><span>Wind-Down<small>Your environment</small></span></button>
+          <button type="button" class="settings-rail-btn" data-settings-category="wind-down"><span class="settings-nav-number settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9c3-2 6-2 9 0s6 2 9 0M3 15c3-2 6-2 9 0s6 2 9 0"/></svg></span><span>Ambience<small>Room, media &amp; focus</small></span></button>
           <button type="button" class="settings-rail-btn" data-settings-category="lighting"><span class="settings-nav-number settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 14c-5-5-2-11 4-11s9 6 4 11l-1 3H9Z"/></svg></span><span>Lighting<small>WiZ, Hue & webhooks</small></span></button>
           <span class="settings-nav-group">Connections & routines</span>
           <button type="button" class="settings-rail-btn" data-settings-category="phone"><span class="settings-nav-number settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10 18h4"/></svg></span><span>Phone Companion<small>Phone & family</small></span></button>
@@ -1488,7 +1488,7 @@
         </div>
 
         <div class="option-group">
-          <label for="cz-clock-format">Time Format <span class="set-live-tag">Applies now</span></label>
+          <label for="cz-clock-format">Time format <span class="set-live-tag">Applies now</span></label>
           <select id="cz-clock-format" data-live="1">
             <option value="auto">Automatic (Windows region)</option>
             <option value="12h">12-hour (11:45 PM)</option>

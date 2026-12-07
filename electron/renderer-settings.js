@@ -120,7 +120,7 @@ function applyWizSettings(config) {
 const SETTINGS_CATEGORY_INFO = {
   general: ['General', 'The essentials for this PC.'],
   'power-safety': ['Power & Safety', 'Choose how a timer ends and keep the consequences clear.'],
-  'wind-down': ['Wind-Down', 'Set the atmosphere as a timer winds down.'],
+  'wind-down': ['Ambience', 'What changes on this PC while a timer runs.'],
   lighting: ['Lighting', 'Bring your WiZ lights, Hue rooms, or webhook into the routine.'],
   phone: ['Phone Companion', 'Connect your phone and the people sharing this PC.'],
   protection: ['Protection', 'Keep distracting apps and websites out of the way.'],
