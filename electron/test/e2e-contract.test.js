@@ -38,6 +38,18 @@ test('full E2E qualification requires both unattended CI and interactive desktop
   assert.match(E2E_RUNNER_SRC, /Full release qualification requires `npm run test:e2e:desktop`/);
 });
 
+test('packaged-truth-smoke expects exactly the nav items index.html has, in order', () => {
+  // A nav item added to the shell without this list kept navReady false
+  // forever, so the packaged CI lane timed out (Lights, light control v1).
+  const html = fs.readFileSync(path.join(ELECTRON_ROOT, 'index.html'), 'utf8');
+  const shellIds = [...html.matchAll(/<button class="ns-nav-item[^"]*" id="([^"]+)"/g)].map(m => m[1]);
+  const smoke = fs.readFileSync(path.join(ELECTRON_ROOT, 'scripts', 'packaged-truth-smoke.js'), 'utf8');
+  const listed = smoke.match(/const expectedNavIds = (\[[^\]]*\]);/);
+  assert.ok(listed, 'packaged-truth-smoke.js declares expectedNavIds');
+  assert.ok(shellIds.length >= 7, 'index.html nav items found');
+  assert.deepEqual(JSON.parse(listed[1].replace(/'/g, '"')), shellIds);
+});
+
 test('CI qualification fails if any required runtime proof fails', () => {
   function runWithStatuses(statuses) {
     const calls = [];

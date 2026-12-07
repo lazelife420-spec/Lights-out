@@ -219,6 +219,9 @@ async function main() {
     await evaluate(`[...document.querySelectorAll('#lights-list .light-row')].find(r => r.querySelector('.light-name').textContent === 'Desk').querySelector('.light-switch').click()`);
     await until(() => desk.pilot.state === true, 'The Desk switch did not switch the Desk bulb on');
     assert.deepEqual(writes(bedside, since), []); assert.deepEqual(writes(hall, since), []);
+    // The bulb can answer before the page has finished the change; until then
+    // All off is disabled and a click on it does nothing (seen on CI runners).
+    await settle();
     await evaluate(`document.getElementById('btn-lights-all-off').click()`);
     await until(() => bulbs.every(b => b.pilot.state === false), 'All off did not switch every bulb off');
     await settle();
@@ -241,9 +244,12 @@ async function main() {
     assert.deepEqual(writes(bedside, since), [{ state: true, dimming: 80, r: 0, g: 209, b: 178 }]);
     assert.deepEqual(writes(desk, since), [{ state: true, dimming: 80 }]);
     assert.deepEqual(writes(hall, since), [{ state: true, dimming: 80 }]);
+    // Scene buttons and chips stay disabled while a scene is being applied or saved.
+    await settle();
     await evaluate(`document.getElementById('btn-lights-scene-new').click()`);
     await evaluate(`(() => { const i = document.getElementById('lights-scene-name'); i.value = 'Proof evening'; i.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('btn-lights-scene-save').click(); })()`);
     await until(async () => ((await evaluate('api.listLightScenes()')).saved || []).some(s => s.id === 'proof-evening'), 'Save current as scene did not save');
+    await settle();
     await evaluate(`[...document.querySelectorAll('#lights-scene-chips .scene-chip')].find(c => c.querySelector('.scene-chip-name').textContent === 'Off').click()`);
     await until(() => bulbs.every(b => b.pilot.state === false), 'Off did not switch every light off');
     await settle();
