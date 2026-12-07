@@ -9,8 +9,11 @@ process for Windows system actions, never as a separate app surface.)
 
 ## Mission
 
-Lights Out is a Windows bedtime shutdown ritual app.
-The core product idea is:
+Lights Out is light control, schedules, Wi-Fi control and timers for Windows:
+smart lights, date and time schedules with repeats, Wi-Fi Guard, and timers
+that can end in a PC power action. It is not just a sleep timer or a bedtime
+app; compare it with smart-light, scheduling and router Wi-Fi tools.
+Because a timer can end in a power action, the core safety idea is:
 
 - open safely by default
 - make shutdown intent clear
