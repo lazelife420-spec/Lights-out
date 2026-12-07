@@ -1,0 +1,5 @@
+# The v11.5.2 fixture holds byte-exact copies of published files, checked
+# against the SHA-256 list in its README (test/light-rules-downgrade.test.js).
+# Never convert their line endings on checkout (Windows runners use
+# core.autocrlf=true, which turned LF into CRLF and broke every hash).
+electron/test/fixtures/v11.5.2/** -text
