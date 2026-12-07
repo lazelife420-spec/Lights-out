@@ -2,9 +2,25 @@
 
 ## Unreleased
 
-- Desktop Timer: the end time in the Timer plan ("11:58 PM · today") stays on
-  one line in wide windows too. At 1180x860 it used to wrap, leaving "· today"
-  on its own line and pushing the readiness strip further under the footer.
+- Desktop UI polish:
+  - Timer: the plan's end time ("11:58 PM · today") stays on one line at every
+    width, and the plan card is trimmed in 800-920px-tall windows so the
+    Phone / Lights / Network / Safety strip no longer sits under the footer
+    (checked from 900x640 to 1920x1080). The six Ending choices stay on one
+    row in narrow windows instead of leaving "None" alone on a second row.
+  - First run: a glass card over the app's own lit background, line icons in
+    place of colour emoji, and neutral copy ("When should Lights Out check
+    in?", app names under each distraction choice). Step 3 fits 900x640.
+  - Wording: the Timer tab has a stopwatch icon instead of a moon, **Begin
+    Ritual** is **Start ritual**, the **Wind-Down** settings section is
+    **Ambience** (room, media and focus), and sentence case is used for
+    **Open lights** and **Time format**.
+  - Lights with no bulbs shows a centred empty state with an icon. Proof's
+    routine strip uses two-letter days (Tu/Th, Sa/Su). Page subtitles read
+    on one line so Refresh lines up. Modes hides its header **Save current
+    plan** button while the create card below already offers it.
+- Android (standalone app): the Timer tab icon is a stopwatch, matching the
+  desktop.
 
 - Android (standalone app, separate release train): the phone uses the same
   names as the desktop. The **Tonight** tab is now **Timer**, its heading is
