@@ -42,7 +42,7 @@ function normalizeScheduleRules(schedule) {
   if (Array.isArray(schedule?.rules)) return schedule.rules;
   return [{
     id: 'legacy',
-    label: 'Bedtime',
+    label: 'Lights out',
     time: schedule?.bedtime || '22:30',
     days: schedule?.days || ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
     action: schedule?.action || 'shutdown',
@@ -66,7 +66,7 @@ function getDefaultCalendarEvents(schedule, from, withinDays) {
     const [h, m] = String(rule.time || '22:30').split(':').map(Number);
     if (!Number.isInteger(h) || h < 0 || h > 23 || !Number.isInteger(m) || m < 0 || m > 59) continue;
     const durationMs = Math.max(1, Number(rule.durationMinutes) || 60) * 60000;
-    const label = rule.label || 'Bedtime';
+    const label = rule.label || 'Lights out';
     const action = rule.action || 'shutdown';
     const ruleId = rule.id || 'rule';
 

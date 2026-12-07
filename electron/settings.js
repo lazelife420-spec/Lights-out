@@ -328,7 +328,7 @@ function migrateLegacyCalendar(calendar) {
       ...builtin,
       rules: [{
         id: 'legacy',
-        label: 'Bedtime',
+        label: 'Lights out',
         time: builtin.bedtime || '22:30',
         days: Array.isArray(days) ? [...days] : days,
         action: builtin.action || 'shutdown',
@@ -445,7 +445,7 @@ const DEFAULTS = {
       // See calendarProviders.js normalizeScheduleRules for the legacy
       // single-schedule shape this superseded.
       rules: [
-        { id: 'default', label: 'Bedtime', time: '22:30', days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], action: 'shutdown', durationMinutes: 60, enabled: true }
+        { id: 'default', label: 'Lights out', time: '22:30', days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], action: 'shutdown', durationMinutes: 60, enabled: true }
       ]
     },
     ical: { url: '' },

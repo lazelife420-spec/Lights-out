@@ -1,5 +1,5 @@
 // Tests for the pure provider-registry + built-in recurring-schedule logic in
-// calendarProviders.js. getDefaultCalendarEvents drives the default "Bedtime"
+// calendarProviders.js. getDefaultCalendarEvents drives the default "Lights out"
 // calendar, so its day filtering, bedtime parsing, and future-only / cutoff
 // windowing need to be correct and deterministic.
 //
@@ -23,14 +23,14 @@ test('getProviders returns all five providers; getProvider looks up by id', () =
   assert.strictEqual(cp.getProvider('nope'), null);
 });
 
-test('getDefaultCalendarEvents emits Bedtime events with the right shape (legacy single-schedule shape)', () => {
+test('getDefaultCalendarEvents emits Lights out events with the right shape (legacy single-schedule shape)', () => {
   const events = cp.getDefaultCalendarEvents(
     { bedtime: '22:30', days: ['mon','tue','wed','thu','fri','sat','sun'], action: 'shutdown' },
     MON_NOON, 7,
   );
   assert.ok(events.length > 0);
   for (const e of events) {
-    assert.strictEqual(e.summary, 'Bedtime');
+    assert.strictEqual(e.summary, 'Lights out');
     assert.strictEqual(e.source, 'builtin');
     assert.strictEqual(e.action, 'shutdown');
     assert.strictEqual(e.start.getHours(), 22);

@@ -268,7 +268,7 @@ async function main() {
       return evaluate(`scheduleRules.find(r => r.label === ${JSON.stringify(label)})`);
     };
 
-    // A fresh profile already has the default Bedtime rule (22:30).
+    // A fresh profile already has the default Lights out rule (22:30).
     const startingRules = await evaluate('scheduleRules.length');
     const r1 = await addRule({ label: 'Proof real sleep', time: hhmm(at(0)), minutes: 10, action: 'sleep' });
     // Same minute, saved second: it finds r1's run going.

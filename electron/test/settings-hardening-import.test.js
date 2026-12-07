@@ -40,7 +40,7 @@ const LEGACY_CALENDAR = { enabled: true, autoStartFromEvents: true, builtin: { e
 function assertLegacyRule(calendar) {
   assert.equal(calendar.builtin.rules.length, 1);
   const [rule] = calendar.builtin.rules;
-  assert.deepEqual(rule, { id: 'legacy', label: 'Bedtime', time: '21:45', days: WEEKDAYS, action: 'sleep', durationMinutes: 60, enabled: true });
+  assert.deepEqual(rule, { id: 'legacy', label: 'Lights out', time: '21:45', days: WEEKDAYS, action: 'sleep', durationMinutes: 60, enabled: true });
   // What calendar auto-start would fire over the next week (from a Saturday).
   const events = calendarProviders.getDefaultCalendarEvents(calendar.builtin, new Date(2026, 10, 28, 12, 0), 7);
   assert.ok(events.length > 0);

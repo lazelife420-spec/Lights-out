@@ -87,6 +87,9 @@ not only bedtime. Nothing they do has changed.
   phone's **Stop tonight's run** is **Stop this run**.
 - On Proof, the streak line is the **Run streak** and the count is **Nights
   logged**. A mode card's button is **Use this mode**.
+- A new install's starting repeat rule is called **Lights out** (it was
+  **Bedtime**). A rule you already have keeps its name; you can rename it
+  in the rule's editor.
 - **Snooze limit per night** is now **Snooze limit per run**. It always
   counted the snoozes of one run; only the label changed.
 - Sleep, Hibernate and Shutdown keep their names, and every line about

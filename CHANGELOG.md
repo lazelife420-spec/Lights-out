@@ -15,10 +15,11 @@ See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
   time and its reminder are your **lights-out time** and the **Lights-out
   reminder**, and **Autopilot Bedtime** is now **Autopilot**. The snooze
   limit is labelled **per run** (it always counted one run's snoozes), the
-  Proof streak is the **Run streak**, and the phone's stop button is
-  **Stop this run**. Nothing they
-  do has changed. Sleep, Hibernate and Shutdown keep their names, and every
-  line about Test Mode, cancelling and missed runs means exactly what it did.
+  Proof streak is the **Run streak**, a new install's starting repeat rule
+  is **Lights out** (an existing rule keeps its name), and the phone's
+  stop button is **Stop this run**. Nothing they do has changed. Sleep,
+  Hibernate and Shutdown keep their names, and every line about Test Mode,
+  cancelling and missed runs means exactly what it did.
 - Light control: a Lights page, scenes and light rules. See
   [docs/LIGHT_CONTROL_V1.md](docs/LIGHT_CONTROL_V1.md).
 - A Schedule rule set to **No PC action (lights only)** can now be saved.
