@@ -627,7 +627,7 @@ test('Fire 06: the Start sheet states Test Mode, makes the page inert and sends 
   assert.equal(t.sandbox.appShell.getAttribute('aria-hidden'), 'true');
   assert.equal(t.doc.activeElement, t.sandbox.startCancel, 'initial focus is Not now, never Start');
   assert.equal(t.sent.length, 0, 'opening the sheet sends nothing');
-  assert.equal(t.sandbox.startEyebrow.textContent, 'NEXT RUN · DESKTOP-1');
+  assert.equal(t.sandbox.startEyebrow.textContent, 'TIMER PLAN · DESKTOP-1');
   assert.equal(t.sandbox.startTitle.textContent, '15:00');
   assert.equal(t.sandbox.startRunType.textContent, 'TEST MODE · No PC power action will run.');
   assert.ok(t.sandbox.startRunType.classList.contains('dry') && !t.sandbox.startRunType.classList.contains('real'));

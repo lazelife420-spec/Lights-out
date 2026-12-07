@@ -1531,7 +1531,7 @@ function updatePlanFacts(now = new Date()) {
   const secs = planSecondsNow();
   setTextIfChanged(document.getElementById('plan-out-at'), formatClockTarget(new Date(now.getTime() + secs * 1000), now));
   setTextIfChanged(document.getElementById('plan-out-at-label'), 'If started now');
-  setTextIfChanged(document.getElementById('ns-hero-label'), 'NEXT RUN');
+  setTextIfChanged(document.getElementById('ns-hero-label'), 'TIMER PLAN');
 }
 
 // -- The Tonight dial ---------------------------------------------------------
@@ -3478,7 +3478,7 @@ function render() {
       setTextIfChanged(els.timerLabel, 'Local time');
       if (els.timerLabel) els.timerLabel.title = idleBezelLabel(planSeconds, now);
       const past = planEndsPastBedtime(new Date(now.getTime() + planSeconds * 1000), state.bedtime);
-      setTextIfChanged(els.timerSub, [compactDateText, past ? 'past lights-out time' : ''].filter(Boolean).join(' · '));
+      setTextIfChanged(els.timerSub, [compactDateText, past ? 'past lights-out' : ''].filter(Boolean).join(' · '));
     } else {
       if (els.timerSub) els.timerSub.textContent = dateText;
       setTextIfChanged(els.timerLabel, 'Local time');
@@ -4264,7 +4264,7 @@ async function snooze(seconds = 5 * 60) {
     // The night's snooze limit: say so before any Override Tax prompt.
     const limit = Math.max(0, Math.floor(Number(state.snoozeLimit) || 0));
     if (limit > 0 && (Number(state.snoozesUsed) || 0) >= limit) {
-      notify(`You set a limit of ${limit} snooze${limit === 1 ? '' : 's'} a night. Cancel still works.`, 'warning', 4500);
+      notify(`You set a limit of ${limit} snooze${limit === 1 ? '' : 's'} per run. Cancel still works.`, 'warning', 4500);
       return;
     }
     const cost = await api.assessSnoozeCost?.();
@@ -5314,7 +5314,7 @@ async function hydrateOverrideTaxConfig() {
   }
 }
 
-// Snooze limit per night (app.snoozeLimit; main enforces it).
+// Snooze limit per run (app.snoozeLimit; main enforces it).
 const snoozeLimitSelect = document.getElementById('snooze-limit');
 if (snoozeLimitSelect) {
   snoozeLimitSelect.addEventListener('change', async () => {
@@ -5825,8 +5825,8 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
       ledger += `Streak measure: logged non-Test timer endings and emergency overrides; legacy events retained. Not verified Windows actions or measured sleep.\n`;
       ledger += `Current Streak: ${summary.streak} nights\n`;
       ledger += `Best Streak: ${summary.bestStreak} nights\n`;
-      ledger += `Nights logged: ${summary.totalNights}\n`;
-      ledger += `Avg logged time (7d): ${summary.weekAvg}\n`;
+      ledger += `Nights Logged: ${summary.totalNights}\n`;
+      ledger += `Avg Logged Time (7d): ${summary.weekAvg}\n`;
       ledger += `On-Time Rate (7d): ${summary.weekOnTime}%\n\n`;
       
       ledger += `DAILY HISTORY (30 DAYS):\n`;

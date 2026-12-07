@@ -129,7 +129,7 @@ test('an opt-in snooze limit refuses the next snooze, counted per run, in Test M
   const third = snooze(300);
   assert.equal(third.success, false);
   assert.equal(third.code, 'SNOOZE_CAP');
-  assert.match(third.error, /limit of 2 snoozes a night\. Cancel still works\./);
+  assert.match(third.error, /limit of 2 snoozes per run\. Cancel still works\./);
   assert.equal(state.remainingSeconds, 1200, 'the refused snooze added nothing');
   // 0 = no limit; junk values mean no limit; the cap tops out at 10.
   const free = { running: true, paused: false, dryRun: true, totalSeconds: 600, remainingSeconds: 600, endsAt: null, snoozesUsed: 50 };

@@ -391,7 +391,7 @@ async function startFromScheduleEvent(evt) {
   // Same cap the Tonight timer input enforces (its max, in minutes).
   const capMinutes = Number(els.timerInput?.max);
   if (!Number.isFinite(capMinutes) || ms > capMinutes * 60000) {
-    notify(`That time is more than ${Number.isFinite(capMinutes) ? capMinutes / 60 : 'a few'} hours away. Start it closer to the time.`, 'warning');
+    notify(`That time is more than ${Number.isFinite(capMinutes) ? capMinutes / 60 : 'a few'} hours away. Start it closer to its time.`, 'warning');
     return false;
   }
   const action = evt.action || calBuiltinAction || 'shutdown';
@@ -780,7 +780,7 @@ function renderScheduleNext() {
 
   if (!evt) {
     card.dataset.state = 'none';
-    setCalText(eyebrowEl, 'Next scheduled time');
+    setCalText(eyebrowEl, 'Next scheduled end');
     setCalText(whenEl, '--:--');
     setCalText(ampmEl, '');
     setCalText(dayEl, '');
@@ -808,7 +808,7 @@ function renderScheduleNext() {
   // rule's Test Mode, its saved routine's, or an imported calendar's choice).
   const testRun = state.dryRun || evt.testMode === true;
   card.dataset.state = armed ? 'armed' : 'unarmed';
-  setCalText(eyebrowEl, armed ? 'Next lights-out' : 'Next scheduled time');
+  setCalText(eyebrowEl, armed ? 'Next lights-out' : 'Next scheduled end');
 
   const parts = schClockParts(end);
   setCalText(whenEl, parts.hm);

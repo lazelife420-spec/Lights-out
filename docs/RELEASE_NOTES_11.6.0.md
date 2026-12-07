@@ -82,8 +82,15 @@ not only bedtime. Nothing they do has changed.
   time**, and its reminder is the **Lights-out reminder** (15 minutes
   before).
 - **Autopilot Bedtime** is now **Autopilot**.
-- Sleep, Hibernate and Shutdown keep their names, and so does every line
-  about Test Mode, cancelling and missed runs.
+- The Timer page's plan reads **TIMER PLAN** (on the phone too), the
+  Schedule page's next-run card reads **Next scheduled end**, and the
+  phone's **Stop tonight's run** is **Stop this run**.
+- On Proof, the streak line is the **Run streak** and the count is **Nights
+  logged**. A mode card's button is **Use this mode**.
+- **Snooze limit per night** is now **Snooze limit per run**. It always
+  counted the snoozes of one run; only the label changed.
+- Sleep, Hibernate and Shutdown keep their names, and every line about
+  Test Mode, cancelling and missed runs means exactly what it did.
 
 ## Fixes
 

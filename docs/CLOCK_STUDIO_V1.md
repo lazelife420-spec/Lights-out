@@ -129,13 +129,13 @@ Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel
    this for the app accent).
 6. **Save as…** with a name, **Revert**, and **Use this face**.
 
-## Night Modes and dimming
+## Modes and dimming
 
-- A Night Mode may name a saved face (`app.clockFaceByMode`, set in Studio's
-  Night Modes group). While that mode is chosen for tonight, the idle clock
+- A mode may name a saved face (`app.clockFaceByMode`, set in Studio's
+  Modes group). While that mode is chosen on the Timer page, the idle clock
   shows its look and night dim; size, date and sweep stay as set in
   Appearance. A missing face falls back to the face in use, silently, and
-  deleting a saved face removes its Night Mode links.
+  deleting a saved face removes its mode links.
 - **Night dim:** from a chosen time until 6:00 AM the whole face is drawn at a
   chosen brightness (20–100%), like a watch's always-on mode. It is visual
   only and does not touch screen brightness or Windows settings.

@@ -788,7 +788,7 @@ function requestHandler(req, res) {
       id: '/',
       name: 'Lights Out — Phone controls',
       short_name: 'Lights Out',
-      description: 'Start, pause, snooze or cancel the Lights Out run on your PC from your phone.',
+      description: 'Start, pause, snooze or cancel a Lights Out run on your PC from your phone.',
       start_url: '/',
       scope: '/',
       display: 'standalone',

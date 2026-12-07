@@ -51,7 +51,7 @@ function getOverrideConsequences(timerState) {
     consequences.push({
       type: 'testMode',
       severity: 'info',
-      message: 'Test Mode: nothing is written to your streak or bedtime record.',
+      message: 'Test Mode: nothing is written to your streak or routine records.',
       icon: '\u{1F9EA}'
     });
   } else if (streak > 0) {
@@ -90,7 +90,7 @@ function getOverrideConsequences(timerState) {
     consequences.push({
       type: 'time',
       severity: 'medium',
-      message: `You're already ${minutesPastBedtime} min past your ${bedtime} bedtime.`,
+      message: `You're already ${minutesPastBedtime} min past your ${bedtime} lights-out time.`,
       icon: '\u{23F0}'
     });
   }

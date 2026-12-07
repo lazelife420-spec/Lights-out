@@ -393,7 +393,7 @@
            renderTonightHero() from the same state Start reads; nothing here
            is static status. -->
       <section class="ns-hero-card" id="ns-hero-card" style="display:none" aria-label="Timer plan">
-        <div class="ns-hero-label" id="ns-hero-label">NEXT RUN</div>
+        <div class="ns-hero-label" id="ns-hero-label">TIMER PLAN</div>
         <!-- What starts by itself, whichever is first: Autopilot or the next
              armed Schedule rule. Written by renderNextAutoRun() from the same
              saved settings the run will use; hidden when nothing is armed.
@@ -715,7 +715,7 @@
             <svg class="sch-next-glyph" x="42" y="42" width="36" height="36" viewBox="0 0 18 18"><path d="M14.5 11.2A6 6 0 0 1 6.8 3.5a6 6 0 1 0 7.7 7.7z"/></svg>
           </svg>
           <div class="sch-next-body">
-            <div class="sch-eyebrow" id="sch-next-eyebrow">Next scheduled time</div>
+            <div class="sch-eyebrow" id="sch-next-eyebrow">Next scheduled end</div>
             <div class="sch-next-time"><span class="sch-next-when" id="sch-next-when">--:--</span><span class="sch-next-ampm" id="sch-next-ampm"></span><span class="sch-next-day" id="sch-next-day"></span></div>
             <div class="sch-next-span" id="sch-next-span" hidden></div>
             <div class="sch-next-detail" id="sch-next-detail">Nothing scheduled. Add a rule below.</div>
@@ -2110,10 +2110,10 @@
         <!-- Override Tax Section -->
         <div class="option-section override-tax-section" data-settings-category="accountability">
           <details class="advanced-settings-group"><summary><h3>Override Tax <span class="set-live-tag">Applies now</span></h3></summary>
-          <p class="help-text">Escalating cost for hitting snooze. Makes it harder to stay up the more you try.</p>
+          <p class="help-text">Escalating cost for hitting snooze. Each extra snooze costs more.</p>
 
           <div class="option-group">
-            <label for="snooze-limit">Snooze limit per night <span class="set-live-tag">Applies now</span></label>
+            <label for="snooze-limit">Snooze limit per run <span class="set-live-tag">Applies now</span></label>
             <select id="snooze-limit" data-live="1">
               <option value="0">No limit</option>
               <option value="1">1 snooze</option>
@@ -2121,7 +2121,7 @@
               <option value="3">3 snoozes</option>
               <option value="5">5 snoozes</option>
             </select>
-            <p class="set-hint">After this many snoozes, Snooze is refused for the rest of that night's run, on this PC, the phone and the tray. Cancel always works. Each snooze is on the night's receipt.</p>
+            <p class="set-hint">After this many snoozes, Snooze is refused for the rest of that run, on this PC, the phone and the tray. Cancel always works. Each snooze is on the run's receipt.</p>
           </div>
 
           <div class="option-group">
@@ -2167,7 +2167,7 @@
         <!-- Autopilot Bedtime Section -->
         <div class="option-section autopilot-section" data-settings-category="automations">
           <details class="advanced-settings-group"><summary><h3>Autopilot <span class="set-live-tag">Applies now</span></h3></summary>
-          <p class="help-text">Learns the time you usually run a timer and auto-starts it then. You get a 5-minute warning. In an installed or portable copy, Autopilot also keeps a Windows Scheduled Task (LightsOut-AutopilotWatchdog) that reopens Lights Out minimized 15 minutes before that time if it is closed. The task never runs a power action, and turning Autopilot off removes this copy's task.</p>
+          <p class="help-text">Learns when your timers usually end and auto-starts a timer at that time. You get a 5-minute warning. In an installed or portable copy, Autopilot also keeps a Windows Scheduled Task (LightsOut-AutopilotWatchdog) that reopens Lights Out minimized 15 minutes before that time if it is closed. The task never runs a power action, and turning Autopilot off removes this copy's task.</p>
 
           <div class="option-group">
             <label class="checkbox-label">
@@ -2813,7 +2813,7 @@
       <div class="override-header">
         <span class="ov-glyph-tile override-icon" aria-hidden="true"><svg viewBox="0 0 18 18" focusable="false"><circle cx="9" cy="9" r="6.2"/><path d="M4.6 4.6l8.8 8.8"/></svg></span>
         <h2 id="override-modal-title" tabindex="-1">Emergency Override</h2>
-        <p class="ov-sub" id="override-modal-sub">You CAN override it, but it costs.</p>
+        <p class="ov-sub" id="override-modal-sub">You CAN override the timer, but it costs.</p>
       </div>
       <div class="override-consequences" id="override-consequences"></div>
       <div class="override-reason">

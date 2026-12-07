@@ -166,7 +166,7 @@ countdown. This plan adds three things:
 
 ## The Lights page
 
-A new **Lights** item in the side navigation, after Tonight. The Smart Lights
+A new **Lights** item in the side navigation, after Timer. The Smart Lights
 card on Devices links to it once a provider is set up; until then the page
 says what to set up and links to Settings › Lighting. Setup (discovery,
 addresses, bridge pairing) stays in Settings.
@@ -201,7 +201,7 @@ addresses, bridge pairing) stays in Settings.
 - **During a run:** changing a light by hand takes it out of the run. It gets
   the same `released` mark a run sets today when someone switches the light off
   in the WiZ or Hue app. The run never dims or switches off that light again,
-  and a cancel never restores it. The page says so: "This light is now yours; tonight's run will
+  and a cancel never restores it. The page says so: "This light is now yours; the current run will
   leave it alone." This applies while the run holds the lights, from its dim
   start (or Off at End's last minutes) until its final off. A change before
   then is simply where the run's snapshot starts. A light that was sent

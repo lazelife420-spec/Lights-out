@@ -8,7 +8,7 @@ const RITUAL_DESCS = {
   block: 'Blocking distracting websites and apps.',
   dim: 'Dimming your environment.',
   timer: 'Starting your wind-down countdown.',
-  lights: 'Setting lights to night mode.'
+  lights: 'Setting lights to the night scene.'
 };
 
 function showRitualOverlay(state) {

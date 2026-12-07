@@ -13,9 +13,12 @@ See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
   planner is **Plan by date**. Imported calendars start countdowns from
   events with a trigger word (the words have not changed). The first-start
   time and its reminder are your **lights-out time** and the **Lights-out
-  reminder**, and **Autopilot Bedtime** is now **Autopilot**. Nothing they
-  do has changed; Sleep, Hibernate and Shutdown keep their names, and so
-  does every line about Test Mode, cancelling and missed runs.
+  reminder**, and **Autopilot Bedtime** is now **Autopilot**. The snooze
+  limit is labelled **per run** (it always counted one run's snoozes), the
+  Proof streak is the **Run streak**, and the phone's stop button is
+  **Stop this run**. Nothing they
+  do has changed. Sleep, Hibernate and Shutdown keep their names, and every
+  line about Test Mode, cancelling and missed runs means exactly what it did.
 - Light control: a Lights page, scenes and light rules. See
   [docs/LIGHT_CONTROL_V1.md](docs/LIGHT_CONTROL_V1.md).
 - A Schedule rule set to **No PC action (lights only)** can now be saved.
@@ -47,7 +50,7 @@ See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
   countdown** (the default), **Start a real countdown** or **Only list
   them**, and its own ending (Shutdown, Sleep, Hibernate or No PC action).
   The choice is in that calendar's settings on the Schedule page.
-  **This changes what an imported calendar does:** until now its bedtime
+  **This changes what an imported calendar does:** until now those
   events started real countdowns. They now start Test Mode countdowns until
   you choose a real one for that calendar. Global Test Mode still makes every
   run a test, and a settings import never turns a real countdown on.

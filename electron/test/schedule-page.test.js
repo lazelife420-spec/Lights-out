@@ -195,9 +195,9 @@ test('hero: shows the END (action) time of the next eligible event, unarmed in T
   assert.equal(byId['sch-next-ampm'].textContent, end.getHours() >= 12 ? 'PM' : 'AM');
   assert.equal(byId['sch-next-detail'].textContent, 'Bedtime · 60 min countdown');
   assert.equal(byId['sch-next-detail'].title, 'Override Tax debt from an earlier run may shorten a countdown.', 'the caveat stays on a visible element');
-  // Fire 09: unarmed reads 'Next scheduled time' (nothing happens by itself) and the
+  // Fire 09: unarmed reads 'Next scheduled end' (nothing happens by itself) and the
   // span spells out start -> end without naming a real action in Test Mode.
-  assert.equal(byId['sch-next-eyebrow'].textContent, 'Next scheduled time');
+  assert.equal(byId['sch-next-eyebrow'].textContent, 'Next scheduled end');
   assert.equal(byId['sch-next-span'].hidden, false);
   const fmt = d => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() >= 12 ? 'PM' : 'AM'}`;
   assert.equal(byId['sch-next-span'].textContent, `Countdown from ${fmt(start)} · Test ends ${fmt(end)}`);
@@ -265,7 +265,7 @@ test('hero: nothing scheduled says so and hides the span, the pill and the Start
   byId['sch-next-span'].textContent = 'stale';
   renderScheduleNext();
   assert.equal(byId['sch-next'].dataset.state, 'none');
-  assert.equal(byId['sch-next-eyebrow'].textContent, 'Next scheduled time');
+  assert.equal(byId['sch-next-eyebrow'].textContent, 'Next scheduled end');
   assert.equal(byId['sch-next-when'].textContent, '--:--');
   assert.equal(byId['sch-next-detail'].textContent, 'Nothing scheduled. Add a rule below.');
   assert.equal(byId['sch-next-span'].hidden, true);

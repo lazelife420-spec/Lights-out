@@ -904,7 +904,7 @@
         <div class="streak" id="streak-section" style="display:none">
           <svg class="streak-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c1 3 4 4.5 4 8.5A4 4 0 0 1 8 11.5c0-1.6.8-2.6 1.6-3.4.2 1.4 1 2.2 1.9 2.4C11 8 11.5 5.5 12 3z"/><path d="M7 20.5h10"/></svg>
           <div class="streak-meta">
-            <div class="streak-label">Night streak</div>
+            <div class="streak-label">Run streak</div>
             <div class="streak-number" id="streak-count">0</div>
           </div>
         </div>
@@ -912,7 +912,7 @@
         <!-- Stats Summary (phone view) -->
         <div class="comp-stats" id="companion-stats" style="display:none">
           <div class="comp-stats-header">
-            <span class="comp-stats-label">Tonight</span>
+            <span class="comp-stats-label">Routine</span>
             <span class="comp-autopilot-badge" id="comp-autopilot-badge">Autopilot ON</span>
           </div>
           <div class="comp-stats-body">
@@ -979,7 +979,7 @@
          text that holds the PC name (LAN data) is set with textContent. -->
     <div class="confirm-backdrop" id="start-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="start-title" aria-describedby="start-run-type">
       <div class="confirm-card">
-        <div class="start-eyebrow" id="start-eyebrow">NEXT RUN</div>
+        <div class="start-eyebrow" id="start-eyebrow">TIMER PLAN</div>
         <h2 class="start-title" id="start-title">30:00</h2>
         <div class="start-facts">
           <div class="start-fact"><span class="start-fact-k">Ends with</span><span class="start-fact-v" id="start-action"></span></div>
@@ -1635,7 +1635,7 @@
       const policy = latestState ? latestState.dryRunPolicy : undefined;
       const test = policy === true;
       const words = actionWords(selectedAction);
-      setText(startEyebrow, `NEXT RUN · ${pcName || 'this PC'}`);
+      setText(startEyebrow, `TIMER PLAN · ${pcName || 'this PC'}`);
       setText(startTitle, formatTime(startSheetSeconds));
       setText(startActionEl, test ? `${actionLabel(selectedAction)} · test only` : actionLabel(selectedAction));
       setText(startWhenLabel, test ? 'Test would end ≈' : 'Lights out ≈');

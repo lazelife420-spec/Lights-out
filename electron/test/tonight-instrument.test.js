@@ -229,13 +229,13 @@ test('plan facts: Ends at from the same plan Start reads, a mode-aware dt, and o
   t.updatePlanFacts();
   assert.equal(t.elements['plan-out-at'].textContent, '00:08 · tomorrow');
   assert.equal(t.elements['plan-out-at-label'].textContent, 'If started now');
-  assert.equal(t.elements['ns-hero-label'].textContent, 'NEXT RUN');
+  assert.equal(t.elements['ns-hero-label'].textContent, 'TIMER PLAN');
 
   const real = createInstrument({ now: at(10, 0), state: { dryRun: false, armedNightMode: { action: 'sleep', durationSeconds: 5400 } } });
   real.updatePlanFacts();
   assert.equal(real.elements['plan-out-at'].textContent, '11:30 · today', 'an armed Night Mode uses its own duration');
   assert.equal(real.elements['plan-out-at-label'].textContent, 'If started now');
-  assert.equal(real.elements['ns-hero-label'].textContent, 'NEXT RUN');
+  assert.equal(real.elements['ns-hero-label'].textContent, 'TIMER PLAN');
 
   // textContent only, and only when it changes.
   let writes = 0;

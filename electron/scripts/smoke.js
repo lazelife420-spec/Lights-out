@@ -3184,7 +3184,7 @@ check('Fire 06 phone idle: plan preview, plan card, Start sheet, Night Mode moda
   const sheetMarkup = html.slice(html.indexOf('id="start-sheet"'), html.indexOf('id="start-cancel"'));
   assert(sheetMarkup.indexOf('id="start-run-type"') > 0 && sheetMarkup.indexOf('id="start-run-type"') < sheetMarkup.indexOf('id="start-go"'), 'the truth band sits above Start');
   const render = p03FnBody(html, 'renderStartSheet');
-  assert(!/innerHTML/.test(render) && /setText\(startEyebrow, `NEXT RUN · \$\{pcName \|\| 'this PC'\}`\)/.test(render), 'the eyebrow (pcName is LAN data) is set with textContent');
+  assert(!/innerHTML/.test(render) && /setText\(startEyebrow, `TIMER PLAN · \$\{pcName \|\| 'this PC'\}`\)/.test(render), 'the eyebrow (pcName is LAN data) is set with textContent');
   assert(/startGo\.classList\.toggle\('is-real', policy === false\)/.test(render) && /'Start test run'/.test(render), "Start reads 'Start test run' in Test Mode and carries the REAL edge only for a REAL policy");
   const edge = rules.find(r => r.selector === '#start-go.is-real');
   assert(edge && /inset 0 -3px 0 var\(--danger\)/.test(edge.body) && !/animation|transition/.test(edge.body), 'the REAL edge is a static inset red line');
@@ -4200,10 +4200,10 @@ check('P12 Night Modes: page head, tiers, scenes, truthful detail, states and My
     { id: 'block', label: 'Block Distractions', durationSeconds: 0 },
     { id: 'dim', label: 'Dim Environment', durationSeconds: 0 },
     { id: 'timer', label: 'Start Wind-down Timer', durationSeconds: 0 },
-    { id: 'lights', label: 'Smart Lights to Night Mode', durationSeconds: 0 }
+    { id: 'lights', label: 'Smart Lights to Night Scene', durationSeconds: 0 }
   ];
   const nodes = tlBox.build({ ritual: { enabled: true, steps }, contentBlocker: { enabled: true }, app: { nightLightOnDim: false }, lights: null }, full);
-  assert(JSON.stringify(nodes.map(n => n.label)) === JSON.stringify(['Guided Breathing', 'Block Distractions', 'Dim Environment', '1 h countdown starts', 'Smart Lights to Night Mode', 'Shutdown this PC']), `real order: ${nodes.map(n => n.label)}`);
+  assert(JSON.stringify(nodes.map(n => n.label)) === JSON.stringify(['Guided Breathing', 'Block Distractions', 'Dim Environment', '1 h countdown starts', 'Smart Lights to Night Scene', 'Shutdown this PC']), `real order: ${nodes.map(n => n.label)}`);
   assert(JSON.stringify(nodes.map(n => n.meta)) === JSON.stringify(['1 min', 'tap to continue', 'Off', 'tap to continue', 'if enabled in Settings', 'when the countdown ends']), `step meta: ${nodes.map(n => n.meta)}`);
   const lit = tlBox.build({ ritual: { enabled: true, steps }, contentBlocker: { enabled: true }, app: { nightLightOnDim: true }, lights: { enabled: true } }, full);
   assert(lit[4].meta === 'during the countdown' && lit[5].kind === 'action', 'the lights step runs during the countdown; the action is last');
@@ -5465,8 +5465,8 @@ check('Fire 09 schedule', () => {
   assert(heroCss && /background:\s*transparent/.test(heroCss.body) && /border-color:\s*var\(--border-strong\)/.test(heroCss.body), 'the hero switch out-specifies the P10 arm row');
   assert(!p03CssRules(css).some(r => /^#sch-rules \.sch-arm\b/.test(r.selector)), 'no #sch-rules .sch-arm rules are left');
   const next = p03FnBody(calSrc, 'renderScheduleNext');
-  assertMatch(next, /setCalText\(eyebrowEl, armed \? 'Next lights-out' : 'Next scheduled time'\);/, "the eyebrow says 'Next lights-out' only when armed");
-  assertMatch(next, /card\.dataset\.state = 'none';\s*setCalText\(eyebrowEl, 'Next scheduled time'\);/, "nothing scheduled reads 'Next scheduled time'");
+  assertMatch(next, /setCalText\(eyebrowEl, armed \? 'Next lights-out' : 'Next scheduled end'\);/, "the eyebrow says 'Next lights-out' only when armed");
+  assertMatch(next, /card\.dataset\.state = 'none';\s*setCalText\(eyebrowEl, 'Next scheduled end'\);/, "nothing scheduled reads 'Next scheduled end'");
   assertMatch(next, /setCalText\(spanEl, ''\);\s*if \(spanEl\) spanEl\.hidden = true;/, 'state none hides and clears the span');
   assertMatch(next, /'All rules are off\. Turn one on below\.'/, 'all rules off says so');
   assert(!/\.sch-arm|sch-next-side|cal-auto-start/.test(next), 'the hero never hides the switch row');
@@ -5704,7 +5704,7 @@ check('concentric analog face centers the dial, keeps custom dial fills behind t
   assertMatch(block, /\.has-dial-color:not\(\[style\*="none"\]\)\)::before \{[^}]*background:\s*var\(--clock-dial-color\);[^}]*z-index:\s*-1;/, 'custom dial fill paints behind text');
   assertMatch(block, /> \.analog-clock\.has-dial-color \.analog-dial \{ fill: none; \}/, 'SVG dial fill yields to ::before backdrop on Tonight');
   assertMatch(block, /> \.analog-clock \.analog-date \{ display: none; \}/, 'duplicate SVG .analog-date is suppressed when #timer-sub is inside the dial');
-  assertMatch(rendererSrc, /setTextIfChanged\(els\.timerSub, \[compactDateText, past \? 'past lights-out time' : ''\]\.filter\(Boolean\)\.join\(' · '\)\);/, 'analog mode uses compact date inside the dial');
+  assertMatch(rendererSrc, /setTextIfChanged\(els\.timerSub, \[compactDateText, past \? 'past lights-out' : ''\]\.filter\(Boolean\)\.join\(' · '\)\);/, 'analog mode uses compact date inside the dial');
   assertMatch(settingsSrc, /els\.timerDisplay\.dataset\.dialTone = hexContrast\(dialColor, '#ffffff'\) >= hexContrast\(dialColor, '#14110d'\) \? 'dark' : 'light';/, 'custom dial tone selects contrasting watch ink');
 });
 

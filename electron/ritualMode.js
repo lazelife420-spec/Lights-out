@@ -10,7 +10,7 @@ const DEFAULT_STEPS = [
   { id: 'block', label: 'Block Distractions', durationSeconds: 0, skippable: true, auto: true },
   { id: 'dim', label: 'Dim Environment', durationSeconds: 0, skippable: true, auto: true },
   { id: 'timer', label: 'Start Wind-down Timer', durationSeconds: 0, skippable: false, auto: true },
-  { id: 'lights', label: 'Smart Lights to Night Mode', durationSeconds: 0, skippable: true, auto: true }
+  { id: 'lights', label: 'Smart Lights to Night Scene', durationSeconds: 0, skippable: true, auto: true }
 ];
 
 // Monotonically increasing run ID so delayed callbacks can detect staleness.

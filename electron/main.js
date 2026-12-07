@@ -1444,7 +1444,7 @@ function snoozeTimer(seconds = 300, reason) {
   const used = Math.max(Number(timerState.snoozesUsed) || 0,
     activeReceiptId ? Number(runReceipts.getReceiptById(activeReceiptId)?.snoozeCount) || 0 : 0);
   if (snoozeLimit > 0 && used >= snoozeLimit) {
-    return { success: false, code: 'SNOOZE_CAP', error: `You set a limit of ${snoozeLimit} snooze${snoozeLimit === 1 ? '' : 's'} a night. Cancel still works.` };
+    return { success: false, code: 'SNOOZE_CAP', error: `You set a limit of ${snoozeLimit} snooze${snoozeLimit === 1 ? '' : 's'} per run. Cancel still works.` };
   }
 
   // Override Tax: record snooze and apply escalating costs.
