@@ -228,6 +228,10 @@ function bindProfileCard(card, profile, chips, isActive) {
 function renderProfiles() {
   if (!els.profilesGrid) return;
   renderMyModesCount();
+  // With no modes yet, the create card below is the one way in; the header
+  // button would repeat it right above.
+  const headerSave = document.getElementById('btn-save-current-profile');
+  if (headerSave) headerSave.hidden = state.profiles.length === 0;
 
   if (state.profiles.length === 0) {
     els.profilesGrid.innerHTML = `
