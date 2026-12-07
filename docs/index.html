@@ -122,7 +122,9 @@
     }
     .eyebrow::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
     .eyebrow.lav { color: var(--lavender); } .eyebrow.amber { color: var(--amber); } .eyebrow.rose { color: var(--rose); }
-    h1, h2, h3 { margin: 0; line-height: 1.08; letter-spacing: -0.025em; font-weight: 650; }
+    h1, h2, h3 { margin: 0; line-height: 1.08; letter-spacing: -0.025em; font-weight: 650; text-wrap: balance; }
+    p, li, dd { text-wrap: pretty; }
+    ::selection { background: rgba(0, 255, 209, 0.28); color: #fff; }
     h2 { font-size: clamp(32px, 4.2vw, 50px); }
     h3 { font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; }
     .lead { color: var(--muted); font-size: clamp(17px, 1.6vw, 20px); max-width: 60ch; }
@@ -178,9 +180,9 @@
     .jump svg { width: 16px; height: 16px; }
     .jump .j-lights svg { color: var(--amber); } .jump .j-sched svg { color: var(--lavender); } .jump .j-wifi svg { color: var(--rose); } .jump .j-timers svg { color: var(--teal); }
     .cta-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-    .microcopy { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--faint); font-size: 14px; }
+    .microcopy { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; }
     .microcopy li { display: inline-flex; align-items: center; gap: 8px; }
-    .microcopy li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); opacity: 0.8; }
+    .microcopy li::before { content: ""; width: 8px; height: 4px; margin-top: -3px; border-left: 2px solid var(--teal); border-bottom: 2px solid var(--teal); transform: rotate(-45deg); }
 
     .shot {
       position: relative; border-radius: 16px; overflow: hidden; background: #0b1016; margin: 0;
@@ -247,7 +249,9 @@
     @media (max-width: 960px) {
       .hero-grid { grid-template-columns: 1fr; }
       .hero-shot { transform: none; }
+      /* Stacked under the screenshot, the evening reads as a static list. */
       .events { position: static; width: 100%; margin-top: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .event { animation: none; opacity: 1; transform: none; }
     }
     @media (max-width: 520px) { .events { grid-template-columns: 1fr; } }
 
@@ -275,18 +279,51 @@
     .pillar.lights { --accent: var(--amber); --accent-soft: var(--amber-soft); }
     .pillar.sched { --accent: var(--lavender); --accent-soft: var(--lavender-soft); }
     .pillar.wifi { --accent: var(--rose); --accent-soft: var(--rose-soft); }
+    .pillar::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(closest-side, var(--accent-soft), transparent 70%); pointer-events: none; }
+    .pillar-top { display: flex; justify-content: space-between; align-items: center; }
+    .pillar-num { font-family: var(--mono); font-size: 12.5px; color: var(--faint); letter-spacing: 0.08em; }
     .pillar-icon { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }
     .pillar-icon svg { width: 23px; height: 23px; }
     .pillar h3 { font-size: 22px; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pillar p { margin: 0; color: var(--muted); font-size: 15px; }
-    .pillar .more { margin-top: 4px; color: var(--accent); font-size: 14.5px; font-weight: 600; }
+    .pillar .more { padding-top: 2px; color: var(--accent); font-size: 14.5px; font-weight: 600; }
+    .pillar .more span { display: inline-block; transition: transform 0.2s ease; }
+    .pillar:hover .more span { transform: translateX(3px); }
+    .pillars .pillar { grid-template-rows: auto auto 1fr auto auto; }
+    /* Decorative mini views, one per pillar (aria-hidden). */
+    .mini { height: 64px; margin: 4px 0 2px; border-radius: 12px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 14px; }
+    .mini-lights i { position: relative; width: 22px; height: 22px; border-radius: 50%; background: var(--amber); }
+    .mini-lights i:nth-child(1) { box-shadow: 0 0 22px 4px rgba(245,184,61,0.55); }
+    .mini-lights i:nth-child(2) { opacity: 0.6; box-shadow: 0 0 14px 2px rgba(245,184,61,0.35); }
+    .mini-lights i:nth-child(3) { background: #2a3440; box-shadow: inset 0 0 0 1px var(--line-2); }
+    .mini-lights b { width: 52px; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--amber) 60%, rgba(255,255,255,0.1) 60%); }
+    .mini-week { gap: 5px; }
+    .mini-week i { width: 18px; height: 24px; border-radius: 6px; display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--faint); background: rgba(255,255,255,0.04); }
+    .mini-week i.on { color: #17132e; background: var(--lavender); }
+    .mini-week b { margin-left: 6px; font-family: var(--mono); font-size: 12.5px; font-weight: 400; color: var(--text); white-space: nowrap; }
+    .mini-wifi { gap: 8px; }
+    .mini-wifi i { width: 34px; height: 24px; border-radius: 7px; background: var(--rose-soft); box-shadow: inset 0 0 0 1px rgba(255,107,134,0.45); position: relative; }
+    .mini-wifi i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 2px; background: var(--rose); transform: translate(-50%, -50%) rotate(-35deg); border-radius: 2px; }
+    .mini-wifi i.ok { background: var(--teal-soft); box-shadow: inset 0 0 0 1px rgba(0,255,209,0.45); }
+    .mini-wifi i.ok::after { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); transform: translate(-50%, -50%); }
+    .mini-ring { gap: 14px; }
+    .mini-ring i { width: 44px; height: 44px; border-radius: 50%; background: conic-gradient(var(--teal) 0 270deg, rgba(255,255,255,0.08) 270deg 360deg); -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 74%); mask: radial-gradient(closest-side, transparent 72%, #000 74%); }
+    .mini-ring b { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--text); letter-spacing: 0.02em; }
     @media (max-width: 1040px) { .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 560px) { .pillars { grid-template-columns: 1fr; } }
     .works { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; color: var(--faint); font-size: 14px; }
     .works li { padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
     .works .label { padding: 0; background: none; box-shadow: none; color: var(--faint); margin-right: 4px; }
 
-    /* Feature rows */
+    /* Feature rows: each takes its pillar's accent. */
+    .feature { --accent: var(--teal); --accent-rgb: 0, 255, 209; }
+    .feature.lights { --accent: var(--amber); --accent-rgb: 245, 184, 61; }
+    .feature.sched, .feature.proof { --accent: var(--lavender); --accent-rgb: 155, 147, 214; }
+    .feature.wifi { --accent: var(--rose); --accent-rgb: 255, 107, 134; }
+    .feature .shot, .feature .diagram { box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--line), 0 40px 120px -50px rgba(var(--accent-rgb), 0.55); }
+    .feature .checks li::before { background: rgba(var(--accent-rgb), 0.12); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.5); }
+    .feature .checks li::after { border-color: var(--accent); }
+    .feature-copy .eyebrow { color: var(--accent); }
     .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(36px, 6vw, 88px); align-items: center; padding: 56px 0; }
     .feature + .feature { border-top: 1px solid var(--line); }
     .feature.flip .feature-copy { order: 2; }
@@ -336,13 +373,19 @@
     @media (max-width: 1040px) { .system-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 560px) { .system-grid { grid-template-columns: 1fr; } }
 
-    /* Steps */
-    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-    .step { padding: 30px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-    .step-num { font-family: var(--mono); font-size: 13px; color: var(--lavender); letter-spacing: 0.08em; }
-    .step h3 { margin: 14px 0 10px; }
+    /* Steps, joined by a line through their numbers */
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; position: relative; }
+    .step { position: relative; padding: 30px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+    /* A chevron in the gap leads to the next step. */
+    .step:not(:last-child)::after { content: ""; position: absolute; z-index: 2; right: -15px; top: 50%; width: 10px; height: 10px; border-top: 2px solid var(--line-2); border-right: 2px solid var(--line-2); transform: translateY(-50%) rotate(45deg); }
+    .step-dot { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2), 0 0 0 6px var(--surface); }
+    .step:nth-child(1) .step-dot { color: var(--amber); box-shadow: inset 0 0 0 1px rgba(245,184,61,0.5), 0 0 0 6px var(--surface); }
+    .step:nth-child(2) .step-dot { color: var(--lavender); box-shadow: inset 0 0 0 1px rgba(155,147,214,0.5), 0 0 0 6px var(--surface); }
+    .step:nth-child(3) .step-dot { color: var(--teal); box-shadow: inset 0 0 0 1px rgba(0,255,209,0.5), 0 0 0 6px var(--surface); }
+    .step-num { display: block; margin-top: 18px; font-family: var(--mono); font-size: 12.5px; color: var(--faint); letter-spacing: 0.12em; }
+    .step h3 { margin: 6px 0 10px; }
     .step p { margin: 0; color: var(--muted); font-size: 15.5px; }
-    @media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) { .steps { grid-template-columns: 1fr; } .step:not(:last-child)::after { right: 50%; top: auto; bottom: -15px; transform: translateX(50%) rotate(135deg); } }
 
     /* Safety */
     .safety { background: linear-gradient(180deg, var(--bg-2), var(--bg)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -388,8 +431,23 @@
     .verify > div, .dl-option { min-width: 0; }
     @media (max-width: 820px) { .dl-grid, .verify { grid-template-columns: minmax(0, 1fr); } }
 
-    /* FAQ */
-    .faq { display: grid; gap: 12px; max-width: 860px; }
+    /* FAQ: heading beside the questions on wide screens */
+    .faq-layout { display: grid; grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.5fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+    .faq-layout .section-head { position: sticky; top: 100px; margin-bottom: 0; }
+    .faq-layout .section-head p { margin: 0; color: var(--muted); font-size: 15.5px; }
+    @media (max-width: 900px) { .faq-layout { grid-template-columns: 1fr; } .faq-layout .section-head { position: static; } }
+    .faq { display: grid; gap: 12px; }
+    .faq details { transition: box-shadow 0.2s ease; }
+    .faq details[open] { box-shadow: inset 0 0 0 1px rgba(0, 255, 209, 0.28); }
+    .faq summary:hover { color: #fff; }
+
+    /* Closing call to action */
+    .final { padding: clamp(64px, 8vw, 104px) 0; text-align: center; border-top: 1px solid var(--line); overflow: hidden; }
+    .final::before { content: ""; position: absolute; left: 50%; bottom: -320px; width: 900px; height: 560px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(0, 255, 209, 0.14), transparent 70%); pointer-events: none; }
+    .final .wrap { position: relative; display: grid; justify-items: center; gap: 18px; }
+    .final h2 { max-width: 18ch; }
+    .final .lead { margin: 0; max-width: 52ch; }
+    .final .cta-row { justify-content: center; margin-top: 8px; }
     .faq details { border-radius: var(--radius-sm); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); padding: 0 22px; }
     .faq summary { cursor: pointer; list-style: none; padding: 20px 0; font-weight: 600; font-size: 16.5px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
     .faq summary::-webkit-details-marker { display: none; }
@@ -433,7 +491,7 @@
         <div>
           <span class="eyebrow">For Windows 10 &amp; 11 · <span data-fill="version-label">v11.5.2</span></span>
           <h1>Your lights, <span class="nowrap">Wi-Fi</span> and PC, <span class="glow">on your schedule.</span></h1>
-          <p class="lead">Lights Out runs your smart lights with scenes and light rules, starts things by date and time with repeats, and runs timers that can end with your PC sleeping or shutting down. Wi-Fi Guard can block chosen devices while a timer runs. Night Modes, focus blocking and a First Light sunrise are there when you want them.</p>
+          <p class="lead">Smart lights with scenes and light rules, schedules by date and time with repeats, Wi-Fi Guard for chosen devices, and timers that can end with your PC asleep or shut down. One Windows app that starts nothing until you say so.</p>
           <nav class="jump" aria-label="The four parts of Lights Out">
             <a class="j-lights" href="#lights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z"/></svg>Lights</a>
             <a class="j-sched" href="#schedules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Schedules</a>
@@ -507,28 +565,32 @@
         </div>
         <div class="pillars">
           <a class="pillar lights" href="#lights">
-            <span class="pillar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z"/></svg></span>
+            <span class="pillar-top"><span class="pillar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z"/></svg></span><span class="pillar-num" aria-hidden="true">01</span></span>
             <h3>Lights</h3>
             <p>Every WiZ, Philips Hue or webhook light on one page. Switch, dim and warm them, pick a scene, or save up to 16 looks of your own.</p>
-            <span class="more">The Lights page →</span>
+            <span class="mini mini-lights" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+            <span class="more">The Lights page <span aria-hidden="true">→</span></span>
           </a>
           <a class="pillar sched" href="#schedules">
-            <span class="pillar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span>
+            <span class="pillar-top"><span class="pillar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span><span class="pillar-num" aria-hidden="true">02</span></span>
             <h3>Schedules</h3>
             <p>Light rules and timer rules at a time you choose — weekly, monthly or on one date — on a month planner, with imported calendars too.</p>
-            <span class="more">Rules and repeats →</span>
+            <span class="mini mini-week" aria-hidden="true"><i>S</i><i class="on">M</i><i class="on">T</i><i class="on">W</i><i class="on">T</i><i class="on">F</i><i>S</i><b>7:30 PM</b></span>
+            <span class="more">Rules and repeats <span aria-hidden="true">→</span></span>
           </a>
           <a class="pillar wifi" href="#wifi">
-            <span class="pillar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/><path d="M1.5 9a15 15 0 0 1 21 0"/></svg></span>
+            <span class="pillar-top"><span class="pillar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/><path d="M1.5 9a15 15 0 0 1 21 0"/></svg></span><span class="pillar-num" aria-hidden="true">03</span></span>
             <h3>Wi-Fi <span class="tag">Experimental</span></h3>
             <p>Wi-Fi Guard can block chosen devices, or this PC's Wi-Fi, while a timer winds down — and asks for the block to be undone when it ends.</p>
-            <span class="more">How Wi-Fi Guard works →</span>
+            <span class="mini mini-wifi" aria-hidden="true"><i></i><i></i><i class="ok"></i></span>
+            <span class="more">How Wi-Fi Guard works <span aria-hidden="true">→</span></span>
           </a>
           <a class="pillar timers" href="#timers">
-            <span class="pillar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg></span>
+            <span class="pillar-top"><span class="pillar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg></span><span class="pillar-num" aria-hidden="true">04</span></span>
             <h3>Timers</h3>
             <p>Countdowns that end in sleep, shutdown, restart, hibernate, lock — or no PC action at all — with Test Mode, snooze and a cancel that works to the last second.</p>
-            <span class="more">Timers and endings →</span>
+            <span class="mini mini-ring" aria-hidden="true"><i></i><b>44:58</b></span>
+            <span class="more">Timers and endings <span aria-hidden="true">→</span></span>
           </a>
         </div>
         <ul class="plain works" aria-label="Works with">
@@ -541,9 +603,9 @@
     <!-- Feature rows -->
     <section id="features" style="padding-top: 0;" aria-label="Lights, schedules, Wi-Fi and timers in detail">
       <div class="wrap">
-        <div class="feature" id="lights">
+        <div class="feature lights" id="lights">
           <div class="feature-copy">
-            <span class="eyebrow amber">Lights</span>
+            <span class="eyebrow">Lights</span>
             <h3>Every light in the house, right now.</h3>
             <p>The Lights page lists each WiZ, Philips Hue or webhook light with on and off, level, and warmth or colour where the bulb takes it. <strong>All on</strong> and <strong>All off</strong> act on the room you show. A change here never starts, pauses or ends a timer, and never touches power or Wi-Fi.</p>
             <ul class="checks">
@@ -561,9 +623,9 @@
           </figure>
         </div>
 
-        <div class="feature flip" id="schedules">
+        <div class="feature sched flip" id="schedules">
           <div class="feature-copy">
-            <span class="eyebrow lav">Schedules</span>
+            <span class="eyebrow">Schedules</span>
             <h3>Set it by date and time, with repeats.</h3>
             <p>Light rules switch lights on, adjust the ones that are on, apply a scene or switch everything off. Timer rules start a countdown. Both run at the time you choose — on chosen weekdays, on days of the month, or on one date — and both show on the month planner.</p>
             <ul class="checks">
@@ -581,9 +643,9 @@
           </figure>
         </div>
 
-        <div class="feature" id="wifi">
+        <div class="feature wifi" id="wifi">
           <div class="feature-copy">
-            <span class="eyebrow rose">Wi-Fi</span>
+            <span class="eyebrow">Wi-Fi</span>
             <h3>Take chosen devices offline while a timer winds down.</h3>
             <p>Wi-Fi Guard is experimental and off by default. When the wind-down starts, it can block the devices you pick through a supported router or your own webhook, or turn off this PC's Wi-Fi adapter. When the timer finishes, Lights Out asks for the block to be undone.</p>
             <ul class="checks">
@@ -611,7 +673,7 @@
           </figure>
         </div>
 
-        <div class="feature flip" id="timers">
+        <div class="feature timers flip" id="timers">
           <div class="feature-copy">
             <span class="eyebrow">Timers</span>
             <h3>A countdown that ends the way you choose.</h3>
@@ -631,9 +693,9 @@
           </figure>
         </div>
 
-        <div class="feature" id="proof">
+        <div class="feature proof" id="proof">
           <div class="feature-copy">
-            <span class="eyebrow lav">Proof</span>
+            <span class="eyebrow">Proof</span>
             <h3>Real runs. Real receipts.</h3>
             <p>Every run leaves a local receipt: when it started, every snooze, how it ended. Lights Out records what it asked Windows to do — and never claims the PC really powered off when it can't know.</p>
             <ul class="checks">
@@ -695,17 +757,17 @@
         </div>
         <div class="steps">
           <article class="step">
-            <span class="step-num">01 — CONNECT</span>
+            <span class="step-dot" aria-hidden="true">1</span><span class="step-num">CONNECT</span>
             <h3>Add your lights</h3>
             <p>Point Lights Out at your WiZ bulbs, your Philips Hue bridge or a webhook, then choose Verify. It checks the connection and never changes a light.</p>
           </article>
           <article class="step">
-            <span class="step-num">02 — SCHEDULE</span>
+            <span class="step-dot" aria-hidden="true">2</span><span class="step-num">SCHEDULE</span>
             <h3>Pick the times</h3>
             <p>Add light rules and timer rules with the repeats you want, and try any timer in Test Mode first. Nothing runs by itself until you turn it on.</p>
           </article>
           <article class="step">
-            <span class="step-num">03 — RUN</span>
+            <span class="step-dot" aria-hidden="true">3</span><span class="step-num">RUN</span>
             <h3>See what happened</h3>
             <p>Rules run on this PC while Lights Out is open, and each one leaves a record. A timer can be cancelled right up until the power request is sent to Windows.</p>
           </article>
@@ -829,10 +891,11 @@
 
     <!-- FAQ -->
     <section id="faq" style="padding-top: 0;">
-      <div class="wrap">
+      <div class="wrap faq-layout">
         <div class="section-head">
           <span class="eyebrow">Questions</span>
           <h2>Good to know</h2>
+          <p>Something not covered here? The <a href="https://github.com/lazelife420-spec/Lights-out#readme">README</a> explains every feature in detail, and you can <a href="https://github.com/lazelife420-spec/Lights-out/issues">ask on GitHub</a>.</p>
         </div>
         <div class="faq">
           <details>
@@ -871,6 +934,22 @@
             <summary>How do I uninstall it?</summary>
             <p>Use Add/Remove Programs (installer) or delete the folder (portable). The uninstaller removes exactly the files it installed, and its own login item and scheduled tasks.</p>
           </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing call to action -->
+    <section class="final" aria-labelledby="final-title">
+      <div class="wrap">
+        <span class="eyebrow">Free for Windows 10 &amp; 11</span>
+        <h2 id="final-title">Your lights, <span class="nowrap">Wi-Fi</span> and PC, on your schedule.</h2>
+        <p class="lead">Free and open source, with no account. Try any timer in Test Mode first: nothing powers off until you choose a real ending.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#download">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/lazelife420-spec/Lights-out">Read the source</a>
         </div>
       </div>
     </section>
