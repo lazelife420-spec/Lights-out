@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (after v11.7.0)
+
+- Lights: **LIFX and Govee** over your local network, no account or cloud
+  key. Settings › Lighting › Wi-Fi lights now finds WiZ, LIFX and Govee
+  lights together, and each light has a brand. LIFX writes count only when
+  the bulb acknowledges them; Govee writes are read back. The Lights page,
+  light rules, fades and a run's dim and off work the same for every brand.
+  WiZ presets stay WiZ only. Govee needs LAN Control on in the Govee Home
+  app. Tested against simulated lights only, not real LIFX or Govee bulbs.
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
