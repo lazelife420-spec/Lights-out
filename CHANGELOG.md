@@ -2,6 +2,11 @@
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
+- Pricing copy no longer says "nothing free becomes paid" next to Pro
+  features that are free in v11.7.0. The site, README, landing, sales copy,
+  beta welcome and PRICING.md now say: free in v11.7.0, kept by everyone who
+  uses v11.7.0 through a free founder key, Pro for new users after that.
+
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
   (Android, installs over 11.6.0). Release notes in
   [docs/RELEASE_NOTES_11.7.0.md](docs/RELEASE_NOTES_11.7.0.md); the one
@@ -82,10 +87,11 @@
     the real app in Test Mode (throwaway profile, QA power lock) and cuts it
     with ffmpeg.
 - **Pricing and launch story** ([docs/PRICING.md](docs/PRICING.md)). Lights Out
-  stays free; Lights Out Pro (coming after v11.7.0; v11.7.0 itself ships every feature free) is a one-time $19 key for
-  whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by
-  device and sunset-aware light rules. Nothing that ships free today becomes
-  paid. The product page leads with "Put the whole house to bed. Prove it
+  stays free. v11.7.0 ships every feature free; after it, whole-house Modes,
+  the signed nightly proof timeline, Wi-Fi off-times by device and
+  sunset-aware light rules become Lights Out Pro, a one-time $19 key, for new
+  users. Everyone who uses v11.7.0 before Pro opens keeps them with a free
+  founder key. The product page leads with "Put the whole house to bed. Prove it
   happened." and gains a Pricing section and a "Will it stay free?" answer;
   the landing and sales copy carry the same story.
 - **Offline license keys** (`electron/license.js`, not yet wired into the app).

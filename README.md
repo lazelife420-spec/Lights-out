@@ -46,9 +46,11 @@ cancel.
 ### Free. Local. No account.
 
 - **No account.** Nothing to sign up for.
-- **No subscription.** Everything in the current release is free, and nothing
-  that ships free becomes paid. Lights Out Pro, planned after v11.7.0, is a
-  one-time $19 key for new extras ([pricing](docs/PRICING.md)).
+- **No subscription.** Everything in v11.7.0 is free. After it, whole-house
+  Modes, the nightly proof timeline, Wi-Fi off-times by device and sunset light
+  rules become Lights Out Pro, a one-time $19 key, for new users; if you use
+  v11.7.0 before Pro opens, you keep them with a free founder key. The core
+  stays free for everyone ([pricing](docs/PRICING.md)).
 - **No ads. No telemetry.** Your data stays on your machine.
 - **No cloud.** Receipts and settings live in `AppData`, never a server.
 
