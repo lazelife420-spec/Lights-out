@@ -84,7 +84,7 @@ object PhoneTimerStore {
             Intent(c, PhoneTimerService::class.java).setAction(action).putExtra("runId", t.runId)
                 .putExtra("seconds", seconds),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val builder = NotificationCompat.Builder(c, LIVE_CHANNEL).setSmallIcon(R.drawable.ic_moon)
+        val builder = NotificationCompat.Builder(c, LIVE_CHANNEL).setSmallIcon(R.drawable.ic_stat_live, view.iconLevel)
             .setContentTitle(view.title).setContentText(view.text)
             .setContentIntent(open(c)).setOnlyAlertOnce(true).setOngoing(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

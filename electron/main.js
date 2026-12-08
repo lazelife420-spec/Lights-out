@@ -60,6 +60,9 @@ function withoutTimerDevices(config) {
   if (!held.size || !config || config.provider === 'adapter') return config;
   return { ...config, deviceMacs: (config.deviceMacs || []).filter(mac => !held.has(wifiTimers.macKey(mac))) };
 }
+// Last Wi-Fi Guard state it confirmed; the live tray logo shows a blue dot
+// while the internet is blocked. Only a confirmed block or restore moves it.
+let wifiBlockedNow = false;
 const wifiLifecycle = require('./wifiGuardLifecycle').createLifecycle({
   blockingAllowed: true,
   journal: wifiRecoveryJournal,
@@ -75,6 +78,10 @@ const wifiLifecycle = require('./wifiGuardLifecycle').createLifecycle({
       recordProofEvent({ kind: status.blocked ? 'wifi.blocked' : 'wifi.restored', provider: status.provider });
     } else if (status && status.success === false && status.code !== 'WIFI_BLOCKING_UNAVAILABLE') {
       recordProofEvent({ kind: 'wifi.failed', provider: status.provider });
+    }
+    if (status && status.success === true && (status.blocked === true || status.blocked === false)) {
+      wifiBlockedNow = status.blocked;
+      try { updateTrayText(); } catch { /* the live logo never breaks Wi-Fi Guard */ }
     }
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-guard-status', status);
     if (status.recoveryRequired) showNativeNotification('Lights Out', status.error);
@@ -334,6 +341,42 @@ async function ensureTrayIcons() {
 let mainWindow;
 let widgetWindow = null;
 let tray = null;
+// The live logo (liveLogo.js): the tray ring shows the time left, Test Mode
+// or REAL, pause, completion and a Wi-Fi Guard block, redrawn only when what
+// it shows changes (at most liveLogo.PROGRESS_STEPS times a run).
+const liveLogoModule = require('./liveLogo');
+let liveTrayLogo = null;
+
+function liveTrayImage(force) {
+  try {
+    if (!liveTrayLogo) liveTrayLogo = liveLogoModule.createLiveLogo({ nativeImage });
+    if (force) liveTrayLogo.reset();
+    return liveTrayLogo.update({
+      running: timerState.running,
+      paused: timerState.paused,
+      completing: isCompletionInFlight(),
+      dryRun: timerState.running || timerState.paused || isCompletionInFlight()
+        ? timerState.dryRun
+        : Boolean((settingsStore.getSection('app') || {}).dryRun),
+      totalSeconds: timerState.totalSeconds,
+      remainingSeconds: timerState.remainingSeconds,
+      wifiBlocked: wifiBlockedNow
+    });
+  } catch (error) {
+    writeStartupLog('Live tray logo failed', { message: error && error.message });
+    liveTrayLogo = null;
+    return undefined;
+  }
+}
+
+// Sets the tray image from the live logo; falls back to the pre-built dot
+// icons if drawing ever fails. null = nothing changed.
+function applyTrayImage(fallback, force) {
+  if (!tray || tray.isDestroyed()) return;
+  const image = liveTrayImage(force);
+  if (image) tray.setImage(image);
+  else if (image === undefined && fallback) tray.setImage(fallback);
+}
 let miniMode = false;
 let widgetMode = false;
 let timerInterval = null;
@@ -704,7 +747,7 @@ async function createTray() {
   tray = new Tray(trayIcons.idle);
   refreshTrayMenu();
 
-  updateTrayText();
+  updateTrayText(true);
   tray.on('click', toggleMainWindow);
 }
 
@@ -760,6 +803,7 @@ function refreshTrayMenu() {
         label: appDryRun ? 'Test Mode · quick starts won’t power off' : 'Real actions on · quick starts shut down',
         enabled: false
       },
+      ...trayHouseModeItems(),
       { label: 'Start 28 min', click: () => startQuickTimer({ minutes: 28, origin: 'tray' }) },
       { label: 'Start 1 hour', click: () => startQuickTimer({ minutes: 60, origin: 'tray' }) }
     ],
@@ -774,6 +818,18 @@ function refreshTrayMenu() {
   ]);
 
   tray.setContextMenu(contextMenu);
+}
+
+// One tap from the tray, when a whole-house Mode exists. Never throws into
+// the menu build.
+function trayHouseModeItems() {
+  try {
+    const mode = savedHouseModes()[0];
+    if (!mode) return [];
+    return [{ label: `Put the house to bed · ${String(mode.name).slice(0, 40)}`, click: () => { startHouseModeFromTray(); } }];
+  } catch {
+    return [];
+  }
 }
 
 // The tray menu and the taskbar thumbnail toolbar show the same snooze cost.
@@ -888,6 +944,7 @@ function cancelFromTaskbar() {
 // replace their result.
 function refreshShellSurfaces() {
   try {
+    updateTrayText();
     refreshTrayMenu();
   } catch (error) {
     writeStartupLog('Tray menu refresh failed', { message: error && error.message });
@@ -970,20 +1027,21 @@ function emitTimerUpdate(type, data = {}) {
   if (type !== 'tick' && type !== 'cancelled') applyTaskbarPresence();
 }
 
-function updateTrayText() {
+function updateTrayText(forceImage) {
   if (!tray) return;
+  const wifiNote = wifiBlockedNow ? ' · Wi-Fi blocked' : '';
 
   if (!timerState.running && !timerState.paused) {
     const appDryRun = Boolean((settingsStore.getSection('app') || {}).dryRun);
-    tray.setToolTip(`Lights Out - idle · ${appDryRun ? 'Test Mode' : 'Real actions on'}`);
-    if (trayIcons) tray.setImage(trayIcons.idle);
+    tray.setToolTip(`Lights Out - idle · ${appDryRun ? 'Test Mode' : 'Real actions on'}${wifiNote}`);
+    applyTrayImage(trayIcons && trayIcons.idle, forceImage);
     return;
   }
 
   const phaseTag = timerState.phase === 'dim' ? 'Winding Down' : timerState.phase === 'lastlight' ? 'Last Light' : '';
   const prefix = timerState.paused ? 'Paused' : (phaseTag || 'Running');
-  tray.setToolTip(`Lights Out - ${prefix}, ${formatTime(timerState.remainingSeconds)} left · ${timerState.dryRun ? 'Test Mode' : 'REAL ' + formatAction(timerState.action)}`);
-  if (trayIcons) tray.setImage(timerState.dryRun ? trayIcons.test : trayIcons.real);
+  tray.setToolTip(`Lights Out - ${prefix}, ${formatTime(timerState.remainingSeconds)} left · ${timerState.dryRun ? 'Test Mode' : 'REAL ' + formatAction(timerState.action)}${wifiNote}`);
+  applyTrayImage(trayIcons && (timerState.dryRun ? trayIcons.test : trayIcons.real), forceImage);
 }
 
 function clearTimerInterval() {
@@ -4250,13 +4308,38 @@ ipcMain.handle('save-house-modes', async (event, modes) => {
 });
 ipcMain.handle('start-house-mode', async (event, id) => {
   if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  return startHouseModeNow(id, 'this-pc');
+});
+
+// The tray's "Put the house to bed": the first whole-house Mode, the same
+// one the home screen's one-tap button runs, through the same path. It says
+// what really happened in a notification, Test Mode included.
+async function startHouseModeFromTray() {
+  const mode = savedHouseModes()[0];
+  if (!mode) return;
+  try {
+    const res = await startHouseModeNow(mode.id, 'tray');
+    if (res && res.success) {
+      showNativeNotification('Lights Out', res.dryRun
+        ? `${mode.name}: Test Mode run started. Nothing will power off.`
+        : `${mode.name}: the house is winding down. Cancel from the tray.`);
+    } else {
+      showNativeNotification('Lights Out', (res && res.message) || 'The house did not start winding down. Nothing was changed.');
+    }
+  } catch (error) {
+    writeStartupLog('Tray house mode failed', { message: error && error.message });
+    showNativeNotification('Lights Out', 'The house did not start winding down. Nothing was changed.');
+  }
+}
+
+async function startHouseModeNow(id, origin) {
   const mode = savedHouseModes().find(item => item.id === id);
   if (!mode) return { success: false, code: 'UNKNOWN_MODE', message: 'That house mode no longer exists. Nothing was changed.' };
   if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it before starting another.' };
   const ctx = houseModeContext();
   const plan = houseModes.planStart(mode, ctx);
   // 1. The timer first: a refused start changes nothing else.
-  const started = startTimer({ ...plan.timer, origin: 'this-pc', startOrigin: 'house-mode' });
+  const started = startTimer({ ...plan.timer, origin: origin === 'tray' ? 'tray' : 'this-pc', startOrigin: 'house-mode' });
   if (!started || !started.success) {
     return { success: false, code: (started && started.code) || 'NOT_STARTED', message: (started && (started.error || started.message)) || 'The timer did not start. Nothing was changed.' };
   }
@@ -4289,7 +4372,7 @@ ipcMain.handle('start-house-mode', async (event, id) => {
     }
   }
   return { success: true, id: mode.id, name: mode.name, dryRun: ctx.dryRun, steps };
-});
+}
 
 // Override Tax IPC.
 ipcMain.handle('assess-snooze-cost', async () => {
