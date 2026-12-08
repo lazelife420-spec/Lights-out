@@ -59,8 +59,9 @@ cancel.
 The one automatic outbound connection is the update check: an HTTPS request for
 The Proof Foundry's public release record
 (`https://theprooffoundry.com/truth/products/lights-out.json`) when the app starts
-and every 4 hours while it runs. There is no setting to turn it off, and there is
-no GitHub or other fallback source. If a newer version is listed, a
+and every 4 hours while it runs. Turn it off in Settings › About & updates
+(**Check for updates automatically**); **Check for updates** still works when you
+press it. There is no GitHub or other fallback source. If a newer version is listed, a
 SHA-256-verified file is downloaded from `downloads.theprooffoundry.com` to your
 Downloads folder, and only when you click **Download**. A copy installed with Setup
 gets that version's installer: quit Lights Out and run it to upgrade the

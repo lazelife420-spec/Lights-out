@@ -155,7 +155,15 @@ Offline portable interchange is now implemented in LO-RIE-1; see
 `ROUTINE_INTERCHANGE_V1.md` for versioning, validation, inactive import,
 capability review, native adoption and file-only qualification boundaries.
 
-Remaining engineering: independently timed action offsets, future interchange
+Imported calendars (desktop) can start their countdown before or after an
+event: Schedule › each provider's **Countdown starts** (1 hour, 30 or 15 min
+before; at the start; 15 or 30 min after), stored as
+`calendar.importedEvents.<source>.offsetMinutes` and read only through
+`calendarProviders.importedEventPolicy`. The occurrence key and the end stay
+the event's own; Auto-start looks back far enough to cover the largest offset.
+
+Remaining engineering: independently timed offsets for each action inside a
+routine (timer, warm, off), future interchange
 format migrations, explicitly secured local
 handoff and availability negotiation. These are not silently represented as
 implemented. Hardware/OEM reliability and Android production distribution
