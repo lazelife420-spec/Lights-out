@@ -405,6 +405,9 @@ const DEFAULTS = {
     // default; weeklyRecapLastSent is the local day it was last shown.
     weeklyRecapNotify: false,
     weeklyRecapLastSent: null,
+    // Automatic update check (updater.js): at launch and every 4 hours. On by
+    // default; when off, Lights Out only checks when you press Check for updates.
+    autoUpdateCheck: true,
     calendarAutoStart: false,
     // Autopilot Bedtime: learns your pattern and auto-starts the timer. OFF by default.
     autopilotEnabled: false,

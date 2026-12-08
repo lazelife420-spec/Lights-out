@@ -11,6 +11,10 @@
   (a one-time rule is switched off instead); 30 min later is the same
   "just this one" move as dragging the marker. Both save through the
   Schedule page's own path.
+- Settings › About & updates: **Check for updates automatically** (on by
+  default). Off, Lights Out never goes online by itself to look for a new
+  version; **Check for updates** still works when pressed. Applies at once
+  (stops or starts the 4-hour check).
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 

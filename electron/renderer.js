@@ -555,6 +555,7 @@ const els = {
   czAmbient: document.getElementById('cz-ambient'),
   chkIdleDetect: document.getElementById('chk-idle-detect'),
   chkStillHere: document.getElementById('chk-still-here'),
+  chkAutoUpdateCheck: document.getElementById('chk-auto-update-check'),
   chkWeeklyRecap: document.getElementById('chk-weekly-recap'),
   chkBedtimeReminder: document.getElementById('chk-bedtime-reminder'),
   chkCalendarAutostart: document.getElementById('chk-calendar-autostart'),
