@@ -41,7 +41,9 @@ function proofNightEventText(e) {
   switch (e.kind) {
     case 'timer.started': return `Timer started${e.action ? `, ending in ${PROOF_ACTION_WORD[e.action] || e.action}` : ''}${test}`;
     case 'timer.ended': return `Timer ${PROOF_RESULT_WORD[e.result] || e.result}${e.test && e.result !== 'dry_run_completed' ? test : ''}`;
-    case 'lights.off': return e.confirmed ? 'Lights off, confirmed' : `Lights off not confirmed${e.code ? ` (${e.code})` : ''}`;
+    case 'lights.off': return e.confirmed
+      ? `Lights off, confirmed${e.attempts === 2 ? ' on the second try' : ''}`
+      : `Lights off not confirmed${e.attempts === 2 ? ' after a second try' : ''}${e.code ? ` (${e.code})` : ''}`;
     case 'wifi.blocked': return 'Wi-Fi blocked';
     case 'wifi.restored': return 'Wi-Fi restored';
     case 'wifi.failed': return 'Wi-Fi change not confirmed';

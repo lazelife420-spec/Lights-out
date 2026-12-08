@@ -106,7 +106,7 @@ test('the tick and completion both refuse a stale real run before any power step
   const complete = liftFunction(mainSource, 'completeTimer');
   assert.match(complete, /const endIfStale = \(\) => \{\s*if \(completionOptions\.dryRun \|\| !isCompletionStale\(completionOptions\.endsAt\)\) return false;/, 'one stale check for real runs');
   const lastLight = complete.indexOf('await playLastLightRitual(');
-  const lightsOff = complete.indexOf('await switchRunLightsOff()');
+  const lightsOff = complete.indexOf('await lightsOffSecondTry.lightsOffWithSecondTry(() => switchRunLightsOff()');
   const dispatch = complete.indexOf('await executePowerAction(');
   const first = complete.indexOf('if (endIfStale()) return;');
   const second = complete.indexOf('if (endIfStale()) return;', first + 1);

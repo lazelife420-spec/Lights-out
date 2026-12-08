@@ -2,6 +2,14 @@
 
 ## Unreleased (after v11.7.0)
 
+- Lights: **second try at lights off.** When the final light-off of a real
+  run does not confirm every light (a lost Wi-Fi or Zigbee command), Lights
+  Out sends the same off once more before the power request. A timeout is
+  never tried again, and there is never a third try, so the power request
+  waits at most one more bounded light-off. The run receipt and the nightly
+  proof say "confirmed on the second try" or "not confirmed after a second
+  try". Other smart-home apps' users often report a routine that "leaves one
+  lamp on"; see /mnt/project-files/research/COMPETITORS_2026-12.md.
 - Phone: the finished-timer notification now reads "Timer finished" and the
   finished screen says "Timer finished." instead of "Lights out. Stars up.";
   the foreground-service description says "phone timers", not "bedtime timers".

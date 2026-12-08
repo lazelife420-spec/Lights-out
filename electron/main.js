@@ -42,6 +42,7 @@ const companionFirewall = require('./companionFirewall');
 const capabilityTruth = require('./capabilityTruth');
 const media = require('./media');
 const unsavedGuard = require('./unsavedGuard');
+const lightsOffSecondTry = require('./lightsOffSecondTry');
 const family = require('./family');
 const remoteControl = require('./remoteControl');
 const wifiGuard = require('./wifiGuard');
@@ -1874,14 +1875,18 @@ async function completeTimer() {
   if (endIfStale()) return;
   // Lights off now, after every still-cancellable step and the stale check,
   // just before the power request. Bounded, so a dead bridge cannot hold the
-  // shutdown; a light that did not confirm is recorded, never retried.
+  // shutdown. A light that did not confirm gets one second try
+  // (lightsOffSecondTry.js; never after a timeout), then is recorded.
   if (quitRequested) return;
   if (!completionOptions.dryRun && smartLights.getConfig().enabled) {
-    const lightsOff = await switchRunLightsOff();
+    const offPass = await lightsOffSecondTry.lightsOffWithSecondTry(() => switchRunLightsOff(),
+      { stillCurrent: () => !quitRequested && (!completingReceiptId || activeReceiptId === completingReceiptId) });
+    const lightsOff = offPass.result;
     smartLights.resetSmartLightState();
     recordProofEvent({ kind: 'lights.off', source: 'timer', confirmed: Boolean(lightsOff && lightsOff.success === true),
-      code: lightsOff && lightsOff.success === true ? null : (lightsOff && lightsOff.code) || 'UNKNOWN' });
-    if (!lightsOff || lightsOff.success !== true) recordLightsOffShortfall(completingReceiptId, lightsOff);
+      code: lightsOff && lightsOff.success === true ? null : (lightsOff && lightsOff.code) || 'UNKNOWN', attempts: offPass.attempts });
+    if (!lightsOff || lightsOff.success !== true) recordLightsOffShortfall(completingReceiptId, lightsOff, offPass);
+    else if (offPass.attempts === 2) recordLightsOffSecondTry(completingReceiptId, offPass);
     if (completingReceiptId && activeReceiptId !== completingReceiptId) return;
   }
   if (quitRequested) return;
@@ -1922,21 +1927,37 @@ function switchRunLightsOff() {
   return Promise.race([off, timeout]).finally(() => clearTimeout(timer));
 }
 
+// Every light confirmed off, but only on the second try: the run receipt says
+// so, so a light that keeps missing the first command shows up over time.
+function recordLightsOffSecondTry(receiptId, pass) {
+  const firstCode = pass && typeof pass.firstCode === 'string' ? pass.firstCode : 'UNKNOWN';
+  writeStartupLog('Smart lights off confirmed on the second try', { receiptId, firstCode });
+  if (!receiptId) return;
+  try {
+    const receipt = runReceipts.getReceiptById(receiptId);
+    runReceipts.updateRunReceipt(receiptId, {
+      lightsOff: { confirmed: true, attempts: 2, firstCode },
+      notes: [receipt && receipt.notes, `Lights: confirmed off on the second try (first try: ${firstCode}).`].filter(Boolean).join(' ')
+    });
+  } catch { /* the receipt note never blocks the power request */ }
+}
+
 // A light-off that did not fully confirm (PARTIAL, timeout, bridge error) is
 // written to startup.log and the run receipt. It never blocks or delays the
 // power request beyond the bound above. Messages carry counts, never
 // addresses or credentials.
-function recordLightsOffShortfall(receiptId, res) {
+function recordLightsOffShortfall(receiptId, res, pass = { attempts: 1 }) {
   const r = res && typeof res === 'object' ? res : {};
   const code = typeof r.code === 'string' ? r.code.slice(0, 40) : 'UNKNOWN';
   const detail = typeof r.message === 'string' ? r.message.replace(/\s+/g, ' ').slice(0, 160) : '';
-  const note = `Lights: not every light confirmed off (${code}${detail ? `: ${detail}` : ''}).`;
+  const tries = pass && pass.attempts === 2 ? ' after a second try' : '';
+  const note = `Lights: not every light confirmed off${tries} (${code}${detail ? `: ${detail}` : ''}).`;
   writeStartupLog('Smart lights off not fully confirmed', { receiptId, provider: r.provider || smartLights.getConfig().provider, code, timedOut: r.timedOut === true });
   if (!receiptId) return;
   try {
     const receipt = runReceipts.getReceiptById(receiptId);
     runReceipts.updateRunReceipt(receiptId, {
-      lightsOff: { confirmed: false, code },
+      lightsOff: { confirmed: false, code, attempts: pass && pass.attempts === 2 ? 2 : 1 },
       notes: [receipt && receipt.notes, note].filter(Boolean).join(' ')
     });
   } catch { /* best-effort: the receipt never blocks the power request */ }
