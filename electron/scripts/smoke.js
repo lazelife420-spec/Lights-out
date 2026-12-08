@@ -1270,7 +1270,7 @@ check('production truth: UI feedback follows observable state', () => {
   assertMatch(htmlSrc, /id="nav-stats" data-ns-tab="stats"/, 'every nav item needs a stable id');
   assert((htmlSrc.match(/class="ns-nav-item/g) || []).length === 8, 'unified shell must have exactly 8 nav items (Lights added by LIGHT_CONTROL_V1)');
   assertMatch(htmlSrc, /id="readiness-strip"/, 'Tonight must expose the readiness strip');
-  for (const rdy of ['rdy-phone', 'rdy-lights', 'rdy-network', 'rdy-safety']) {
+  for (const rdy of ['rdy-phone', 'rdy-lights', 'rdy-safety']) {
     assertMatch(htmlSrc, new RegExp(`id="${rdy}"`), `readiness strip missing ${rdy}`);
   }
   assertMatch(htmlSrc, /id="testmode-pill"/, 'TEST MODE/REAL ACTION truth pill must exist');
@@ -1298,7 +1298,7 @@ check('production truth: legacy labels and unsupported claims are removed', () =
   for (const legacy of ['WITCHCRAFT', 'MONEY', 'HARD STOP', 'BEASTMODE']) {
     assert(!htmlSrc.includes(legacy), `legacy quick-start label still exposed: ${legacy}`);
   }
-  assertMatch(htmlSrc, /Estimated Bedtime Deficit/, 'estimated bedtime metric must not claim measured sleep debt');
+  assertMatch(htmlSrc, /Estimated Sleep Debt<\/h4>\s*<p class="debt-note">[^<]*not measured sleep/, 'the sleep debt metric is labelled Estimated and says it is not measured sleep');
   assertMatch(htmlSrc, /Routine Consistency Score/, 'app-use score must not claim to be a sleep score');
   assert(!/Sleep Score|Sleep Rich|Critical Debt|Deep Debt/.test(`${companionHtml}\n${focusRenderer}`), 'companion/focus surfaces must not infer sleep quality from timer receipts');
   assert(!/100 - \(report\.snoozeRate \|\| 0\).*on-time/.test(rendererSrc), 'no-snooze percentage must not be relabeled as on-time');
@@ -3321,8 +3321,10 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
   assert(schAt > 0 && schEnd > schAt, '#ns-panel-sch missing');
   const sch = htmlSrc.slice(schAt, schEnd);
   assertMatch(htmlSrc, /<section class="ns-main-panel sch-page" id="ns-panel-sch" style="display:none" aria-labelledby="sch-title">/, 'Schedule is one labelled page section');
-  const order = ['id="sch-title"', 'id="sch-next"', 'id="sch-rules"', 'id="sch-once"', 'id="sch-calendars"'].map(t => sch.indexOf(t));
-  assert(order.every(p => p > 0) && order.every((p, i) => i === 0 || p > order[i - 1]), 'Schedule order: head, sch-next, sch-rules, sch-once, sch-calendars');
+  const order = ['id="sch-title"', 'id="sch-next"', 'id="sch-rules"', 'id="sch-calendars"'].map(t => sch.indexOf(t));
+  assert(order.every(p => p > 0) && order.every((p, i) => i === 0 || p > order[i - 1]), 'Schedule order: head, sch-next, sch-rules, sch-calendars');
+  // Screen map (2026-12-08): One time only moved to the Timer's Custom timer.
+  assert(!sch.includes('id="sch-once"') && htmlSrc.indexOf('id="sch-once"') > htmlSrc.indexOf('id="custom-timer"') && htmlSrc.indexOf('id="sch-once"') < htmlSrc.indexOf('id="ns-play-btn"'), '#sch-once lives in the Custom timer, before Start');
   assert(!emoji.test(sch), 'no emoji in the Schedule markup');
 
   // Exactly one Auto-start switch, in the #sch-next hero (Fire 09), outside
@@ -3332,7 +3334,7 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
   for (const id of ['cal-auto-start', 'sch-arm-hint', 'sch-arm-mode']) assert(heroSlice.includes(`id="${id}"`), `#sch-next must hold #${id}`);
   assert(!heroSlice.includes('id="cal-cfg-'), '#cal-auto-start lives in #sch-next, outside every cal-cfg-* panel');
   assert(!/id="sch-next-armed"/.test(htmlSrc) && !/sch-next-armed/.test(calSrc), 'the duplicate armed pill is gone (the switch is the arm state)');
-  const rulesSlice = sch.slice(sch.indexOf('id="sch-rules"'), sch.indexOf('id="sch-once"'));
+  const rulesSlice = sch.slice(sch.indexOf('id="sch-rules"'), sch.indexOf('id="sch-light-rules"'));
   for (const id of ['schedule-rules-list', 'btn-add-schedule-rule', 'schedule-rule-form']) assert(rulesSlice.includes(`id="${id}"`), `#sch-rules must hold #${id}`);
   // Both switches write the one persisted field and mirror main's answer.
   assertMatch(calSrc, /els\.calAutoStart\?\.addEventListener\('change', \(\) => \{ void setScheduleAutoStart\(els\.calAutoStart\.checked\); \}\);/, '#cal-auto-start must write through setScheduleAutoStart');
@@ -3367,7 +3369,7 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
 
   // One night only: action word from state, hint + Tonight note from the same
   // value inputSeconds() reads, hidden while a run is active.
-  const once = sch.slice(sch.indexOf('id="sch-once"'), sch.indexOf('id="sch-calendars"'));
+  const once = htmlSrc.slice(htmlSrc.indexOf('id="sch-once"'), htmlSrc.indexOf('<!-- /sch-once -->'));
   for (const id of ['chk-schedule', 'schedule-time', 'schedule-hint', 'sch-once-action']) assert(once.includes(`id="${id}"`), `#sch-once must hold #${id}`);
   assert(!/Shut down at a specific/.test(htmlSrc), "no hard-coded 'Shut down' label");
   const hint = p03FnBody(rendererSrc, 'updateScheduleHint');
@@ -3422,7 +3424,7 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
   assert(!/achievement-card|\?\?\?|history-block|strokeDashoffset/.test(streaksFn), 'renderStreaks draws no achievement cards, locked ??? cards, 30-day blocks or ring');
   assert(!/getAchievementsCatalog/.test(p03FnBody(rendererSrc, 'loadStreaks')), 'loadStreaks no longer reads the achievements catalog');
   for (const id of ['btn-copy-weekly-report', 'btn-export-streaks']) assertMatch(routine, new RegExp(`class="btn-secondary btn-compact[^"]*" id="${id}"><svg class="chip-glyph"`), `#${id} is a compact glyph button`);
-  assert(/Estimated Bedtime Deficit/.test(routine) && /Routine Consistency Score/.test(routine) && /not measured sleep/.test(routine), 'the deficit, score and not-measured-sleep wording stay visible');
+  assert(/Estimated Sleep Debt/.test(routine) && /Routine Consistency Score/.test(routine) && /not measured sleep/.test(routine), 'the deficit, score and not-measured-sleep wording stay visible');
   const streakNum = rules.find(r => r.selector === '.proof-routine .streak-number');
   assert(streakNum && !/amber/.test(streakNum.body), 'the Routine streak number is not amber');
   const streakClick = rendererSrc.slice(rendererSrc.indexOf("els.streakCallout?.addEventListener('click'"), rendererSrc.indexOf("document.getElementById('btn-celebration-dismiss')"));
@@ -5050,8 +5052,8 @@ check('Fire 03 shell', () => {
   const stripAt = htmlSrc.indexOf('<section class="readiness-strip" id="readiness-strip" aria-label="Readiness">');
   const strip = htmlSrc.slice(stripAt, htmlSrc.indexOf('</section>', stripAt));
   const rows = [...strip.matchAll(/<button type="button" class="rdy-row" data-rdy-go="([^"]+)">([\s\S]*?)<\/button>/g)];
-  assert(rows.length === 4 && !/<div class="rdy-row"/.test(strip), 'the four readiness rows are buttons');
-  const want = { 'rdy-phone': 'device-card-phone', 'rdy-lights': 'device-card-lights', 'rdy-network': 'device-card-phone', 'rdy-safety': 'settings:power-safety' };
+  assert(rows.length === 3 && !/<div class="rdy-row"/.test(strip) && !/rdy-network/.test(htmlSrc), 'the three readiness rows are buttons (Network folded into Phone)');
+  const want = { 'rdy-phone': 'device-card-phone', 'rdy-lights': 'device-card-lights', 'rdy-safety': 'settings:power-safety' };
   for (const [, go, inner] of rows) {
     const id = (inner.match(/<span class="rdy-value" id="(rdy-[a-z]+)">/) || [])[1];
     assert(id && want[id] === go, `${id} opens ${want[id]} (got ${go})`);
@@ -5540,7 +5542,7 @@ check('Fire 09 schedule', () => {
   assert(/min-width:\s*148px/.test((rule('#sch-rules .sch-rule .schedule-rule-actions') || {}).body || ''), "the actions reserve room for 'Delete?'");
 
   // The rule editor: real labels, a named days group, a dark two-column grid.
-  const form = sch.slice(sch.indexOf('id="schedule-rule-form"'), sch.indexOf('id="sch-once"'));
+  const form = sch.slice(sch.indexOf('id="schedule-rule-form"'), sch.indexOf('id="sch-light-rules"'));
   for (const id of ['rule-label', 'rule-time', 'rule-duration', 'rule-action']) assert(form.includes(`<label for="${id}">`) && form.includes(`id="${id}"`), `#${id} has a label[for]`);
   assertMatch(form, /<div class="day-toggle-grid" id="rule-days" role="group" aria-label="Active days">/, 'the days group is a named group');
   assert(/>Save rule<\/button>/.test(form) && /Start a timer · minutes/.test(form), 'sentence-case Save, explicit timer action label');
@@ -5551,7 +5553,7 @@ check('Fire 09 schedule', () => {
   assert(/@media \(max-width: 560px\)\s*\{\s*#sch-rules #schedule-rule-form \{ grid-template-columns: minmax\(0, 1fr\); \}/.test(fire), 'single column under 560px');
 
   // One night only: no empty native box while off; an honest toast.
-  const once = sch.slice(sch.indexOf('id="sch-once"'), sch.indexOf('id="sch-calendars"'));
+  const once = htmlSrc.slice(htmlSrc.indexOf('id="sch-once"'), htmlSrc.indexOf('<!-- /sch-once -->'));
   assertMatch(once, /<input type="datetime-local" id="schedule-time"/, '#schedule-time keeps its id, type and place');
   assert(/display:\s*none/.test((rule('#sch-once .schedule-controls:not(:has(#chk-schedule:checked)) #schedule-time') || {}).body || ''), '#schedule-time is hidden while #chk-schedule is unchecked');
   assertMatch(once, /Not saved\. Starts nothing by itself\./, 'the One night only note');

@@ -41,3 +41,6 @@ body.mini-mode .page-jump { display: none; }
 @media (prefers-reduced-motion: reduce) { .page-jump-chip { transition: none; } }
 /* Headings take focus for screen readers after a jump; no ring needed. */
 [data-jump-focus]:focus { outline: none; }
+/* Anything scrolled into view (a calendar day, a focused field) stops below
+   the sticky bar instead of under it. */
+.dashboard:has(> #ns-panel-sch:not([style*="display:none"]):not([style*="display: none"])) { scroll-padding-top: 72px; }

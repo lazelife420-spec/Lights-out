@@ -243,3 +243,55 @@ svg.analog-clock .analog-digital {
   stroke: var(--clock-dial-color, #10151c); stroke-width: 2.6px; stroke-opacity: 0.9;
   font-variant-numeric: tabular-nums lining-nums;
 }
+
+/* Readiness rail, trimmed (screen map 2026-12-08): three cells now (Phone,
+   Lights, Safety), and Lights steps aside while the one-tap card above
+   already lists the lights. Columns follow however many cells show. */
+body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #readiness-strip {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+#ns-panel-lib:has(#one-tap:not([hidden])) #readiness-strip .rdy-row[data-rdy-go="device-card-lights"] { display: none; }
+
+/* End at a set time (moved from Schedule, screen map 2026-12-08): the same
+   switch row the Schedule page uses, inside the Custom timer. */
+#sch-once .sch-arm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+#sch-once .sch-arm:hover { border-color: var(--border-strong); }
+#sch-once .sch-arm input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 20px;
+  margin: 0 0 0 auto;
+  border-radius: var(--radius-pill);
+  background: #223040;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+#sch-once .sch-arm input[type="checkbox"]::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform var(--dur-base) var(--ease-out), background var(--dur-base) ease;
+}
+#sch-once .sch-arm input[type="checkbox"]:checked { background: rgba(var(--accent-rgb), 0.32); border-color: var(--accent-cyan); }
+#sch-once .sch-arm input[type="checkbox"]:checked::before { transform: translateX(14px); background: var(--accent-cyan); }
+#sch-once .sch-arm input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }

@@ -441,7 +441,6 @@ const els = {
   testmodePill: document.getElementById('testmode-pill'),
   rdyPhone: document.getElementById('rdy-phone'),
   rdyLights: document.getElementById('rdy-lights'),
-  rdyNetwork: document.getElementById('rdy-network'),
   rdySafety: document.getElementById('rdy-safety'),
   chkRunLogin: document.getElementById('chk-run-login'),
   focusBlocklist: document.getElementById('focus-blocklist'),
@@ -3049,14 +3048,12 @@ async function updateReadiness(force = false) {
     if (els.rdyPhone) {
       const phone = describePhoneReadiness(rc);
       els.rdyPhone.textContent = phone.label;
-      els.rdyPhone.title = rc?.statusLabel || phone.label;
+      // The network reach (formerly its own cell) rides in the tooltip.
+      const reach = mode === 'wifi' ? `Wi-Fi · ${rc.lanIp}` : mode === 'local' ? 'This PC only' : 'Local only';
+      els.rdyPhone.title = `${rc?.statusLabel || phone.label} · ${reach}`;
       els.rdyPhone.classList.toggle('ok', phone.tone === 'ok' || phone.tone === 'live');
       els.rdyPhone.classList.toggle('warn', phone.tone === 'warn');
       els.rdyPhone.classList.toggle('real', phone.tone === 'error');
-    }
-    if (els.rdyNetwork) {
-      els.rdyNetwork.textContent = mode === 'wifi' ? `Local · ${rc.lanIp}`
-        : mode === 'local' ? 'This PC only' : 'Local only';
     }
   } catch {
     if (els.rdyPhone) {

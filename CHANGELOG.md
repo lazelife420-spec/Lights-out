@@ -2,6 +2,14 @@
 
 ## Unreleased (after v11.7.0)
 
+- Last screen map items: **One time only** moved from Schedule into the
+  Timer's Custom timer ("Shutdown at a set time", same behaviour, not saved);
+  the Timer status rail drops the Network cell (it repeated Phone; its words
+  are in the Phone tooltip) and hides Lights while the one-tap card already
+  lists them; Proof's **Estimated Bedtime Deficit** is now **Estimated Sleep
+  Debt** (still "not measured sleep"). Schedule's sticky bar no longer hides
+  a day or field scrolled into view.
+
 - Screen map follow-ups: new installs no longer get four starter My Modes
   (Movie Night repeated a whole-house Mode; upgraders keep theirs, and
   deleting every My Mode no longer brings them back). The starter Schedule
