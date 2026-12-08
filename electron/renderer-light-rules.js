@@ -835,7 +835,9 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     if (target) { target.setAttribute('aria-invalid', 'true'); target.focus(); }
   }
 
-  function openForm(id, opener) {
+  // onDate (the month planner's day sheet): a new rule starts as a one-date
+  // rule on that day ("YYYY-MM-DD"), ready to switch to a repeat.
+  function openForm(id, opener, onDate = null) {
     disarmDelete();
     editingId = id || null;
     returnFocus = opener || btnAdd;
@@ -843,7 +845,9 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     formTitle.textContent = rule ? `Edit “${rule.label}”` : 'New light rule';
     btnSave.textContent = rule ? 'Save changes' : 'Save light rule';
     clearError();
-    writeForm(M.formFromRule(rule, today()));
+    const values = M.formFromRule(rule, today());
+    if (!rule && M.validDate(onDate)) { values.repeat = 'once'; values.date = onDate; }
+    writeForm(values);
     form.hidden = false;
     btnAdd.setAttribute('aria-expanded', 'true');
     syncForm();
@@ -947,6 +951,14 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   window.refreshLightRules = () => { if (form.hidden) void load(); };
   // A copy of the saved rules, for the month planner (renderer-calendar.js).
   window.plannerLightRules = () => rules.map(rule => ({ ...rule }));
+  // The day sheet's words for when a rule runs ("Sunset", "30 min before
+  // sunset") and its door into this editor for one date or one rule.
+  window.plannerLightRuleWhen = rule => (rule && rule.sun ? M.sunText(rule.sun) : null);
+  window.plannerOpenLightRule = (id, onDate, opener) => {
+    if (id && !rules.some(r => r.id === id)) return false;
+    openForm(id || null, opener || null, id ? null : onDate);
+    return true;
+  };
   setInterval(() => { if (!document.hidden) refreshNextLabels(); }, 30000);
   void load();
   wireHueBridge();

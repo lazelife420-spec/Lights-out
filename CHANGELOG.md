@@ -39,6 +39,13 @@
   Analog and Hybrid clocks are unchanged. Detecting another app in full
   screen needs a Windows call Electron does not offer, so it is not done.)
 
+- Schedule › Plan by date: tap any day to open a **day sheet** that lists
+  everything planned that day in time order (timers, light changes and Wi-Fi
+  timers, each with its time and what it does, and an Edit button) and adds a
+  new **timer**, **light change** or **Wi-Fi timer** on that date. A new item
+  starts as a one-date rule; switch Repeat to make it weekly or monthly. Wi-Fi
+  timers now show on the calendar too (green outline chips). A past day can't
+  get new items, and Add Wi-Fi timer waits until Wi-Fi Guard is set up.
 - Android phone app: redesigned to look like the desktop app, ported from
   its own styles. The top bar carries the desktop wordmark (the lamp,
   LIGHTS and the broken O) with the lamp's teal beam across the page, over
@@ -135,6 +142,14 @@
   way). Hovering shows MIN and HR beside the ring, and the readout names the
   side while you drag, with the live length and end time. Arrow keys and Page
   Up/Down are unchanged. The duration box now fits three digits.
+- Goodnight pre-check: when you tap **Put the house to bed** on a real run,
+  Lights Out first refreshes the Mode's plan and asks your WiZ or Hue lights
+  whether they answer (a read only; nothing changes). If any are offline, you
+  hear a low two-note heads-up and the notice says so ("Heads up: 2 of 3
+  lights did not answer just now."). Otherwise you hear the usual start notes.
+  Sounds follow the Sound setting. Test Mode reads nothing from the lights. The
+  check never holds the tap for more than 2.5 seconds; a slow read says
+  nothing. Steps the card already shows as not set up are not repeated.
 - One tap: the Timer screen now leads with one big **Put the house to bed**
   button. It runs your first whole-house Mode through the same path as Modes ›
   Whole house › Start, and the card says line by line what will happen (this
