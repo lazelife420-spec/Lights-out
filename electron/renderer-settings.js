@@ -323,6 +323,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   // Restore persisted toggle states for new features.
   if (els.chkIdleDetect) els.chkIdleDetect.checked = !!app.idleDetectionEnabled;
   if (els.chkStillHere) els.chkStillHere.checked = app.stillHerePause === true;
+  if (els.chkAutoUpdateCheck) els.chkAutoUpdateCheck.checked = app.autoUpdateCheck !== false;
   if (els.chkWeeklyRecap) els.chkWeeklyRecap.checked = app.weeklyRecapNotify === true;
   if (els.chkBedtimeReminder) els.chkBedtimeReminder.checked = app.bedtimeReminderEnabled !== false;
   // #chk-calendar-autostart is not an app-section field: it mirrors
@@ -1022,6 +1023,9 @@ function setupCustomizeHandlers() {
   });
   els.chkStillHere?.addEventListener('change', () => {
     api.saveAppSettings?.({ app: { stillHerePause: els.chkStillHere.checked } });
+  });
+  els.chkAutoUpdateCheck?.addEventListener('change', () => {
+    api.saveAppSettings?.({ app: { autoUpdateCheck: els.chkAutoUpdateCheck.checked } });
   });
   els.chkWeeklyRecap?.addEventListener('change', () => {
     api.saveAppSettings?.({ app: { weeklyRecapNotify: els.chkWeeklyRecap.checked } });

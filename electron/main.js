@@ -3391,6 +3391,7 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
     // User-initiated: a failed write (Test Mode, Force) must reject so the UI
     // says so, instead of silently reverting at the next launch.
     settingsStore.updateSection('app', settings.app, { requireSave: true });
+    if (Object.prototype.hasOwnProperty.call(settings.app, 'autoUpdateCheck')) applyAutoUpdateCheck();
     // A Test Mode toggle reaches the tray and the desktop widget immediately.
     updateTrayText();
     refreshTrayMenu();
@@ -3549,7 +3550,26 @@ ipcMain.handle('get-wake-alarm-status', async () => {
   return alarm.getWakeAlarmStatus();
 });
 
-// Auto-update checker
+// Auto-update checker. Settings › About & updates can turn the automatic
+// check (launch + every 4 hours) off; Check for updates still works then.
+function onUpdateFound(result) {
+  if (!result.available) return;
+  showNativeNotification('Lights Out Update', `v${result.latestVersion} available. Click to download.`);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('update-available', result);
+  }
+}
+let autoUpdateCheckRunning = false;
+function applyAutoUpdateCheck() {
+  const wanted = settingsStore.getSection('app').autoUpdateCheck !== false;
+  if (wanted && !autoUpdateCheckRunning) {
+    updater.startPeriodicCheck(onUpdateFound);
+    autoUpdateCheckRunning = true;
+  } else if (!wanted && autoUpdateCheckRunning) {
+    updater.stopPeriodicCheck();
+    autoUpdateCheckRunning = false;
+  }
+}
 ipcMain.handle('check-for-update', async () => {
   return updater.checkForUpdate();
 });
@@ -5196,15 +5216,8 @@ app.whenReady().then(async () => {
   // If launched via --first-light, run the First Light sunrise sequence.
   if (launchOptions.firstLight) firstLightDelivery.request(process.argv);
 
-  // Start periodic update checker.
-  updater.startPeriodicCheck((result) => {
-    if (result.available) {
-      showNativeNotification('Lights Out Update', `v${result.latestVersion} available. Click to download.`);
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('update-available', result);
-      }
-    }
-  });
+  // Start the periodic update checker, unless the user turned it off.
+  applyAutoUpdateCheck();
 
   // Companion + family remote control. Listeners are registered once; the
   // servers only bind when the user explicitly enables remote control.
