@@ -83,8 +83,6 @@
   one tap in Test Mode and the receipts. `scripts/demo-capture.js` follows the
   new first run.
 
-## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
-
 - **Studio Store: make, share and install clock faces and timers.** Clock
   Studio now has four tabs:
   - **Custom faces** is a layer editor for two separate faces. A clock face
@@ -112,6 +110,9 @@
     saved as it came. An installed preset becomes a Mode that never starts on its own
     and never uses Force or Mute. Its ending is shown before you install.
     Plan: [docs/STORE_V1.md](docs/STORE_V1.md).
+
+## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
+
 - Wi-Fi Guard: **Hitron gateways** (Shaw, Rogers and other ISPs: CGNM,
   CGN3, CGNV4, CODA). Uses the gateway's Device Filter in Block Listed mode
   with Lights Out's own rules only, reads it back before saying blocked, and
