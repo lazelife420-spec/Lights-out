@@ -19,7 +19,7 @@ import java.util.concurrent.Executors
 
 /**
  * Full-screen camera that scans the desktop app's pairing QR and returns the
- * encoded companion URL (http://PC-IP:58732/?t=TOKEN) to MainActivity.
+ * encoded companion URL (http://PC-IP:58732/?host=PC-IP%3A58732#k=PHONE_KEY; older desktops used ?t=TOKEN) to MainActivity.
  *
  * The caller (MainActivity) is responsible for holding CAMERA permission before
  * launching this activity.

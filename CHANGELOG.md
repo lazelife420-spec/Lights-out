@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - **Studio Store: make, share and install clock faces and timers.** Clock
   Studio now has four tabs:
@@ -28,6 +28,78 @@
     and never uses Force or Mute. Its ending is shown before you install.
     Plan: [docs/STORE_V1.md](docs/STORE_V1.md).
 
+- Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
+  (Android, installs over 11.6.0). Release notes in
+  [docs/RELEASE_NOTES_11.7.0.md](docs/RELEASE_NOTES_11.7.0.md); the one
+  owner step before the tag is
+  [docs/release/OWNER_HARDWARE_CHECK_11.7.0.md](docs/release/OWNER_HARDWARE_CHECK_11.7.0.md).
+  `docs/ROADMAP.md` and `docs/ANDROID_STANDALONE_ROADMAP.md` are refreshed.
+
+- Wi-Fi timers, By device: under the Wi-Fi timers list, each Wi-Fi Guard
+  device and the times its Wi-Fi is off, on one line. Give a device a name
+  ("Sam's tablet"; display only, stored in `wifiGuard.deviceNames`, never
+  used to block) or press **Add off-time** to open a new Wi-Fi timer for just
+  that device. Blocking still goes by MAC through the same Wi-Fi timer engine.
+
+- Wi-Fi timers (not yet qualified on a real router): a **Wi-Fi timers** section on
+  the Schedule page blocks chosen Wi-Fi Guard devices for a window, through
+  your router or webhook, and gives Wi-Fi back at the end. **Run Wi-Fi timers**
+  is off by default. A start the PC sleeps through is missed, never started
+  late; an end always happens, at the next launch or wake if it has to (a
+  block is kept if Lights Out quits or the PC shuts down in the window). A
+  timer never starts a countdown, never touches power or lights, and never
+  uses this PC's Wi-Fi adapter. A bedtime run in the window can still shut
+  the PC down, and never undoes a timer's block. See
+  [docs/WIFI_TIMERS_V1.md](docs/WIFI_TIMERS_V1.md).
+- Nightly proof (Proof page): one signed receipt per night, noon to noon,
+  covering timer runs, lights off, Wi-Fi blocked and restored, and Schedule
+  rules that ran or were missed. Each night is chained to the one before and
+  signed with an Ed25519 key made on this PC (wrapped by Windows when
+  available). Quiet nights are sealed too, so a removed night shows. Export
+  proof saves a file anyone can check offline with
+  `electron/scripts/verify-night-proof.js` or plain `ssh-keygen -Y verify`.
+  The receipt states its limits: Windows power outcomes stay unverified. See
+  [docs/NIGHTLY_PROOF_V1.md](docs/NIGHTLY_PROOF_V1.md).
+- Timer on the lock screen, Still here? pause, weekly recap:
+  - Android: the running phone Timer is a live notification shown in full on
+    the lock screen, with a countdown, a progress bar and Pause/Resume,
+    +5 min and Cancel. It uses a new "Live Timer" channel that never makes a
+    sound or vibrates. +5 min uses the timer's own snooze rule (24 h limit).
+  - Desktop: Settings > "Still here?" (off by default). If you are using the
+    PC (OS idle time under 30 s) as a run enters its last minute, the run
+    pauses instead of ending under you. Once per run, never for the No PC
+    action ending, and the pause is written on the run's receipt.
+  - Desktop: Routine > This week adds a recap: missed runs and schedules,
+    light schedule results, snoozes and Still here? pauses, all counted from
+    receipts and the routine ledger. An opt-in Sunday notification
+    (from 10:00) gives the week's nights, streak and missed count.
+
+- **README** catches up with `main`: Clock Studio, the live Timer ring and
+  dragging the next Schedule start, Copy diagnostics, a link to the trust page
+  ([docs/TRUST.md](docs/TRUST.md)), and the free-core / Pro plan from
+  [docs/PRICING.md](docs/PRICING.md). Docs only.
+- **Launch prep for the first 10 users.**
+  - **What Lights Out does to your network and power**
+    ([docs/TRUST.md](docs/TRUST.md), site page `docs/trust.html`, linked from
+    the site footer): every connection the app can make and every power
+    action it can take. Unit tests check its hosts, ports, user agent, update
+    interval and power commands against the code, and fail when a new
+    outbound host appears that the page does not name.
+    `electron/scripts/build-trust-page.js` builds the HTML from the Markdown.
+  - **Report a problem without being tracked.** Settings › Advanced gains
+    **Copy diagnostics** (an allow-listed, plain-text summary: versions,
+    Test Mode, which features are on, how the last run ended; no addresses,
+    keys, logins, names or paths; nothing is sent) and **Open bug form on
+    GitHub**. New GitHub issue forms: bug report (with a privacy check) and
+    beta signup.
+  - **First run for new users.** The first screen says what Lights Out is
+    for; the wizard shows "Step N of 3"; **Skip, start in Test Mode** leaves
+    setup safely (Skip never picks Real); Test Mode is marked "Recommended
+    for a first run"; finishing names the next step for the mode chosen.
+  - **Beta welcome guide** ([docs/BETA_WELCOME.md](docs/BETA_WELCOME.md)) and
+    `electron/scripts/demo-capture.js`, which records the 60-second demo from
+    the real app in Test Mode (throwaway profile, QA power lock) and cuts it
+    with ffmpeg.
 - **Pricing and launch story** ([docs/PRICING.md](docs/PRICING.md)). Lights Out
   stays free; Lights Out Pro (coming after v11.7.0; v11.7.0 itself ships every feature free) is a one-time $19 key for
   whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by
@@ -50,6 +122,41 @@
   Studio with edits you have not saved or put in use asks first (**Keep
   editing** or **Close without saving**). The colour reset buttons all read
   **Reset** and say what they reset to.
+- Android (standalone app, separate release train): **Clock Studio** comes to
+  the phone. Tap **Clock Studio** under the Timer clock to design the analog
+  clock: start from the six desktop starter faces (shown as small clock
+  previews), pick a style, numbers, size, the date, five colours, the second
+  hand's shape and motion, and night dimming, with a live preview that stays
+  in view and a preview time to check how it looks at night. Save faces to
+  **My faces** (up to 24), open one to edit and **Save changes** or rename
+  it, delete with a second tap, and **Use this face** to put it on the Timer
+  page (it switches the Timer clock to Analog if the countdown ring was
+  showing). Share a face with Android's share sheet, copy it, save or open a
+  `.lightsout-face.json` file, or paste one: it is the desktop's face format,
+  checked by the same code (`clockFaces.js` is bundled byte-for-byte), so
+  faces move between the PC and the phone both ways. Closing or pressing Back
+  with unsaved edits asks first. Faces are appearance only and stay on this
+  phone; they never touch the reminder, lights or routines.
+- Sunset-aware light rules: a light rule can run **at sunset or sunrise**,
+  up to 3 hours before or after, so lights warm as it gets dark all year.
+  Sunset is worked out on this PC with no network, for a place you enter
+  (latitude and longitude) or, until then, a guess from the PC's time zone
+  (shown on the Schedule page with today's times). A day the sun does not set
+  has no occurrence. The timing is stored beside the rules
+  (`calendar.lightRuleSun`), so an older build keeps the rule and runs it at
+  its set time. All other light-rule rules (Run light rules off by default,
+  5-minute lateness bound, ledger claim, QA loopback only) are unchanged.
+- Whole-house Modes: a **Whole house** section at the top of Modes. One tap
+  starts the timer and, for that run, sets a light scene and (if you choose)
+  blocks the Wi-Fi Guard devices. Wi-Fi comes back when the timer ends or is
+  cancelled, through the run's own Wi-Fi Guard session, so the power action
+  still waits for a confirmed restore. Three starting presets (Quiet Evening,
+  Movie Night, All Off), editable, up to 8. The timer starts first: a refused
+  start changes nothing. Test Mode and QA launches never block Wi-Fi; QA
+  launches reach only loopback lights. Wi-Fi blocking needs a router or
+  webhook provider (not this PC's own Wi-Fi adapter). The Quiet House preset
+  on the "Not available yet" shelf now points to Whole house.
+
 - Engineering audit follow-up (see
   [docs/audit/ENGINEERING_AUDIT_2026-12-08.md](docs/audit/ENGINEERING_AUDIT_2026-12-08.md)):
   - Autopilot keeps its start on the wall clock. It used to set one timer
@@ -67,7 +174,40 @@
     installs as an update over 11.2.0.
   - A proposal for separate phone, short-code and family pairing secrets:
     [docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md](docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md).
-    Not implemented.
+
+- Schedule, calendar import: the Google and Outlook setup now says what each
+  connection can really do. A Google API key reads only a publicly shared
+  calendar, so a private one should use iCal Feed with its secret iCal
+  address. A Microsoft Graph access token stops working after about an hour,
+  so the help text points to Outlook's published ICS link instead of "Get
+  from Azure AD app registration".
+- Electron proofs (`clock-studio`, `suspend-probe`, `light-control`,
+  `calendar`): `--out` now creates its folder before the final JSON write, so
+  a failing step reports its own error instead of a masking `ENOENT`.
+- Release proof without rented trust (tooling only; nothing is signed or
+  published yet):
+  - Owner-held checksum signature: `electron/scripts/release-signature.js`
+    signs `SHA256SUMS.txt` with the owner's own Ed25519 SSH key through
+    `ssh-keygen -Y sign` (the script never reads the key) and verifies
+    `SHA256SUMS.txt.sig` against the public key pinned in
+    `electron/release-signing/allowed_signers`. The verifier accepts real
+    OpenSSH signatures and refuses tampered sums, unpinned keys and other
+    namespaces. No key is pinned yet. `release-artifacts.js verify` checks a
+    signature when one is present (`--require-signature` to insist), and the
+    Proof Foundry kit carries the signature and public key into the record.
+    This is not Authenticode: SmartScreen still sees an unsigned installer.
+  - Reproducible Windows builds: the suspend helper is compiled with
+    `/debug-` and its build time and random module id are derived from its
+    content (`pe-deterministic.js`), the one known per-build difference.
+    `compare-builds.js` compares two build manifests file by file, and the
+    new "Reproducible build check" workflow builds a commit twice on separate
+    Windows runners and compares them.
+  - Reality Gate receipts: `build-proof-foundry-kit.js --receipt <file>`
+    publishes an exported receipt that names the release's source commit and
+    both artifact hashes, and links it from the truth record (`receiptId`,
+    `receiptUrl`, `REALITY_GATE`). A receipt that does not bind the release is
+    refused.
+  - `docs/VERIFYING_A_RELEASE.md` explains all four checks for users.
 
 - Desktop UI polish:
   - Timer: the plan's end time ("11:58 PM · today") stays on one line at every
@@ -100,6 +240,33 @@
   desktop. In New routine, a long option label wraps beside its radio button
   instead of dropping under it. Days outside the month in the calendar are
   readable (4.6:1 contrast).
+
+- Secure phone pairing (audit M2 and L1). The pairing secret no longer
+  travels over the network:
+  - The saved pairing token is now a master secret that never leaves the PC.
+    The phone gets its own key derived from it, and family PC-to-PC commands
+    use a second derived key. Regenerate still replaces everything at once.
+  - The phone proves it holds its key by answering a one-time challenge from
+    the PC. The key is not in the page address, the connection request or
+    the browser history, and a recorded login cannot be replayed.
+  - The QR code and link carry the phone key after `#`, which a browser and
+    the Android app never send over the network. The master token is in no
+    link.
+  - The 6-character code is its own random code. It works for one phone,
+    for 10 minutes, and is replaced after 10 wrong guesses. Wrong guesses
+    make only that device wait (30 seconds, doubling up to 5 minutes), so one
+    device on the network can no longer block pairing for everyone until a
+    restart.
+  - Family commands must be signed, less than a minute old and never seen
+    before; failures make the sending address wait.
+  - Already-paired phones keep working: the page turns the old saved token
+    into the new key on the phone the next time it opens. If a phone keeps
+    opening an old `?t=` link (an older Android app or an old QR photo),
+    Phone Companion says so and suggests updating the app or pressing
+    Regenerate.
+  - Android: the app reads the key from the `#k=` part of a scanned link,
+    keeps the derived key instead of the raw token, and hides both forms in
+    debug logs.
 
 - Android (standalone app, separate release train): the phone uses the same
   names as the desktop. The **Tonight** tab is now **Timer**, its heading is

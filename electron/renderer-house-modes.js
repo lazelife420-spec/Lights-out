@@ -1,0 +1,256 @@
+/* global api, showToast */
+// Whole-house Modes on the Modes page (houseModes.js): one tap starts the
+// timer and, for that run, sets the lights and Wi-Fi Guard.
+//
+// - Main validates every mode again on save and start; nothing here is
+//   trusted for safety.
+// - Names and scene names come from the user: they are written with
+//   textContent only. No markup is built from data.
+// - A browser preview (no Electron bridge) hides the section.
+
+// ── Model (pure; unit-tested in test/house-modes.test.js) ──────────────────
+const HouseModesModel = (() => {
+  'use strict';
+  const ACTIONS = Object.freeze([['sleep', 'Sleep'], ['shutdown', 'Shut down'], ['hibernate', 'Hibernate'], ['lock', 'Lock']]);
+  const MAX_NAME = 32;
+  const ID = /^house-[a-z0-9-]{1,40}$/;
+
+  function newId(modes, random = Math.random) {
+    const taken = new Set((modes || []).map(mode => mode && mode.id));
+    for (let n = 0; n < 64; n++) {
+      const id = `house-${Math.floor(random() * 0x7fffffff).toString(36)}`;
+      if (ID.test(id) && !taken.has(id)) return id;
+    }
+    return `house-${Date.now().toString(36)}`;
+  }
+
+  // Editor fields -> a stored mode (main checks it again).
+  function fromFields(fields) {
+    const name = String(fields.name || '').replace(/[\x00-\x1f\x7f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+    let lights = null;
+    const scene = String(fields.scene || '');
+    const match = /^(builtin|saved):([a-z0-9][a-z0-9-]{0,39})$/.exec(scene);
+    if (match) lights = { kind: match[1], id: match[2] };
+    const minutes = Math.round(Number(fields.minutes));
+    return {
+      id: fields.id,
+      name,
+      lights,
+      wifi: fields.wifi === 'block' ? 'block' : 'leave',
+      minutes: Number.isFinite(minutes) ? minutes : 0,
+      action: ACTIONS.some(([value]) => value === fields.action) ? fields.action : 'sleep'
+    };
+  }
+
+  // What the start notice says, from main's answer.
+  function startMessage(result) {
+    if (!result || !result.success) return (result && result.message) || 'The house mode did not start. Nothing was changed.';
+    const s = result.steps || {};
+    const bits = [`${result.name} started${result.dryRun ? ' in Test Mode, nothing will power off' : ''}.`];
+    if (s.lights && s.lights.status === 'done') bits.push('Lights set.');
+    else if (s.lights && s.lights.status === 'failed') bits.push(`Lights: ${s.lights.reason}.`);
+    if (s.wifi && s.wifi.status === 'pending') bits.push('Blocking Wi-Fi until the timer ends.');
+    else if (s.wifi && s.wifi.reason && s.wifi.reason !== 'left as it is') bits.push(`Wi-Fi not blocked: ${s.wifi.reason}.`);
+    return bits.join(' ');
+  }
+
+  // The card's honest line for what will be skipped right now.
+  function caveats(plan) {
+    const out = [];
+    if (!plan) return out;
+    if (plan.lights && !plan.lights.run && plan.lights.reason !== 'left as they are') out.push(`Lights skipped: ${plan.lights.reason}`);
+    if (plan.wifi && !plan.wifi.run && plan.wifi.reason !== 'left as it is') out.push(`Wi-Fi skipped: ${plan.wifi.reason}`);
+    return out;
+  }
+
+  return { ACTIONS, MAX_NAME, newId, fromFields, startMessage, caveats };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = HouseModesModel;
+
+// ── Page ───────────────────────────────────────────────────────────────────
+(function initHouseModes() {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  const $ = id => document.getElementById(id);
+  const section = $('house-modes-section');
+  if (!section) return;
+  const hasApi = typeof api !== 'undefined' && api && typeof api.listHouseModes === 'function';
+  if (!hasApi) { section.hidden = true; return; }
+
+  let state = { modes: [], max: 8 };
+  let scenes = { builtIn: [], saved: [] };
+  let editing = null; // id or 'new'
+  let busy = false;
+
+  const toast = (msg, type = 'info') => {
+    if (typeof showToast === 'function') showToast(msg, type, 5000);
+  };
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  async function load() {
+    try {
+      const res = await api.listHouseModes();
+      if (!res || !res.success) { section.hidden = true; return; }
+      state = res;
+      section.hidden = false;
+      render();
+    } catch { section.hidden = true; }
+  }
+
+  async function loadScenes() {
+    try {
+      const res = typeof api.listLightScenes === 'function' ? await api.listLightScenes() : null;
+      if (res && res.success) scenes = { builtIn: res.builtIn || [], saved: (res.saved || []).filter(s => s.matchesProvider !== false) };
+    } catch { /* the editor still offers "Leave lights alone" */ }
+  }
+
+  function card(mode) {
+    const li = el('li', 'hm-card');
+    li.dataset.id = mode.id;
+    const text = el('div', 'hm-card-text');
+    text.appendChild(el('strong', 'hm-card-name', mode.name));
+    text.appendChild(el('span', 'hm-card-summary', mode.summary || ''));
+    const notes = HouseModesModel.caveats(mode.plan);
+    if (notes.length) text.appendChild(el('span', 'hm-card-note', notes.join(' · ')));
+    li.appendChild(text);
+    const actions = el('div', 'hm-card-actions');
+    const start = el('button', 'btn-primary btn-compact hm-start', 'Start');
+    start.type = 'button';
+    start.addEventListener('click', () => startMode(mode.id));
+    const edit = el('button', 'btn-quiet btn-compact hm-edit', 'Edit');
+    edit.type = 'button';
+    edit.addEventListener('click', async () => { await loadScenes(); editing = mode.id; render(); });
+    actions.append(start, edit);
+    li.appendChild(actions);
+    return li;
+  }
+
+  function field(labelText, input) {
+    const label = el('label', 'hm-field');
+    label.appendChild(el('span', 'hm-field-label', labelText));
+    label.appendChild(input);
+    return label;
+  }
+
+  function option(select, value, text, selected) {
+    const opt = el('option', null, text);
+    opt.value = value;
+    if (selected) opt.selected = true;
+    select.appendChild(opt);
+  }
+
+  function editor(mode) {
+    const form = el('form', 'hm-editor');
+    form.noValidate = true;
+    const name = el('input', null);
+    name.type = 'text';
+    name.autocomplete = 'off';
+    name.spellcheck = false;
+    name.maxLength = HouseModesModel.MAX_NAME;
+    name.value = mode ? mode.name : '';
+    name.placeholder = 'e.g. Quiet Evening';
+    const scene = el('select', null);
+    const current = mode && mode.lights ? `${mode.lights.kind}:${mode.lights.id}` : '';
+    option(scene, '', 'Leave lights alone', !current);
+    for (const s of scenes.builtIn) option(scene, `builtin:${s.id}`, s.name, current === `builtin:${s.id}`);
+    for (const s of scenes.saved) option(scene, `saved:${s.id}`, s.name, current === `saved:${s.id}`);
+    if (current && !scene.value) option(scene, current, 'Current scene', true);
+    const wifi = el('select', null);
+    option(wifi, 'leave', 'Leave Wi-Fi on', !mode || mode.wifi !== 'block');
+    option(wifi, 'block', 'Block Wi-Fi Guard devices until the timer ends', mode && mode.wifi === 'block');
+    const minutes = el('input', null);
+    minutes.type = 'number'; minutes.min = '1'; minutes.max = '1440'; minutes.step = '1';
+    minutes.value = String(mode ? mode.minutes : 30);
+    const action = el('select', null);
+    for (const [value, text] of HouseModesModel.ACTIONS) option(action, value, text, (mode ? mode.action : 'sleep') === value);
+    form.append(field('Name', name), field('Lights', scene), field('Wi-Fi', wifi), field('Timer (minutes)', minutes), field('Then the PC', action));
+    if (!state.wifiReady) form.appendChild(el('p', 'hm-hint', 'To block Wi-Fi, turn on Wi-Fi Guard with a router or webhook in Settings › Protection.'));
+    const row = el('div', 'hm-editor-actions');
+    const save = el('button', 'btn-primary btn-compact', 'Save');
+    save.type = 'submit';
+    const cancel = el('button', 'btn-quiet btn-compact', 'Cancel');
+    cancel.type = 'button';
+    cancel.addEventListener('click', () => { editing = null; render(); });
+    row.append(save, cancel);
+    if (mode) {
+      const del = el('button', 'btn-quiet btn-compact hm-delete', 'Delete');
+      del.type = 'button';
+      del.addEventListener('click', () => {
+        if (del.dataset.confirm !== '1') { del.dataset.confirm = '1'; del.textContent = 'Press again to delete'; return; }
+        persist(state.modes.filter(m => m.id !== mode.id));
+      });
+      row.appendChild(del);
+    }
+    form.appendChild(row);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const next = HouseModesModel.fromFields({
+        id: mode ? mode.id : HouseModesModel.newId(state.modes),
+        name: name.value, scene: scene.value, wifi: wifi.value, minutes: minutes.value, action: action.value
+      });
+      const list = state.modes.map(strip);
+      const at = list.findIndex(m => m.id === next.id);
+      if (at >= 0) list[at] = next; else list.push(next);
+      persist(list);
+    });
+    return form;
+  }
+
+  const strip = mode => ({ id: mode.id, name: mode.name, lights: mode.lights, wifi: mode.wifi, minutes: mode.minutes, action: mode.action });
+
+  async function persist(list) {
+    if (busy) return;
+    busy = true;
+    try {
+      const res = await api.saveHouseModes(list.map(strip));
+      if (!res || !res.success) { toast((res && res.message) || 'Lights Out could not save your house modes.', 'error'); return; }
+      editing = null;
+      await load();
+    } finally { busy = false; }
+  }
+
+  async function startMode(id) {
+    if (busy) return;
+    busy = true;
+    try {
+      const res = await api.startHouseMode(id);
+      toast(HouseModesModel.startMessage(res), res && res.success ? 'success' : 'error');
+    } catch {
+      toast('The house mode did not start. Nothing was changed.', 'error');
+    } finally { busy = false; }
+  }
+
+  function render() {
+    const list = $('house-modes-list');
+    const add = $('btn-add-house-mode');
+    list.replaceChildren();
+    for (const mode of state.modes) {
+      if (editing === mode.id) { const li = el('li', 'hm-card hm-card--editing'); li.appendChild(editor(mode)); list.appendChild(li); }
+      else list.appendChild(card(mode));
+    }
+    if (editing === 'new') { const li = el('li', 'hm-card hm-card--editing'); li.appendChild(editor(null)); list.appendChild(li); }
+    $('house-modes-empty').hidden = state.modes.length > 0 || editing === 'new';
+    add.disabled = editing !== null || state.modes.length >= (state.max || 8);
+  }
+
+  $('btn-add-house-mode').addEventListener('click', async () => { await loadScenes(); editing = 'new'; render(); });
+  if (typeof api.onHouseModeWifi === 'function') {
+    api.onHouseModeWifi(data => {
+      if (data && !data.success && !data.skipped) toast('Wi-Fi Guard could not confirm the block. Check Settings › Protection.', 'error');
+    });
+  }
+  // Settings (Wi-Fi Guard, smart lights, Test Mode) can change elsewhere:
+  // re-read whenever the Modes page is shown.
+  const panel = $('ns-panel-modes');
+  if (panel && typeof MutationObserver === 'function') {
+    new MutationObserver(() => { if (panel.style.display !== 'none' && editing === null) load(); })
+      .observe(panel, { attributes: true, attributeFilter: ['style'] });
+  }
+  load();
+})();

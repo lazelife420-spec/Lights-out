@@ -22,7 +22,7 @@ test('values round-trip per kind, and an unchanged value is not written again', 
   assert.equal(box.writes, 1);
   assert.equal(store.set('lights', null), true);
   assert.equal(box.writes, 1, 'null over null is no change');
-  assert.deepEqual(box.data, { schemaVersion: 1, timer: 1700000000000, lights: null });
+  assert.deepEqual(box.data, { schemaVersion: 1, timer: 1700000000000, lights: null, wifi: null });
   assert.equal(createWatermarkStore({ read: () => box.data, write: () => true }).get('timer'), 1700000000000);
 });
 
@@ -56,7 +56,7 @@ test('the file store writes a small file of times only and reads it back', () =>
     const store = createFileWatermarkStore(() => file);
     assert.equal(store.get('timer'), null, 'no file yet');
     assert.equal(store.set('timer', 1765000000000), true);
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { schemaVersion: 1, timer: 1765000000000, lights: null });
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { schemaVersion: 1, timer: 1765000000000, lights: null, wifi: null });
     assert.equal(createFileWatermarkStore(() => file).get('timer'), 1765000000000);
     fs.writeFileSync(file, '{not json');
     assert.equal(createFileWatermarkStore(() => file).get('timer'), null);

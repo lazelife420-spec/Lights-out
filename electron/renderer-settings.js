@@ -322,6 +322,8 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   setAction(state.action);
   // Restore persisted toggle states for new features.
   if (els.chkIdleDetect) els.chkIdleDetect.checked = !!app.idleDetectionEnabled;
+  if (els.chkStillHere) els.chkStillHere.checked = app.stillHerePause === true;
+  if (els.chkWeeklyRecap) els.chkWeeklyRecap.checked = app.weeklyRecapNotify === true;
   if (els.chkBedtimeReminder) els.chkBedtimeReminder.checked = app.bedtimeReminderEnabled !== false;
   // #chk-calendar-autostart is not an app-section field: it mirrors
   // calendar.autoStartFromEvents, synced with Schedule's #cal-auto-start by
@@ -1018,6 +1020,12 @@ function setupCustomizeHandlers() {
     // Persist only the changed key; saveAppSettings deep-merges on the main side.
     api.saveAppSettings?.({ app: { idleDetectionEnabled: els.chkIdleDetect.checked } });
   });
+  els.chkStillHere?.addEventListener('change', () => {
+    api.saveAppSettings?.({ app: { stillHerePause: els.chkStillHere.checked } });
+  });
+  els.chkWeeklyRecap?.addEventListener('change', () => {
+    api.saveAppSettings?.({ app: { weeklyRecapNotify: els.chkWeeklyRecap.checked } });
+  });
   els.chkBedtimeReminder?.addEventListener('change', () => {
     api.setBedtimeReminder?.(els.chkBedtimeReminder.checked ? 15 : 0);
     api.saveAppSettings?.({ app: { bedtimeReminderEnabled: els.chkBedtimeReminder.checked } });
@@ -1078,4 +1086,24 @@ function setupWarningHandlers() {
     if (event.target === els.warningModal) hideWarningModal();
   });
 }
-/* exported sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, applyNightDim, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */
+// Settings › Advanced › Report a problem. Copy diagnostics asks main for an
+// allow-listed summary (diagnostics.js) and puts it on the clipboard; nothing
+// is sent. The bug form is a fixed GitHub URL with no data in it.
+function setupReportProblem() {
+  const status = document.getElementById('diagnostics-status');
+  const say = text => { if (status) status.textContent = text; };
+  document.getElementById('btn-copy-diagnostics')?.addEventListener('click', async () => {
+    if (typeof api.copyDiagnostics !== 'function') { say('Diagnostics are only available in the desktop app.'); return; }
+    try {
+      const result = await api.copyDiagnostics();
+      say(result?.success ? 'Copied. Paste it into the bug form, and read it first if you like: it is plain text.' : `Could not copy diagnostics (${result?.code || 'UNKNOWN_ERROR'}).`);
+    } catch (error) {
+      say(`Could not copy diagnostics (${error?.message || error}).`);
+    }
+  });
+  document.getElementById('btn-open-bug-report')?.addEventListener('click', () => {
+    if (typeof api.openBugReport === 'function') api.openBugReport();
+    else say('Open github.com/lazelife420-spec/Lights-out/issues to report a bug.');
+  });
+}
+/* exported setupReportProblem, sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, applyNightDim, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */

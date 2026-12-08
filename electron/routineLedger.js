@@ -20,6 +20,19 @@ function createLedger({ read, write }) {
       data.entries.push(entry); data.entries = data.entries.slice(-256); persist(data);
       return structuredClone(entry);
     },
+    // A Wi-Fi timer occurrence (wifiTimers.js). It is not a routine plan, so
+    // its key is made by wifiTimers.occurrenceKey ('v1:windows:local:wifi:…'),
+    // which can never equal a timer or light rule's key.
+    claimOccurrence({ occurrenceKey, routineId, name, scheduledFor, actions }) {
+      if (typeof occurrenceKey !== 'string' || !occurrenceKey.startsWith('v1:windows:local:wifi:')) throw Error('Invalid occurrence');
+      const data = load();
+      if (data.entries.some(e => e.occurrenceKey === occurrenceKey)) return null;
+      const entry = { schemaVersion: 1, occurrenceKey, routineId, name, owner: { platform: 'windows', deviceId: 'local' },
+        scheduledFor, status: 'claimed', at: new Date().toISOString(),
+        actions: (actions || []).map(a => ({ id: a.id, type: a.type, target: 'local', status: 'pending' })) };
+      data.entries.push(entry); data.entries = data.entries.slice(-256); persist(data);
+      return structuredClone(entry);
+    },
     update(key, patch) {
       const data = load(), entry = data.entries.find(e => e.occurrenceKey === key);
       if (!entry) return null;
@@ -50,7 +63,10 @@ function createLedger({ read, write }) {
       for (const entry of data.entries) if (!entry.timerReceiptId && ['claimed', 'accepted'].includes(entry.status)) {
         // A light rule's claimed occurrence is never sent again after a restart.
         entry.status = 'interrupted';
-        entry.reason = entry.actions.some(a => a.type === 'lights.set') ? 'app-restarted-before-lights' : 'app-restarted-before-timer';
+        entry.reason = entry.actions.some(a => a.type === 'lights.set') ? 'app-restarted-before-lights'
+          // A Wi-Fi timer's block may have been sent: its recovery record
+          // (wifi-timer-recovery.json) still restores it at the window's end.
+          : entry.actions.some(a => a.type === 'wifi.block') ? 'app-restarted-before-wifi' : 'app-restarted-before-timer';
         entry.actions.forEach(a => { a.status = 'interrupted'; }); changed = true;
       }
       if (changed) persist(data);

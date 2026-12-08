@@ -190,15 +190,33 @@ async function runElectronProof() {
   }
   const desktopEval = code => desktop.webContents.executeJavaScript(code);
 
+  // Secure pairing (audit M2): the socket URL carries no secret; the client
+  // answers the PC's challenge with HMAC(phoneKey, nonce) before anything else.
+  const pairingCrypto = require(path.join(electronRoot, 'remoteControl.js'));
+  const proofPhoneKey = pairingCrypto.derivePhoneKey(token);
+  function openAuthenticatedSocket() {
+    const client = new NodeWebSocket(`ws://127.0.0.1:${port}/`);
+    client.addEventListener('message', event => {
+      let data;
+      try { data = JSON.parse(String(event.data)); } catch { return; }
+      if (data.type === 'challenge') {
+        client.send(JSON.stringify({ type: 'auth', proof: pairingCrypto.phoneAuthProof(proofPhoneKey, data.nonce) }));
+      } else if (data.type === 'hello') {
+        client.dispatchEvent(new globalThis.Event('authenticated'));
+      }
+    });
+    return client;
+  }
+
   async function sendRealWebSocketFrame(message) {
     assert(typeof NodeWebSocket === 'function', 'Node WebSocket client is unavailable');
     return new Promise((resolve, reject) => {
-      const client = new NodeWebSocket(`ws://127.0.0.1:${port}/?t=${encodeURIComponent(token)}`);
+      const client = openAuthenticatedSocket();
       const timeout = setTimeout(() => {
         try { client.close(); } catch {}
         reject(new Error('forged-frame WebSocket timed out'));
       }, 5000);
-      client.addEventListener('open', () => {
+      client.addEventListener('authenticated', () => {
         client.send(JSON.stringify(message));
         setTimeout(() => {
           clearTimeout(timeout);
@@ -216,12 +234,12 @@ async function runElectronProof() {
   async function sendRealWebSocketFrameForReply(message, replyType) {
     assert(typeof NodeWebSocket === 'function', 'Node WebSocket client is unavailable');
     return new Promise((resolve, reject) => {
-      const client = new NodeWebSocket(`ws://127.0.0.1:${port}/?t=${encodeURIComponent(token)}`);
+      const client = openAuthenticatedSocket();
       const timeout = setTimeout(() => {
         try { client.close(); } catch {}
         reject(new Error(`authenticated command did not return ${replyType}`));
       }, 5000);
-      client.addEventListener('open', () => {
+      client.addEventListener('authenticated', () => {
         client.send(JSON.stringify(message));
       }, { once: true });
       client.addEventListener('message', event => {
@@ -248,7 +266,7 @@ async function runElectronProof() {
     frame: false,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
-  await phone.loadURL(`http://127.0.0.1:${port}/?t=${encodeURIComponent(token)}`);
+  await phone.loadURL(`http://127.0.0.1:${port}/#k=${proofPhoneKey}`);
   const phoneEval = code => phone.webContents.executeJavaScript(code);
   await waitFor(() => phoneEval("document.getElementById('status-text').textContent === 'Connected'"), 'phone did not connect');
   await waitFor(() => phoneEval("document.getElementById('freshness').textContent.includes('Updated')"), 'initial authoritative state missing');
@@ -1357,11 +1375,11 @@ async function runElectronProof() {
   const remoteControl = require(path.join(electronRoot, 'remoteControl.js'));
   async function sendV3Frames(messages, waitMs = 350) {
     return new Promise((resolve, reject) => {
-      const ws = new NodeWebSocket(`ws://127.0.0.1:${port}/?t=${encodeURIComponent(token)}`);
+      const ws = openAuthenticatedSocket();
       const frames = [];
       const timer = setTimeout(() => { try { ws.close(); } catch {} reject(new Error('V3 WS session timed out')); }, 6000);
       ws.addEventListener('message', e => { try { frames.push(JSON.parse(String(e.data))); } catch {} });
-      ws.addEventListener('open', async () => {
+      ws.addEventListener('authenticated', async () => {
         for (const m of messages) {
           ws.send(JSON.stringify(m));
           await wait(80);

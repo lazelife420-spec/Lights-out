@@ -147,11 +147,13 @@ test('importing a redacted backup keeps this PC’s credentials and never import
 });
 
 test('import-all-data skips activeTimer and sanitizes merged credential sections', () => {
-  const block = mainSource.slice(mainSource.indexOf("ipcMain.handle('import-all-data'"), mainSource.indexOf("ipcMain.handle('import-all-data'") + 2500);
+  const importStart = mainSource.indexOf("ipcMain.handle('import-all-data'");
+  const block = mainSource.slice(importStart, mainSource.indexOf('ipcMain.handle(', importStart + 1));
   assert.match(block, /section === 'activeTimer'[^\n]*continue;/);
   assert.doesNotMatch(block, /setActiveTimer\(/, 'a backup never restores a timer');
   assert.match(block, /settingsStore\.importableSection\(section, raw\)/);
-  assert.match(block, /sanitizeWifiGuard\(\{ \.\.\.settingsStore\.getSection\(section\), \.\.\.value \}\)/);
+  // Imported Wi-Fi timers come in with Run Wi-Fi timers off (wifiTimers.js).
+  assert.match(block, /sanitizeWifiGuard\(\{ \.\.\.settingsStore\.getSection\(section\), \.\.\.value, \.\.\.timerImport \}\)/);
   assert.match(block, /sanitizeAccountability\(\{ \.\.\.settingsStore\.getSection\(section\), \.\.\.value \}\)/);
   const exportBlock = mainSource.slice(mainSource.indexOf("ipcMain.handle('export-all-data'"), mainSource.indexOf("ipcMain.handle('import-all-data'"));
   assert.match(exportBlock, /settingsStore\.exportSnapshot\(\)/);

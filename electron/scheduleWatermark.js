@@ -4,7 +4,8 @@
 //
 // - One small file in userData: { schemaVersion: 1, timer, lights }, each a
 //   time in ms or null. 'timer' is for timer rules (Auto-start), 'lights' for
-//   light rules (Run light rules). null means "nothing to catch up": the
+//   light rules (Run light rules), 'wifi' for Wi-Fi timers (Run Wi-Fi
+//   timers). null means "nothing to catch up": the
 //   switch was off, or nothing was saved yet.
 // - It holds times only: never a rule, a setting or a credential. It is not
 //   part of "Export all data".
@@ -17,7 +18,7 @@
 
 const fs = require('node:fs');
 
-const KINDS = Object.freeze(['timer', 'lights']);
+const KINDS = Object.freeze(['timer', 'lights', 'wifi']);
 
 function validTime(value) {
   return Number.isFinite(value) && value > 0 && Number.isInteger(value) ? value : null;
@@ -31,7 +32,7 @@ function createWatermarkStore({ read, write }) {
     let data = null;
     try { data = read(); } catch { data = null; }
     const ok = data && typeof data === 'object' && data.schemaVersion === 1;
-    cache = { timer: ok ? validTime(data.timer) : null, lights: ok ? validTime(data.lights) : null };
+    cache = { timer: ok ? validTime(data.timer) : null, lights: ok ? validTime(data.lights) : null, wifi: ok ? validTime(data.wifi) : null };
     return cache;
   }
   return {

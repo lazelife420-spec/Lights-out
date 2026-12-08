@@ -444,6 +444,12 @@ function getWeeklyReport(opts = {}) {
     trend,
     achievements: checkAchievements(data)
   };
+  if (opts && typeof opts.recap === 'function') {
+    try {
+      report.recap = opts.recap({ weekStart: weekAgo, weekEnd, nightKey });
+      report.recapLines = opts.recapLines ? opts.recapLines(report.recap) : [];
+    } catch { /* the report stands without its recap */ }
+  }
   report.narrative = buildWeeklyNarrative(report);
   return report;
 }
@@ -486,6 +492,9 @@ function buildWeeklyNarrative(report) {
   // UI-R3 Fire 10: Routine no longer shows achievements, so the narrative
   // stops counting them (read-out only: report.achievements and every stored
   // field are unchanged).
+  // Weekly recap lines (weeklyRecap.js): missed runs, light schedules,
+  // snoozes. Counts of stored records, added by main when available.
+  if (Array.isArray(report.recapLines)) lines.push(...report.recapLines.filter(l => typeof l === 'string' && l));
   lines.push('Run records include timer endings and emergency overrides, with legacy entries retained. They do not verify Windows actions or measured sleep.');
   return lines.join('\n');
 }

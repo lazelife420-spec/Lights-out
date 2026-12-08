@@ -21,11 +21,14 @@ const lightCues = require('./lightCues');
 const wizLights = require('./wizLights');
 const lightControl = require('./lightControl');
 const lightScenes = require('./lightScenes');
+const houseModes = require('./houseModes');
 const lightRules = require('./lightRules');
+const sunTimes = require('./sunTimes');
 const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
 const calendar = require('./calendar');
 const settingsStore = require('./settings');
+const diagnostics = require('./diagnostics');
 const lastLight = require('./lastLight');
 const streaks = require('./streaks');
 const alarm = require('./alarm');
@@ -40,18 +43,39 @@ const unsavedGuard = require('./unsavedGuard');
 const family = require('./family');
 const remoteControl = require('./remoteControl');
 const wifiGuard = require('./wifiGuard');
+const wifiTimers = require('./wifiTimers');
 // Durable, credential-free record of a timer-owned block (provider + adapter
 // GUID), written before any network change and cleared only after a confirmed
 // restore, so a crash, forced quit or power loss cannot strand the PC offline.
 const wifiRecoveryJournal = require('./wifiGuardLifecycle').createFileJournal({
   getFilePath: () => path.join(app.getPath('userData'), 'wifi-guard-recovery.json')
 });
+// Wi-Fi timers (wifiTimers.js) own their blocks per device. Set up with the
+// Schedule checks below; null until then.
+let wifiTimerEngine = null;
+// A run's restore never undoes a device a Wi-Fi timer is blocking: the timer
+// restores it at its own end (docs/WIFI_TIMERS_V1.md).
+function withoutTimerDevices(config) {
+  const held = wifiTimerEngine ? wifiTimerEngine.heldMacs() : new Set();
+  if (!held.size || !config || config.provider === 'adapter') return config;
+  return { ...config, deviceMacs: (config.deviceMacs || []).filter(mac => !held.has(wifiTimers.macKey(mac))) };
+}
 const wifiLifecycle = require('./wifiGuardLifecycle').createLifecycle({
   blockingAllowed: true,
   journal: wifiRecoveryJournal,
   block: (config, hooks) => wifiGuard.blockInternet(config, hooks),
-  unblock: config => wifiGuard.unblockInternet(config),
+  unblock: config => {
+    const remaining = withoutTimerDevices(config);
+    if (remaining !== config && !remaining.deviceMacs.length) return Promise.resolve({ success: true, heldByTimer: true });
+    return wifiGuard.unblockInternet(remaining);
+  },
   onStatus: status => {
+    // Nightly proof: what Wi-Fi Guard confirmed, never the provider's error text.
+    if (status && status.success === true && (status.blocked === true || status.blocked === false)) {
+      recordProofEvent({ kind: status.blocked ? 'wifi.blocked' : 'wifi.restored', provider: status.provider });
+    } else if (status && status.success === false && status.code !== 'WIFI_BLOCKING_UNAVAILABLE') {
+      recordProofEvent({ kind: 'wifi.failed', provider: status.provider });
+    }
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-guard-status', status);
     if (status.recoveryRequired) showNativeNotification('Lights Out', status.error);
   }
@@ -63,7 +87,27 @@ const screenTime = require('./screenTime');
 const sleepDebt = require('./sleepDebt');
 const emergencyOverride = require('./emergencyOverride');
 const runReceipts = require('./runReceipts');
+// Nightly proof timeline (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
+// signed, chained receipt per night, sealed after noon. Created once the app
+// is ready (it needs userData and safeStorage); events before then are dropped.
+const proofTimelineModule = require('./proofTimeline');
+let proofTimeline = null;
+function recordProofEvent(event) {
+  try { if (proofTimeline) proofTimeline.record(event); } catch { /* proof never blocks a run */ }
+}
+function sealProofTimeline() {
+  try {
+    const result = proofTimeline ? proofTimeline.seal() : { sealed: 0, reason: 'NOT_READY' };
+    if (result.reason) writeStartupLog('Nightly proof not sealed', { reason: result.reason });
+    return result;
+  } catch (error) {
+    writeStartupLog('Nightly proof seal failed', { message: error && error.message });
+    return { sealed: 0, reason: 'SEAL_FAILED' };
+  }
+}
 const idleDetection = require('./idleDetection');
+const stillHere = require('./stillHere');
+const weeklyRecap = require('./weeklyRecap');
 const bedtimeReminder = require('./bedtimeReminder');
 const overrideTax = require('./overrideTax');
 const autopilot = require('./autopilot');
@@ -1268,6 +1312,7 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
     : Number.isFinite(graceSetting) ? Math.min(60, Math.max(0, graceSetting)) : 2;
   timerState.origin = typeof options.origin === 'string' ? options.origin : 'this-pc';
   timerState.snoozesUsed = 0;
+  timerState.stillHereUsed = false;
   timerState.routineOccurrenceKey = options.routineOccurrenceKey || null;
   timerState.profileId = identity.profileId;
   timerState.profileName = identity.profileName;
@@ -1390,12 +1435,38 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
       }).catch(() => {});
     }
 
+    // "Still here?" pause (opt-in, once per run): you are using the PC as the
+    // countdown enters its last minute, so pause instead of ending under you.
+    if (maybeStillHerePause(previousRemaining)) return;
+
     if (timerState.remainingSeconds <= 0) {
       completeTimer();
     }
   }, 1000);
 
   return { success: true, state: { ...timerState } };
+}
+
+function maybeStillHerePause(previousRemaining) {
+  if (timerState.stillHereUsed || timerState.remainingSeconds > stillHere.WINDOW_SECONDS) return false;
+  const app = settingsStore.getSection('app') || {};
+  if (app.stillHerePause !== true) return false;
+  const decide = {
+    enabled: true, running: timerState.running, paused: timerState.paused, action: timerState.action,
+    remainingSeconds: timerState.remainingSeconds, previousRemaining, alreadyUsed: timerState.stillHereUsed
+  };
+  // Cheap checks first; read the OS idle time only when everything else agrees.
+  if (!stillHere.shouldPause({ ...decide, idleSeconds: 0 })) return false;
+  const idleSeconds = idleDetection.getIdleSecondsSync();
+  if (idleSeconds === null || !stillHere.shouldPause({ ...decide, idleSeconds })) return false;
+  timerState.stillHereUsed = true;
+  const result = pauseTimer();
+  if (!result.success) return false;
+  if (activeReceiptId) runReceipts.updateRunReceipt(activeReceiptId, { stillHerePaused: true, notes: stillHere.RECEIPT_NOTE });
+  const message = stillHere.pauseMessage({ dryRun: timerState.dryRun });
+  emitTimerUpdate('still-here', { message, idleSeconds });
+  try { showNativeNotification('Still here?', message); } catch { /* best effort */ }
+  return true;
 }
 
 function pauseTimer() {
@@ -1704,6 +1775,8 @@ async function completeTimer() {
   if (!completionOptions.dryRun && smartLights.getConfig().enabled) {
     const lightsOff = await switchRunLightsOff();
     smartLights.resetSmartLightState();
+    recordProofEvent({ kind: 'lights.off', source: 'timer', confirmed: Boolean(lightsOff && lightsOff.success === true),
+      code: lightsOff && lightsOff.success === true ? null : (lightsOff && lightsOff.code) || 'UNKNOWN' });
     if (!lightsOff || lightsOff.success !== true) recordLightsOffShortfall(completingReceiptId, lightsOff);
     if (completingReceiptId && activeReceiptId !== completingReceiptId) return;
   }
@@ -1878,7 +1951,14 @@ function applyDimPhase(remainingSeconds, totalSeconds, { dryRun = typeof timerSt
     if (!windDownChanges.wifiSession || windDownChanges.wifiSession.closed) {
       windDownChanges.wifiSession = wifiLifecycle.begin({ dryRun });
     }
-    wifiLifecycle.block(windDownChanges.wifiSession, wifiConfig).catch(() => {});
+    // A Wi-Fi timer already blocking these devices owns them: the run neither
+    // blocks nor restores them (docs/WIFI_TIMERS_V1.md).
+    const runConfig = withoutTimerDevices(wifiConfig);
+    if (runConfig !== wifiConfig && !runConfig.deviceMacs.length) {
+      writeStartupLog('Wi-Fi Guard: devices held by a Wi-Fi timer; the run leaves them to it');
+    } else {
+      wifiLifecycle.block(windDownChanges.wifiSession, runConfig).catch(() => {});
+    }
   }
   // Content Blocker: block distracting websites during dim phase.
   const cbConfig = settingsStore.getSection('contentBlocker');
@@ -2340,6 +2420,44 @@ async function checkLightRules() {
   catch (error) { writeStartupLog('Light rules check failed', { message: error && error.message }); }
 }
 
+// Wi-Fi timers (wifiTimers.js, docs/WIFI_TIMERS_V1.md): block chosen devices
+// for a window, then give Wi-Fi back. They run only while Run Wi-Fi timers is
+// on, never start a countdown and never touch power or lights. Starts are
+// never late; ends always happen, at the next check if the PC was asleep or
+// Lights Out was closed. Their recovery record is separate from the run's, so
+// a run's power gate never waits on a timer. QA launches never change the
+// network.
+const wifiTimerJournal = wifiTimers.createFileJournal({
+  getFilePath: () => path.join(app.getPath('userData'), 'wifi-timer-recovery.json')
+});
+let wifiTimerRestoreNotified = false;
+wifiTimerEngine = wifiTimers.createEngine({
+  now: () => Date.now(),
+  getWifiGuard: () => settingsStore.getSection('wifiGuard') || {},
+  ledger: routineLedger,
+  journal: wifiTimerJournal,
+  block: config => wifiGuard.blockInternet(config),
+  unblock: config => wifiGuard.unblockInternet(config),
+  // QA, proof and installer launches reach only a loopback webhook.
+  networkAllowed: config => !(QA_POWER_LOCK || INSTALLER_QA_MODE) || wifiTimers.isLoopbackWebhook(config),
+  runHeldMacs: () => new Set(wifiLifecycle.heldConfigs().filter(c => c.provider !== 'adapter').flatMap(c => c.deviceMacs || [])),
+  onChange: event => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-timer-outcome');
+    if (event && event.type === 'restore-failed' && !wifiTimerRestoreNotified) {
+      wifiTimerRestoreNotified = true;
+      showNativeNotification('Lights Out', `The ${event.label || 'Wi-Fi'} timer could not give Wi-Fi back. Lights Out tries again every minute; Restore internet in Settings does it now.`);
+    }
+    if (event && event.type === 'restored') wifiTimerRestoreNotified = false;
+  },
+  launchedAt: calendarLaunchedAt,
+  savedCheckedThrough: () => scheduleWatermark.get('wifi'),
+  saveCheckedThrough: value => scheduleWatermark.set('wifi', value)
+});
+async function checkWifiTimers() {
+  try { await wifiTimerEngine.check(); }
+  catch (error) { writeStartupLog('Wi-Fi timers check failed', { message: error && error.message }); }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Companion PWA message handling
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2775,19 +2893,28 @@ function getRemoteControlState() {
   const ready = Boolean(status.ready && status.running && !status.failed && !companionNetworkFailure);
   const failed = Boolean(status.failed || companionNetworkFailure);
 
+  // The pairing link carries the derived phone key, never the master token,
+  // and carries it in the #fragment: browsers and the Android app never send
+  // a fragment over the network, so the key is not in any request line.
   let url = '';
-  if (ready && mode === 'wifi' && rc.token) {
+  const phoneKey = rc.token ? remoteControl.derivePhoneKey(rc.token) : '';
+  if (ready && mode === 'wifi' && phoneKey) {
     // Include the desktop host as a separate parameter so packaged Android
     // companions (which load the UI locally) know where to open the WebSocket.
-    url = `http://${lanIp}:${port}/?t=${rc.token}&host=${encodeURIComponent(`${lanIp}:${port}`)}`;
-  } else if (ready && mode === 'local' && rc.token) {
-    url = `http://127.0.0.1:${port}/?t=${rc.token}`;
+    url = `http://${lanIp}:${port}/?host=${encodeURIComponent(`${lanIp}:${port}`)}#k=${phoneKey}`;
+  } else if (ready && mode === 'local' && phoneKey) {
+    url = `http://127.0.0.1:${port}/#k=${phoneKey}`;
   }
+  // The short code is its own random value that expires after 10 minutes or
+  // one pairing; it is never a slice of a long-term secret.
+  const pairingCode = ready && phoneKey ? companion.getPairingCode() : { code: '', expiresAt: 0 };
 
   return {
     enabled: mode !== 'off',
     mode,
-    shortCode: ready && rc.token ? rc.token.slice(0, 6).toUpperCase() : '',
+    shortCode: pairingCode.code,
+    shortCodeExpiresAt: pairingCode.expiresAt,
+    legacyPhoneLink: Boolean(status.legacyLinkSeen),
     port,
     lanIp,
     candidateIps: ips,
@@ -2929,7 +3056,7 @@ async function startRemoteControl() {
     // the listener, and the firewall-scoped Private-network surface all agree.
     const result = await companion.start({ token: rc.token, host: lanIp, port, probeHost: lanIp });
     if (result.ready) {
-      family.start({ enabled: true, token: rc.token, peerName: os.hostname(), bindHost: lanIp }, familyCommandHandler);
+      family.start({ enabled: true, familyKey: remoteControl.deriveFamilyKey(rc.token), peerName: os.hostname(), bindHost: lanIp }, familyCommandHandler);
     }
     if (!firewall.configured && result.ready) {
       console.warn(`Companion is locally ready, but the firewall rule could not be verified: ${firewall.error}`);
@@ -3278,7 +3405,11 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
     if (Object.prototype.hasOwnProperty.call(calendarPatch, 'importedEvents')) calendarPatch.importedEvents = calProviders.sanitizeImportedEvents(calendarPatch.importedEvents);
     settingsStore.updateSection('calendar', calendarPatch);
   }
-  if (settings.wifiGuard) settingsStore.updateSection('wifiGuard', capabilityTruth.sanitizeWifiGuard(settings.wifiGuard));
+  if (settings.wifiGuard && typeof settings.wifiGuard === 'object') {
+    // Wi-Fi timers and their switch change only through their own checked calls.
+    const { timers: _timers, runTimers: _runTimers, ...wifiPatch } = settings.wifiGuard;
+    settingsStore.updateSection('wifiGuard', capabilityTruth.sanitizeWifiGuard(wifiPatch));
+  }
   if (settings.contentBlocker) settingsStore.updateSection('contentBlocker', mergedContentBlockerSettings(settings.contentBlocker));
   if (settings.accountability) settingsStore.updateSection('accountability', capabilityTruth.sanitizeAccountability(settings.accountability));
   return {
@@ -3318,12 +3449,54 @@ ipcMain.handle('get-streaks', async () => {
 ipcMain.handle('get-achievements-catalog', async () => {
   try { return streaks.getAchievementCatalog(); } catch { return []; }
 });
+// The Routine report plus the weekly recap (missed runs, light schedules,
+// snoozes, Still here? pauses), from receipts and the routine ledger.
+function buildWeeklyReport(receipts) {
+  let entries = [];
+  try { entries = routineLedger.list(); } catch { /* recap still counts receipts */ }
+  return streaks.getWeeklyReport({
+    receipts,
+    recap: win => weeklyRecap.summarize({ receipts, entries, ...win }),
+    recapLines: weeklyRecap.recapLines
+  });
+}
+
+// Opt-in (app.weeklyRecapNotify): one native notification a week, Sunday
+// from 10:00, with the week's headline. Checked with the bedtime reminder's
+// half-hourly cadence; never in QA or installer-verification launches.
+let weeklyRecapInterval = null;
+function localDayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function startWeeklyRecapChecks() {
+  if (weeklyRecapInterval) clearInterval(weeklyRecapInterval);
+  weeklyRecapInterval = setInterval(() => checkWeeklyRecapNotification(), 30 * 60 * 1000);
+  setTimeout(() => checkWeeklyRecapNotification(), 60 * 1000);
+}
+function checkWeeklyRecapNotification(now = new Date()) {
+  try {
+    if (QA_POWER_LOCK || INSTALLER_QA_MODE) return;
+    const appSettings = settingsStore.getSection('app') || {};
+    const today = localDayKey(now);
+    if (!weeklyRecap.notificationDue({ enabled: appSettings.weeklyRecapNotify === true, now, today,
+      lastSentDay: appSettings.weeklyRecapLastSent || null })) return;
+    let receipts = [];
+    try { receipts = runReceipts.getAllReceiptsForExport(); } catch { /* counts what it can */ }
+    const report = buildWeeklyReport(receipts);
+    if (!report) return;
+    settingsStore.updateSection('app', { weeklyRecapLastSent: today });
+    showNativeNotification('Your week in Lights Out', weeklyRecap.headline(report, report.recap));
+  } catch (error) {
+    writeStartupLog('Weekly recap notification failed', { message: error && error.message });
+  }
+}
+
 ipcMain.handle('get-weekly-report', async () => {
   // Receipts let the report acknowledge Test Mode runs that never count.
   try {
     let receipts = [];
     try { receipts = runReceipts.getAllReceiptsForExport(); } catch { /* report still works without them */ }
-    return streaks.getWeeklyReport({ receipts });
+    return buildWeeklyReport(receipts);
   } catch { return null; }
 });
 ipcMain.handle('get-sleep-score', async () => {
@@ -3395,6 +3568,42 @@ ipcMain.handle('download-verified-update', async () => {
 // App version. Single source of truth is electron/package.json (via updater.currentVersion)
 // so the UI never carries a second, driftable copy of the version string.
 ipcMain.handle('get-app-version', async () => updater.currentVersion);
+
+// Bug reports without tracking: build an allow-listed diagnostics block and put
+// it on the clipboard. Nothing is sent; the user pastes it into an issue.
+ipcMain.handle('copy-diagnostics', async () => {
+  try {
+    const receipt = runReceipts.getLatestReceipt();
+    const text = diagnostics.buildDiagnostics({
+      appVersion: updater.currentVersion,
+      versions: process.versions,
+      platform: process.platform,
+      osRelease: os.release(),
+      arch: process.arch,
+      locale: app.getLocale(),
+      packaged: app.isPackaged,
+      settings: {
+        app: settingsStore.getSection('app'),
+        smartLights: settingsStore.getSection('smartLights'),
+        wifiGuard: settingsStore.getSection('wifiGuard'),
+        remoteControl: settingsStore.getSection('remoteControl'),
+        contentBlocker: settingsStore.getSection('contentBlocker'),
+        accountability: settingsStore.getSection('accountability'),
+        lastLight: settingsStore.getSection('lastLight')
+      },
+      lastRun: receipt ? { outcome: receipt.result, action: receipt.action, testMode: receipt.dryRun === true, code: receipt.errorCode || receipt.code, endedAt: receipt.endedAt } : null
+    });
+    clipboard.writeText(text);
+    return { success: true, text };
+  } catch (error) {
+    return { success: false, code: 'DIAGNOSTICS_FAILED', message: error?.message || String(error) };
+  }
+});
+
+// Opens the fixed bug-report form on GitHub; no data rides in the URL.
+ipcMain.on('open-bug-report', () => {
+  shell.openExternal(diagnostics.NEW_ISSUE_URL);
+});
 
 // Data export/import
 ipcMain.handle('export-all-data', async () => {
@@ -3524,7 +3733,10 @@ ipcMain.handle('import-all-data', async (event, jsonData, options = {}) => {
         // cannot disable a configured provider.
         try {
           if (section === 'wifiGuard') {
-            settingsStore.updateSection(section, capabilityTruth.sanitizeWifiGuard({ ...settingsStore.getSection(section), ...value }), { requireSave: true });
+            // Imported Wi-Fi timers come in checked, with Run Wi-Fi timers off.
+            const timerImport = { runTimers: false };
+            if (Object.prototype.hasOwnProperty.call(value, 'timers')) timerImport.timers = wifiTimers.validateTimers(value.timers).timers;
+            settingsStore.updateSection(section, capabilityTruth.sanitizeWifiGuard({ ...settingsStore.getSection(section), ...value, ...timerImport }), { requireSave: true });
           } else if (section === 'accountability') {
             settingsStore.updateSection(section, capabilityTruth.sanitizeAccountability({ ...settingsStore.getSection(section), ...value }), { requireSave: true });
           } else {
@@ -3609,6 +3821,8 @@ ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   // Light rules and their switch change only through their own checked calls.
   delete patch.lightRules;
   delete patch.runLightRules;
+  delete patch.lightRuleSun;
+  delete patch.sunLocation;
   // An imported calendar's choice: known calendars and values only.
   if (Object.prototype.hasOwnProperty.call(patch, 'importedEvents')) patch.importedEvents = calProviders.sanitizeImportedEvents(patch.importedEvents);
   if (Array.isArray(calSettings?.builtin?.rules)) {
@@ -3734,7 +3948,8 @@ ipcMain.handle('regenerate-remote-token', async () => {
   settingsStore.updateSection('remoteControl', { token: remoteControl.generateToken() });
   if (previousToken) {
     try {
-      if (clipboard.readText().includes(previousToken)) clipboard.clear();
+      const copied = clipboard.readText();
+      if (copied.includes(previousToken) || copied.includes(remoteControl.derivePhoneKey(previousToken))) clipboard.clear();
     } catch { /* clipboard access is best effort */ }
   }
   const state = await queueRemoteControlRestart();
@@ -3822,11 +4037,19 @@ ipcMain.handle('wifi-guard-block', async () => {
 ipcMain.handle('wifi-guard-unblock', async () => {
   const config = settingsStore.getSection('wifiGuard');
   if (!config) return { success: false };
-  if (wifiLifecycle.hasPending()) return wifiLifecycle.restorePending();
+  // Restore internet ends every Wi-Fi timer window now, too.
+  const timers = wifiTimerEngine.held().length ? await wifiTimerEngine.restoreAll({ why: 'restored-by-user' }) : { success: true };
+  if (wifiLifecycle.hasPending()) {
+    const run = await wifiLifecycle.restorePending();
+    return { ...run, success: run.success && timers.success };
+  }
+  if (!timers.success) return { success: false, error: 'A Wi-Fi timer could not give Wi-Fi back. Lights Out tries again every minute.' };
   return wifiGuard.unblockInternet(config);
 });
 ipcMain.handle('save-wifi-guard-settings', async (e, wifiSettings) => {
-  const sanitized = capabilityTruth.sanitizeWifiGuard(wifiSettings);
+  // Wi-Fi timers and their switch change only through their own checked calls.
+  const { timers: _timers, runTimers: _runTimers, ...wifiPatch } = wifiSettings && typeof wifiSettings === 'object' ? wifiSettings : {};
+  const sanitized = capabilityTruth.sanitizeWifiGuard(wifiPatch);
   settingsStore.updateSection('wifiGuard', sanitized);
   return { saved: true, settings: { ...sanitized, blockingAvailable: wifiLifecycle.blockingAvailable } };
 });
@@ -3945,6 +4168,30 @@ ipcMain.handle('clear-receipts', async () => {
 ipcMain.handle('get-receipt-stats', async () => {
   return runReceipts.getReceiptStats();
 });
+// Nightly proof IPC. Read-only apart from sealing finished nights and saving
+// an export the user chose a path for. The private key never crosses IPC.
+ipcMain.handle('proof-timeline-list', async (e, limit) => {
+  if (!proofTimeline) return { available: false };
+  sealProofTimeline();
+  return { available: true, ...proofTimeline.list(limit) };
+});
+ipcMain.handle('proof-timeline-verify', async () => {
+  if (!proofTimeline) return { ok: false, reason: 'NOT_READY', nights: [] };
+  return proofTimeline.verifyAll();
+});
+ipcMain.handle('proof-timeline-export', async () => {
+  if (!proofTimeline) return { success: false, code: 'NOT_READY' };
+  const bundle = proofTimeline.exportBundle();
+  if (!bundle.receipts.length) return { success: false, code: 'EMPTY' };
+  const result = await dialog.showSaveDialog(mainWindow, { title: 'Export nightly proof',
+    defaultPath: `lights-out-night-proof-${bundle.receipts[bundle.receipts.length - 1].body.night}.json`,
+    filters: [{ name: 'Nightly proof JSON', extensions: ['json'] }] });
+  if (result.canceled || !result.filePath) return { success: false, code: 'CANCELLED' };
+  try {
+    fs.writeFileSync(result.filePath, JSON.stringify(bundle, null, 2), 'utf8');
+    return { success: true, count: bundle.receipts.length, fingerprint: bundle.fingerprint };
+  } catch { return { success: false, code: 'WRITE_FAILED' }; }
+});
 // Night Modes IPC.
 ipcMain.handle('get-night-modes-catalogue', async () => {
   return nightModes.getCatalogue();
@@ -3971,6 +4218,88 @@ ipcMain.handle('use-night-mode-tonight', async (e, nightModeId) => {
     action: resolution.resolved.action,
     ritualId: resolution.resolved.ritualId
   };
+});
+
+// Whole-house Modes (houseModes.js): one tap starts the timer, then sets the
+// lights and Wi-Fi Guard for that run. The run is the owner: nothing else
+// changes unless the run really started, and the run's end restores Wi-Fi.
+function savedHouseModes() {
+  return houseModes.validateLibrary(settingsStore.getSection(houseModes.SETTINGS_SECTION));
+}
+function houseModeContext() {
+  const lights = smartLights.getConfig();
+  return {
+    wifiConfig: settingsStore.getSection('wifiGuard'),
+    lightsReady: Boolean(lights.enabled && lights.provider && lights.provider !== 'none'),
+    dryRun: Boolean((settingsStore.getSection('app') || {}).dryRun),
+    qaLaunch: Boolean(QA_POWER_LOCK || INSTALLER_QA_MODE)
+  };
+}
+ipcMain.handle('list-house-modes', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW', modes: [] };
+  const ctx = houseModeContext();
+  const sceneNames = Object.fromEntries(savedLightScenes().map(scene => [scene.id, scene.name]));
+  return {
+    success: true,
+    modes: savedHouseModes().map(mode => ({ ...mode, summary: houseModes.describe(mode, sceneNames), plan: houseModes.planStart(mode, ctx) })),
+    wifiReady: houseModes.wifiReady(ctx.wifiConfig),
+    lightsReady: ctx.lightsReady,
+    dryRun: ctx.dryRun,
+    max: houseModes.MAX_MODES
+  };
+});
+ipcMain.handle('save-house-modes', async (event, modes) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  const checked = houseModes.checkForSave(modes);
+  if (!checked.ok) return { success: false, code: 'INVALID', message: checked.error };
+  try {
+    settingsStore.updateSection(houseModes.SETTINGS_SECTION, { modes: checked.modes }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your house modes. Nothing was changed.' };
+  }
+  return { success: true, modes: checked.modes };
+});
+ipcMain.handle('start-house-mode', async (event, id) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  const mode = savedHouseModes().find(item => item.id === id);
+  if (!mode) return { success: false, code: 'UNKNOWN_MODE', message: 'That house mode no longer exists. Nothing was changed.' };
+  if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it before starting another.' };
+  const ctx = houseModeContext();
+  const plan = houseModes.planStart(mode, ctx);
+  // 1. The timer first: a refused start changes nothing else.
+  const started = startTimer({ ...plan.timer, origin: 'this-pc', startOrigin: 'house-mode' });
+  if (!started || !started.success) {
+    return { success: false, code: (started && started.code) || 'NOT_STARTED', message: (started && (started.error || started.message)) || 'The timer did not start. Nothing was changed.' };
+  }
+  const steps = { timer: { status: 'done' }, lights: { status: 'skipped', reason: plan.lights.reason }, wifi: { status: 'skipped', reason: plan.wifi.reason } };
+  // 2. Wi-Fi on the run's own session, so the run's end restores it. A run
+  // that began with a guided ritual has no countdown yet; its dim phase still
+  // blocks as Wi-Fi Guard is set up to.
+  if (plan.wifi.run) {
+    const session = windDownChanges.wifiSession;
+    if (timerState.running && session && !session.closed && !session.dryRun) {
+      steps.wifi = { status: 'pending' };
+      wifiLifecycle.block(session, settingsStore.getSection('wifiGuard')).then(result => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('house-mode-wifi', { id: mode.id, success: Boolean(result && result.success), skipped: Boolean(result && result.skipped) });
+        }
+      }).catch(() => {});
+    } else {
+      steps.wifi = { status: 'skipped', reason: 'the run has not reached its countdown yet' };
+    }
+  }
+  // 3. Lights, with the usual QA rule.
+  if (plan.lights.run) {
+    try {
+      const result = await lightControl.applyScene(plan.lights.ref, savedLightScenes(), { realLightsAllowed: !ctx.qaLaunch });
+      steps.lights = result && (result.success || result.code === 'NOTHING_TO_CHANGE')
+        ? { status: 'done', reason: result.message || null }
+        : { status: 'failed', reason: (result && result.message) || 'the lights did not confirm' };
+    } catch {
+      steps.lights = { status: 'failed', reason: 'the light command failed' };
+    }
+  }
+  return { success: true, id: mode.id, name: mode.name, dryRun: ctx.dryRun, steps };
 });
 
 // Override Tax IPC.
@@ -4159,18 +4488,43 @@ ipcMain.handle('get-light-rules', async (event) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL, rules: [], runLightRules: false, max: lightRules.MAX_RULES };
   const calendar = settingsStore.getSection('calendar') || {};
   const { rules, dropped } = lightRules.validateRules(calendar.lightRules);
-  return { success: true, code: 'OK', rules, dropped, runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES };
+  const sun = lightRules.validateSunMap(calendar.lightRuleSun, rules);
+  return { success: true, code: 'OK', rules: rules.map(rule => (sun[rule.id] ? { ...rule, sun: sun[rule.id] } : rule)), dropped,
+    runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES, ...sunLocationFacts(calendar) };
+});
+// Where sunset is computed, and today's times there, for the Schedule page.
+function sunLocationFacts(calendar) {
+  const location = lightRules.effectiveLocation(calendar);
+  const today = new Date();
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const events = location ? sunTimes.sunEvents(day, location) : null;
+  return { sunLocation: location, sunToday: events ? { sunrise: events.sunrise, sunset: events.sunset } : null };
+}
+ipcMain.handle('save-sun-location', async (event, location) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const clean = location === null ? null : lightRules.validateLocation(location);
+  if (location !== null && !clean) return { success: false, code: 'INVALID_REQUEST', message: 'Enter a latitude from -90 to 90 and a longitude from -180 to 180. Nothing was changed.' };
+  try {
+    settingsStore.updateSection('calendar', { sunLocation: clean }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
+  }
+  return { success: true, code: 'OK', ...sunLocationFacts(settingsStore.getSection('calendar') || {}) };
 });
 ipcMain.handle('save-light-rules', async (event, rules) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
-  const checked = lightRules.checkRulesForSave(rules);
+  // Sunset timing travels with each rule from the editor and is stored
+  // beside the rules (calendar.lightRuleSun), so older builds keep the rule.
+  const checked = lightRules.splitSunForSave(rules);
   if (!checked.ok) return { success: false, code: 'INVALID_RULES', message: checked.error };
   try {
-    settingsStore.updateSection('calendar', { lightRules: checked.rules }, { requireSave: true });
+    // The whole map is replaced: deepMerge would keep a removed rule's entry.
+    // settings.js replaces lightRuleSun whole, so a removed rule's entry goes.
+    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun }, { requireSave: true });
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your light rules. Nothing was changed.' };
   }
-  return { success: true, code: 'OK', rules: checked.rules };
+  return { success: true, code: 'OK', rules: checked.rules.map(rule => (checked.sun[rule.id] ? { ...rule, sun: checked.sun[rule.id] } : rule)) };
 });
 ipcMain.handle('set-run-light-rules', async (event, enabled) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
@@ -4181,6 +4535,69 @@ ipcMain.handle('set-run-light-rules', async (event, enabled) => {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
   }
   return { success: true, code: 'OK', runLightRules: enabled };
+});
+// Wi-Fi timers: read, save (every timer valid, or nothing is saved) and the
+// Run Wi-Fi timers switch. Primary window only.
+function wifiTimersView() {
+  const config = settingsStore.getSection('wifiGuard') || {};
+  const { timers, dropped } = wifiTimers.validateTimers(config.timers);
+  const devices = (config.deviceMacs || []).map(mac => wifiTimers.macKey(mac)).filter(Boolean);
+  return {
+    success: true, code: 'OK', timers, dropped, runTimers: config.runTimers === true, max: wifiTimers.MAX_TIMERS,
+    setupProblem: wifiTimers.setupProblem(config), provider: config.provider || null,
+    devices,
+    deviceNames: wifiTimers.validateDeviceNames(config.deviceNames, config.deviceMacs || []),
+    held: wifiTimerEngine.held().map(w => ({ key: w.key, timerId: w.timerId, label: w.label, endsAt: w.endsAt, devices: w.macs.length, restoreFailed: w.restoreFailed })),
+    qaLaunch: Boolean(QA_POWER_LOCK || INSTALLER_QA_MODE)
+  };
+}
+ipcMain.handle('get-wifi-timers', async (event) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL, timers: [], runTimers: false, max: wifiTimers.MAX_TIMERS };
+  return wifiTimersView();
+});
+// Names for Wi-Fi Guard devices, shown in the By device list. Display only.
+ipcMain.handle('save-wifi-device-names', async (event, names) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const config = settingsStore.getSection('wifiGuard') || {};
+  const clean = wifiTimers.validateDeviceNames(names, config.deviceMacs || []);
+  try {
+    // Set to null first: deepMerge would keep a cleared name.
+    settingsStore.updateSection('wifiGuard', { deviceNames: null }, { requireSave: true });
+    settingsStore.updateSection('wifiGuard', { deviceNames: clean }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save the device names. Nothing was changed.' };
+  }
+  return wifiTimersView();
+});
+ipcMain.handle('save-wifi-timers', async (event, timers) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const checked = wifiTimers.checkTimersForSave(timers);
+  if (!checked.ok) return { success: false, code: 'INVALID_TIMERS', message: checked.error };
+  // Only devices set up in Wi-Fi Guard can be chosen.
+  const config = settingsStore.getSection('wifiGuard') || {};
+  const known = new Set((config.deviceMacs || []).map(mac => wifiTimers.macKey(mac)).filter(Boolean));
+  if (checked.timers.some(timer => timer.devices.some(mac => !known.has(mac)))) {
+    return { success: false, code: 'UNKNOWN_DEVICE', message: 'A chosen device is not set up in Wi-Fi Guard. Nothing was saved.' };
+  }
+  try {
+    // An array replaces whole (deepMerge), so a removed timer is gone.
+    settingsStore.updateSection('wifiGuard', { timers: checked.timers }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your Wi-Fi timers. Nothing was changed.' };
+  }
+  return wifiTimersView();
+});
+ipcMain.handle('set-run-wifi-timers', async (event, enabled) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  if (typeof enabled !== 'boolean') return { success: false, code: 'INVALID_REQUEST', message: 'The switch value is not valid. Nothing was changed.' };
+  try {
+    settingsStore.updateSection('wifiGuard', { runTimers: enabled }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
+  }
+  // Turning the switch off gives Wi-Fi back at once.
+  if (!enabled && wifiTimerEngine.held().length) await wifiTimerEngine.restoreAll({ why: 'restored-switch-off' });
+  return wifiTimersView();
 });
 ipcMain.handle('delete-light-scene', async (event, request) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
@@ -4790,6 +5207,9 @@ app.whenReady().then(async () => {
   // A previous process that ended with internet still blocked hands its
   // restore to this one (never blocks startup).
   recoverInterruptedWifiBlock().catch(error => writeStartupLog('Wi-Fi Guard recovery failed', { message: error && error.message }));
+  // A Wi-Fi timer window whose end passed while Lights Out was closed is
+  // restored now (never blocks startup).
+  checkWifiTimers();
 
   // Load custom Last Light sequences from settings.
   const llSettings = settingsStore.getSection('lastLight') || {};
@@ -4909,6 +5329,9 @@ app.whenReady().then(async () => {
     }
   });
 
+  // Weekly recap notification (opt-in): checked every 30 minutes.
+  startWeeklyRecapChecks();
+
   // Bedtime Reminder: gentle nudge 15 min before bedtime.
   bedtimeReminder.startReminder({
     minutesBefore: appSettings.bedtimeReminderEnabled === false ? 0 : (appSettings.bedtimeReminderMinutes || 15),
@@ -4940,8 +5363,38 @@ app.whenReady().then(async () => {
   // Calendar Auto-Start: check for upcoming events and auto-start timer.
   setInterval(runScheduleCheck, 60000);
 
+  // Nightly proof: the key is made on first seal, wrapped by Windows (DPAPI
+  // via safeStorage) when available. Sealing waits two minutes so the
+  // Schedule check can first record what came due while Lights Out was closed.
+  try {
+    const { safeStorage } = require('electron');
+    const osProtect = safeStorage && safeStorage.isEncryptionAvailable() ? safeStorage : null;
+    proofTimeline = proofTimelineModule.createProofTimeline({
+      dir: app.getPath('userData'),
+      appVersion: app.getVersion(),
+      keyStore: proofTimelineModule.createKeyStore({
+        file: path.join(app.getPath('userData'), 'proof-key', 'night-signing-key.json'),
+        protect: osProtect ? text => osProtect.encryptString(text) : null,
+        unprotect: osProtect ? buffer => osProtect.decryptString(buffer) : null
+      }),
+      sources: () => ({
+        receipts: runReceipts.getAllReceiptsForExport(),
+        ledger: routineLedger.list()
+      })
+    });
+    recordProofEvent({ kind: 'app.started' });
+    setTimeout(sealProofTimeline, 2 * 60 * 1000);
+    setInterval(sealProofTimeline, 60 * 60 * 1000);
+  } catch (error) {
+    writeStartupLog('Nightly proof unavailable', { message: error && error.message });
+  }
+
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);
+
+  // Wi-Fi timers: the same one-minute check. Ends run even while Run Wi-Fi
+  // timers is off; starts only while it is on.
+  setInterval(checkWifiTimers, 60000);
 
   // Content Blocker recurring schedules: check every minute, plus once
   // immediately so a schedule that's already active doesn't wait up to a
@@ -4985,6 +5438,9 @@ app.on('before-quit', (event) => {
   // power action.
   quitRequested = true;
   completionGuardController?.abort();
+  // A Wi-Fi timer's block is kept on quit, on purpose (decisions 1 and 4 in
+  // docs/WIFI_TIMERS_V1.md): its record stays, and the next launch or wake
+  // gives Wi-Fi back once the window has ended.
   if (!quitWifiRestoreAttempted && wifiLifecycle.hasUnretainedPending()) {
     quitWifiRestoreAttempted = true;
     event.preventDefault();
@@ -5049,5 +5505,6 @@ app.on('before-quit', (event) => {
   globalShortcut.unregisterAll();
   stopRemoteControl();
   idleDetection.stopMonitoring();
+  if (weeklyRecapInterval) { clearInterval(weeklyRecapInterval); weeklyRecapInterval = null; }
   bedtimeReminder.stopReminder();
 });

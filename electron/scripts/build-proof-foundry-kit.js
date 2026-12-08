@@ -5,9 +5,16 @@
 //   node scripts/build-proof-foundry-kit.js [--release-dir <dir>] [--out <dir>]
 //        [--download-base github|<https://downloads.theprooffoundry.com/...>/]
 //        [--published-at YYYY-MM-DD] [--with-binaries]
+//        [--receipt <exported Reality Gate receipt.json>] [--receipt-id <uuid>]
 //
 // --release-dir holds BUILD-MANIFEST.json and SHA256SUMS.txt (and, for
 // --with-binaries, the installer and portable ZIP). Default: ../dist-native.
+// When it also holds SHA256SUMS.txt.sig (release-signing/README.md), the
+// signature must verify against the pinned owner key; it and the public key go
+// into the kit.
+// --receipt is a Reality Gate receipt for this release, exported as JSON. It
+// must name this release's source commit and both artifact SHA-256 values; it
+// is published unchanged under site/truth/receipts/ and linked from the record.
 // For the public kit, use the files attached to the published GitHub release
 // (CI builds them; a local build of the same commit has different hashes).
 //
@@ -25,6 +32,7 @@ const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const policy = require('../updaterPolicy');
 const { VARIANT_WIDTHS, variantName } = require('./product-image-variants');
+const releaseSignature = require('./release-signature');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -168,6 +176,32 @@ function truthRecord(release, base, version, { publishedAt, verification }) {
   };
 }
 
+const RECEIPT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// A receipt binds to this release only if it names the exact source commit and
+// both artifact hashes. The check reads the receipt as text so it holds for any
+// receipt layout; the receipt's own signature is checked by Reality Gate
+// (rg_receipt_verify), not here.
+function readReceipt(file, release, idOption) {
+  const text = fs.readFileSync(file, 'utf8');
+  let parsed;
+  try { parsed = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { throw new Error(`Receipt ${file} is not JSON`); }
+  const id = String(idOption || parsed.receipt_id || parsed.receiptId || (parsed.evidence && parsed.evidence.receipt_id) || '').toLowerCase();
+  if (!RECEIPT_ID.test(id)) throw new Error('Receipt id not found; pass --receipt-id <uuid>');
+  const lower = text.toLowerCase();
+  const missing = [['source commit', release.manifest.sourceCommit], [release.setup.name, release.setup.sha256], [release.portable.name, release.portable.sha256]]
+    .filter(([, value]) => !lower.includes(String(value).toLowerCase())).map(([label]) => label);
+  if (missing.length) throw new Error(`Receipt ${id} does not bind this release: it does not name the ${missing.join(', ')}`);
+  return { id, text };
+}
+
+// The pinned owner key, or null while allowed_signers holds only comments.
+function pinnedSigners(file = releaseSignature.DEFAULT_SIGNERS) {
+  if (!fs.existsSync(file)) return null;
+  const text = fs.readFileSync(file, 'utf8');
+  return releaseSignature.parseAllowedSigners(text).length ? text : null;
+}
+
 function copy(from, to) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.copyFileSync(from, to);
@@ -180,7 +214,7 @@ function listFiles(dir, base = dir) {
   }).sort();
 }
 
-function build({ releaseDir, outRoot, downloadOption, publishedAt, withBinaries, zip = true }) {
+function build({ releaseDir, outRoot, downloadOption, publishedAt, withBinaries, zip = true, receiptPath = null, receiptId = null, signersPath = releaseSignature.DEFAULT_SIGNERS }) {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   const version = pkg.version;
   const release = readRelease(releaseDir, version);
@@ -213,6 +247,25 @@ function build({ releaseDir, outRoot, downloadOption, publishedAt, withBinaries,
     copy(release.sumsPath, path.join(kit, 'downloads', 'SHA256SUMS.txt'));
   }
 
+  // 2b. Owner signature over SHA256SUMS.txt, when the release has one.
+  const signed = releaseSignature.verifyDirectory(releaseDir, { signers: signersPath });
+  const signers = pinnedSigners(signersPath);
+  if (signed.status === 'verified') {
+    if (withBinaries) copy(path.join(releaseDir, releaseSignature.SIG), path.join(kit, 'downloads', releaseSignature.SIG));
+  }
+  if (signers) {
+    fs.mkdirSync(path.join(kit, 'site', 'lights-out'), { recursive: true });
+    fs.writeFileSync(path.join(kit, 'site', 'lights-out', 'allowed_signers'), signers);
+  }
+
+  // 2c. Reality Gate receipt for this release, published unchanged.
+  const receipt = receiptPath ? readReceipt(receiptPath, release, receiptId) : null;
+  const receiptRel = receipt ? `truth/receipts/lights-out/v${version}/${receipt.id}.json` : null;
+  if (receipt) {
+    fs.mkdirSync(path.dirname(path.join(kit, 'site', receiptRel)), { recursive: true });
+    fs.writeFileSync(path.join(kit, 'site', receiptRel), receipt.text);
+  }
+
   // 3. Machine truth record the in-app updater reads.
   const today = new Date().toISOString().slice(0, 10);
   const truth = truthRecord(release, base, version, {
@@ -220,9 +273,13 @@ function build({ releaseDir, outRoot, downloadOption, publishedAt, withBinaries,
     verification: {
       status: verifiedLocally.length ? 'VERIFIED' : 'HASHES_FROM_RELEASE_MANIFEST',
       checkedAt: today,
-      verificationType: ['ARTIFACT_HASH_PUBLISHED', ...(verifiedLocally.length ? ['ARTIFACT_HASH_VERIFIED'] : [])],
-      receiptId: null,
-      receiptUrl: null
+      verificationType: ['ARTIFACT_HASH_PUBLISHED', ...(verifiedLocally.length ? ['ARTIFACT_HASH_VERIFIED'] : []), ...(receipt ? ['REALITY_GATE'] : [])],
+      receiptId: receipt ? receipt.id : null,
+      receiptUrl: receipt ? `https://theprooffoundry.com/${receiptRel}` : null,
+      // Who published the checksums, proved by the owner's own key; not Authenticode.
+      checksumSignature: signed.status === 'verified'
+        ? { status: 'OWNER_SIGNED', fingerprint: signed.fingerprint, signatureUrl: base + releaseSignature.SIG, publicKeyUrl: 'https://theprooffoundry.com/lights-out/allowed_signers' }
+        : { status: 'NOT_SIGNED' }
     }
   });
   fs.mkdirSync(path.join(kit, 'site', 'truth', 'products'), { recursive: true });
@@ -248,6 +305,8 @@ function build({ releaseDir, outRoot, downloadOption, publishedAt, withBinaries,
     '| `site/lights-out/` | the site root, as `lights-out/` | https://theprooffoundry.com/lights-out/ |',
     '| `site/truth/products/lights-out.json` | `truth/products/lights-out.json` | https://theprooffoundry.com/truth/products/lights-out.json |',
     ...(withBinaries ? [`| \`downloads/\` (installer, portable ZIP, SHA256SUMS.txt) | the folder behind \`${base}\` | ${base} |`] : []),
+    ...(signers ? ['| `site/lights-out/allowed_signers` (the public release key) | the site root, as `lights-out/allowed_signers` | https://theprooffoundry.com/lights-out/allowed_signers |'] : []),
+    ...(receipt ? [`| \`site/${receiptRel}\` (Reality Gate receipt) | the site root, as \`${receiptRel}\` | https://theprooffoundry.com/${receiptRel} |`] : []),
     '',
     `Or upload \`Lights-Out-ProofFoundry-site-v${version}.zip\`, which contains \`site/\` exactly as above.`,
     '',
@@ -264,6 +323,11 @@ function build({ releaseDir, outRoot, downloadOption, publishedAt, withBinaries,
     '',
     `- ${release.setup.name}: \`${release.setup.sha256}\``,
     `- ${release.portable.name}: \`${release.portable.sha256}\``,
+    '',
+    signed.status === 'verified'
+      ? `SHA256SUMS.txt is signed by the owner key ${signed.fingerprint}. Upload SHA256SUMS.txt.sig next to SHA256SUMS.txt (GitHub release and download host).`
+      : 'SHA256SUMS.txt is not signed yet. To sign it with the owner key, see electron/release-signing/README.md, then rebuild this kit.',
+    receipt ? `Reality Gate receipt ${receipt.id} binds this release (source commit and both hashes).` : 'No Reality Gate receipt is attached (pass --receipt to attach one).',
     '',
     '## In-app updates',
     '',
@@ -293,7 +357,9 @@ if (require.main === module) {
       outRoot: path.resolve(arg('--out', path.join(ROOT, 'dist-proof-foundry'))),
       downloadOption: arg('--download-base', 'github'),
       publishedAt: arg('--published-at'),
-      withBinaries: process.argv.includes('--with-binaries')
+      withBinaries: process.argv.includes('--with-binaries'),
+      receiptPath: arg('--receipt') ? path.resolve(arg('--receipt')) : null,
+      receiptId: arg('--receipt-id')
     });
     console.log(`Proof Foundry kit for v${result.version}: ${result.kit}`);
     console.log(`  ${result.files} files${result.zipped ? ' + site ZIP' : ''}; downloads from ${result.base}`);
@@ -304,4 +370,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { build, fillPage, truthRecord, readRelease, downloadBase, referencedAssets };
+module.exports = { build, fillPage, truthRecord, readRelease, downloadBase, referencedAssets, readReceipt };

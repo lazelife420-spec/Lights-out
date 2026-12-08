@@ -168,19 +168,7 @@ body[data-state="finished"] #arc { stroke: var(--teal); }
 }
 .end-label { font-size: 0.8125rem; color: var(--muted); line-height: 1.35; }
 
-.analog {
-  position: absolute;
-  inset: 28px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from -1deg, #696477 0deg 1deg, transparent 1deg 30deg);
-  border: 12px solid var(--bg);
-}
-.analog:before { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--bg); }
-.analog div { position: absolute; bottom: 50%; left: 50%; transform-origin: 50% 100%; border-radius: 10px; }
-.analog .hour { height: 26%; width: 5px; margin-left: -2.5px; background: var(--text); }
-.analog .minute { height: 37%; width: 3px; margin-left: -1.5px; background: var(--accent); }
-.analog .second { height: 40%; width: 1px; background: var(--teal); }
-.analog i { position: absolute; left: calc(50% - 4px); top: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+/* The analog face itself is drawn and styled by clock-studio.js / clock-studio.css. */
 
 .clock-choice {
   display: flex;

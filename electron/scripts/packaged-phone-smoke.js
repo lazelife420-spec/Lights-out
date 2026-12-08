@@ -222,7 +222,8 @@ async function main() {
     assert.equal(ready.port, testPort);
     const fresh = await desktop.evaluate(`electronAPI.regenerateRemoteToken()`);
     assert.equal(fresh.ready, true);
-    assert.match(fresh.url, new RegExp(`^http://192\\.168\\.0\\.\\d+:${testPort}/\\?t=`));
+    // Secure pairing: the phone key rides in the #fragment, never in the query.
+    assert.match(fresh.url, new RegExp(`^http://192\\.168\\.0\\.\\d+:${testPort}/\\?host=[^#]+#k=[0-9a-f]{64}$`));
     const privateUrl = new URL(fresh.url);
     privateUrl.searchParams.delete('host');
 

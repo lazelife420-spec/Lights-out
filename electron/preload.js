@@ -140,7 +140,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getLightRules: () => ipcRenderer.invoke('get-light-rules'),
   saveLightRules: (rules) => ipcRenderer.invoke('save-light-rules', rules),
   setRunLightRules: (enabled) => ipcRenderer.invoke('set-run-light-rules', enabled),
+  saveSunLocation: (location) => ipcRenderer.invoke('save-sun-location', location),
   onLightRuleOutcome: (cb) => ipcRenderer.on('light-rule-outcome', () => cb()),
+  getWifiTimers: () => ipcRenderer.invoke('get-wifi-timers'),
+  saveWifiTimers: (timers) => ipcRenderer.invoke('save-wifi-timers', timers),
+  saveWifiDeviceNames: (names) => ipcRenderer.invoke('save-wifi-device-names', names),
+  setRunWifiTimers: (enabled) => ipcRenderer.invoke('set-run-wifi-timers', enabled),
+  onWifiTimerOutcome: (cb) => ipcRenderer.on('wifi-timer-outcome', () => cb()),
   // A timer rule's outcome was recorded (started, skipped or missed).
   onRoutineOutcome: (cb) => ipcRenderer.on('routine-outcome', () => cb()),
   previewLightCue: (name, action) => ipcRenderer.invoke('preview-light-cue', name, action),
@@ -229,6 +235,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('update-available', (event, data) => callback(data));
   },
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  copyDiagnostics: () => ipcRenderer.invoke('copy-diagnostics'),
+  openBugReport: () => ipcRenderer.send('open-bug-report'),
 
   // Data export/import
   exportAllData: () => ipcRenderer.invoke('export-all-data'),
@@ -321,12 +329,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
   exportReceipts: () => ipcRenderer.invoke('export-receipts'),
   clearReceipts: () => ipcRenderer.invoke('clear-receipts'),
   getReceiptStats: () => ipcRenderer.invoke('get-receipt-stats'),
+  // Nightly proof timeline (signed per night, checkable offline)
+  listProofTimeline: (limit) => ipcRenderer.invoke('proof-timeline-list', limit),
+  verifyProofTimeline: () => ipcRenderer.invoke('proof-timeline-verify'),
+  exportProofTimeline: () => ipcRenderer.invoke('proof-timeline-export'),
 
   // Night Modes
   getNightModesCatalogue: () => ipcRenderer.invoke('get-night-modes-catalogue'),
   getNightMode: (id) => ipcRenderer.invoke('get-night-mode', id),
   resolveNightMode: (id) => ipcRenderer.invoke('resolve-night-mode', id),
   useNightModeTonight: (id) => ipcRenderer.invoke('use-night-mode-tonight', id),
+  listHouseModes: () => ipcRenderer.invoke('list-house-modes'),
+  saveHouseModes: (modes) => ipcRenderer.invoke('save-house-modes', modes),
+  startHouseMode: (id) => ipcRenderer.invoke('start-house-mode', id),
+  onHouseModeWifi: (callback) => ipcRenderer.on('house-mode-wifi', (_event, data) => callback(data)),
 
   // Idle Detection
   getIdleSeconds: () => ipcRenderer.invoke('get-idle-seconds'),

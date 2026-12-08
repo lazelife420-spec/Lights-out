@@ -4,7 +4,9 @@ Forward plan for the phone-owned product. The phone must work with the PC off,
 no account, no cloud. Classification vocabulary is defined at the bottom — no
 claim may exceed its evidence class.
 
-## Now on `main` (LOCAL_COMMITTED, previously AUTOMATED_TESTED on candidate tree)
+*Refreshed 2026-12-08 for v11.7.0 (versionName 11.7.0, versionCode 6).*
+
+## Now on `main` (PUBLIC_COMMITTED, AUTOMATED_TESTED in CI on every PR)
 
 - Native countdown: start/pause/resume/extend/cancel, foreground service,
   AlarmManager finish delivery, visible finish notification, durable store.
@@ -25,7 +27,15 @@ claim may exceed its evidence class.
   and `electron/releaseGates.js`) until cross-device TLS qualification passes
   (pairing UI hidden, Android `lightsout-handoff://` deep link omitted, native
   bridge and desktop IPC refuse handoff calls).
-- Studio phone UI + Tonight open-horizon presentation.
+- Phone screens named like the desktop: Timer (not Tonight), Phone reminder,
+  Quick lights, no bedtime-only wording (v11.6.0 Android).
+- Clock Studio on the phone (v11.7.0): six starter faces, colours, second
+  hand, night dim, My faces (24), share/copy/file/paste in the desktop face
+  format (`clockFaces.js` bundled byte-for-byte). AUTOMATED_TESTED; colour
+  picker and share sheet need M4 on a real phone.
+- Live lock-screen Timer (v11.7.0): a silent "Live Timer" notification
+  channel with countdown, progress, Pause/Resume, +5 min and Cancel.
+  AUTOMATED_TESTED; lock-screen rendering needs M4.
 - Optional PC Controls: isolated pairing + WebView control of a paired PC.
 
 ## Milestones
@@ -82,7 +92,12 @@ qualification tranche is recorded, and (c) explicit consent/inactivity defaults
 are verified — received routines activate nothing silently. Keep every handoff
 feature inert unless the user explicitly pairs.
 
-### M4 — Physical-device qualification (owner phone, e.g. S23-class)
+### M4 — Physical-device qualification (owner phone, e.g. S23-class) — **OPEN, next**
+
+The v11.7.0 owner hardware check
+(`docs/release/OWNER_HARDWARE_CHECK_11.7.0.md`) covers the phone items that
+gate the desktop tag: lock-screen Timer, Clock Studio colour picker and
+share, and secure pairing with the PC. The full field list stays here:
 
 `docs/ANDROID_FIELD_QA.md` checklist on real hardware: Doze/battery
 restrictions, exact-alarm revocation, notification denial, reboot restore,

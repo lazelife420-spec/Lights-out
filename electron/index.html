@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="lights-panel.css">
   <link rel="stylesheet" href="light-rules.css">
   <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="proof-timeline.css">
+  <link rel="stylesheet" href="house-modes.css">
   <link rel="stylesheet" href="store.css">
 </head>
 <body>
@@ -50,6 +52,8 @@
             </g>
           </svg>
         </div>
+        <p class="onboarding-eyebrow">Welcome to Lights Out</p>
+        <p class="onboarding-story">One tap puts the house to bed: this PC, your lights and your Wi-Fi. Every run leaves a receipt you can check. Three quick choices, and nothing powers off unless you say so.</p>
         <h2>When should Lights Out check in?</h2>
         <p class="onboarding-sub">Pick a time for a daily reminder to start a timer. You can change it in Settings.</p>
         <div class="onboarding-choice-grid">
@@ -95,7 +99,8 @@
           </legend>
           <button type="button" class="onboard-mode-choice" data-run-mode="test" aria-pressed="false">
             <span class="onboard-mode-label"><span class="onboard-mode-dot" aria-hidden="true"></span>Try it in Test Mode</span>
-            <span class="onboard-mode-sub">Nothing powers off. Switch any time in Settings.</span>
+            <span class="onboard-mode-badge">Recommended for a first run</span>
+            <span class="onboard-mode-sub">The whole run plays out, with a receipt, but nothing powers off and no lights or Wi-Fi change. Switch any time in Settings.</span>
           </button>
           <button type="button" class="onboard-mode-choice" data-run-mode="real" aria-pressed="false">
             <span class="onboard-mode-label"><span class="onboard-mode-dot" aria-hidden="true"></span><span id="onboard-mode-real-label">Real: Shutdown when the timer ends</span></span>
@@ -134,6 +139,8 @@
 
       <div class="onboarding-nav">
         <button class="btn-secondary" id="onboard-back" style="visibility:hidden">Back</button>
+        <span class="onboarding-step-count" id="onboard-step-count" aria-live="polite">Step 1 of 3</span>
+        <button type="button" class="onboarding-skip" id="onboard-skip">Skip, start in Test Mode</button>
         <button class="btn-primary" id="onboard-next">Continue</button>
       </div>
     </div>
@@ -618,6 +625,18 @@
         <div class="nm-library">
           <div class="nm-library-body">
             <div class="nm-tiers">
+              <!-- Whole-house Modes (renderer-house-modes.js, houseModes.js):
+                   one tap starts the timer and sets lights and Wi-Fi Guard
+                   for that run. Hidden in a browser preview. -->
+              <section class="hm-section" id="house-modes-section" aria-labelledby="house-modes-title" hidden>
+                <div class="nm-tier-head">
+                  <span class="nm-tier-eyebrow" id="house-modes-title">Whole house</span>
+                  <button type="button" class="btn-quiet btn-compact" id="btn-add-house-mode">New house mode</button>
+                </div>
+                <p class="hm-sub">One tap sets the lights, blocks Wi-Fi if you choose, and starts the timer. Wi-Fi comes back when the timer ends or you cancel.</p>
+                <ul class="hm-list" id="house-modes-list"></ul>
+                <p class="hm-empty" id="house-modes-empty" hidden>No house modes yet.</p>
+              </section>
               <div class="nm-tier-head">
                 <span class="nm-tier-eyebrow">Ready</span>
                 <span class="nm-tier-count" id="nm-ready-count" hidden></span>
@@ -820,6 +839,19 @@
             <span class="sch-arm-text"><strong>Run light rules</strong><small id="lr-arm-hint">Off: light rules are listed but never change a light.</small></span>
             <input type="checkbox" id="chk-run-light-rules" aria-describedby="lr-arm-hint">
           </label>
+          <div class="lr-sun" id="lr-sun">
+            <p class="lr-sun-text" id="lr-sun-text"></p>
+            <button class="btn-quiet btn-compact" id="btn-lr-sun-change" type="button" aria-controls="lr-sun-form">Set location</button>
+          </div>
+          <form class="lr-sun-form" id="lr-sun-form" hidden novalidate aria-label="Location for sunset">
+            <label class="lr-field"><span class="lr-label">Latitude</span><input type="number" id="lr-sun-lat" min="-90" max="90" step="0.01" placeholder="51.5"></label>
+            <label class="lr-field"><span class="lr-label">Longitude</span><input type="number" id="lr-sun-lon" min="-180" max="180" step="0.01" placeholder="-0.1"></label>
+            <div class="lr-sun-actions">
+              <button class="btn-primary btn-compact" type="submit">Save location</button>
+              <button class="btn-quiet btn-compact" id="btn-lr-sun-clear" type="button" hidden>Use time zone guess</button>
+            </div>
+            <p class="help-text lr-help">Two decimals is enough (about a kilometre). It stays on this PC and is used only to work out sunset and sunrise.</p>
+          </form>
           <p class="lr-status" id="lr-status" role="status" hidden></p>
           <ul class="lr-list" id="lr-list" aria-label="Light rules" hidden></ul>
           <p class="lr-empty" id="lr-empty" hidden>No light rules yet. Add one to turn lights on, dim them or switch them off at set times, on the days you choose.</p>
@@ -827,7 +859,9 @@
             <h4 class="lr-form-title" id="lr-form-title">New light rule</h4>
             <div class="lr-grid">
               <label class="lr-field"><span class="lr-label">Name</span><input type="text" id="lr-name" maxlength="40" placeholder="e.g. Wake light" autocomplete="off" spellcheck="false"></label>
-              <label class="lr-field"><span class="lr-label">Time</span><input type="time" id="lr-time" value="07:00"></label>
+              <label class="lr-field"><span class="lr-label">When</span><select id="lr-timing"><option value="time">At a set time</option><option value="sunset">At sunset</option><option value="sunrise">At sunrise</option></select></label>
+              <label class="lr-field" id="lr-offset-field" hidden><span class="lr-label">Offset</span><select id="lr-offset"></select></label>
+              <label class="lr-field"><span class="lr-label" id="lr-time-label">Time</span><input type="time" id="lr-time" value="07:00"></label>
               <label class="lr-field"><span class="lr-label">Repeat</span><select id="lr-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
               <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="lr-date" min="2000-01-01" max="2199-12-31"></label>
             </div>
@@ -877,6 +911,56 @@
             </div>
           </form>
           <p class="routine-owner">Runs on this PC while Lights Out is open, never starts a timer and never touches power. Outcomes appear under Recent routine outcomes.</p>
+        </section>
+
+        <!-- Wi-Fi timers (renderer-wifi-timers.js, docs/WIFI_TIMERS_V1.md):
+             block chosen devices for a window, then give Wi-Fi back. They never
+             start a countdown and never touch power or lights. "Run Wi-Fi
+             timers" is off by default and separate from Auto-start. -->
+        <section class="sch-section lr-section wt-section" id="sch-wifi-timers" aria-labelledby="wt-title" data-run="off">
+          <div class="sch-section-head">
+            <h3 class="sch-eyebrow" id="wt-title">Wi-Fi timers</h3>
+            <button class="btn-quiet btn-compact" id="btn-add-wifi-timer" type="button" aria-controls="wt-form" aria-expanded="false" disabled>
+              <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Add Wi-Fi timer
+            </button>
+          </div>
+          <label class="checkbox-label sch-arm lr-arm" for="chk-run-wifi-timers">
+            <span class="sch-arm-text"><strong>Run Wi-Fi timers</strong><small id="wt-arm-hint">Off: Wi-Fi timers are listed but never block a device.</small></span>
+            <input type="checkbox" id="chk-run-wifi-timers" aria-describedby="wt-arm-hint">
+          </label>
+          <p class="lr-status" id="wt-status" role="status" hidden></p>
+          <ul class="lr-list" id="wt-list" aria-label="Wi-Fi timers" hidden></ul>
+          <div class="wt-by-device" id="wt-by-device-section" hidden>
+            <h4 class="lr-form-title">By device</h4>
+            <p class="help-text lr-help">Each Wi-Fi Guard device and the times its Wi-Fi is off. Give a device a name, or add an off-time just for it.</p>
+            <ul class="lr-list" id="wt-by-device" aria-label="Wi-Fi off-times by device"></ul>
+          </div>
+          <p class="lr-empty" id="wt-empty" hidden>No Wi-Fi timers yet. Add one to block chosen devices for a window, such as school nights from 21:00 to 07:00.</p>
+          <form class="lr-form" id="wt-form" hidden novalidate aria-labelledby="wt-form-title">
+            <h4 class="lr-form-title" id="wt-form-title">New Wi-Fi timer</h4>
+            <div class="lr-grid">
+              <label class="lr-field"><span class="lr-label">Name</span><input type="text" id="wt-name" maxlength="40" placeholder="e.g. School nights" autocomplete="off" spellcheck="false"></label>
+              <label class="lr-field"><span class="lr-label">Block from</span><input type="time" id="wt-start" value="21:00"></label>
+              <label class="lr-field"><span class="lr-label">Wi-Fi back at</span><input type="time" id="wt-end" value="07:00"></label>
+              <label class="lr-field"><span class="lr-label">Repeat</span><select id="wt-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
+              <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="wt-date" min="2000-01-01" max="2199-12-31"></label>
+            </div>
+            <div class="lr-field lr-wide" data-repeat="weekly"><span class="lr-label" id="wt-days-label">Days it starts</span><div class="lr-toggles" id="wt-days" role="group" aria-labelledby="wt-days-label"></div></div>
+            <div class="lr-field lr-wide" data-repeat="monthly" hidden><span class="lr-label" id="wt-monthdays-label">Days of the month it starts</span><div class="lr-toggles lr-toggles--dates" id="wt-monthdays" role="group" aria-labelledby="wt-monthdays-label"></div></div>
+            <div class="lr-field lr-wide" data-repeat="weekly monthly"><span class="lr-label" id="wt-months-label">Months</span><div class="lr-toggles" id="wt-months" role="group" aria-labelledby="wt-months-label"></div></div>
+            <fieldset class="lr-fieldset">
+              <legend>Devices to block</legend>
+              <div class="lr-light-list" id="wt-device-list" role="group" aria-label="Devices to block"></div>
+              <p class="help-text lr-help" id="wt-devices-note">Devices come from Settings › Protection › Wi-Fi Guard.</p>
+            </fieldset>
+            <p class="lr-preview" id="wt-preview" aria-live="polite"></p>
+            <p class="lr-error" id="wt-error" role="alert" hidden></p>
+            <div class="lr-actions">
+              <button class="btn-secondary btn-sm" id="btn-wt-cancel" type="button">Cancel</button>
+              <button class="btn-primary btn-sm" id="btn-wt-save" type="submit">Save Wi-Fi timer</button>
+            </div>
+          </form>
+          <p class="routine-owner">Runs on this PC while Lights Out is open, through your router or webhook from Wi-Fi Guard. It never starts a countdown and never touches power or lights. A start the PC sleeps through is missed, never started late; Wi-Fi always comes back, at the next launch or wake if it has to. Real router behaviour is not yet tested.</p>
         </section>
 
         <!-- One night only: not saved; it only changes what Tonight's Start counts down to. -->
@@ -950,6 +1034,7 @@
             <div class="option-group">
               <label for="cal-google-calid">Calendar ID</label>
               <input type="text" id="cal-google-calid" placeholder="your@gmail.com">
+              <small>An API key reads only a calendar that is shared publicly. For a private Google calendar, choose iCal Feed and paste its "Secret address in iCal format".</small>
             </div>
             <button class="btn-secondary btn-compact" id="btn-cal-google-fetch" type="button">Check calendar</button>
             <p class="sch-cal-status" id="sch-cal-status-google" role="status" hidden></p>
@@ -960,7 +1045,7 @@
             <div class="option-group">
               <label for="cal-outlook-token">Microsoft Graph access Token</label>
               <input type="password" id="cal-outlook-token" placeholder="eyJ...">
-              <small>Get from Azure AD app registration</small>
+              <small>A Graph access token stops working after about an hour. For a link that keeps working, publish the calendar in Outlook (Settings, Calendar, Shared calendars), then choose iCal Feed and paste its ICS link.</small>
             </div>
             <button class="btn-secondary btn-compact" id="btn-cal-outlook-fetch" type="button">Check calendar</button>
             <p class="sch-cal-status" id="sch-cal-status-outlook" role="status" hidden></p>
@@ -1275,6 +1360,26 @@
           <button type="button" class="btn-secondary proof-empty-cta" id="btn-proof-empty-plan">Plan a run</button>
         </div>
 
+        <!-- Nightly proof (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
+             signed, chained receipt per night, drawn by renderProofTimeline(). -->
+        <section class="proof-nights" id="proof-nights" aria-labelledby="proof-nights-title">
+          <div class="proof-nights-head">
+            <h3 class="proof-routine-title" id="proof-nights-title">Nightly proof</h3>
+            <span class="proof-nights-check" id="proof-nights-check" role="status" aria-live="polite"></span>
+          </div>
+          <p class="proof-nights-lede">Each night is sealed after noon and signed with a key made on this PC. An export can be checked offline, even with plain OpenSSH.</p>
+          <ol class="proof-nights-list" id="proof-nights-list" aria-label="Nights, newest first"></ol>
+          <p class="proof-nights-empty" id="proof-nights-empty" hidden></p>
+          <div class="proof-nights-foot">
+            <div class="proof-nights-key"><span class="proof-nights-key-label">Your key</span> <code id="proof-nights-fp">—</code></div>
+            <div class="proof-nights-actions">
+              <button type="button" class="btn-secondary" id="btn-proof-nights-verify" disabled>Check signatures</button>
+              <button type="button" class="btn-secondary" id="btn-proof-nights-export" disabled>Export proof</button>
+            </div>
+          </div>
+          <p class="proof-routine-note">Write your key down somewhere other than this PC, so you can tell an export is yours. The signature proves records were not changed after sealing. It does not prove Windows shut down or slept.</p>
+        </section>
+
         <section class="status-section">
           <div class="status-card">
             <div class="card-header">
@@ -1502,7 +1607,7 @@
 
         <h3>About &amp; updates</h3>
         <div class="option-group set-about-group" data-action-scoped="1">
-          <p class="set-version-line">Lights Out <span class="set-version" id="set-app-version">v11.6.0</span></p>
+          <p class="set-version-line">Lights Out <span class="set-version" id="set-app-version">v11.7.0</span></p>
           <div class="updater-status set-updater-status" id="set-updater-status" data-state="idle" role="status" aria-live="polite">
             <span class="updater-dot"></span>
             <span class="updater-status-text" id="set-updater-status-text">Check for the latest version</span>
@@ -1524,6 +1629,15 @@
           <label for="focus-blocklist">Focus Mode - Apps to close during wind-down</label>
           <input type="text" id="focus-blocklist" placeholder="e.g. chrome,discord,spotify">
           <span class="help-text">Comma-separated process names. Closed gracefully during the dim phase.</span>
+        </div>
+        <div class="option-group" id="report-problem-group">
+          <label>Report a problem</label>
+          <span class="help-text" id="report-problem-help">Copy diagnostics puts a short, readable summary on your clipboard: version, Windows version and which features are on. No addresses, keys, logins, names or file paths. Nothing is sent; you paste it into the bug form yourself.</span>
+          <div class="set-row-actions">
+            <button type="button" class="btn-secondary" id="btn-copy-diagnostics" aria-describedby="report-problem-help">Copy diagnostics</button>
+            <button type="button" class="btn-secondary" id="btn-open-bug-report">Open bug form on GitHub</button>
+          </div>
+          <span class="help-text" id="diagnostics-status" role="status" aria-live="polite"></span>
         </div>
         </div>
 
@@ -1849,11 +1963,15 @@
                 <div>
                   <p class="pairing-label">Short pairing code:</p>
                   <code id="remote-short-code" class="pairing-code-short"></code>
+                  <p id="remote-short-code-hint" class="pairing-label">Works for one phone, for 10 minutes.</p>
                 </div>
                 <button type="button" id="btn-regen-token" class="btn-secondary btn-compact">Regenerate</button>
               </div>
             </div>
 
+            <p id="remote-legacy-link" class="set-failed-attempts" style="display:none">
+              A phone is still opening the old pairing link. Update the Lights Out app on that phone, or press Regenerate and pair it again.
+            </p>
             <p id="remote-failed-attempts" class="set-failed-attempts" style="display:none">
               <span id="remote-failed-attempts-text"></span> &mdash; don't recognize it? Hit Regenerate above.
             </p>
@@ -2402,6 +2520,20 @@
 
           <div class="option-group">
             <label class="checkbox-label">
+              <input type="checkbox" id="chk-still-here" data-live="1">
+              Still here? Pause the Timer if I'm using the PC in its last minute (once per run) <span class="set-live-tag">Applies now</span>
+            </label>
+          </div>
+
+          <div class="option-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chk-weekly-recap" data-live="1">
+              Weekly recap notification (Sundays, nights, streak and missed runs) <span class="set-live-tag">Applies now</span>
+            </label>
+          </div>
+
+          <div class="option-group">
+            <label class="checkbox-label">
               <input type="checkbox" id="chk-bedtime-reminder" checked data-live="1">
               Lights-out reminder (15 min before) <span class="set-live-tag">Applies now</span>
             </label>
@@ -2510,7 +2642,7 @@
         <button class="footer-action" id="btn-widget" title="Toggle desktop widget" aria-label="Toggle desktop widget"><svg class="footer-glyph" viewBox="0 0 18 18" aria-hidden="true"><rect x="2.4" y="5.4" width="13.2" height="7.2" rx="1.6"/><path d="M5.6 9h3.2"/><circle cx="12.2" cy="9" r=".9"/></svg></button>
         <button class="footer-action" id="btn-companion" title="Open companion setup" aria-label="Open companion setup"><svg class="footer-glyph" viewBox="0 0 18 18" aria-hidden="true"><rect x="5" y="1.8" width="8" height="14.4" rx="1.8"/><path d="M8 13.6h2"/></svg></button>
         <span class="badge update-badge" id="badge-update" style="display:none" title="Update available">UPDATE</span>
-        <span id="version" class="brand-secret">v11.6.0</span>
+        <span id="version" class="brand-secret">v11.7.0</span>
       </div>
     </footer>
 
@@ -2980,7 +3112,7 @@
       <div class="modal-body about-body">
         <div class="about-hero">
           <img class="about-wordmark" src="assets/brand/lights-out-wordmark-transparent.svg" alt="Lights Out" draggable="false">
-          <span class="about-version-chip" id="about-version">v11.6.0</span>
+          <span class="about-version-chip" id="about-version">v11.7.0</span>
         </div>
         <p class="about-tagline">Local-first control of your lights, schedules, Wi-Fi and timers, on this PC, your phone and other PCs at home. No account. No cloud sync.</p>
 
@@ -3135,6 +3267,9 @@
   <script src="renderer.js"></script>
   <script src="renderer-lights.js"></script>
   <script src="renderer-light-rules.js"></script>
+  <script src="renderer-house-modes.js"></script>
+  <script src="renderer-wifi-timers.js"></script>
+  <script src="renderer-proof-timeline.js"></script>
   <script src="faceCanvas.js"></script>
   <script src="renderer-store.js"></script>
   <script src="releaseGates.js"></script>

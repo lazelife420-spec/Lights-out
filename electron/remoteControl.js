@@ -16,6 +16,110 @@ function generateToken() {
   return crypto.randomBytes(24).toString('hex');
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Pairing secrets (audit M2, 2026-12-08).
+//
+// The saved remote-control `token` is the MASTER secret. It never leaves this
+// PC. Each use gets its own key derived with HMAC-SHA256, so a key that leaks
+// from one use cannot be replayed against another, and regenerating the master
+// rotates every key at once:
+//   phoneKey  = HMAC(master, "lo-phone-v1")   handed to a phone once, at pairing
+//   familyKey = HMAC(master, "lo-family-v1")  signs PC-to-PC family commands
+// A paired phone never sends its key. It answers a fresh random challenge with
+// HMAC(phoneKey, "lo-phone-auth-v1|" + nonce), so a captured handshake is
+// useless and the key is not in any URL, request line or browser history.
+// Keys are lowercase hex strings; HMAC keys are their UTF-8 bytes, so the
+// phone page (plain JS, no WebCrypto over LAN HTTP) computes the same values.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PHONE_KEY_PURPOSE = 'lo-phone-v1';
+const FAMILY_KEY_PURPOSE = 'lo-family-v1';
+const PHONE_AUTH_CONTEXT = 'lo-phone-auth-v1';
+const FAMILY_SIGN_CONTEXT = 'lo-family-cmd-v1';
+const PHONE_KEY_PATTERN = /^[0-9a-f]{64}$/;
+const LEGACY_TOKEN_PATTERN = /^[0-9a-f]{48}$/;
+const CHALLENGE_NONCE_PATTERN = /^[0-9a-f]{64}$/;
+const SHORT_CODE_ALPHABET = '0123456789ABCDEF';
+const SHORT_CODE_LENGTH = 6;
+
+function hmacHex(key, message) {
+  return crypto.createHmac('sha256', Buffer.from(String(key), 'utf8')).update(Buffer.from(String(message), 'utf8')).digest('hex');
+}
+
+function derivePurposeKey(master, purpose) {
+  if (typeof master !== 'string' || master.length === 0) return '';
+  if (typeof purpose !== 'string' || purpose.length === 0) return '';
+  return hmacHex(master, purpose);
+}
+
+function derivePhoneKey(master) {
+  return derivePurposeKey(master, PHONE_KEY_PURPOSE);
+}
+
+function deriveFamilyKey(master) {
+  return derivePurposeKey(master, FAMILY_KEY_PURPOSE);
+}
+
+function generateChallengeNonce() {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+function phoneAuthProof(phoneKey, nonce) {
+  if (typeof phoneKey !== 'string' || !phoneKey) return '';
+  if (typeof nonce !== 'string' || !nonce) return '';
+  return hmacHex(phoneKey, `${PHONE_AUTH_CONTEXT}|${nonce}`);
+}
+
+function verifyPhoneAuthProof(phoneKey, nonce, proof) {
+  if (typeof proof !== 'string' || !PHONE_KEY_PATTERN.test(proof)) return false;
+  const expected = phoneAuthProof(phoneKey, nonce);
+  return Boolean(expected) && tokensMatch(proof, expected);
+}
+
+// A fresh short pairing code: its own random value, never a slice of a
+// long-term secret. Six uppercase hex characters, so the phone page and the
+// desktop UI keep the format people already know.
+function generateShortCode() {
+  const bytes = crypto.randomBytes(SHORT_CODE_LENGTH);
+  let code = '';
+  for (let i = 0; i < SHORT_CODE_LENGTH; i++) code += SHORT_CODE_ALPHABET[bytes[i] & 0x0f];
+  return code;
+}
+
+function familySigningInput(timestamp, nonce, body) {
+  return `${FAMILY_SIGN_CONTEXT}\n${timestamp}\n${nonce}\n${body}`;
+}
+
+// Signs one family command body. Returns the headers the server expects.
+function signFamilyCommand(familyKey, body, { timestamp = Date.now(), nonce = crypto.randomBytes(16).toString('hex') } = {}) {
+  if (typeof familyKey !== 'string' || !familyKey) throw new TypeError('familyKey required');
+  const ts = String(Math.trunc(Number(timestamp)));
+  return {
+    'x-lightsout-timestamp': ts,
+    'x-lightsout-nonce': nonce,
+    'x-lightsout-signature': hmacHex(familyKey, familySigningInput(ts, nonce, String(body)))
+  };
+}
+
+// Verifies a signed family command. `seenNonce(nonce)` returns true when the
+// nonce was already used inside the freshness window. Returns { ok } or
+// { ok: false, error } with a stable error code.
+function verifyFamilyCommand(familyKey, headers, body, { now = Date.now(), maxSkewMs = 60000, seenNonce = () => false } = {}) {
+  if (typeof familyKey !== 'string' || !familyKey) return { ok: false, error: 'not_configured' };
+  const h = headers || {};
+  const ts = String(h['x-lightsout-timestamp'] || '');
+  const nonce = String(h['x-lightsout-nonce'] || '');
+  const signature = String(h['x-lightsout-signature'] || '');
+  if (!/^[0-9]{1,16}$/.test(ts) || !/^[0-9a-f]{16,64}$/.test(nonce) || !PHONE_KEY_PATTERN.test(signature)) {
+    return { ok: false, error: 'unsigned' };
+  }
+  const expected = hmacHex(familyKey, familySigningInput(ts, nonce, String(body)));
+  if (!tokensMatch(signature, expected)) return { ok: false, error: 'bad_signature' };
+  if (Math.abs(Number(now) - Number(ts)) > maxSkewMs) return { ok: false, error: 'stale' };
+  if (seenNonce(nonce)) return { ok: false, error: 'replay' };
+  return { ok: true, nonce };
+}
+
 // Constant-time token comparison. Rejects empty/missing/type-mismatched tokens.
 function tokensMatch(provided, expected) {
   if (typeof provided !== 'string' || typeof expected !== 'string') return false;
@@ -369,6 +473,23 @@ module.exports = {
   canonicalStringify,
   generateToken,
   tokensMatch,
+  PHONE_KEY_PURPOSE,
+  FAMILY_KEY_PURPOSE,
+  PHONE_AUTH_CONTEXT,
+  FAMILY_SIGN_CONTEXT,
+  PHONE_KEY_PATTERN,
+  LEGACY_TOKEN_PATTERN,
+  CHALLENGE_NONCE_PATTERN,
+  hmacHex,
+  derivePurposeKey,
+  derivePhoneKey,
+  deriveFamilyKey,
+  generateChallengeNonce,
+  phoneAuthProof,
+  verifyPhoneAuthProof,
+  generateShortCode,
+  signFamilyCommand,
+  verifyFamilyCommand,
   validateCommand,
   validateCompanionMessage,
   validateCompanionV3Message

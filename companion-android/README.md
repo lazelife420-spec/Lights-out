@@ -95,10 +95,28 @@ hardware testing. The broader platform roadmap is in [docs/ROADMAP.md](../docs/R
   pairing credentials are not copied into device backups. WebView debugging is
   enabled only for debug builds.
 
+## Clock Studio (phone)
+
+- **Clock Studio**, under the Timer page clock, designs the analog clock the
+  Timer page shows while no reminder runs. It offers the desktop's starters,
+  styles, numbers, colours, second hand, date, size and night dimming
+  (dimming ends at 6 AM, as on the desktop).
+- Faces use the desktop face format. `assets/phone/clock-faces.js` is
+  `electron/clockFaces.js` byte-for-byte (checked by
+  `electron/test/phone-clock-studio.test.js` and `ClockFaceFilesTest`), and it
+  validates every face the page saves, reads back, opens or pastes.
+- The face in use and **My faces** live in the WebView's local storage on this
+  phone. They are not synchronized with the PC; share a face to move it.
+  Clearing app data removes them.
+- Native code only moves face text: the share sheet, the clipboard and
+  Android's open/save file pickers (8 KB limit, strict UTF-8,
+  `ClockFaceFiles.kt`). A face never reaches the timer, lights or routines.
+- Back closes Clock Studio, asking first if there are unsaved edits.
+
 ## PC connection
 
 The desktop app serves the companion over **plain HTTP on your LAN**
-(`http://PC-IP:58732/?t=TOKEN`). Browsers refuse to install that as a standalone
+(`http://PC-IP:58732/?host=…#k=PHONE_KEY`; the key is in the fragment, so it is never sent over the network). Browsers refuse to install that as a standalone
 PWA — and a Trusted Web Activity (TWA) refuses to wrap it — because installability
 requires a **secure context (HTTPS)**, which a rotating LAN IP can't provide. A
 native WebView is not subject to that rule: it just loads the URL. The companion
@@ -210,7 +228,7 @@ ADB, just hit Run and skip the manual install.)
    (it reads **Open PC controls** once paired). For PC control,
    enable **Same Wi-Fi** in the desktop Phone Companion settings (it shows a QR).
 3. Tap **Scan QR code** and point the camera at it — the app pairs and connects
-   automatically. (Or paste/type the `http://PC-IP:58732/?t=TOKEN` link and tap
+   automatically. (Or paste/type the `http://PC-IP:58732/…#k=PHONE_KEY` link and tap
    **Connect**.)
 4. To repoint at a different PC later: **⋮ menu → Change PC / URL**.
 5. Use the **PC controls** screen's back arrow to return to your phone timer.

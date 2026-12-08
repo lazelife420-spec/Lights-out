@@ -117,8 +117,10 @@ internal object CompanionUrlNormalizer {
         }
     }
 
-    // Extracts the pairing token from a normalized companion URL's `t` query
-    // param. Used to capture the token at the moment the user actually
+    // Extracts the pairing key from a companion URL. Current desktops put the
+    // phone key in the fragment (`#k=`), which the WebView never sends over
+    // the network; older desktops used the `t` query param. Used to capture
+    // the key at the moment the user actually
     // provides a URL (QR scan / manual paste / auto-discovery), independent
     // of what the address bar later becomes -- the companion page itself
     // calls history.replaceState() to strip `?t=` from the visible URL
@@ -128,15 +130,23 @@ internal object CompanionUrlNormalizer {
     fun extractToken(url: String?): String? {
         if (url.isNullOrBlank()) return null
         return try {
-            URI(url).rawQuery
-                ?.split("&")
-                ?.firstOrNull { it.startsWith("t=") }
-                ?.substringAfter("t=")
-                ?.takeIf { it.isNotBlank() }
+            val parsed = URI(url)
+            paramValue(parsed.rawFragment, "k") ?: paramValue(parsed.rawQuery, "t")
         } catch (_: Exception) {
             null
         }
     }
+
+    private fun paramValue(raw: String?, name: String): String? =
+        raw?.split("&")
+            ?.firstOrNull { it.startsWith("$name=") }
+            ?.substringAfter("$name=")
+            ?.takeIf { it.isNotBlank() }
+
+    // Hides pairing secrets in a debug log line: the `#k=` key and the old
+    // `?t=` token.
+    fun redactSecrets(text: String): String =
+        text.replace(Regex("([?&#]t=|[#&]k=)[^&\\s]+"), "$1[redacted]")
 
     // Safe diagnostic form: retain only origin/path and never query or fragment,
     // because the pairing token arrives as `?t=` before the page strips it.
@@ -156,13 +166,14 @@ internal object CompanionUrlNormalizer {
     }
 
     // Rebuilds a companion URL for a newly-discovered host, reusing a
-    // previously-captured token (see extractToken). Always targets the
+    // previously-captured key (see extractToken). The key goes in the
+    // fragment so it is never sent over the network. Always targets the
     // default port -- a rediscovered PC is identified by IP alone, not by a
     // full prior URL, so there's no "original port" to preserve.
     fun buildUrl(host: String, token: String): String {
         val renderedHost = if (host.contains(':') && !host.startsWith("[")) "[$host]" else host
         val encodedToken = URLEncoder.encode(token, "UTF-8")
-        return "http://$renderedHost:$DEFAULT_PORT/?t=$encodedToken"
+        return "http://$renderedHost:$DEFAULT_PORT/#k=$encodedToken"
     }
 
     // Extracts just the host from a companion URL, or null if it can't be parsed.
