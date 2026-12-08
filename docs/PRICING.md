@@ -37,13 +37,15 @@ unbreakable lock. Cancel still works until the power request is sent.
 | **Nightly proof timeline**: a signed, checkable receipt for every night, export and verify | View the last 7 nights | Yes, full history and export |
 | **Wi-Fi off-times by device**, with device names | No | Yes |
 | **Sunset-aware light rules** | No | Yes |
-| Creator tools for the Modes and face store (when it exists) | No | Yes |
+| Store: browse, install and create faces and timer sets | Yes | Yes |
+| Store: publish to the catalogue **(guess)** | Yes in store v1 | May move to Pro later |
 
 Rules behind the table:
 
 1. **Nothing that has shipped free becomes paid.** Everything in v11.6.0
    stays in the free column. Pro is only new v11.7.0 work (PRs 56, 58, 59)
-   and later.
+   and later. In store v1, browsing, installing, the layer editor and signed
+   Publish are all free; if Pro ever gates the store, it gates Publish only.
 2. **The free app is complete.** It is not a trial, it never nags, and it has
    no time limit. Free users see Pro features as a short "Pro" tag, once, in
    the place they live.
