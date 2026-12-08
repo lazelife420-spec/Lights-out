@@ -44,7 +44,7 @@ function harness({ timers = [timer()], runTimers = true, provider = 'webhook', n
     journal,
     block: async config => { calls.push({ op: 'block', macs: config.deviceMacs, provider: config.provider, journaled: journal.windows.length }); return provide.block; },
     unblock: async config => { calls.push({ op: 'unblock', macs: config.deviceMacs, provider: config.provider }); return provide.unblock; },
-    networkAllowed: () => networkAllowed,
+    networkAllowed: config => networkAllowed || wt.isLoopbackWebhook(config),
     runHeldMacs: () => new Set(runHeld),
     launchedAt: launchedAt ?? now - 10 * 60 * 1000,
     savedCheckedThrough: () => saved,
@@ -63,8 +63,9 @@ test('a timer across midnight is valid, and its MACs are normalised', () => {
 
 test('every window has an end within 16 hours and lasts at least 15 minutes', () => {
   assert.match(wt.validateTimer(timer({ start: '06:00', end: '23:00' })).error, /at most 16 hours/);
-  assert.match(wt.validateTimer(timer({ start: '21:00', end: '21:00' })).error, /at least 15 minutes/);
-  assert.match(wt.validateTimer(timer({ start: '21:00', end: '21:10' })).error, /at least 15 minutes/);
+  assert.match(wt.validateTimer(timer({ start: '21:00', end: '21:00' })).error, /at least 5 minutes/);
+  assert.match(wt.validateTimer(timer({ start: '21:00', end: '21:04' })).error, /at least 5 minutes/);
+  assert.equal(wt.validateTimer(timer({ start: '21:00', end: '21:05' })).ok, true);
   assert.equal(wt.validateTimer(timer({ start: '15:00', end: '07:00' })).ok, true);
 });
 
@@ -162,6 +163,18 @@ test('a QA launch never changes the network: the start is recorded blocked', asy
   assert.equal(h.entries()[0].status, 'blocked');
   assert.equal(h.entries()[0].reason, 'qa-launch');
   assert.equal(h.journal.windows.length, 0);
+});
+
+test('a QA launch reaches only a loopback webhook, never a router or a LAN webhook', async () => {
+  assert.equal(wt.isLoopbackWebhook({ provider: 'webhook', webhookUrl: 'http://127.0.0.1:5000/hook' }), true);
+  assert.equal(wt.isLoopbackWebhook({ provider: 'webhook', webhookUrl: 'http://[::1]:5000/hook' }), true);
+  assert.equal(wt.isLoopbackWebhook({ provider: 'webhook', webhookUrl: 'http://192.168.1.2/hook' }), false);
+  assert.equal(wt.isLoopbackWebhook({ provider: 'webhook', webhookUrl: 'http://127.0.0.1.evil.example/hook' }), false);
+  assert.equal(wt.isLoopbackWebhook({ provider: 'tplink', routerIp: '127.0.0.1', webhookUrl: 'http://127.0.0.1/' }), false);
+  const h = harness({ now: at(2026, 12, 7, 21, 0), networkAllowed: false });
+  h.settings.webhookUrl = 'http://127.0.0.1:5000/hook';
+  await h.engine.check();
+  assert.deepEqual(h.calls.map(c => c.op), ['block']);
 });
 
 test('the adapter provider is refused at the start and nothing is sent', async () => {
@@ -301,6 +314,9 @@ test('main.js: a run never restores a timer device, and settings saves never cha
   assert.match(src, /const runConfig = withoutTimerDevices\(wifiConfig\);/);
   assert.match(src, /ipcMain\.handle\('save-wifi-guard-settings'[\s\S]{0,200}timers: _timers, runTimers: _runTimers/);
   assert.match(src, /Imported Wi-Fi timers come in checked, with Run Wi-Fi timers off\.\s*const timerImport = \{ runTimers: false \};/);
-  assert.match(src, /networkAllowed: \(\) => !\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\)/);
+  assert.match(src, /networkAllowed: config => !\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\) \|\| wifiTimers\.isLoopbackWebhook\(config\)/);
   assert.match(src, /setInterval\(checkWifiTimers, 60000\)/);
+  // Quitting keeps a timer's block (decisions 1 and 4): the next launch restores it.
+  const quit = src.slice(src.indexOf("app.on('before-quit'"));
+  assert.doesNotMatch(quit.slice(0, 3000), /wifiTimerEngine/);
 });

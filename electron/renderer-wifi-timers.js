@@ -20,7 +20,7 @@ const WifiTimersModel = (() => {
   const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   const TIMER_ID = /^wifi-[a-z0-9-]{1,60}$/;
   const MAX_LABEL = 40;
-  const MIN_MINUTES = 15;
+  const MIN_MINUTES = 5;
   const MAX_MINUTES = 16 * 60;
 
   const cleanLabel = value => typeof value === 'string'

@@ -2380,7 +2380,8 @@ wifiTimerEngine = wifiTimers.createEngine({
   journal: wifiTimerJournal,
   block: config => wifiGuard.blockInternet(config),
   unblock: config => wifiGuard.unblockInternet(config),
-  networkAllowed: () => !(QA_POWER_LOCK || INSTALLER_QA_MODE),
+  // QA, proof and installer launches reach only a loopback webhook.
+  networkAllowed: config => !(QA_POWER_LOCK || INSTALLER_QA_MODE) || wifiTimers.isLoopbackWebhook(config),
   runHeldMacs: () => new Set(wifiLifecycle.heldConfigs().filter(c => c.provider !== 'adapter').flatMap(c => c.deviceMacs || [])),
   onChange: event => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-timer-outcome');
@@ -5099,17 +5100,15 @@ app.on('before-quit', (event) => {
   // power action.
   quitRequested = true;
   completionGuardController?.abort();
-  if (!quitWifiRestoreAttempted && (wifiLifecycle.hasUnretainedPending() || (wifiTimerEngine && wifiTimerEngine.held().length > 0))) {
+  // A Wi-Fi timer's block is kept on quit, on purpose (decisions 1 and 4 in
+  // docs/WIFI_TIMERS_V1.md): its record stays, and the next launch or wake
+  // gives Wi-Fi back once the window has ended.
+  if (!quitWifiRestoreAttempted && wifiLifecycle.hasUnretainedPending()) {
     quitWifiRestoreAttempted = true;
     event.preventDefault();
     writeStartupLog('Restoring Wi-Fi Guard block before quit');
     Promise.race([
-      // A Wi-Fi timer's window ends when Lights Out quits: nothing would be
-      // left running to give Wi-Fi back at its end.
-      Promise.all([
-        wifiTimerEngine && wifiTimerEngine.held().length ? wifiTimerEngine.restoreAll({ why: 'restored-on-quit' }) : { success: true },
-        wifiLifecycle.restoreForQuit()
-      ]).then(([timers, run]) => ({ success: Boolean(timers && timers.success && run && run.success) })),
+      wifiLifecycle.restoreForQuit(),
       new Promise(resolve => setTimeout(() => resolve({ success: false, timedOut: true }), QUIT_WIFI_RESTORE_TIMEOUT_MS))
     ]).then(result => {
       if (!result || !result.success) writeStartupLog('Wi-Fi Guard restore before quit unconfirmed; the next launch will retry', { timedOut: Boolean(result && result.timedOut) });

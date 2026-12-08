@@ -1,17 +1,17 @@
 # Wi-Fi timers v1 — plan
 
-Status: **first version built (steps 1 and 2), not released, decisions not
-yet confirmed by the owner.** Written 2026-12-06 after the owner asked for
-Wi-Fi timers alongside light rules. `docs/LIGHT_CONTROL_V1.md` left Wi-Fi
-rules out of v1 "because unattended network changes need their own safety
-review". This is that review. On 2026-12-07 a first version was built on the
-branch `claude/project-thread-dsvopy` using the recommended answer to every
-question under Decisions; those answers, and the guesses listed under "As
-built", still need the owner's word before a release. Step 3 (the Electron
-proof against a loopback webhook) is not built. No real router or webhook has
-been driven by it.
+Status: **built (steps 1 to 3), not released, off by default.** Written
+2026-12-06 after the owner asked for Wi-Fi timers alongside light rules.
+`docs/LIGHT_CONTROL_V1.md` left Wi-Fi rules out of v1 "because unattended
+network changes need their own safety review". This is that review. On
+2026-12-07 the owner gave full control to make the feature production ready
+while away, which accepts the recommended answer to every question under
+Decisions and the guesses under "As built". Built on the branch
+`claude/project-thread-dsvopy`, for the owner to review and merge. No real
+router or webhook has been driven by it: like Wi-Fi Guard, real router
+behaviour stays unqualified, and **Run Wi-Fi timers** is off by default.
 
-## As built (first version)
+## As built
 
 - `wifiTimers.js`: validation, windows across midnight, the engine and its own
   recovery record (`wifi-timer-recovery.json`: timer, provider, device MACs and
@@ -27,7 +27,18 @@ been driven by it.
   Failed, Missed or Blocked (QA).
 - Decisions 1 to 5 follow the recommended answers.
 
-Guesses made while building (each needs the owner's word):
+- Step 3: `scripts/wifi-timers-electron-proof.js` runs the real app with a
+  throwaway profile and the QA power lock against a simulated webhook on
+  loopback. A LAN webhook is refused in the QA launch; a timer made in the
+  Schedule editor blocks only its chosen device at its minute; a restart
+  inside the window keeps the block and sends nothing; the relaunched app
+  gives Wi-Fi back at the end and clears the record. It is a required lane of
+  `scripts/e2e-runner.js` (about 9 minutes). It passed 5 of 5 checks from
+  source on Linux (xvfb, gnome-keyring) on 2026-12-08; the packaged Windows
+  run is still to do.
+
+Guesses made while building (accepted with the owner's full-control go-ahead
+on 2026-12-07; listed so they can be changed):
 - **Devices are owned one by one.** A device blocked by a run and a timer, or
   by two timers, comes back only when no owner holds it any more. A run's
   restore skips a timer's devices, and a timer's end skips a run's. A run whose
@@ -35,17 +46,21 @@ Guesses made while building (each needs the owner's word):
   say "Wi-Fi: held by the … timer"; only the startup log does.
 - **Each timer picks its devices** from the MACs already listed in Wi-Fi Guard
   (at least one, at most 32). A device must be listed there to be saved.
-- **A window lasts 15 minutes to 16 hours.** Up to 16 Wi-Fi timers.
+- **A window lasts 5 minutes to 16 hours.** Up to 16 Wi-Fi timers.
 - **Ends run even while Run Wi-Fi timers is off**, and turning the switch off
   gives Wi-Fi back at once.
 - **Restore internet** (Settings) ends every timer window early, too.
-- **Quitting Lights Out gives Wi-Fi back** (bounded, like a run's block),
-  because nothing would be left running to restore it at the end. A crash or
-  power loss leaves the record, and the next launch restores once the end has
-  passed.
+- **Quitting Lights Out keeps a timer's block**, on purpose (decisions 1 and
+  4): the record stays, and the next launch or wake gives Wi-Fi back once the
+  window has ended. A first version restored on quit; the step 3 proof showed
+  that a restart inside the window then undid the block, so it was changed.
+  (A run's own block is still restored on quit, as before.)
 - A timer needs Wi-Fi Guard **set up** (a router or webhook), not switched on:
   Wi-Fi Guard's own switch still only controls blocking during a run.
-- A QA launch never calls a provider, not even to restore.
+- **QA, proof and installer launches reach only a webhook on loopback**
+  (127.x, ::1, localhost), the same rule light rules follow, so the proof can
+  drive a simulated webhook. Any router or LAN webhook makes the occurrence
+  **blocked**, and such a launch never restores through one either.
 - Settings saves and the generic settings call never change timers or their
   switch; only the timer calls do. An import keeps valid timers and turns
   Run Wi-Fi timers off.

@@ -2,13 +2,16 @@
 
 ## Unreleased
 
-- Wi-Fi timers (first version, not yet qualified): a **Wi-Fi timers** section on
+- Wi-Fi timers (not yet qualified on a real router): a **Wi-Fi timers** section on
   the Schedule page blocks chosen Wi-Fi Guard devices for a window, through
   your router or webhook, and gives Wi-Fi back at the end. **Run Wi-Fi timers**
   is off by default. A start the PC sleeps through is missed, never started
-  late; an end always happens, at the next launch or wake if it has to. A timer
-  never starts a countdown, never touches power or lights, and never uses this
-  PC's Wi-Fi adapter. See [docs/WIFI_TIMERS_V1.md](docs/WIFI_TIMERS_V1.md).
+  late; an end always happens, at the next launch or wake if it has to (a
+  block is kept if Lights Out quits or the PC shuts down in the window). A
+  timer never starts a countdown, never touches power or lights, and never
+  uses this PC's Wi-Fi adapter. A bedtime run in the window can still shut
+  the PC down, and never undoes a timer's block. See
+  [docs/WIFI_TIMERS_V1.md](docs/WIFI_TIMERS_V1.md).
 - Desktop UI polish:
   - Timer: the plan's end time ("11:58 PM · today") stays on one line at every
     width, and the plan card is trimmed in 800-920px-tall windows so the

@@ -27,7 +27,9 @@
 //   (main.js filters the run's unblock with heldMacs()).
 // - Each start is claimed in the routine ledger before any network request.
 // - QA, proof and installer-verification launches never change the network:
-//   the occurrence is recorded as blocked.
+//   the occurrence is recorded as blocked. The one exception is a webhook on
+//   loopback (127.x), which reaches no router or device; the Electron proof
+//   uses it.
 //
 // validate* and the occurrence helpers are pure. createEngine takes its clock,
 // ledger, journal and provider calls as arguments, so it is tested without a
@@ -40,7 +42,7 @@ const routineModel = require('./routineModel');
 const MAX_TIMERS = 16;
 const MAX_LABEL_LENGTH = 40;
 const MAX_DEVICES = 32;
-const MIN_WINDOW_MINUTES = 15;
+const MIN_WINDOW_MINUTES = 5;
 const MAX_WINDOW_MINUTES = 16 * 60;
 const MAX_LATENESS_MS = 5 * 60 * 1000;
 const MAX_LOOKBACK_MS = 24 * 60 * 60 * 1000;
@@ -191,6 +193,16 @@ function activeWindowAt(timers, atMs) {
     .filter(w => w.endAt.getTime() > atMs).pop() || null;
 }
 
+// A webhook on this PC's loopback (127.x, ::1, localhost). A QA, proof or
+// installer launch may reach only this, the same rule light rules follow, so
+// the Electron proof can drive a simulated webhook. Never a router.
+function isLoopbackWebhook(config) {
+  if (!config || config.provider !== 'webhook') return false;
+  let host;
+  try { host = new URL(String(config.webhookUrl || '').trim()).hostname.replace(/^\[|\]$/g, '').toLowerCase(); } catch { return false; }
+  return host === 'localhost' || host === '::1' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+}
+
 // Why the Wi-Fi Guard setup cannot run a timer now, or null.
 function setupProblem(wifiGuard) {
   const config = wifiGuard || {};
@@ -235,7 +247,8 @@ function createFileJournal({ getFilePath, store = require('./durableJsonStore') 
 //   journal               -> { read() -> windows, write(windows) -> true }
 //   block(config)         -> wifiGuard.blockInternet
 //   unblock(config)       -> wifiGuard.unblockInternet
-//   networkAllowed()      -> false in QA, proof and installer launches
+//   networkAllowed(cfg)   -> false in QA, proof and installer launches,
+//                            unless cfg is a loopback webhook
 //   runHeldMacs()         -> Set of MAC keys a run is blocking now
 //   onChange(event)       -> optional, after a block, restore or outcome
 //   launchedAt, savedCheckedThrough(), saveCheckedThrough(v) as lightRules.
@@ -309,7 +322,7 @@ function createEngine(deps) {
   async function startWindow(win) {
     const { timer, key } = win;
     const config = deps.getWifiGuard() || {};
-    if (deps.networkAllowed() !== true) return { status: 'blocked', reason: 'qa-launch' };
+    if (deps.networkAllowed(config) !== true) return { status: 'blocked', reason: 'qa-launch' };
     const problem = setupProblem(config);
     if (problem) return { status: 'failed', reason: problem };
     if (win.endAt.getTime() <= deps.now()) return { status: 'missed', reason: 'missed-late' };
@@ -348,8 +361,8 @@ function createEngine(deps) {
     const settings = deps.getWifiGuard() || {};
     // Ends first, always (even while Run Wi-Fi timers is off): restoring is
     // the safe direction. A QA launch never calls a provider, not even to
-    // restore: it uses a throwaway profile with nothing recorded.
-    if (deps.networkAllowed() === true) {
+    // restore, except a loopback webhook (isLoopbackWebhook).
+    if (deps.networkAllowed(settings) === true) {
       for (const w of windows.slice()) {
         if (Date.parse(w.endsAt) <= now || w.restoreFailed) {
           await restoreWindow(w, { late: !w.restoreFailed && now - Date.parse(w.endsAt) > MAX_LATENESS_MS });
@@ -407,12 +420,12 @@ function createEngine(deps) {
     heldMacs: () => heldMacs(),
     // The windows on record, for the Schedule page and Devices page.
     held: () => { load(); return windows.map(w => ({ ...w, macs: w.macs.slice() })); },
-    // Restore internet (the user's button), Run Wi-Fi timers turned off, or
-    // quitting: every window ends now. why: 'restored-by-user' |
-    // 'restored-switch-off' | 'restored-on-quit'.
+    // Restore internet (the user's button) or Run Wi-Fi timers turned off:
+    // every window ends now. why: 'restored-by-user' | 'restored-switch-off'.
+    // Quitting does not end a window (main.js keeps it for the next launch).
     restoreAll: ({ why = 'restored-by-user' } = {}) => queue(async () => {
       load();
-      if (deps.networkAllowed() !== true) return { success: windows.length === 0 };
+      if (deps.networkAllowed(deps.getWifiGuard() || {}) !== true) return { success: windows.length === 0 };
       for (const w of windows.slice()) await restoreWindow(w, { why });
       return { success: windows.length === 0, pending: windows.length };
     })
@@ -446,6 +459,7 @@ module.exports = {
   windowsStartingBetween,
   activeWindowAt,
   setupProblem,
+  isLoopbackWebhook,
   createFileJournal,
   createEngine,
   newTimerId,
