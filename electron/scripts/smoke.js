@@ -1384,20 +1384,21 @@ check('ui-r2: brand lockup uses the real wordmark and logo-derived motifs', () =
   const wmAt = htmlSrc.indexOf('<span class="brand-wordmark" id="brand-wordmark" role="img" aria-label="Lights Out">');
   assert(wmAt > 0, 'the living lamp wordmark is the accessible app identity');
   const wm = htmlSrc.slice(wmAt, htmlSrc.indexOf('</span>', wmAt));
-  // v11.8 redraw: the power ring + LIGHTS OUT as outlined letters, shared with
-  // the phone header through assets/brand/lights-out-lockup.svg.
-  assertMatch(wm, /<svg class="wm-static" viewBox="-2 -11 322 49" aria-hidden="true" focusable="false">/, 'svg.wm-static missing');
-  assertMatch(wm, /<svg class="wm-live" viewBox="-2 -11 322 49" aria-hidden="true" focusable="false">/, 'svg.wm-live missing');
+  assertMatch(wm, /<svg class="wm-static" viewBox="44 88 556 116" aria-hidden="true" focusable="false">/, 'svg.wm-static missing');
+  assertMatch(wm, /<svg class="wm-live" viewBox="44 88 556 116" aria-hidden="true" focusable="false">/, 'svg.wm-live missing');
   assert(wm.indexOf('class="wm-static"') < wm.indexOf('class="wm-live"'), 'svg.wm-live must stack above svg.wm-static');
   assert(!/\sfilter=|<filter\b|href=|<use\b|<image\b|<title\b|<text\b/.test(wm), 'the inline wordmark has no SVG filter, href, use, image, title or text');
+  for (const id of ['wm-beam', 'wm-lamp', 'wm-lamp-hl', 'wm-lamp-glow']) {
+    assert((htmlSrc.match(new RegExp(`id="${id}"`, 'g')) || []).length === 1, `gradient #${id} must appear exactly once`);
+  }
   assert(!/id="(?!wm-)[^"]+"/.test(wm.replace('id="brand-wordmark"', '')), 'every id inside the wordmark is wm- prefixed');
   const liveSvg = wm.slice(wm.indexOf('class="wm-live"'));
-  for (const cls of ['wm-o-track', 'wm-o-halo', 'wm-o-live', 'wm-notch']) assert(liveSvg.includes(`class="${cls}"`), `svg.wm-live missing .${cls}`);
-  assertMatch(liveSvg, /class="wm-o-halo"[^>]*pathLength="100"/, 'the ring halo uses pathLength 100');
-  assertMatch(liveSvg, /class="wm-o-live"[^>]*pathLength="100"/, 'the live ring uses pathLength 100');
+  for (const cls of ['wm-beam', 'wm-rim', 'wm-lens', 'wm-o-track', 'wm-o-halo', 'wm-o-live', 'wm-o-sparks']) assert(liveSvg.includes(`class="${cls}"`), `svg.wm-live missing .${cls}`);
+  assertMatch(liveSvg, /<g class="wm-o" transform="translate\(460, 108\)">/, 'the O sits at translate(460,108): 7 units left of the asset so its 6-unit stroke and halo clear the U (Fire 03)');
+  assertMatch(liveSvg, /class="wm-o-halo"[^>]*pathLength="100"/, 'the O halo uses pathLength 100');
+  assertMatch(liveSvg, /class="wm-o-live"[^>]*pathLength="100"/, 'the live O uses pathLength 100');
   const staticSvg = wm.slice(0, wm.indexOf('class="wm-live"'));
-  for (const cls of ['wm-lights', 'wm-out']) assert(staticSvg.includes(`class="${cls}"`), `svg.wm-static missing .${cls}`);
-  assert(fs.existsSync(path.join(root, 'assets', 'brand', 'lights-out-lockup.svg')), 'shared lockup asset missing');
+  for (const cls of ['wm-lamp', 'wm-lights']) assert(staticSvg.includes(`class="${cls}"`), `svg.wm-static missing .${cls}`);
   assert(fs.existsSync(path.join(root, 'assets', 'brand', 'lights-out-wordmark-transparent.svg')), 'wordmark asset missing');
   assertMatch(rendererSrc, /document\.body\.style\.setProperty\('--lights-level', lightLevel\.toFixed\(3\)\);\s*(?:\/\/[^\n]*\n\s*)*document\.body\.style\.setProperty\('--session-ratio'/, 'the renderer sets --session-ratio next to --lights-level');
   const wmCss = p03CssRules(fs.readFileSync(path.join(root, 'styles.css'), 'utf8'));
@@ -4992,11 +4993,16 @@ check('Fire 03 shell', () => {
   const fade = fireRules.find(r => r.selector === 'body:not(.fullscreen-clock-mode):not(.mini-mode) .dashboard');
   assert(fade && /-webkit-mask-image:\s*linear-gradient\(to bottom, transparent 0, #000 10px\)/.test(fade.body) && /(^|;)\s*mask-image:\s*linear-gradient\(to bottom, transparent 0, #000 10px\)/.test(fade.body), 'the scroller fade is 10px and scoped off fullscreen / mini');
 
-  // v11.8 lockup: the ring at the letters' stem weight; halo and track stay quiet.
-  assert(all.some(r => r.selector === '.brand-wordmark .wm-o-live' && /stroke-width:\s*6\.62;/.test(r.body)), '.wm-o-live stroke-width is the letter stem (6.62)');
+  // The O reads OUT: 6 units, the halo clears the U stem, the word space stays wider.
+  assert(all.some(r => r.selector === '.brand-wordmark .wm-o-live' && /stroke-width:\s*6;/.test(r.body)), '.wm-o-live stroke-width is 6');
   const halo = all.find(r => r.selector === '.brand-wordmark .wm-o-halo' && /stroke-width/.test(r.body));
   const track = all.find(r => r.selector === '.brand-wordmark .wm-o-track');
   assert(halo && Number((halo.body.match(/stroke-opacity:\s*([0-9.]+)/) || [])[1]) <= 0.2 && track && Number((track.body.match(/stroke-opacity:\s*([0-9.]+)/) || [])[1]) <= 0.22, 'halo and track stay quiet (<= .2 / .22)');
+  const tx = Number((htmlSrc.match(/<g class="wm-o" transform="translate\((\d+(?:\.\d+)?), 108\)">/) || [])[1]);
+  const haloOuter = tx + 28 + 25 + Number(halo.body.match(/stroke-width:\s*([0-9.]+)/)[1]) / 2;
+  const liveOuterLeft = tx + 28 - 25 - 3;
+  assert(524 - haloOuter >= 4, `the O halo clears the U stem (x 524) by >= 4 units (got ${524 - haloOuter})`);
+  assert(liveOuterLeft - 437 > 524 - (tx + 28 + 25 + 3), 'the LIGHTS|OUT word space stays wider than the O|U letter gap');
 
   // Light in the beam: shared tokens, a stronger core, dust masked to the cone.
   assertMatch(css, /\.night-beam \{[^}]*conic-gradient\(from var\(--beam-from, 96deg\) at var\(--beam-x, 50px\) var\(--beam-y, 24px\),\s*transparent 0deg,\s*rgba\(0, 255, 209, 0\.10\) 10deg/, 'the beam reads the tokens and its core is .10');

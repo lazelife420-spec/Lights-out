@@ -26,13 +26,13 @@
   outline-offset: 2px;
 }
 
-/* The breath: a soft glow behind the power ring at the left of the
-   lockup (ring centre about 20px, 15px inside the button). */
+/* The breath: a soft glow behind the broken O (art box x 488 of 44..600,
+   y 138 of 88..204 -> about 144px, 15px in the 173x36 lockup). */
 .brand-button::before {
   content: '';
   position: absolute;
-  left: -6px;
-  top: -8px;
+  left: 124px;
+  top: -5px;
   width: 52px;
   height: 46px;
   border-radius: 50%;

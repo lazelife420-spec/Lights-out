@@ -4928,7 +4928,7 @@ body.fullscreen-clock-mode .fullscreen-clock-exit {
   overflow: hidden;
   /* UI-R3 Fire 03: one lamp, one origin. The beam and the dust mask both
      read these, so the light and the motes always share the lens. */
-  --beam-x: 26px;
+  --beam-x: 50px;
   --beam-y: 24px;
   --beam-from: 96deg;
 }
@@ -7262,15 +7262,14 @@ body.mini-mode .snooze-group #btn-snooze { height: 24px; min-height: 24px; }
    truth bands, the finale chip), the time label or any dialog, and the mark
    never encodes the mode. */
 
-/* Living wordmark (v11.8 redraw): the power ring + LIGHTS OUT in bold
-   outlined letters, two stacked copies of one art box (viewBox -2 -11 322 49).
-   The static copy (letters) carries the one glow as a static CSS
-   drop-shadow and is never animated or transitioned, so it rasterises once.
-   The live copy (ring) has no filter; its glow is the halo stroke. */
+/* Living wordmark: two stacked copies of the logo's art box. The static copy
+   carries the one glow (a static CSS drop-shadow) and is never animated or
+   transitioned, so it rasterises once. The live copy has no filter; the O's
+   glow is its halo stroke. */
 .brand-wordmark {
   position: relative;
-  width: 197px;
-  height: 30px;
+  width: 173px;
+  height: 36px;
   display: block;
   flex-shrink: 0;
   pointer-events: none;
@@ -7282,38 +7281,55 @@ body.mini-mode .snooze-group #btn-snooze { height: 24px; min-height: 24px; }
   width: 100%;
   height: 100%;
   display: block;
-  overflow: visible;
+  overflow: hidden;
   /* Each copy gets its own compositor layer: a repaint of the live copy
-     (a ring tick) never re-rasters the filtered static copy. */
+     (an O tick, a lamp fade) never re-rasters the filtered static copy. */
   will-change: transform;
 }
-.brand-wordmark .wm-static { filter: drop-shadow(0 0 3px rgba(0, 255, 209, 0.28)); }
-.brand-wordmark .wm-lights { fill: #eef4f7; }
-.brand-wordmark .wm-out { fill: var(--brand-teal); }
-/* The ring. Idle: the power ring, its gap at 12 o'clock around the notch.
+.brand-wordmark .wm-static { filter: drop-shadow(0 0 2.5px rgba(0, 255, 209, 0.4)); }
+/* The lamp is lit by the session: beam, lens and halo follow --lights-level
+   (1 idle -> .25 at the end of a run; .12 in the completion hold). No base
+   transition: per-tick steps are invisible, and a running SVG opacity
+   transition would repaint the live copy every frame. The fades below are
+   scoped to the moments. */
+.brand-wordmark .wm-beam,
+.brand-wordmark .wm-lens,
+.brand-wordmark .wm-glow { opacity: var(--lights-level); }
+.brand-wordmark .wm-rim { opacity: calc(0.35 + 0.5 * var(--lights-level)); }
+/* The broken O. Idle: the logo's own cadence and orientation, rescaled to
+   pathLength 100 (52 8 44 6 26 35 at r=25 -> 33.1 5.1 28 3.8 16.6 22.3).
    Running / paused: renderer.js updateRing() writes the real remaining ratio
    as an inline "<ratio*100> 100" dasharray, drawn from 12 o'clock. */
 .brand-wordmark .wm-o-live,
 .brand-wordmark .wm-o-halo {
   fill: none;
   stroke: var(--brand-teal);
-  stroke-linecap: round;
-  stroke-dasharray: 80 20;
-  stroke-dashoffset: -10;
+  stroke-linecap: butt;
+  stroke-dasharray: 33.1 5.1 28 3.8 16.6 22.3;
+  stroke-dashoffset: 6.4;
   transform-box: fill-box;
   transform-origin: center;
-  transform: rotate(-90deg);
   transition: stroke var(--dur-slow) ease;
 }
-.brand-wordmark .wm-o-live { stroke-width: 6.62; }
-.brand-wordmark .wm-o-halo { stroke-width: 12; stroke-opacity: 0.18; }
-.brand-wordmark .wm-o-track { stroke-opacity: 0.16; }
-.brand-wordmark .wm-notch { stroke: var(--brand-teal); transition: stroke var(--dur-slow) ease; }
-body:is(.is-running, .is-paused) .brand-wordmark :is(.wm-o-live, .wm-o-halo) { stroke-dashoffset: 0; }
-/* Last Light: the ring stays teal and dims (never red). Paused: amber, above
+/* UI-R3 Fire 03: the O at the weight of its letters, so the lockup reads
+   LIGHTS OUT (at 4.5 it read as a thin C: "CUT"). The group sits at
+   translate(460, 108) (index.html) so the 11-wide halo clears the U stem.
+   The faint track ring (CSS beats its .08 attribute) keeps the break legible
+   as a ring, never a closed O; its dasharray is unchanged. */
+.brand-wordmark .wm-o-live { stroke-width: 6; }
+.brand-wordmark .wm-o-halo { stroke-width: 11; stroke-opacity: 0.18; }
+.brand-wordmark .wm-o-track { stroke-opacity: 0.18; stroke-width: 4; }
+body:is(.is-running, .is-paused) .brand-wordmark :is(.wm-o-live, .wm-o-halo) {
+  stroke-dashoffset: 0;
+  transform: rotate(-90deg);
+}
+/* Last Light: the O stays teal and dims (never red). Paused: amber, above
    every phase rule by specificity. */
 body.phase-lastlight .brand-wordmark :is(.wm-o-live, .wm-o-halo) { opacity: 0.55; }
-body.is-paused.is-paused .brand-wordmark :is(.wm-o-live, .wm-o-halo, .wm-notch) { stroke: var(--accent-amber); }
+body.is-paused.is-paused .brand-wordmark :is(.wm-o-live, .wm-o-halo) { stroke: var(--accent-amber); }
+/* The flicker sparks are lit only while a countdown actually runs. */
+.brand-wordmark .wm-o-sparks { opacity: 0; transition: opacity var(--dur-slow) ease; }
+body.is-running:not(.is-paused) .brand-wordmark .wm-o-sparks { opacity: 1; }
 
 /* Launch ignition: once per app run, on first focus (renderer igniteLamp(),
    skipped under reduced motion). The room and the lamp's beam and lens
@@ -11930,8 +11946,8 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 :root body:is([data-theme="midnight"], :not([data-theme])) .brand-wordmark::after {
   content: '';
   position: absolute;
-  left: -28px;
-  top: -26px;
+  left: -2px;
+  top: -24px;
   width: 84px;
   height: 84px;
   border-radius: 50%;
@@ -11940,7 +11956,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   opacity: var(--ni-lit);
   pointer-events: none;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .wm-static { filter: drop-shadow(0 0 1px rgba(var(--ni-lamp), 0.35)) drop-shadow(0 0 8px rgba(var(--ni-lamp), calc(0.22 * var(--ni-lit)))); }
+:root body:is([data-theme="midnight"], :not([data-theme])) .wm-static { filter: drop-shadow(0 0 1px rgba(var(--ni-lamp), 0.45)) drop-shadow(0 0 10px rgba(var(--ni-lamp), calc(0.34 * var(--ni-lit)))); }
 
 /* The rail: clear glass under the beam band, so the beam crosses its edge
    with no step. Its dark fill, edge hairline and cast shadow all fade in
@@ -13227,16 +13243,16 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     --header-height: 64px;
   }
   :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .brand-wordmark {
-    width: 250px;
-    height: 38px;
+    width: 232px;
+    height: 48.3px;
   }
   :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .night-env {
-    --beam-x: 30px;
+    --beam-x: 62.5px;
     --beam-y: 32px;
   }
   :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .brand-wordmark::after {
-    left: -40px;
-    top: -38px;
+    left: -4px;
+    top: -34px;
     width: 116px;
     height: 116px;
   }

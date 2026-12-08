@@ -2,12 +2,6 @@
 
 ## Unreleased (planned for v11.8.0, after the owner tags v11.7.0)
 
-- New LIGHTS OUT wordmark. The header lockup is redrawn: the power ring
-  followed by LIGHTS OUT in bold, clean letters (Inter Display ExtraBold
-  outlines, so no font is loaded), OUT in teal. The ring is still live: it
-  shows the time left while a timer runs and turns amber when paused. The
-  same lockup ships as assets/brand/lights-out-lockup.svg and in the phone
-  app's assets, so phone and desktop can match.
 - The Android launcher icon is now the same mark as the Windows app icon
   (the lamp over the teal broken O on the night badge), rendered from the
   same master by electron/scripts/make-android-icons.js, with a one-colour
