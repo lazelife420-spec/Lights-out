@@ -3259,6 +3259,7 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
     // time Proof opens (the hero still un-hides only while idle).
     if (typeof renderNightStrip === 'function') void renderNightStrip();
     if (typeof loadMorningProof === 'function') void loadMorningProof();
+    if (typeof renderProofTimeline === 'function') void renderProofTimeline();
     // Proof › Routine (streaks + the deficit estimate) refreshes on arrival.
     // typeof-guarded: navigation sandboxes extract this router without them.
     if (typeof loadStreaks === 'function') loadStreaks();

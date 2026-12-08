@@ -18,6 +18,16 @@
   uses this PC's Wi-Fi adapter. A bedtime run in the window can still shut
   the PC down, and never undoes a timer's block. See
   [docs/WIFI_TIMERS_V1.md](docs/WIFI_TIMERS_V1.md).
+- Nightly proof (Proof page): one signed receipt per night, noon to noon,
+  covering timer runs, lights off, Wi-Fi blocked and restored, and Schedule
+  rules that ran or were missed. Each night is chained to the one before and
+  signed with an Ed25519 key made on this PC (wrapped by Windows when
+  available). Quiet nights are sealed too, so a removed night shows. Export
+  proof saves a file anyone can check offline with
+  `electron/scripts/verify-night-proof.js` or plain `ssh-keygen -Y verify`.
+  The receipt states its limits: Windows power outcomes stay unverified. See
+  [docs/NIGHTLY_PROOF_V1.md](docs/NIGHTLY_PROOF_V1.md).
+
 - **Clock Studio** is easier to find and safer to use. **Open Clock Studio**
   now shows in Settings → Appearance & Sound even when the Timer page uses
   the countdown ring, and **Use this face** switches it to the analog clock

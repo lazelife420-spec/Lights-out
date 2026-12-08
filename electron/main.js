@@ -67,6 +67,12 @@ const wifiLifecycle = require('./wifiGuardLifecycle').createLifecycle({
     return wifiGuard.unblockInternet(remaining);
   },
   onStatus: status => {
+    // Nightly proof: what Wi-Fi Guard confirmed, never the provider's error text.
+    if (status && status.success === true && (status.blocked === true || status.blocked === false)) {
+      recordProofEvent({ kind: status.blocked ? 'wifi.blocked' : 'wifi.restored', provider: status.provider });
+    } else if (status && status.success === false && status.code !== 'WIFI_BLOCKING_UNAVAILABLE') {
+      recordProofEvent({ kind: 'wifi.failed', provider: status.provider });
+    }
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-guard-status', status);
     if (status.recoveryRequired) showNativeNotification('Lights Out', status.error);
   }
@@ -78,6 +84,24 @@ const screenTime = require('./screenTime');
 const sleepDebt = require('./sleepDebt');
 const emergencyOverride = require('./emergencyOverride');
 const runReceipts = require('./runReceipts');
+// Nightly proof timeline (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
+// signed, chained receipt per night, sealed after noon. Created once the app
+// is ready (it needs userData and safeStorage); events before then are dropped.
+const proofTimelineModule = require('./proofTimeline');
+let proofTimeline = null;
+function recordProofEvent(event) {
+  try { if (proofTimeline) proofTimeline.record(event); } catch { /* proof never blocks a run */ }
+}
+function sealProofTimeline() {
+  try {
+    const result = proofTimeline ? proofTimeline.seal() : { sealed: 0, reason: 'NOT_READY' };
+    if (result.reason) writeStartupLog('Nightly proof not sealed', { reason: result.reason });
+    return result;
+  } catch (error) {
+    writeStartupLog('Nightly proof seal failed', { message: error && error.message });
+    return { sealed: 0, reason: 'SEAL_FAILED' };
+  }
+}
 const idleDetection = require('./idleDetection');
 const bedtimeReminder = require('./bedtimeReminder');
 const overrideTax = require('./overrideTax');
@@ -1719,6 +1743,8 @@ async function completeTimer() {
   if (!completionOptions.dryRun && smartLights.getConfig().enabled) {
     const lightsOff = await switchRunLightsOff();
     smartLights.resetSmartLightState();
+    recordProofEvent({ kind: 'lights.off', source: 'timer', confirmed: Boolean(lightsOff && lightsOff.success === true),
+      code: lightsOff && lightsOff.success === true ? null : (lightsOff && lightsOff.code) || 'UNKNOWN' });
     if (!lightsOff || lightsOff.success !== true) recordLightsOffShortfall(completingReceiptId, lightsOff);
     if (completingReceiptId && activeReceiptId !== completingReceiptId) return;
   }
@@ -4019,6 +4045,30 @@ ipcMain.handle('clear-receipts', async () => {
 ipcMain.handle('get-receipt-stats', async () => {
   return runReceipts.getReceiptStats();
 });
+// Nightly proof IPC. Read-only apart from sealing finished nights and saving
+// an export the user chose a path for. The private key never crosses IPC.
+ipcMain.handle('proof-timeline-list', async (e, limit) => {
+  if (!proofTimeline) return { available: false };
+  sealProofTimeline();
+  return { available: true, ...proofTimeline.list(limit) };
+});
+ipcMain.handle('proof-timeline-verify', async () => {
+  if (!proofTimeline) return { ok: false, reason: 'NOT_READY', nights: [] };
+  return proofTimeline.verifyAll();
+});
+ipcMain.handle('proof-timeline-export', async () => {
+  if (!proofTimeline) return { success: false, code: 'NOT_READY' };
+  const bundle = proofTimeline.exportBundle();
+  if (!bundle.receipts.length) return { success: false, code: 'EMPTY' };
+  const result = await dialog.showSaveDialog(mainWindow, { title: 'Export nightly proof',
+    defaultPath: `lights-out-night-proof-${bundle.receipts[bundle.receipts.length - 1].body.night}.json`,
+    filters: [{ name: 'Nightly proof JSON', extensions: ['json'] }] });
+  if (result.canceled || !result.filePath) return { success: false, code: 'CANCELLED' };
+  try {
+    fs.writeFileSync(result.filePath, JSON.stringify(bundle, null, 2), 'utf8');
+    return { success: true, count: bundle.receipts.length, fingerprint: bundle.fingerprint };
+  } catch { return { success: false, code: 'WRITE_FAILED' }; }
+});
 // Night Modes IPC.
 ipcMain.handle('get-night-modes-catalogue', async () => {
   return nightModes.getCatalogue();
@@ -5079,6 +5129,32 @@ app.whenReady().then(async () => {
 
   // Calendar Auto-Start: check for upcoming events and auto-start timer.
   setInterval(runScheduleCheck, 60000);
+
+  // Nightly proof: the key is made on first seal, wrapped by Windows (DPAPI
+  // via safeStorage) when available. Sealing waits two minutes so the
+  // Schedule check can first record what came due while Lights Out was closed.
+  try {
+    const { safeStorage } = require('electron');
+    const osProtect = safeStorage && safeStorage.isEncryptionAvailable() ? safeStorage : null;
+    proofTimeline = proofTimelineModule.createProofTimeline({
+      dir: app.getPath('userData'),
+      appVersion: app.getVersion(),
+      keyStore: proofTimelineModule.createKeyStore({
+        file: path.join(app.getPath('userData'), 'proof-key', 'night-signing-key.json'),
+        protect: osProtect ? text => osProtect.encryptString(text) : null,
+        unprotect: osProtect ? buffer => osProtect.decryptString(buffer) : null
+      }),
+      sources: () => ({
+        receipts: runReceipts.getAllReceiptsForExport(),
+        ledger: routineLedger.list()
+      })
+    });
+    recordProofEvent({ kind: 'app.started' });
+    setTimeout(sealProofTimeline, 2 * 60 * 1000);
+    setInterval(sealProofTimeline, 60 * 60 * 1000);
+  } catch (error) {
+    writeStartupLog('Nightly proof unavailable', { message: error && error.message });
+  }
 
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);
