@@ -270,8 +270,31 @@ function studioDrawHands(now = studioPreviewDate()) {
   svg.querySelector('.analog-hand.hour')?.setAttribute('transform', `rotate(${hr * 30 + min * 0.5} 50 50)`);
   svg.querySelector('.analog-hand.minute')?.setAttribute('transform', `rotate(${min * 6 + sec * 0.1} 50 50)`);
   svg.querySelector('.analog-hand.second')?.setAttribute('transform', `rotate(${sec * 6} 50 50)`);
+  const hybrid = clockStudio.showAs === 'hybrid';
+  const digital = svg.querySelector('.analog-digital');
+  if (digital) digital.textContent = hybrid ? (typeof formatIdleClockTime === 'function' ? formatIdleClockTime(now, false) : now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '';
   const date = svg.querySelector('.analog-date');
-  if (date) date.textContent = clockStudio.draft?.showDate ? now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  if (date) {
+    date.setAttribute('y', hybrid ? '78' : '70');
+    date.textContent = clockStudio.draft?.showDate ? now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  }
+}
+
+// v11.8: a face shows as Analog (hands only) or Hybrid (hands plus the time
+// in numbers). Use this face puts the Timer page on the chosen one.
+function studioSetShowAs(value) {
+  clockStudio.showAs = value === 'hybrid' ? 'hybrid' : 'analog';
+  document.querySelectorAll('.cs-show-as-choice').forEach(button => {
+    button.setAttribute('aria-pressed', button.dataset.showAs === clockStudio.showAs ? 'true' : 'false');
+  });
+  studioDrawHands();
+  studioSetStatus(studioShowAsNote());
+}
+
+function studioShowAsNote() {
+  if (state.clockFace === clockStudio.showAs) return '';
+  const label = clockStudio.showAs === 'hybrid' ? 'Hybrid' : 'Analog';
+  return `Use this face also sets the Timer page clock to ${label}.`;
 }
 
 function studioSetStatus(text) {
@@ -419,16 +442,17 @@ function studioAdopt(app, legacy) {
 async function studioUse() {
   const face = studioMergeFace(clockStudio.draft);
   const legacy = studioLegacyFromFace(face);
-  // A face is an analog clock: putting one in use while the countdown ring
-  // is the idle clock switches the Timer page to the analog clock, or the
-  // face would never show.
-  const switchToAnalog = state.clockFace !== 'analog';
+  // A face is drawn by the Analog and Hybrid clocks: putting one in use sets
+  // the Timer page to the style picked under Show as, or the face would
+  // never show on the Digital clock.
+  const target = clockStudio.showAs === 'hybrid' ? 'hybrid' : 'analog';
+  const switchToAnalog = state.clockFace !== target;
   try {
-    const app = await studioSaveApp({ clockStudioFace: face, ...legacy, ...(switchToAnalog ? { clockFace: 'analog' } : {}) });
+    const app = await studioSaveApp({ clockStudioFace: face, ...legacy, ...(switchToAnalog ? { clockFace: target, clockHybrid: target === 'hybrid' } : {}) });
     state.clockStudioFace = face;
     if (switchToAnalog) {
-      state.clockFace = 'analog';
-      if (els.czClockFace) els.czClockFace.value = 'analog';
+      state.clockFace = target;
+      if (els.czClockFace) els.czClockFace.value = target;
       if (typeof updateClockStyleVisibility === 'function') updateClockStyleVisibility();
     }
     studioAdopt(app, legacy);
@@ -437,7 +461,7 @@ async function studioUse() {
     if (typeof storeUseCustom === 'function' && studioStore.custom.clockId) void storeUseCustom('clock', '');
     studioMarkClean();
     studioSetStatus(switchToAnalog
-      ? `${face.name} is now the Timer page clock. Clock Face is now Analog clock.`
+      ? `${face.name} is now the Timer page clock, shown as ${target === 'hybrid' ? 'Hybrid' : 'Analog'}.`
       : `${face.name} is now the Timer page clock.`);
   } catch (error) {
     studioSetStatus(`Could not save: ${error?.message || 'unknown error'}. The clock is unchanged.`);
@@ -590,7 +614,11 @@ function openClockStudio() {
   renderClockStudioStarters();
   renderClockStudioModes();
   void loadStudioModes();
-  studioSetStatus(state.clockFace === 'analog' ? '' : 'Use this face also switches the Timer page from the ring to the analog clock.');
+  clockStudio.showAs = state.clockFace === 'hybrid' ? 'hybrid' : 'analog';
+  document.querySelectorAll('.cs-show-as-choice').forEach(button => {
+    button.setAttribute('aria-pressed', button.dataset.showAs === clockStudio.showAs ? 'true' : 'false');
+  });
+  studioSetStatus(studioShowAsNote());
   modal.classList.add('active');
   renderClockStudio();
   clearInterval(clockStudio.tick);
@@ -704,6 +732,7 @@ function setupClockStudio() {
   });
   studioEl('cs-paste-open')?.addEventListener('click', () => { void studioOpenPasted(); });
   studioEl('cs-use')?.addEventListener('click', () => { void studioUse(); });
+  document.querySelectorAll('.cs-show-as-choice').forEach(button => button.addEventListener('click', () => studioSetShowAs(button.dataset.showAs)));
 }
 
 if (typeof document !== 'undefined') {

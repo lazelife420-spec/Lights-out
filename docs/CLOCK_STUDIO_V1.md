@@ -33,7 +33,7 @@ has these settings in Settings → Appearance & Sound, saved in `app.*`:
 
 | Setting | Key | Values |
 | --- | --- | --- |
-| Face | `clockFace` | Countdown ring, Analog clock |
+| Face | `clockFace` | Digital, Analog, Hybrid (v11.8; Hybrid needs `clockHybrid: true`) |
 | Style | `clockStyle` | modern, bold, minimal, neon, classic |
 | Dial | `clockDial` | bars, minutes, arabic, roman, auto |
 | Hand colour | `clockHandColor` | #rrggbb (minute hand and cap) |

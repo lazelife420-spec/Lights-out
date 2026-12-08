@@ -29,23 +29,22 @@ function extractFunction(source, name) {
   return source.slice(header.index, i);
 }
 
+class FixedEvening extends Date {
+  constructor(...args) { if (args.length) super(...args); else super(2026, 11, 8, 22, 0, 0); }
+  static now() { return new FixedEvening().getTime(); }
+}
+
 const READY_WIFI = { enabled: true, provider: 'netgear', deviceMacs: ['AA:BB:CC:DD:EE:01'], runTimers: true, timers: [] };
 
 function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provider: 'wiz' }, qa = false, blockSites = { success: true, sites: 40 } } = {}) {
   const sections = { wifiGuard: JSON.parse(JSON.stringify(wifi)), app, contentBlocker: {} };
   const calls = { scenes: [], sites: 0, saves: [], sent: [] };
-  // A fixed evening clock (21:30 local) for `new Date()` inside main.js code, so
-  // School Night's "Wi-Fi off until 07:00" is a real 9.5 h window whatever time
-  // the tests run. With the real clock this failed before 07:00 (window too
-  // short) and from 07:00 to 15:00 (more than 16 hours away).
-  const evening = new Date(2026, 0, 14, 21, 30, 0).getTime();
-  class FixedDate extends Date {
-    constructor(...args) { if (args.length) super(...args); else super(evening); }
-    static now() { return evening; }
-  }
   const sandbox = {
     console,
-    Date: FixedDate,
+    // Run every case at 22:00 local: School Night's "Wi-Fi off until 07:00"
+    // is refused within minutes of 07:00 and beyond 16 hours, so the real
+    // clock made these tests fail from about 06:5x to 15:00 each day.
+    Date: FixedEvening,
     nightModes: require('../nightModes'),
     houseModes: require('../houseModes'),
     wifiTimers: require('../wifiTimers'),

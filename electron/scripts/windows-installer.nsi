@@ -58,7 +58,7 @@ Var QaMode
 !define MUI_ICON "${APP_ICON}"
 !define MUI_UNICON "${APP_ICON}"
 !define MUI_WELCOMEPAGE_TITLE "Welcome to Lights Out"
-!define MUI_WELCOMEPAGE_TEXT "Lights Out is the bedtime system for Windows: one routine to end the night.$\r$\n$\r$\nIt installs for your Windows account only and opens idle. Nothing powers off until you start or schedule a run, and every run can be cancelled until the power request is sent."
+!define MUI_WELCOMEPAGE_TEXT "Lights Out puts the whole house to bed with one tap: this PC, your lights and your Wi-Fi, with a receipt for every run.$\r$\n$\r$\nIt installs for your Windows account only and opens idle. Nothing powers off until you start or schedule a run, and every run can be cancelled until the power request is sent."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
