@@ -135,6 +135,8 @@
       "wifiGuard.js",
       "routerDrivers.js",
       "hueBridgeRules.js",
+      "calendarSignIn.js",
+      "oauth-clients.json",
       "wifiGuardLifecycle.js",
       "contentBlocker.js",
       "accountability.js",

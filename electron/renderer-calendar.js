@@ -225,6 +225,8 @@ function setupCalendarHandlers() {
     el?.addEventListener('change', queueCalendarConfigSave);
   });
 
+  wireCalendarSignIn();
+
   // Check buttons (Fire 09): 'Checking…', then whether each feed was reached.
   [els.btnCalIcalFetch, els.btnCalGoogleFetch, els.btnCalOutlookFetch, els.btnCalCalendlyFetch].forEach(btn => {
     btn?.addEventListener('click', () => { void checkCalendarFeeds(btn); });
@@ -608,8 +610,8 @@ function queueCalendarConfigSave() {
 function calConfiguredProviders() {
   return CAL_EXTERNAL_PROVIDERS.filter(id => ({
     ical: Boolean(els.calIcalUrl?.value),
-    google: Boolean(els.calGoogleApikey?.value && els.calGoogleCalid?.value),
-    outlook: Boolean(els.calOutlookToken?.value),
+    google: Boolean(calSignInState.google?.signedIn || (els.calGoogleApikey?.value && els.calGoogleCalid?.value)),
+    outlook: Boolean(calSignInState.outlook?.signedIn || els.calOutlookToken?.value),
     calendly: Boolean(els.calCalendlyToken?.value)
   })[id]);
 }
@@ -1381,3 +1383,73 @@ async function heroMoveSchedule(newStart, scope) {
   return (await persistScheduleRules()) ? { ok: true, plan } : { ok: false, reason: 'save' };
 }
 /* exported heroScheduleMoveInfo, heroMoveSchedule, ruleSkipNote */
+
+
+// -- Calendar sign-in (calendarSignIn.js) ---------------------------------------
+// Google and Outlook: Sign in opens the person's own browser; main keeps the
+// sign-in in this PC's protected storage. Only fixed copy and the account's
+// email are shown, never a token.
+let calSignInState = {};
+function calSignInText(provider, st) {
+  const name = provider === 'google' ? 'Google Calendar' : 'Outlook';
+  if (!st) return '';
+  if (!st.configured) return `${name} sign-in is not set up in this build yet. Use the fields below meanwhile.`;
+  if (!st.keychain) return 'This PC\'s protected storage is not available, so Lights Out cannot keep a sign-in.';
+  if (st.signingIn) return 'Finish signing in in your browser. This waits up to 5 minutes.';
+  if (st.signedIn) return `Signed in${st.account ? ` as ${st.account}` : ''}. Lights Out reads this calendar and stays signed in.`;
+  if (st.needsSignIn) return `${name} ended the sign-in (it was removed or expired). Sign in again to keep reading this calendar.`;
+  return provider === 'google'
+    ? 'Sign in to read your own Google Calendar, private events included. Lights Out only reads it.'
+    : 'Sign in to read your Outlook or Microsoft 365 calendar. Lights Out only reads it, and stays signed in.';
+}
+function renderCalSignIn() {
+  document.querySelectorAll('[data-sign-in]').forEach(box => {
+    const provider = box.dataset.signIn;
+    const st = calSignInState[provider];
+    const text = box.querySelector('[data-sign-in-text]');
+    const start = box.querySelector('[data-sign-in-start]');
+    const out = box.querySelector('[data-sign-in-out]');
+    if (!st) return;
+    if (text) text.textContent = calSignInText(provider, st);
+    if (start) {
+      start.hidden = Boolean(st.signedIn);
+      start.disabled = !st.configured || !st.keychain;
+      start.textContent = st.signingIn ? 'Cancel sign-in' : (provider === 'google' ? 'Sign in with Google' : 'Sign in with Microsoft');
+    }
+    if (out) out.hidden = !st.signedIn;
+  });
+}
+async function refreshCalSignIn() {
+  if (typeof api.calendarSignInStatus !== 'function') return;
+  try {
+    const result = await api.calendarSignInStatus();
+    if (result && result.success && result.providers) calSignInState = result.providers;
+  } catch { /* leave the boxes as they are */ }
+  renderCalSignIn();
+}
+function wireCalendarSignIn() {
+  document.querySelectorAll('[data-sign-in]').forEach(box => {
+    const provider = box.dataset.signIn;
+    box.querySelector('[data-sign-in-start]')?.addEventListener('click', async () => {
+      const st = calSignInState[provider] || {};
+      if (st.signingIn) { await api.calendarSignInCancel?.(provider); return; }
+      calSignInState[provider] = { ...st, signingIn: true };
+      renderCalSignIn();
+      let result;
+      try { result = await api.calendarSignIn(provider); } catch { result = null; }
+      await refreshCalSignIn();
+      if (result && result.success) {
+        if (typeof notify === 'function') notify(`${provider === 'google' ? 'Google Calendar' : 'Outlook'} is signed in.`, 'success');
+        void checkCalendarFeeds(box.closest('.cal-provider-config')?.querySelector('[id^="btn-cal-"][id$="-fetch"]') || null);
+      } else if (typeof notify === 'function') {
+        notify((result && result.message) || 'The sign-in did not finish. Nothing was saved.', 'warning', 8000);
+      }
+    });
+    box.querySelector('[data-sign-in-out]')?.addEventListener('click', async () => {
+      try { await api.calendarSignOut(provider); } catch { /* status below tells */ }
+      await refreshCalSignIn();
+    });
+  });
+  void refreshCalSignIn();
+}
+if (typeof window !== 'undefined') window.calSignInText = calSignInText;

@@ -181,6 +181,38 @@ async function fetchGoogleEvents(apiKey, calendarId, from, withinDays, maxResult
   }
 }
 
+// Signed in with Google (calendarSignIn.js): the person's own calendar,
+// private events included, with a short-lived access token. calendarId
+// defaults to their primary calendar.
+async function fetchGoogleSignedInEvents(accessToken, calendarId, from, withinDays, maxResults = 50, report) {
+  if (!accessToken) return [];
+  const note = statusNote(report);
+  const timeMin = from.toISOString();
+  const timeMax = new Date(from.getTime() + withinDays * 86400000).toISOString();
+  const id = typeof calendarId === 'string' && calendarId.trim() ? calendarId.trim() : 'primary';
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(id)}/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=${maxResults}`;
+  try {
+    const response = await fetchWithTimeout(url, 10000, { Authorization: `Bearer ${accessToken}` });
+    const data = JSON.parse(response);
+    if (!data.items) { note({ ok: false, reason: 'unexpected-response' }); return []; }
+    const events = data.items.filter(item => item.status !== 'cancelled').map(item => ({
+      uid: item.id,
+      summary: item.summary || 'Event',
+      start: parseGoogleDate(item.start),
+      end: parseGoogleDate(item.end),
+      location: item.location || '',
+      source: 'google'
+    })).filter(e => e.start && !isNaN(e.start.getTime()));
+    note({ ok: true });
+    return events;
+  } catch (err) {
+    const reason = fetchFailureReason(err);
+    console.error('Google Calendar fetch failed:', reason);
+    note({ ok: false, reason });
+    return [];
+  }
+}
+
 function parseGoogleDate(dateObj) {
   if (!dateObj) return null;
   if (dateObj.dateTime) return new Date(dateObj.dateTime);
@@ -326,14 +358,23 @@ async function fetchAllEvents(config, from, withinDays = 14, options = {}) {
     allEvents.push(...icsEvents);
   }
 
-  // Google Calendar.
-  if (config.google?.apiKey && config.google?.calendarId) {
+  // Google Calendar: a sign-in (calendarSignIn.js) wins over an API key.
+  const signIn = options && options.signIn;
+  if (signIn && signIn.isSignedIn('google')) {
+    const token = await signIn.accessToken('google');
+    if (token) allEvents.push(...await fetchGoogleSignedInEvents(token, config.google?.calendarId, from, withinDays, undefined, reporter('google')));
+    else reporter('google')({ ok: false, reason: 'http-401' });
+  } else if (config.google?.apiKey && config.google?.calendarId) {
     const gcalEvents = await fetchGoogleEvents(config.google.apiKey, config.google.calendarId, from, withinDays, undefined, reporter('google'));
     allEvents.push(...gcalEvents);
   }
 
-  // Outlook.
-  if (config.outlook?.accessToken) {
+  // Outlook: a sign-in wins over a pasted Graph token.
+  if (signIn && signIn.isSignedIn('outlook')) {
+    const token = await signIn.accessToken('outlook');
+    if (token) allEvents.push(...await fetchOutlookEvents(token, from, withinDays, undefined, reporter('outlook')));
+    else reporter('outlook')({ ok: false, reason: 'http-401' });
+  } else if (config.outlook?.accessToken) {
     const outlookEvents = await fetchOutlookEvents(config.outlook.accessToken, from, withinDays, undefined, reporter('outlook'));
     allEvents.push(...outlookEvents);
   }
@@ -496,6 +537,7 @@ module.exports = {
   fetchCalendlyEvents,
   fetchIcsEvents,
   fetchAllEvents,
+  fetchGoogleSignedInEvents,
   fetchEvents,
   getLastFetchStatus,
   eventTimeIsTrusted,

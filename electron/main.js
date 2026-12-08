@@ -33,6 +33,7 @@ const lastLight = require('./lastLight');
 const streaks = require('./streaks');
 const alarm = require('./alarm');
 const updater = require('./updater');
+const calendarSignIn = require('./calendarSignIn');
 const calProviders = require('./calendarProviders');
 const companion = require('./companion');
 const companionNetwork = require('./companionNetwork');
@@ -2214,7 +2215,7 @@ function playFirstLight(requestId) {
   setTimeout(async () => {
     try {
       const calSettings = settingsStore.getSection('calendar') || {};
-      const events = await calProviders.fetchAllEvents(calSettings, new Date(), 1);
+      const events = await calProviders.fetchAllEvents(calSettings, new Date(), 1, { signIn: calendarSignInService() });
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('morning-briefing', {
           events: (events || []).slice(0, 5),
@@ -2386,7 +2387,7 @@ async function checkCalendarAutoStart() {
     // Older than this is missed, never started.
     const notRunningBefore = calendarLaunchedAt - 60000;
     const startFloor = Math.max(nowMs - CALENDAR_START_MAX_LATENESS_MS, notRunningBefore);
-    const events = await calProviders.fetchAllEvents(calSettings, new Date(from), 1);
+    const events = await calProviders.fetchAllEvents(calSettings, new Date(from), 1, { signIn: calendarSignInService() });
     let reached = nowMs;
     let recorded = false;
     const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -3847,7 +3848,7 @@ ipcMain.handle('fetch-calendar-events', async (event, withinDays) => {
     const calConfig = settingsStore.getSection('calendar') || {};
     // recordStatus: this renderer-initiated fetch records whether each feed
     // answered (getLastFetchStatus); the 1-day background fetches never do.
-    const events = await calProviders.fetchAllEvents(calConfig, new Date(), withinDays || 14, { recordStatus: true });
+    const events = await calProviders.fetchAllEvents(calConfig, new Date(), withinDays || 14, { recordStatus: true, signIn: calendarSignInService() });
     return events.map(e => ({
       uid: e.uid,
       summary: e.summary,
@@ -3882,6 +3883,52 @@ function calendarEventTruth(e, calConfig) {
 // whether the last Schedule fetch reached it ({ ok, at } or { ok:false, reason,
 // at }); the reason is a fixed category, never error text, a URL or a token.
 ipcMain.handle('get-calendar-fetch-status', () => calProviders.getLastFetchStatus());
+
+// Calendar sign-in (calendarSignIn.js): Google and Outlook with OAuth PKCE in
+// the person's own browser, a loopback redirect, and the refresh token kept
+// only in this PC's protected storage (calendar-sign-in.json, encrypted by
+// safeStorage). Client IDs come from oauth-clients.json beside the app.
+// QA, proof and installer launches never open a browser or a sign-in.
+let calendarSignInInstance = null;
+function calendarSignInService() {
+  if (calendarSignInInstance) return calendarSignInInstance;
+  let clients = {};
+  for (const file of [path.join(__dirname, 'oauth-clients.json'), path.join(app.getPath('userData'), 'oauth-clients.json')]) {
+    try { clients = { ...clients, ...calendarSignIn.cleanClients(JSON.parse(fs.readFileSync(file, 'utf8'))) }; } catch { /* absent or not valid */ }
+  }
+  const { safeStorage } = require('electron');
+  calendarSignInInstance = calendarSignIn.createSignIn({
+    clients,
+    store: calendarSignIn.createTokenStore({ filePath: () => path.join(app.getPath('userData'), 'calendar-sign-in.json'), safeStorage }),
+    openExternal: url => shell.openExternal(url)
+  });
+  return calendarSignInInstance;
+}
+const SIGN_IN_PROVIDERS = ['google', 'outlook'];
+ipcMain.handle('calendar-sign-in-status', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  const service = calendarSignInService();
+  return { success: true, providers: Object.fromEntries(SIGN_IN_PROVIDERS.map(id => [id, service.status(id)])) };
+});
+ipcMain.handle('calendar-sign-in', async (event, provider) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  if (!SIGN_IN_PROVIDERS.includes(provider)) return { success: false, code: 'UNKNOWN_PROVIDER', message: 'Unknown calendar.' };
+  if (QA_POWER_LOCK || INSTALLER_QA_MODE) return { success: false, code: 'QA_LAUNCH', message: 'A QA launch never opens a sign-in.' };
+  const result = await calendarSignInService().signIn(provider);
+  if (mainWindow && !mainWindow.isDestroyed()) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); }
+  writeStartupLog('Calendar sign-in', { provider, success: result.success, code: result.code });
+  return result;
+});
+ipcMain.handle('calendar-sign-in-cancel', async (event, provider) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  if (SIGN_IN_PROVIDERS.includes(provider)) calendarSignInService().cancel(provider);
+  return { success: true };
+});
+ipcMain.handle('calendar-sign-out', async (event, provider) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  if (!SIGN_IN_PROVIDERS.includes(provider)) return { success: false, code: 'UNKNOWN_PROVIDER' };
+  return calendarSignInService().signOut(provider);
+});
 ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   const patch = { ...calSettings };
   // Light rules and their switch change only through their own checked calls.

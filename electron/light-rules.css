@@ -271,4 +271,5 @@ body[data-theme="dawn"] .lr-section .lr-delete.is-confirming {
   line-height: 1.4;
   color: var(--text-secondary, #a8b3c7);
 }
-.lr-bridge-status[data-tone="warn"] { color: var(--warning, #f5b544); }
+.lr-bridge-status[data-tone="warn"] { color: var(--accent-amber); }
+.lr-bridge-status[hidden] { display: none; }
