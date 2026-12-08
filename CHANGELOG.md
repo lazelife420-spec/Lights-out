@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Timer on the lock screen, Still here? pause, weekly recap:
+  - Android: the running phone Timer is a live notification shown in full on
+    the lock screen, with a countdown, a progress bar and Pause/Resume,
+    +5 min and Cancel. It uses a new "Live Timer" channel that never makes a
+    sound or vibrates. +5 min uses the timer's own snooze rule (24 h limit).
+  - Desktop: Settings > "Still here?" (off by default). If you are using the
+    PC (OS idle time under 30 s) as a run enters its last minute, the run
+    pauses instead of ending under you. Once per run, never for the No PC
+    action ending, and the pause is written on the run's receipt.
+  - Desktop: Routine > This week adds a recap: missed runs and schedules,
+    light schedule results, snoozes and Still here? pauses, all counted from
+    receipts and the routine ledger. An opt-in Sunday notification
+    (from 10:00) gives the week's nights, streak and missed count.
+
 - Engineering audit follow-up (see
   [docs/audit/ENGINEERING_AUDIT_2026-12-08.md](docs/audit/ENGINEERING_AUDIT_2026-12-08.md)):
   - Autopilot keeps its start on the wall clock. It used to set one timer

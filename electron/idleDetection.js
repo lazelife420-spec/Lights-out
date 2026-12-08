@@ -65,6 +65,18 @@ async function getIdleSeconds() {
   return 0;
 }
 
+// Same reading, synchronously, for the Timer's once-a-second tick.
+function getIdleSecondsSync() {
+  try {
+    const { powerMonitor } = require('electron');
+    if (powerMonitor && typeof powerMonitor.getSystemIdleTime === 'function') {
+      const sec = Number(powerMonitor.getSystemIdleTime());
+      return Number.isFinite(sec) && sec >= 0 ? sec : null;
+    }
+  } catch { /* non-Electron test environment */ }
+  return null;
+}
+
 function setThreshold(seconds) {
   idleThresholdSeconds = normalizeThreshold(seconds, idleThresholdSeconds);
   if (Number.isFinite(idleThresholdSeconds)) {
@@ -91,6 +103,7 @@ module.exports = {
   startMonitoring,
   stopMonitoring,
   getIdleSeconds,
+  getIdleSecondsSync,
   setThreshold,
   getThreshold,
   isIdle,

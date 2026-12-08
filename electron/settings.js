@@ -396,6 +396,13 @@ const DEFAULTS = {
     bedtimeReminderMinutes: 15,
     idleDetectionEnabled: false,
     idleThresholdSeconds: 300,
+    // Still here? pause (stillHere.js): pause a run once if the PC is in use
+    // in its last minute. Off by default.
+    stillHerePause: false,
+    // Weekly recap notification (weeklyRecap.js), Sunday from 10:00. Off by
+    // default; weeklyRecapLastSent is the local day it was last shown.
+    weeklyRecapNotify: false,
+    weeklyRecapLastSent: null,
     calendarAutoStart: false,
     // Autopilot Bedtime: learns your pattern and auto-starts the timer. OFF by default.
     autopilotEnabled: false,

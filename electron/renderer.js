@@ -542,6 +542,8 @@ const els = {
   czSoundscape: document.getElementById('cz-soundscape'),
   czAmbient: document.getElementById('cz-ambient'),
   chkIdleDetect: document.getElementById('chk-idle-detect'),
+  chkStillHere: document.getElementById('chk-still-here'),
+  chkWeeklyRecap: document.getElementById('chk-weekly-recap'),
   chkBedtimeReminder: document.getElementById('chk-bedtime-reminder'),
   chkCalendarAutostart: document.getElementById('chk-calendar-autostart'),
   chkNightlightDim: document.getElementById('chk-nightlight-dim'),
@@ -4695,6 +4697,11 @@ function applyTimerPayload(data) {
     setSessionOutcome('cancelled');
     notify('Session cancelled', 'info', 3000, { sessionOutcome: true });
     if (typeof AmbientVisuals !== 'undefined') AmbientVisuals.stop();
+  } else if (data.type === 'still-here') {
+    // Main paused the run because the PC is in use near the end (opt-in,
+    // once per run); main already sent the native notification.
+    hideWarningModal();
+    notify(data.message || 'Still here? Timer paused.', 'info', 8000);
   } else if (data.type === 'warning') {
     SoundSystem.playWarning();
     if (data.message) {
