@@ -302,7 +302,7 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
       if (row.name) info.append(el('div', 'wt-device-mac', row.mac.toUpperCase()));
       if (typeof PrivateWifiAddress !== 'undefined' && PrivateWifiAddress.isPrivate(row.mac)) {
         const warn = el('details', 'wt-device-private');
-        warn.append(el('summary', '', `${PrivateWifiAddress.SHORT}: the block may not hold`), el('p', '', PrivateWifiAddress.WHY), el('p', '', PrivateWifiAddress.FIX));
+        warn.append(el('summary', '', `${PrivateWifiAddress.SHORT}: check it stays the same`), el('p', '', PrivateWifiAddress.WHY), el('p', '', PrivateWifiAddress.FIX));
         info.append(warn);
       }
       const times = row.timers.filter(t => t.enabled !== false);

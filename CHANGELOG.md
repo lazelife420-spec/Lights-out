@@ -3,11 +3,13 @@
 ## Unreleased (after v11.7.0)
 
 - Wi-Fi Guard: a device with a **private Wi-Fi address** (a made-up MAC that
-  the phone or PC can change) is marked in Settings › Wi-Fi Guard and under
-  Wi-Fi timers › By device, with how to turn it off on iPhone, Android and
-  Windows. A changed address makes the router see a new device, which is the
-  most common way around router parental controls. Warning only; nothing is
-  blocked because of it. See docs/WIFI_GUARD_ROUTERS.md.
+  the phone or PC may change) is marked in Settings › Wi-Fi Guard and under
+  Wi-Fi timers › By device. Nothing is installed on the device: the block runs
+  on the router, from the PC. A private address that stays the same blocks
+  fine; only a changing one lets the device rejoin as new. The mark says how to
+  add the new entry or set the address to stay the same (iPhone, Android,
+  Windows). Warning only; nothing is blocked because of it. See
+  docs/WIFI_GUARD_ROUTERS.md.
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
   "Countdown ring" choice), Analog is clock hands only, Hybrid is the hands

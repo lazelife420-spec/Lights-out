@@ -29,6 +29,8 @@ test('the fix names each platform and says to add the device again', () => {
   assert.match(P.FIX, /Android/);
   assert.match(P.FIX, /Windows/);
   assert.match(P.FIX, /add it again/);
+  assert.match(P.WHY, /Nothing needs installing/);
+  assert.match(P.FIX, /Fixed/);
 });
 
 test('both Wi-Fi Guard device lists show the warning, and the file ships', () => {
