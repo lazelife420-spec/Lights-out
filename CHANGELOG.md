@@ -48,6 +48,10 @@
     receipts and the routine ledger. An opt-in Sunday notification
     (from 10:00) gives the week's nights, streak and missed count.
 
+- **README** catches up with `main`: Clock Studio, the live Timer ring and
+  dragging the next Schedule start, Copy diagnostics, a link to the trust page
+  ([docs/TRUST.md](docs/TRUST.md)), and the free-core / Pro plan from
+  [docs/PRICING.md](docs/PRICING.md). Docs only.
 - **Launch prep for the first 10 users.**
   - **What Lights Out does to your network and power**
     ([docs/TRUST.md](docs/TRUST.md), site page `docs/trust.html`, linked from
