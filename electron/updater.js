@@ -24,6 +24,11 @@ const TRUTH_TIMEOUT_MS = 15 * 1000;
 const DOWNLOAD_TIMING = Object.freeze({ stallMs: 60 * 1000, maxMs: 2 * 60 * 60 * 1000 });
 const MAX_REDIRECT_HOPS = 5;
 
+// Which OS's download to look for. Tests that cover the Windows paths pin it
+// with setHostPlatform so they mean the same thing on any host.
+const host = { platform: process.platform, arch: process.arch };
+function setHostPlatform(platform, arch = 'x64') { host.platform = platform; host.arch = arch; }
+
 let lastCheckResult = null;
 let intervalId = null;
 let downloadInFlight = false;
@@ -132,7 +137,7 @@ async function checkForUpdate() {
       lastCheckResult = { available: false, error: 'Proof Foundry returned malformed release truth', code: 'INVALID_RELEASE_METADATA' };
       return lastCheckResult;
     }
-    lastCheckResult = policy.resolveTruth(data, currentVersion, { installKind: await kindPromise, platform: process.platform, arch: process.arch });
+    lastCheckResult = policy.resolveTruth(data, currentVersion, { installKind: await kindPromise, platform: host.platform, arch: host.arch });
     return lastCheckResult;
   } catch (error) {
     lastCheckResult = {
@@ -327,6 +332,7 @@ function getLastCheckResult() {
 }
 
 module.exports = {
+  setHostPlatform,
   checkForUpdate,
   downloadVerifiedUpdate,
   startPeriodicCheck,

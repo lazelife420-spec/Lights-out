@@ -5,7 +5,9 @@
 // None of these events establishes that the OS (Windows or macOS) changed its power state.
 const macPlatform = require('./macPlatform');
 
-function commandForAction(action, forceShutdown = false, platform = process.platform) {
+// platform defaults to Windows: a caller targets a Mac only by saying so
+// (main.js passes process.platform), so no test or tool changes meaning by host.
+function commandForAction(action, forceShutdown = false, platform = 'win32') {
   if (platform === 'darwin') return macPlatform.powerCommand(action, forceShutdown);
   switch (action) {
     case 'shutdown': return { file: 'shutdown.exe', args: forceShutdown ? ['/s', '/f', '/t', '0'] : ['/s', '/t', '0'] };
@@ -20,7 +22,7 @@ function commandForAction(action, forceShutdown = false, platform = process.plat
 }
 
 function createDispatcher({ spawn, suspend, now = () => new Date().toISOString(), observationMs = 3000,
-  schedule = setTimeout, unschedule = clearTimeout, platform = process.platform } = {}) {
+  schedule = setTimeout, unschedule = clearTimeout, platform = 'win32' } = {}) {
   if (typeof spawn !== 'function') throw new TypeError('An explicit command executor is required');
   if (!Number.isFinite(observationMs) || observationMs <= 0 || observationMs > 30000) throw new TypeError('Bounded observation window required');
   return function dispatch({ action, forceShutdown = false, signal, onEvidence = () => {}, onDiagnostic = () => {} } = {}) {

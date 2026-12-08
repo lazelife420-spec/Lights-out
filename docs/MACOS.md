@@ -122,6 +122,13 @@ itself, and fails if any power command was recorded.
 4. The window keeps Lights Out's own title bar; there are no macOS traffic
    light buttons.
 5. No universal (arm64 + x64) build; Intel Macs need their own build.
-6. The release workflow still publishes Windows files only. Adding the Mac
+6. The full unit suite does not pass on a macOS test host yet: about 30
+   tests assume Linux or Windows test hosts (WiZ simulations bind 127.0.0.2,
+   which macOS does not alias; routine handoff needs Windows protected
+   storage; a family server, a TLS pinning and a child-process test behave
+   differently). CI runs the full suite on Linux and Windows, and the
+   platform-sensitive tests (power, suspend, receipts, updater, Mac layer) on
+   macOS.
+7. The release workflow still publishes Windows files only. Adding the Mac
    disk image to a release, and to the Proof Foundry record, is an owner
    decision.

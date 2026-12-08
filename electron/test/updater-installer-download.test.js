@@ -54,7 +54,10 @@ function loadUpdater({ truth = record(), detect = async () => ({ kind: 'installe
   };
   try {
     delete require.cache[require.resolve('../updater')];
-    return { updater: require('../updater'), requests };
+    const updater = require('../updater');
+    // These cases cover the Windows downloads, whatever OS runs the tests.
+    updater.setHostPlatform('win32', 'x64');
+    return { updater, requests };
   } finally {
     Module._load = originalLoad;
   }
