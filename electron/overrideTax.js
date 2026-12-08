@@ -76,6 +76,21 @@ function save() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Call on timer start — resets session snooze count.
+// Settings › Your data › Erase history: snooze history and tomorrow's
+// shortening go; the snooze settings stay.
+function clearHistory() {
+  const data = load();
+  const previous = { history: data.history, tomorrowDebt: data.tomorrowDebt, sessionSnoozeCount: data.sessionSnoozeCount };
+  data.history = [];
+  data.tomorrowDebt = 0;
+  data.sessionSnoozeCount = 0;
+  try {
+    if (writeTmpVerifyRename(getPath(), data)) return true;
+  } catch { /* fall through */ }
+  Object.assign(data, previous);
+  return false;
+}
+
 function resetSession() {
   const data = load();
   data.sessionSnoozeCount = 0;
@@ -247,6 +262,7 @@ function getStats() {
 
 module.exports = {
   resetSession,
+  clearHistory,
   assessSnoozeCost,
   recordSnooze,
   getTomorrowDebt,

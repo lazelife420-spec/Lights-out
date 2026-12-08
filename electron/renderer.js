@@ -7085,6 +7085,7 @@ wireEvents();
 setupCustomizeHandlers();
 setupLastLightHandlers();
 setupWarningHandlers();
+setupEraseHistory();
 setupAlarmHandlers();
 setupCalendarHandlers();
 setupRemoteControlHandlers();

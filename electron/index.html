@@ -1621,6 +1621,22 @@
         <div class="option-group">
           <p class="help-text" id="set-data-note">Settings and run receipts are stored only on this PC. No account, no cloud sync. Copy your receipts from Proof › Full ledger.</p>
         </div>
+        <div class="option-group set-erase-history" id="set-erase-history">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-erase-proof">
+            Also erase the signed nightly proof (its chain starts again; the signing key stays)
+          </label>
+          <span class="help-text">Erase history removes run receipts, streaks and stats, snooze history and Schedule history older than two days. Your settings, rules, lights and Modes stay. It cannot be undone.</span>
+          <div class="set-action-row">
+            <button type="button" class="btn-secondary" id="btn-erase-history">Erase history…</button>
+            <span class="set-erase-confirm" id="set-erase-confirm" hidden>
+              <span id="set-erase-question">Erase it all?</span>
+              <button type="button" class="btn-secondary" id="btn-erase-history-keep">Keep</button>
+              <button type="button" class="btn-secondary btn-danger" id="btn-erase-history-confirm">Erase</button>
+            </span>
+          </div>
+          <p class="help-text" id="set-erase-status" role="status" aria-live="polite"></p>
+        </div>
         </div>
 
         <div class="option-section" data-settings-category="advanced">

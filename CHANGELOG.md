@@ -15,6 +15,11 @@
   default). Off, Lights Out never goes online by itself to look for a new
   version; **Check for updates** still works when pressed. Applies at once
   (stops or starts the 4-hour check).
+- Settings › Your data: **Erase history…** removes run receipts, streaks and
+  stats, snooze history and Schedule history older than two days (newer
+  entries stay so nothing runs twice). Tick **Also erase the signed nightly
+  proof** to clear it too; its chain starts again and the signing key stays.
+  Asks first (Keep is focused) and is refused while a timer runs.
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 

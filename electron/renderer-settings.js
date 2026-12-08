@@ -1090,4 +1090,51 @@ function setupWarningHandlers() {
     if (event.target === els.warningModal) hideWarningModal();
   });
 }
-/* exported sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, applyNightDim, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */
+// -- Settings › Your data › Erase history ---------------------------------
+// Two steps: Erase history… opens the inline question (Keep focused); only
+// Erase deletes. Main refuses while a timer is running or paused.
+function setupEraseHistory() {
+  const openBtn = document.getElementById('btn-erase-history');
+  const box = document.getElementById('set-erase-confirm');
+  const keep = document.getElementById('btn-erase-history-keep');
+  const go = document.getElementById('btn-erase-history-confirm');
+  const proof = document.getElementById('chk-erase-proof');
+  const question = document.getElementById('set-erase-question');
+  const status = document.getElementById('set-erase-status');
+  if (!openBtn || !box || !keep || !go) return;
+  const close = (focus = true) => { box.hidden = true; openBtn.hidden = false; if (focus) openBtn.focus(); };
+  openBtn.addEventListener('click', () => {
+    if (question) question.textContent = proof?.checked ? 'Erase history and the nightly proof?' : 'Erase history?';
+    if (status) status.textContent = '';
+    openBtn.hidden = true;
+    box.hidden = false;
+    keep.focus();
+  });
+  keep.addEventListener('click', () => close());
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(); } });
+  go.addEventListener('click', async () => {
+    if (go.disabled) return;
+    go.disabled = true;
+    let result = null;
+    try { result = await api.eraseHistory?.({ includeProof: Boolean(proof?.checked) }); } catch { result = null; }
+    go.disabled = false;
+    close();
+    let msg;
+    if (result?.ok) {
+      msg = proof?.checked ? 'History and nightly proof erased from this PC.' : 'History erased from this PC.';
+      if (proof) proof.checked = false;
+      notify(msg, 'info');
+      if (typeof refreshProofSurfaces === 'function') refreshProofSurfaces();
+    } else if (result?.code === 'TIMER_ACTIVE') {
+      msg = 'Stop the timer first. Nothing was erased.';
+      notify(msg, 'warning');
+    } else {
+      const left = (result?.failed || []).join(', ');
+      msg = left ? `Some history could not be erased (${left}). The rest was.` : 'History could not be erased. Nothing was changed.';
+      notify(msg, 'error');
+    }
+    if (status) status.textContent = msg;
+  });
+}
+
+/* exported setupEraseHistory, sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, applyNightDim, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */
