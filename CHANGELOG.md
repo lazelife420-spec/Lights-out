@@ -6,7 +6,8 @@
   with `node electron/scripts/build-trust-page.js --page compare`). Says first
   where other tools are better (voice, device range, schedules with the PC
   off, whole-network router controls, monitoring, Mac/iPhone), then what
-  Lights Out does differently, then other tools' prices with the date they
+  Lights Out does differently (including that nothing goes on the kids'
+  devices), then other tools' prices with the date they
   were checked. Linked from the site footer and the sitemap. Not deployed.
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
