@@ -92,6 +92,32 @@
     receipts and the routine ledger. An opt-in Sunday notification
     (from 10:00) gives the week's nights, streak and missed count.
 
+- **README** catches up with `main`: Clock Studio, the live Timer ring and
+  dragging the next Schedule start, Copy diagnostics, a link to the trust page
+  ([docs/TRUST.md](docs/TRUST.md)), and the free-core / Pro plan from
+  [docs/PRICING.md](docs/PRICING.md). Docs only.
+- **Launch prep for the first 10 users.**
+  - **What Lights Out does to your network and power**
+    ([docs/TRUST.md](docs/TRUST.md), site page `docs/trust.html`, linked from
+    the site footer): every connection the app can make and every power
+    action it can take. Unit tests check its hosts, ports, user agent, update
+    interval and power commands against the code, and fail when a new
+    outbound host appears that the page does not name.
+    `electron/scripts/build-trust-page.js` builds the HTML from the Markdown.
+  - **Report a problem without being tracked.** Settings › Advanced gains
+    **Copy diagnostics** (an allow-listed, plain-text summary: versions,
+    Test Mode, which features are on, how the last run ended; no addresses,
+    keys, logins, names or paths; nothing is sent) and **Open bug form on
+    GitHub**. New GitHub issue forms: bug report (with a privacy check) and
+    beta signup.
+  - **First run for new users.** The first screen says what Lights Out is
+    for; the wizard shows "Step N of 3"; **Skip, start in Test Mode** leaves
+    setup safely (Skip never picks Real); Test Mode is marked "Recommended
+    for a first run"; finishing names the next step for the mode chosen.
+  - **Beta welcome guide** ([docs/BETA_WELCOME.md](docs/BETA_WELCOME.md)) and
+    `electron/scripts/demo-capture.js`, which records the 60-second demo from
+    the real app in Test Mode (throwaway profile, QA power lock) and cuts it
+    with ffmpeg.
 - **Pricing and launch story** ([docs/PRICING.md](docs/PRICING.md)). Lights Out
   stays free; Lights Out Pro (coming after v11.7.0; v11.7.0 itself ships every feature free) is a one-time $19 key for
   whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by

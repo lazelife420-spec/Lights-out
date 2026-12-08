@@ -203,6 +203,13 @@ function hideOnboarding() {
     state.customization.soundscape = 'rain';
     api.saveAppSettings({ customization: { soundscape: 'rain' } });
   }
+  // Tell a new user what to do next, in the mode they chose.
+  if (typeof notify === 'function') {
+    const next = onboardData.runMode === 'real'
+      ? 'You are set. Press Start when you are ready; you can cancel any time before the timer ends. Connect lights in the Lights tab.'
+      : 'Test Mode is on. Press Start for a safe rehearsal: nothing powers off, and you get a receipt. Connect lights in the Lights tab.';
+    notify(next, 'info', 8000);
+  }
   // Set timer from bedtime if not already running.
   if (onboardData.bedtime && !state.running) {
     const [h, m] = onboardData.bedtime.split(':').map(Number);
@@ -245,6 +252,11 @@ function updateOnboardingUI() {
   document.querySelectorAll('.onboarding-panel').forEach(panel => panel.classList.remove('active'));
   const activePanel = document.getElementById(`onboard-step-${onboardStep}`);
   if (activePanel) activePanel.classList.add('active');
+  const stepCount = document.getElementById('onboard-step-count');
+  if (stepCount) stepCount.textContent = `Step ${onboardStep} of 3`;
+  // Step 3 holds the Test Mode choice itself, so Skip is only on 1 and 2.
+  const skip = document.getElementById('onboard-skip');
+  if (skip) skip.hidden = onboardStep >= 3;
   // Back button visibility.
   if (els.onboardBack) els.onboardBack.style.visibility = onboardStep > 1 ? 'visible' : 'hidden';
   // Next button text. Step 3 cannot finish until a run mode is chosen.
@@ -323,6 +335,13 @@ function setupOnboarding() {
   // Nav buttons.
   els.onboardBack?.addEventListener('click', () => {
     if (onboardStep > 1) { onboardStep--; updateOnboardingUI(); }
+  });
+
+  // Skip: a new user who just wants to look around lands in Test Mode, the
+  // safe choice, and can set everything else later in Settings.
+  document.getElementById('onboard-skip')?.addEventListener('click', () => {
+    if (!onboardData.runMode) onboardData.runMode = 'test';
+    hideOnboarding();
   });
 
   els.onboardNext?.addEventListener('click', () => {

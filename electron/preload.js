@@ -217,6 +217,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('update-available', (event, data) => callback(data));
   },
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  copyDiagnostics: () => ipcRenderer.invoke('copy-diagnostics'),
+  openBugReport: () => ipcRenderer.send('open-bug-report'),
 
   // Data export/import
   exportAllData: () => ipcRenderer.invoke('export-all-data'),
