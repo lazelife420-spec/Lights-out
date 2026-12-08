@@ -21,6 +21,14 @@
   (the lamp over the teal broken O on the night badge), rendered from the
   same master by electron/scripts/make-android-icons.js, with a one-colour
   layer for Android 13+ themed icons.
+- Lights: **second try at lights off.** When the final light-off of a real
+  run does not confirm every light (a lost Wi-Fi or Zigbee command), Lights
+  Out sends the same off once more before the power request. A timeout is
+  never tried again, and there is never a third try, so the power request
+  waits at most one more bounded light-off. The run receipt and the nightly
+  proof say "confirmed on the second try" or "not confirmed after a second
+  try". Other smart-home apps' users often report a routine that "leaves one
+  lamp on"; see /mnt/project-files/research/COMPETITORS_2026-12.md.
 - Live logo. The tray icon is now the Lights Out ring drawn live: the full
   teal ring when idle, and while a timer runs a bright arc for the time left,
   amber in Test Mode and rose for a REAL action. Pause splits the notch into
