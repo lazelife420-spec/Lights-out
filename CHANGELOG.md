@@ -2,15 +2,21 @@
 
 ## Unreleased (after v11.7.0)
 
-- Goodnight pre-check: when you tap **Put the house to bed** on a real run,
-  Lights Out first refreshes the Mode's plan and asks your WiZ or Hue lights
-  whether they answer (a read only; nothing changes). If any are offline, you
-  hear a low two-note heads-up and the notice says so ("Heads up: 2 of 3
-  lights did not answer just now."). Otherwise you hear the usual start notes.
-  Sounds follow the Sound setting. Test Mode reads nothing from the lights. The
-  check never holds the tap for more than 2.5 seconds; a slow read says
-  nothing. Steps the card already shows as not set up are not repeated.
-
+- Android phone app: redesigned to look like the desktop app, ported from
+  its own styles. The top bar carries the desktop wordmark (the lamp,
+  LIGHTS and the broken O) with the lamp's teal beam across the page, over
+  the desktop's night background. The Timer tab is one screen, sized for a
+  360×780 dp phone with gesture navigation, led by the desktop Timer hero:
+  the knurled bezel, inner ring, scale ticks, the logo's broken O, the aura
+  and a badge, with the teal arc while a reminder runs. Under it: the
+  lengths as the desktop's chip row, a round − / + stepper, then one big
+  violet **Put the house to bed** button (the desktop Start button's look);
+  **Start reminder** sits under it as a quiet text button. Cards use the
+  desktop's glass with the teal edge and teal-dash labels, and the bottom bar
+  marks the current tab with the desktop sidebar's active tile. Quick lights
+  and the Lights tab hide light controls until a light is saved instead of
+  showing disabled buttons. Motion turns off with Android's Remove
+  animations setting. No change to what any button does.
 - The Android launcher icon is now the same mark as the Windows app icon
   (the lamp over the teal broken O on the night badge), rendered from the
   same master by electron/scripts/make-android-icons.js, with a one-colour
@@ -49,6 +55,14 @@
   way). Hovering shows MIN and HR beside the ring, and the readout names the
   side while you drag, with the live length and end time. Arrow keys and Page
   Up/Down are unchanged. The duration box now fits three digits.
+- Goodnight pre-check: when you tap **Put the house to bed** on a real run,
+  Lights Out first refreshes the Mode's plan and asks your WiZ or Hue lights
+  whether they answer (a read only; nothing changes). If any are offline, you
+  hear a low two-note heads-up and the notice says so ("Heads up: 2 of 3
+  lights did not answer just now."). Otherwise you hear the usual start notes.
+  Sounds follow the Sound setting. Test Mode reads nothing from the lights. The
+  check never holds the tap for more than 2.5 seconds; a slow read says
+  nothing. Steps the card already shows as not set up are not repeated.
 - One tap: the Timer screen now leads with one big **Put the house to bed**
   button. It runs your first whole-house Mode through the same path as Modes ›
   Whole house › Start, and the card says line by line what will happen (this
