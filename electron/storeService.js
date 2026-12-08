@@ -70,17 +70,25 @@ function createStoreService(deps) {
   }
 
   // Re-encode every picture through Electron's decoder: what is saved is pixels
-  // Electron produced, with no metadata. A picture that does not decode, or
-  // will not fit, is dropped (and its layers with it, by validateFace).
+  // Electron produced, with no metadata. A picture that does not pass
+  // checkImage (type, bytes, declared size) is never handed to the decoder. A
+  // picture that does not decode, or will not fit, is dropped, and its layers
+  // with it (validateFace drops image layers whose picture is gone). Nothing
+  // un-re-encoded is ever saved: without a decoder, every picture is dropped.
   function sanitizePictures(face) {
-    if (!nativeImage || !face.images || !Object.keys(face.images).length) return face;
+    if (!face.images || !Object.keys(face.images).length) return face;
     const images = {};
-    for (const [id, dataUrl] of Object.entries(face.images)) {
-      const clean = reencode(nativeImage.createFromDataURL(dataUrl));
-      if (clean) images[id] = clean;
+    if (nativeImage) {
+      for (const [id, dataUrl] of Object.entries(face.images)) {
+        if (!faceCanvas.checkImage(dataUrl).ok) continue;
+        const clean = reencode(nativeImage.createFromDataURL(dataUrl));
+        if (clean && faceCanvas.checkImage(clean).ok) images[id] = clean;
+      }
     }
     const result = faceCanvas.validateFace({ ...face, images });
-    return result.ok ? result.face : face;
+    if (result.ok) return result.face;
+    const bare = faceCanvas.validateFace({ ...face, images: {} });
+    return bare.ok ? bare.face : null;
   }
 
   function reencode(img) {
@@ -104,6 +112,7 @@ function createStoreService(deps) {
     const result = faceCanvas.validateFace(face);
     if (!result.ok) return { ok: false, error: result.error };
     const clean = sanitizePictures(result.face);
+    if (!clean) return { ok: false, error: 'BAD_PICTURE' };
     const state = loadCustom();
     const existing = typeof id === 'string' ? state.items.findIndex(i => i.id === id) : -1;
     if (existing >= 0) {
@@ -141,7 +150,12 @@ function createStoreService(deps) {
   function pickPicture(filePath) {
     const info = fs.statSync(filePath);
     if (!info.isFile() || info.size > MAX_PICK_BYTES) return { ok: false, error: 'PICTURE_TOO_LARGE' };
-    const clean = reencode(nativeImage.createFromPath(filePath));
+    const bytes = fs.readFileSync(filePath);
+    // Check the declared kind and size from the header before anything decodes it.
+    const header = faceCanvas.pictureHeader(bytes);
+    if (!header) return { ok: false, error: 'NOT_A_PICTURE' };
+    if (faceCanvas.pictureSizeProblem(header)) return { ok: false, error: 'PICTURE_TOO_LARGE' };
+    const clean = reencode(nativeImage.createFromBuffer(bytes));
     return clean ? { ok: true, dataUrl: clean } : { ok: false, error: 'NOT_A_PICTURE' };
   }
 
@@ -417,7 +431,7 @@ function createStoreService(deps) {
 
   return {
     loadCustom, saveCustomFace, deleteCustomFace, useCustomFace, publish, makerInfo,
-    getCatalog, refreshCatalog, setCatalogUrl, install, installMode, register, reencode
+    getCatalog, refreshCatalog, setCatalogUrl, install, installMode, register, reencode, pickPicture, sanitizePictures
   };
 }
 

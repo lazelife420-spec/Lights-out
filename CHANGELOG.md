@@ -23,8 +23,10 @@
     fingerprint. A share changed after signing is refused, and
     `node electron/scripts/verify-share.js` checks one without the app.
   - Safety: shares hold no links, scripts or SVG. Pictures are embedded PNG,
-    JPEG or WebP (64 KB each, 4 per face) that Electron re-encodes before
-    saving. An installed preset becomes a Mode that never starts on its own
+    JPEG or WebP (64 KB each, 4 per face, at most 4096 x 4096 pixels, read
+    from the picture's header before anything decodes it) that Electron
+    re-encodes before saving. A picture that fails a check is dropped, never
+    saved as it came. An installed preset becomes a Mode that never starts on its own
     and never uses Force or Mute. Its ending is shown before you install.
     Plan: [docs/STORE_V1.md](docs/STORE_V1.md).
 

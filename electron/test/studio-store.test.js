@@ -323,3 +323,95 @@ test('service: installs are recorded by content hash', () => {
   assert.equal(after.installed, true);
   assert.equal(crypto.createHash('sha256').update('x').digest('hex').length, 64);
 });
+
+// -- picture safety (production audit 11.7.0) ------------------------------------
+function pngHeader(width, height) {
+  const b = Buffer.from(PNG_1x1, 'base64');
+  b.writeUInt32BE(width, 16);
+  b.writeUInt32BE(height, 20);
+  return b;
+}
+function jpegHeader(width, height) {
+  // SOI, an APP0 segment, then SOF0 with the declared size.
+  const app0 = Buffer.from([0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 1, 1, 0, 0, 1, 0, 1, 0, 0]);
+  const sof = Buffer.from([0xff, 0xc0, 0x00, 0x11, 0x08, height >> 8, height & 255, width >> 8, width & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]);
+  return Buffer.concat([Buffer.from([0xff, 0xd8]), app0, sof, Buffer.from([0xff, 0xd9])]);
+}
+function webpVp8xHeader(width, height) {
+  const b = Buffer.alloc(30);
+  b.write('RIFF', 0); b.writeUInt32LE(22, 4); b.write('WEBP', 8); b.write('VP8X', 12); b.writeUInt32LE(10, 16);
+  b.writeUIntLE(width - 1, 24, 3); b.writeUIntLE(height - 1, 27, 3);
+  return b;
+}
+const asUrl = (kind, buf) => `data:image/${kind};base64,${buf.toString('base64')}`;
+
+test('pictures: the declared size is read from the header and capped before any decode', () => {
+  assert.deepEqual(F.pictureHeader(pngHeader(300, 200)), { kind: 'png', width: 300, height: 200 });
+  assert.deepEqual(F.pictureHeader(jpegHeader(640, 480)), { kind: 'jpeg', width: 640, height: 480 });
+  assert.deepEqual(F.pictureHeader(webpVp8xHeader(800, 600)), { kind: 'webp', width: 800, height: 600 });
+  assert.equal(F.checkImage(asUrl('png', pngHeader(512, 512))).ok, true);
+  assert.equal(F.checkImage(asUrl('jpeg', jpegHeader(1024, 768))).ok, true);
+  for (const [kind, buf] of [
+    ['png', pngHeader(100000, 100000)],
+    ['png', pngHeader(F.MAX_IMAGE_SIDE + 1, 10)],
+    ['png', pngHeader(0, 10)],
+    ['jpeg', jpegHeader(30000, 30000)],
+    ['webp', webpVp8xHeader(16000, 16000)],
+    ['jpeg', Buffer.from([0xff, 0xd8, 0xff, 0xd9, 0, 0, 0, 0, 0, 0, 0, 0])] // no frame header at all
+  ]) {
+    const r = F.checkImage(asUrl(kind, buf));
+    assert.equal(r.ok, false, `${kind} ${buf.length}`);
+    const face = F.validateFace({ lightsOutCustomFace: 1, images: { p: asUrl(kind, buf) }, layers: [{ type: 'image', image: 'p' }] });
+    assert.deepEqual(face.face.images, {});
+  }
+});
+
+function fakeNativeImage(reencoded) {
+  const calls = [];
+  const img = { isEmpty: () => false, getSize: () => ({ width: 1, height: 1 }), resize: () => img, toPNG: () => Buffer.from(reencoded, 'base64'), toJPEG: () => Buffer.from(reencoded, 'base64') };
+  return {
+    calls,
+    createFromDataURL: url => { calls.push(['dataUrl', url.length]); return img; },
+    createFromBuffer: buf => { calls.push(['buffer', buf.length]); return img; },
+    createFromPath: p => { calls.push(['path', p]); return img; }
+  };
+}
+
+test('pictures: a picture that fails its check after re-encoding is dropped, never saved as it came', () => {
+  // The decoder "re-encodes" into bytes that are not a picture at all.
+  const nativeImage = fakeNativeImage(Buffer.from('not a picture at all').toString('base64'));
+  const { service } = makeService({ nativeImage });
+  const face = { lightsOutCustomFace: 1, name: 'Pic', images: { p: `data:image/png;base64,${PNG_1x1}` }, layers: [{ type: 'circle' }, { type: 'image', image: 'p' }] };
+  const r = service.saveCustomFace(face);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.face.images, {}, 'the original picture is not kept');
+  assert.equal(r.face.layers.some(l => l.type === 'image'), false);
+  assert.equal(JSON.stringify(service.loadCustom()).includes(PNG_1x1), false);
+});
+
+test('pictures: without a decoder no picture is saved; with one, an oversized picture never reaches it', () => {
+  const plain = makeService();
+  const face = { lightsOutCustomFace: 1, name: 'Pic', images: { p: `data:image/png;base64,${PNG_1x1}` }, layers: [{ type: 'image', image: 'p' }] };
+  assert.deepEqual(plain.service.saveCustomFace(face).face.images, {});
+
+  const nativeImage = fakeNativeImage(PNG_1x1);
+  const { service, dir } = makeService({ nativeImage });
+  const good = service.saveCustomFace(face);
+  assert.ok(good.face.images.p, 'a valid picture is re-encoded and kept');
+  const bomb = { ...face, images: { p: asUrl('png', pngHeader(60000, 60000)) } };
+  const before = nativeImage.calls.length;
+  assert.deepEqual(service.saveCustomFace(bomb).face.images, {});
+  assert.equal(nativeImage.calls.length, before, 'the decoder is not called for an oversized picture');
+
+  const bombFile = path.join(dir, 'bomb.png');
+  fs.writeFileSync(bombFile, pngHeader(60000, 60000));
+  assert.deepEqual(service.pickPicture(bombFile), { ok: false, error: 'PICTURE_TOO_LARGE' });
+  const junk = path.join(dir, 'junk.png');
+  fs.writeFileSync(junk, 'hello');
+  assert.deepEqual(service.pickPicture(junk), { ok: false, error: 'NOT_A_PICTURE' });
+  assert.equal(nativeImage.calls.length, before, 'pick checks the header before decoding');
+  const okFile = path.join(dir, 'ok.png');
+  fs.writeFileSync(okFile, Buffer.from(PNG_1x1, 'base64'));
+  assert.equal(service.pickPicture(okFile).ok, true);
+  assert.equal(nativeImage.calls.at(-1)[0], 'buffer');
+});

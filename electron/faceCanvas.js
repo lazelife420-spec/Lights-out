@@ -31,6 +31,10 @@
   const MAX_LAYERS = 48;
   const MAX_IMAGES = 4;
   const MAX_IMAGE_BYTES = 64 * 1024;
+  // Read from the picture's own header before anything decodes it, so a small
+  // file that claims a huge canvas (a decompression bomb) never reaches a decoder.
+  const MAX_IMAGE_SIDE = 4096;
+  const MAX_IMAGE_PIXELS = 16 * 1024 * 1024;
   const MAX_FACE_BYTES = 360 * 1024;
   const MAX_TEXT = 60;
   const MAX_LAYER_TEXT = 80;
@@ -206,6 +210,64 @@
     return out;
   }
 
+  // The kind and pixel size a picture's header declares, without decoding it.
+  // Returns null when the header is not a PNG, JPEG or WebP header we can read.
+  function pictureHeader(bytes) {
+    if (!bytes || bytes.length < 12) return null;
+    const b = i => (i < bytes.length ? bytes[i] : -1);
+    const u16be = i => (b(i) << 8) | b(i + 1);
+    const u32be = i => ((b(i) << 24) >>> 0) + ((b(i + 1) << 16) | (b(i + 2) << 8) | b(i + 3));
+    const u16le = i => b(i) | (b(i + 1) << 8);
+    const u24le = i => b(i) | (b(i + 1) << 8) | (b(i + 2) << 16);
+    if (b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4e && b(3) === 0x47) {
+      // PNG: signature, then the IHDR chunk with width and height.
+      if (bytes.length < 24 || b(12) !== 0x49 || b(13) !== 0x48 || b(14) !== 0x44 || b(15) !== 0x52) return null;
+      return { kind: 'png', width: u32be(16), height: u32be(20) };
+    }
+    if (b(0) === 0xff && b(1) === 0xd8 && b(2) === 0xff) {
+      // JPEG: walk the segments to the first start-of-frame marker.
+      let i = 2;
+      while (i + 9 < bytes.length) {
+        if (b(i) !== 0xff) return null;
+        const marker = b(i + 1);
+        if (marker === 0xff) { i++; continue; }
+        if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { i += 2; continue; }
+        if (marker === 0xd9 || marker === 0xda) return null;
+        const isFrame = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+        if (isFrame) return { kind: 'jpeg', width: u16be(i + 7), height: u16be(i + 5) };
+        const length = u16be(i + 2);
+        if (length < 2) return null;
+        i += 2 + length;
+      }
+      return null;
+    }
+    if (b(0) === 0x52 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x46 && b(8) === 0x57 && b(9) === 0x45 && b(10) === 0x42 && b(11) === 0x50) {
+      const chunk = String.fromCharCode(b(12), b(13), b(14), b(15));
+      if (bytes.length < 30) return null;
+      if (chunk === 'VP8X') return { kind: 'webp', width: u24le(24) + 1, height: u24le(27) + 1 };
+      if (chunk === 'VP8 ') {
+        if (b(23) !== 0x9d || b(24) !== 0x01 || b(25) !== 0x2a) return null;
+        return { kind: 'webp', width: u16le(26) & 0x3fff, height: u16le(28) & 0x3fff };
+      }
+      if (chunk === 'VP8L') {
+        if (b(20) !== 0x2f) return null;
+        const bits = b(21) | (b(22) << 8) | (b(23) << 16) | (b(24) << 24);
+        return { kind: 'webp', width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+      }
+      return null;
+    }
+    return null;
+  }
+
+  // Why a picture header is refused, or '' when its declared size is allowed.
+  function pictureSizeProblem(header) {
+    if (!header) return 'picture header could not be read';
+    const { width, height } = header;
+    if (!(width > 0 && height > 0)) return 'picture has no size';
+    if (width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE || width * height > MAX_IMAGE_PIXELS) return `picture larger than ${MAX_IMAGE_SIDE} x ${MAX_IMAGE_SIDE} pixels`;
+    return '';
+  }
+
   // A picture: data:image/(png|jpeg|webp);base64,… whose bytes really are one.
   const DATA_URL = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
   function checkImage(value) {
@@ -221,7 +283,10 @@
     const isWebp = b(0) === 0x52 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x46 && b(8) === 0x57 && b(9) === 0x45 && b(10) === 0x42 && b(11) === 0x50;
     const kind = isPng ? 'png' : isJpeg ? 'jpeg' : isWebp ? 'webp' : '';
     if (!kind || kind !== m[1]) return { ok: false, reason: 'picture bytes do not match its type' };
-    return { ok: true, mime: `image/${kind}`, bytes };
+    const header = pictureHeader(bytes);
+    const problem = header && header.kind !== kind ? 'picture bytes do not match its type' : pictureSizeProblem(header);
+    if (problem) return { ok: false, reason: problem };
+    return { ok: true, mime: `image/${kind}`, bytes, width: header.width, height: header.height };
   }
 
   // paint: '' | '#rrggbb' | { type: 'linear'|'radial', angle, stops: [{ at, color }] }
@@ -673,8 +738,8 @@
   ].map(s => ({ name: s.name, face: validateFace(Object.assign({ lightsOutCustomFace: 1, name: s.name, license: 'CC0', author: 'Lights Out' }, s.face)).face }));
 
   return {
-    FORMAT_VERSION, MAX_LAYERS, MAX_IMAGES, MAX_IMAGE_BYTES, MAX_FACE_BYTES, MAX_LIBRARY, ID_PATTERN,
+    FORMAT_VERSION, MAX_LAYERS, MAX_IMAGES, MAX_IMAGE_BYTES, MAX_IMAGE_SIDE, MAX_IMAGE_PIXELS, MAX_FACE_BYTES, MAX_LIBRARY, ID_PATTERN,
     FONTS, FONT_LABELS, FONT_KEYS, LAYER_TYPES, COMMON, TOKENS, BIND_LABELS, TARGETS, DEFAULT_FACE, STARTERS, LICENSES,
-    defaultLayer, validateFace, parseFaceText, validateLibrary, checkImage, resolveText, render, needsSmoothFrames, dimLevel
+    defaultLayer, validateFace, parseFaceText, validateLibrary, checkImage, pictureHeader, pictureSizeProblem, resolveText, render, needsSmoothFrames, dimLevel
   };
 }));
