@@ -282,14 +282,14 @@ test('the Schedule page is told the same action and Test Mode that Auto-start wo
   const dispatch = src.match(/const action = imported \? imported\.action : \(event\.action \|\| calSettings\.builtin\?\.action \|\| 'shutdown'\);/);
   const truth = (src.match(/function calendarEventTruth\(e, calConfig\) \{[\s\S]*?\n\}/) || [''])[0];
   assert.ok(dispatch, 'the dispatcher fallback changed');
-  assert.match(truth, /const policy = calProviders\.importedEventPolicy\(calConfig, e\.source\);\s*return \{ action: policy\.action, testMode: policy\.mode === 'test', importMode: policy\.mode \};/);
+  assert.match(truth, /const policy = calProviders\.importedEventPolicy\(calConfig, e\.source\);\s*return \{ action: policy\.action, testMode: policy\.mode === 'test', importMode: policy\.mode, startOffsetMinutes: policy\.offsetMinutes \};/);
   assert.match(truth, /return \{ action: e\.action \|\| calConfig\.builtin\?\.action \|\| 'shutdown', testMode: Boolean\(e\.testMode \|\| profile\?\.dryRun\), profileId: e\.profileId \|\| null \};/,
     'a rule’s saved routine reaches the hero, so its manual Start runs as that routine');
   // Run the helper: a rule with a routine in Test Mode, an imported calendar.
   const run = new Function('calProviders', 'profiles', `${truth}; return calendarEventTruth;`)(cp, { getById: id => (id === 'quiet' ? { id, dryRun: true } : null) });
   assert.deepEqual(run({ source: 'builtin', action: 'sleep', profileId: 'quiet' }, {}), { action: 'sleep', testMode: true, profileId: 'quiet' });
   assert.deepEqual(run({ source: 'builtin' }, { builtin: { action: 'hibernate' } }), { action: 'hibernate', testMode: false, profileId: null });
-  assert.deepEqual(run({ source: 'google', action: 'sleep', profileId: 'quiet' }, {}), { action: 'shutdown', testMode: true, importMode: 'test' }, 'an imported event never carries a routine or its own ending');
+  assert.deepEqual(run({ source: 'google', action: 'sleep', profileId: 'quiet' }, {}), { action: 'shutdown', testMode: true, importMode: 'test', startOffsetMinutes: 0 }, 'an imported event never carries a routine or its own ending');
   assert.match(src, /\.\.\.calendarEventTruth\(e, calConfig\),/, 'the page list uses it');
 });
 
@@ -297,10 +297,10 @@ test('the Schedule page is told the same action and Test Mode that Auto-start wo
 // otherwise, per calendar; anything odd reads as the safe default.
 test('an imported calendar starts Test Mode countdowns unless the user chose real or list only', () => {
   const { importedEventPolicy: policy, sanitizeImportedEvents: sanitize } = cp;
-  assert.deepEqual(policy({}, 'ical'), { mode: 'test', action: 'shutdown' });
-  assert.deepEqual(policy({ builtin: { action: 'sleep' } }, 'google'), { mode: 'test', action: 'sleep' }, 'the legacy single-schedule ending');
-  assert.deepEqual(policy({ importedEvents: { outlook: { mode: 'real', action: 'none' } } }, 'outlook'), { mode: 'real', action: 'none' });
-  assert.deepEqual(policy({ importedEvents: { ical: { mode: 'list' } } }, 'ical'), { mode: 'list', action: 'shutdown' });
+  assert.deepEqual(policy({}, 'ical'), { mode: 'test', action: 'shutdown', offsetMinutes: 0 });
+  assert.deepEqual(policy({ builtin: { action: 'sleep' } }, 'google'), { mode: 'test', action: 'sleep', offsetMinutes: 0 }, 'the legacy single-schedule ending');
+  assert.deepEqual(policy({ importedEvents: { outlook: { mode: 'real', action: 'none' } } }, 'outlook'), { mode: 'real', action: 'none', offsetMinutes: 0 });
+  assert.deepEqual(policy({ importedEvents: { ical: { mode: 'list' } } }, 'ical'), { mode: 'list', action: 'shutdown', offsetMinutes: 0 });
   for (const odd of [{ mode: 'REAL' }, { mode: true }, { mode: 'force' }, null, 'real', ['real']]) {
     assert.equal(policy({ importedEvents: { ical: odd } }, 'ical').mode, 'test', JSON.stringify(odd));
   }
@@ -312,4 +312,17 @@ test('an imported calendar starts Test Mode countdowns unless the user chose rea
     { ical: { mode: 'real', action: 'sleep' }, calendly: { action: 'none' } });
   assert.deepEqual(sanitize(JSON.parse('{"__proto__":{"mode":"real"}}')), {});
   assert.deepEqual(sanitize(null), {});
+});
+
+test('an imported calendar can start its countdown before or after the event starts', () => {
+  const { importedEventPolicy: policy, sanitizeImportedEvents: sanitize } = cp;
+  assert.equal(policy({ importedEvents: { ical: { offsetMinutes: -30 } } }, 'ical').offsetMinutes, -30);
+  assert.equal(policy({ importedEvents: { ical: { offsetMinutes: 30 } } }, 'ical').offsetMinutes, 30);
+  for (const odd of [-45, 90, '-30', 1.5, null, -120]) {
+    assert.equal(policy({ importedEvents: { ical: { offsetMinutes: odd } } }, 'ical').offsetMinutes, 0, JSON.stringify(odd));
+  }
+  // 0 is kept, so choosing "When the event starts" replaces an earlier offset.
+  assert.deepEqual(sanitize({ ical: { mode: 'test', offsetMinutes: 0 }, google: { offsetMinutes: -60 }, outlook: { offsetMinutes: 7 } }),
+    { ical: { mode: 'test', offsetMinutes: 0 }, google: { offsetMinutes: -60 } });
+  assert.ok(cp.IMPORTED_OFFSETS.every(m => Math.abs(m) <= cp.MAX_IMPORTED_OFFSET_MINUTES), 'the look-back covers every offset');
 });

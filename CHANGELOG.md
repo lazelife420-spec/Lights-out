@@ -20,6 +20,10 @@
   entries stay so nothing runs twice). Tick **Also erase the signed nightly
   proof** to clear it too; its chain starts again and the signing key stays.
   Asks first (Keep is focused) and is refused while a timer runs.
+- Schedule, imported calendars: **Countdown starts** picks when a matching
+  event's countdown begins: 1 hour, 30 or 15 min before the event, when it
+  starts (default), or 15 or 30 min after. It still runs to the event's end.
+  The Schedule list and the Timer ring show the countdown start.
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
