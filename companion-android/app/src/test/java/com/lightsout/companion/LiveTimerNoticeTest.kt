@@ -53,4 +53,14 @@ class LiveTimerNoticeTest {
         assertEquals(100, LiveTimerNotice.view(running(600), 0).progress)
         assertEquals(0, LiveTimerNotice.view(PhoneTimer(), 0).progress)
     }
+
+    @Test fun `status bar logo empties with the run and shows pause`() {
+        assertEquals(LiveTimerNotice.RING_STEPS, LiveTimerNotice.view(running(600), 600_000).iconLevel)
+        assertEquals(6, LiveTimerNotice.view(running(600), 450_000).iconLevel)
+        assertEquals(0, LiveTimerNotice.view(running(600), 0).iconLevel)
+        val paused = running(600).command("pause", 0, 60_000, 60_000, 1, "")
+        assertEquals(LiveTimerNotice.PAUSED_LEVEL, LiveTimerNotice.view(paused, 540_000).iconLevel)
+        assertEquals(0, LiveTimerNotice.ringLevel(150))
+        assertEquals(LiveTimerNotice.RING_STEPS, LiveTimerNotice.ringLevel(-5))
+    }
 }

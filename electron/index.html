@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="proof-timeline.css">
   <link rel="stylesheet" href="house-modes.css">
   <link rel="stylesheet" href="one-tap.css">
+  <link rel="stylesheet" href="logo.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -220,7 +221,13 @@
              (6-unit stroke) and sits 7 units left of the asset's
              translate(467): its 11-wide halo then clears the U stem (x 524)
              by 5.5 units, and the LIGHTS|OUT word space stays the wider gap. -->
+        <!-- Live logo (v11.8): the wordmark is also a button. It opens the
+             quick menu (renderer-logo.js): one tap "Put the house to bed",
+             Pause / Resume / Cancel for a running timer, Proof. A soft
+             glow breathes behind the O only while a timer runs, the window
+             is focused and reduced motion is off (logo.css). -->
         <div class="app-title">
+          <button type="button" class="brand-button" id="brand-button" aria-haspopup="menu" aria-expanded="false" aria-controls="brand-menu" aria-label="Lights Out menu" title="Lights Out menu">
           <span class="brand-wordmark" id="brand-wordmark" role="img" aria-label="Lights Out">
             <svg class="wm-static" viewBox="44 88 556 116" aria-hidden="true" focusable="false">
               <defs>
@@ -324,6 +331,11 @@
               </g>
             </svg>
           </span>
+          </button>
+          <div class="brand-menu" id="brand-menu" role="menu" aria-label="Lights Out" hidden>
+            <div class="brand-menu-status" id="brand-menu-status" role="presentation"></div>
+            <div class="brand-menu-items" id="brand-menu-items"></div>
+          </div>
         </div>
       </div>
       <div class="window-buttons">
@@ -3343,6 +3355,7 @@
   <script src="renderer-light-rules.js"></script>
   <script src="renderer-house-modes.js"></script>
   <script src="renderer-one-tap.js"></script>
+  <script src="renderer-logo.js"></script>
   <script src="renderer-wifi-timers.js"></script>
   <script src="renderer-proof-timeline.js"></script>
   <script src="releaseGates.js"></script>
