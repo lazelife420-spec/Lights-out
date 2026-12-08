@@ -339,6 +339,13 @@ async function fetchIcsEvents(url, from, withinDays, report) {
 // Unified fetch: pulls from all configured providers
 // ─────────────────────────────────────────────────────────────────────────────
 
+// The calendar sign-in service (calendarSignIn.js), set once by main.js when
+// the app is ready. Tests pass one in options.signIn instead.
+let registeredSignIn = null;
+function setSignIn(service) {
+  registeredSignIn = service && typeof service.isSignedIn === 'function' && typeof service.accessToken === 'function' ? service : null;
+}
+
 async function fetchAllEvents(config, from, withinDays = 14, options = {}) {
   const allEvents = [];
   // Only the renderer's own 14-day Schedule fetch records a status (main's
@@ -359,7 +366,7 @@ async function fetchAllEvents(config, from, withinDays = 14, options = {}) {
   }
 
   // Google Calendar: a sign-in (calendarSignIn.js) wins over an API key.
-  const signIn = options && options.signIn;
+  const signIn = (options && options.signIn) || registeredSignIn;
   if (signIn && signIn.isSignedIn('google')) {
     const token = await signIn.accessToken('google');
     if (token) allEvents.push(...await fetchGoogleSignedInEvents(token, config.google?.calendarId, from, withinDays, undefined, reporter('google')));
@@ -538,6 +545,7 @@ module.exports = {
   fetchIcsEvents,
   fetchAllEvents,
   fetchGoogleSignedInEvents,
+  setSignIn,
   fetchEvents,
   getLastFetchStatus,
   eventTimeIsTrusted,

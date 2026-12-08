@@ -608,10 +608,11 @@ function queueCalendarConfigSave() {
 // The providers main's fetchAllEvents would fetch, from the current fields
 // (the same tests: a URL, API key + calendar ID, or a token). Truthiness only.
 function calConfiguredProviders() {
+  const signedIn = typeof calSignInState === 'object' && calSignInState ? calSignInState : {};
   return CAL_EXTERNAL_PROVIDERS.filter(id => ({
     ical: Boolean(els.calIcalUrl?.value),
-    google: Boolean(calSignInState.google?.signedIn || (els.calGoogleApikey?.value && els.calGoogleCalid?.value)),
-    outlook: Boolean(calSignInState.outlook?.signedIn || els.calOutlookToken?.value),
+    google: Boolean(signedIn.google?.signedIn || (els.calGoogleApikey?.value && els.calGoogleCalid?.value)),
+    outlook: Boolean(signedIn.outlook?.signedIn || els.calOutlookToken?.value),
     calendly: Boolean(els.calCalendlyToken?.value)
   })[id]);
 }
@@ -1373,23 +1374,12 @@ function heroScheduleMoveInfo() {
   return { evt: { uid: calNextEvent.uid, source: calNextEvent.source, start: new Date(calNextEvent.start) }, rule: { id: rule.id, label: rule.label || 'Lights out', repeat: rule.repeat || 'weekly' } };
 }
 
-async function heroMoveSchedule(newStart, scope) {
-  const info = heroScheduleMoveInfo();
-  if (!info) return { ok: false, reason: 'not-builtin' };
-  const plan = ScheduleMove.planMove(scheduleRules, { evt: info.evt, newStart, scope });
-  if (!plan.ok) return plan;
-  scheduleRules = plan.rules;
-  // On failure persistScheduleRules() restores the saved rules and says so.
-  return (await persistScheduleRules()) ? { ok: true, plan } : { ok: false, reason: 'save' };
-}
-/* exported heroScheduleMoveInfo, heroMoveSchedule, ruleSkipNote */
-
-
 // -- Calendar sign-in (calendarSignIn.js) ---------------------------------------
+// (var: calConfiguredProviders reads it, and tests load parts of this file.)
+var calSignInState = {};
 // Google and Outlook: Sign in opens the person's own browser; main keeps the
 // sign-in in this PC's protected storage. Only fixed copy and the account's
 // email are shown, never a token.
-let calSignInState = {};
 function calSignInText(provider, st) {
   const name = provider === 'google' ? 'Google Calendar' : 'Outlook';
   if (!st) return '';
@@ -1453,3 +1443,16 @@ function wireCalendarSignIn() {
   void refreshCalSignIn();
 }
 if (typeof window !== 'undefined') window.calSignInText = calSignInText;
+
+
+async function heroMoveSchedule(newStart, scope) {
+  const info = heroScheduleMoveInfo();
+  if (!info) return { ok: false, reason: 'not-builtin' };
+  const plan = ScheduleMove.planMove(scheduleRules, { evt: info.evt, newStart, scope });
+  if (!plan.ok) return plan;
+  scheduleRules = plan.rules;
+  // On failure persistScheduleRules() restores the saved rules and says so.
+  return (await persistScheduleRules()) ? { ok: true, plan } : { ok: false, reason: 'save' };
+}
+/* exported heroScheduleMoveInfo, heroMoveSchedule, ruleSkipNote */
+

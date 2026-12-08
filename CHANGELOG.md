@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased (after v11.7.0)
+
+- Modes: **Quiet House** is ready: night lights, Wi-Fi off for the house's
+  Wi-Fi Guard devices until 07:00, then this PC sleeps after 30 minutes.
+  **School Night** is ready once Wi-Fi timers are set up (Netgear or ASUS
+  router or a webhook, devices added, Run Wi-Fi timers on): the guided
+  wind-down, distracting websites blocked for the run, the kids' Wi-Fi off
+  until 07:00, then shut down. The Wi-Fi block is a one-time Wi-Fi timer, so
+  it stays on the router with the PC off and ends by itself; the run's own
+  end never gives it back early. Test Mode and QA launches never change
+  Wi-Fi or the hosts file, and a start from the phone never asks for
+  administrator rights on the PC. Each start reports what it really did.
+- Modes: the Whole house section shows in the real app again (its script
+  now loads after `renderer.js`).
+- Wi-Fi Guard says "blocked" only when the router confirms it. The Netgear
+  and ASUS drivers were rebuilt on the routers' real local APIs (Netgear's
+  SOAP service with Access Control; ASUSWRT/Merlin Parental Controls) and
+  read the router back after every change. A device that is not online is
+  "accepted, not confirmed", never "blocked". ASUS rules the owner made in
+  the ASUS app are never overwritten. TP-Link has no single local API that
+  can confirm a block, so Lights Out no longer signs in to TP-Link routers
+  and points to the webhook instead. A webhook counts as confirmed only when
+  it answers `{"blocked": true}`. See
+  [docs/WIFI_GUARD_ROUTERS.md](docs/WIFI_GUARD_ROUTERS.md). Not yet tried on
+  a real router.
+- Hue Bridge rules: **Also on the Hue Bridge** (Schedule › Light rules, off by
+  default) keeps light rules on the bridge as its own schedules, so Hue
+  lights go out on time even with the PC off. Weekly and one-time rules for
+  all lights or a Hue room (off, a level and warmth, or Night / Dim / Bright)
+  go to the bridge; sunset, monthly, single-light and saved-scene rules stay
+  on the PC and say why. Lights Out only touches its own marked schedules,
+  reads the bridge back, and warns when the bridge's time zone is not this
+  PC's. QA launches reach only a loopback bridge.
+- Calendar sign-in: **Sign in with Google** and **Sign in with Microsoft** on
+  the Schedule page read a person's own calendar, private events included,
+  and stay signed in (OAuth with PKCE in their own browser, a loopback
+  redirect, read-only scopes, the refresh token kept only in Windows
+  protected storage). It switches on once the owner registers the two free
+  app IDs: [docs/CALENDAR_SIGN_IN_SETUP.md](docs/CALENDAR_SIGN_IN_SETUP.md).
+  The API-key and pasted-token fields still work meanwhile.
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6

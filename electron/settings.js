@@ -471,10 +471,10 @@ const DEFAULTS = {
     // They run only while runLightRules is on (off by default, separate from
     // Auto-start).
     runLightRules: false,
+    lightRules: [],
     // Also keep light rules on the Hue Bridge as bridge schedules
     // (hueBridgeRules.js), so they run with this PC off. Off by default.
     hueBridgeRules: false,
-    lightRules: [],
     // Sunset-aware light rules: { [ruleId]: { event, offset } } beside the
     // rules (an older build keeps the rule and runs it at its time), and the
     // place sunset is computed for (null: a guess from the time zone).

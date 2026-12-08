@@ -456,7 +456,8 @@ test('neither calendar save path in main can write light rules or their switch',
   assert.match(calendar, /delete patch\.lightRules;/);
   assert.match(calendar, /delete patch\.runLightRules;/);
   const app = handler('save-app-settings');
-  assert.match(app, /const \{ lightRules: _rules, runLightRules: _run, \.\.\.calendarPatch \} = settings\.calendar;/);
+  assert.match(app, /const \{ lightRules: _rules, runLightRules: _run, hueBridgeRules: _bridge, \.\.\.calendarPatch \} = settings\.calendar;/);
+  assert.match(calendar, /delete patch\.hueBridgeRules;/);
   assert.match(app, /updateSection\('calendar', calendarPatch\)/);
   assert.doesNotMatch(app, /updateSection\('calendar', settings\.calendar\)/);
 });

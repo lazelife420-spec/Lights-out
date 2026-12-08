@@ -2215,7 +2215,7 @@ function playFirstLight(requestId) {
   setTimeout(async () => {
     try {
       const calSettings = settingsStore.getSection('calendar') || {};
-      const events = await calProviders.fetchAllEvents(calSettings, new Date(), 1, { signIn: calendarSignInService() });
+      const events = await calProviders.fetchAllEvents(calSettings, new Date(), 1);
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('morning-briefing', {
           events: (events || []).slice(0, 5),
@@ -2387,7 +2387,7 @@ async function checkCalendarAutoStart() {
     // Older than this is missed, never started.
     const notRunningBefore = calendarLaunchedAt - 60000;
     const startFloor = Math.max(nowMs - CALENDAR_START_MAX_LATENESS_MS, notRunningBefore);
-    const events = await calProviders.fetchAllEvents(calSettings, new Date(from), 1, { signIn: calendarSignInService() });
+    const events = await calProviders.fetchAllEvents(calSettings, new Date(from), 1);
     let reached = nowMs;
     let recorded = false;
     const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -3848,7 +3848,7 @@ ipcMain.handle('fetch-calendar-events', async (event, withinDays) => {
     const calConfig = settingsStore.getSection('calendar') || {};
     // recordStatus: this renderer-initiated fetch records whether each feed
     // answered (getLastFetchStatus); the 1-day background fetches never do.
-    const events = await calProviders.fetchAllEvents(calConfig, new Date(), withinDays || 14, { recordStatus: true, signIn: calendarSignInService() });
+    const events = await calProviders.fetchAllEvents(calConfig, new Date(), withinDays || 14, { recordStatus: true });
     return events.map(e => ({
       uid: e.uid,
       summary: e.summary,
@@ -5563,6 +5563,11 @@ app.whenReady().then(async () => {
   } catch (error) {
     writeStartupLog('Nightly proof unavailable', { message: error && error.message });
   }
+
+  // Calendar sign-in: every calendar fetch (Schedule, Auto-start, morning
+  // briefing) uses a Google or Outlook sign-in when there is one.
+  try { calProviders.setSignIn(calendarSignInService()); }
+  catch (error) { writeStartupLog('Calendar sign-in unavailable', { message: error && error.message }); }
 
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);

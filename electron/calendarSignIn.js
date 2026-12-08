@@ -23,8 +23,9 @@
 //   deleted and the calendar reports "Sign in again".
 // - Client IDs come from oauth-clients.json beside the app (the owner
 //   registers them once; docs/CALENDAR_SIGN_IN_SETUP.md). A Google Desktop
-//   app client also has a client secret that Google documents as not secret
-//   for installed apps; it is used only at Google's token endpoint. A build
+//   app client may also have a client secret, which Google documents as
+//   optional and not confidential for installed apps; when present it is
+//   sent only to Google's token endpoint. A build
 //   without IDs shows sign-in as not set up and keeps the old fields.
 //
 // Everything is injected (store, openExternal, request, listen, now) so
@@ -80,8 +81,11 @@ function pkcePair(random = crypto.randomBytes) {
 function cleanClients(raw) {
   const out = {};
   const google = raw && raw.google;
-  if (google && CLIENT_ID.test(String(google.clientId || '')) && typeof google.clientSecret === 'string' && google.clientSecret.length >= 8 && google.clientSecret.length <= 200) {
-    out.google = { clientId: google.clientId, clientSecret: google.clientSecret };
+  if (google && CLIENT_ID.test(String(google.clientId || ''))) {
+    out.google = { clientId: google.clientId };
+    // Optional for a Desktop app client (Google: a public client); sent only
+    // to Google's token endpoint when the owner put one in.
+    if (typeof google.clientSecret === 'string' && google.clientSecret.length >= 8 && google.clientSecret.length <= 200) out.google.clientSecret = google.clientSecret;
   }
   const outlook = raw && (raw.outlook || raw.microsoft);
   if (outlook && CLIENT_ID.test(String(outlook.clientId || ''))) out.outlook = { clientId: outlook.clientId };
@@ -237,7 +241,7 @@ function createSignIn({ clients = {}, store, openExternal, request = defaultRequ
 
   function tokenForm(p, extra) {
     const form = { client_id: clients[p.id].clientId, ...extra };
-    if (p.usesSecret) form.client_secret = clients[p.id].clientSecret;
+    if (p.usesSecret && clients[p.id].clientSecret) form.client_secret = clients[p.id].clientSecret;
     return form;
   }
 
