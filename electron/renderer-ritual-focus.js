@@ -133,7 +133,7 @@ async function loadSleepDebt() {
     hydrateSleepDebtControls(debt);
     if (debt) renderSleepDebt(debt);
   } catch (e) {
-    console.error('Failed to load estimated bedtime deficit:', e);
+    console.error('Failed to load the estimated sleep debt:', e);
   }
 }
 

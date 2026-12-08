@@ -48,39 +48,39 @@ and About at the foot. The order already runs from "now" to "later" to
 
 ## Follow-ups, in order
 
-1. **Modes dedupe.** A fresh install shows 3 whole-house Modes, 4 My Modes and
-   5 presets, and "Movie Night" appears twice (house Mode and My Mode). Next
-   step: stop seeding the 4 starter My Modes for new users (keep them for
-   upgraders), so My Modes starts empty with a "Save current plan" hint.
-   Needs a `profiles.js` seed change and tests; do it after PR 76 and PR 63
-   land, since both touch profiles.
-2. **Test Mode said once per screen.** The Timer page says Test Mode five
-   times (top banner, dial chip, Start chip, rail, footer badge). Keep the
-   banner and the footer badge; drop the dial chip in Test Mode. The banner
-   and rail are pinned by smoke tests, so change those tests on purpose.
-3. **Readiness rail vs one-tap card.** Once the one-tap card shows Lights and
-   Wi-Fi, the rail can shrink to Phone and Safety.
-4. **Schedule › One time only** is a single switch that changes the Timer's
-   plan. It belongs on the Timer page's Custom timer ("End at a set time").
-5. **First run vs the starter schedule rule.** A fresh profile shows a
-   "Lights out" repeat rule (11:30 PM, Shutdown) even when first run picked
-   Lock. Auto-start is off, so nothing runs, but the rule should follow the
-   first-run choice.
-6. **Proof › Estimated Bedtime Deficit** uses bedtime wording; the metric and
-   its "not measured sleep" wording are pinned in `metric-grounding.test.js`.
-   Rename together with that test.
+1. **Done (follow-up PR): no starter My Modes.** New installs no longer get
+   Movie Night, Quick Nap, Work Focus and Hard Stop (Movie Night repeated a
+   whole-house Mode). My Modes starts with the "Make the current plan a mode"
+   card. Upgraders keep what is on disk, and deleting every My Mode no longer
+   brings the starters back on the next launch.
+2. **Partly done: Test Mode said once.** The one-tap button line no longer
+   ends in "· Test Mode" (its TEST chip already says it). The top banner, the
+   dial badge (the only signal in full screen and mini mode), the one-tap row
+   note, the rail and the footer badge stay: each is a safety signal pinned by
+   tests on purpose.
+3. **Done: readiness rail trimmed.** Network folded into the Phone cell's
+   tooltip (same card, same reading), and Lights hides while the one-tap card
+   lists the lights. The rail now reads Phone and Safety on the home screen.
+4. **Done: One time only moved.** It now sits in the Timer's Custom timer as
+   "<ending> at a set time", under Duration, with the same ids and behaviour.
+   The Schedule jump bar lost its One time chip.
+5. **Done (follow-up PR): the starter rule follows first run.** The untouched
+   "Lights out" rule (22:30, Shutdown) becomes Sleep when first run picks
+   Sleep, and is cleared when first run picks Lock (rules have no Lock
+   ending). A rule the user changed is never touched.
+6. **Done: Estimated Sleep Debt.** Renamed from "Estimated Bedtime Deficit".
+   It still says it comes from timer history and is not measured sleep, and
+   the smoke test now pins that pairing.
 
 ## Phone app (Android, `companion-android/.../assets/phone`)
 
-Tabs: Timer, Lighting, Routines, Schedule. PR 78 (phone redesign) is in
-flight and owns this layout, so nothing changes here in this pass.
+Tabs: Timer, Lights, Modes, Schedule (PR 78's redesign has landed).
 
 | Tab | Its one job | Verdict |
 |---|---|---|
 | Timer | One-tap card and the phone reminder timer | Keep. |
 | Lighting | Control WiZ lights from the phone | Keep. Hide Room controls until a light is saved (PR 78 does this). |
-| Routines | Define what a routine does | Rename to **Modes** to match the desktop. |
+| Modes | Define what a phone Mode does | **Done**: renamed from Routines to match the desktop (copy only; data keys unchanged). |
 | Schedule | When routines run (month/week calendar) | Keep. |
 
-After PR 78 merges: rename Routines to Modes (copy only), and give Schedule
-the same chip row as the desktop.
+Still open: give the phone Schedule the same chip row as the desktop.

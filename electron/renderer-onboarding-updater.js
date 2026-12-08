@@ -217,6 +217,8 @@ function hideOnboarding() {
   }
   render();
   void applyOnboardPlan();
+  // The starter Schedule rule follows the ending chosen here (no leftover Shutdown).
+  if (typeof window !== 'undefined' && typeof window.adoptFirstRunEnding === 'function') void window.adoptFirstRunEnding(onboardData.action);
   if (typeof startFirstNightGuide === 'function') startFirstNightGuide();
   // Tell a new user what to do next, in the mode they chose.
   if (typeof notify === 'function') {

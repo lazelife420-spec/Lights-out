@@ -17,7 +17,7 @@ function getSuggestions() {
         type: 'bedtime',
         priority: 'high',
         title: 'Go to bed earlier tonight',
-        description: `Timer history estimates a ${debt.netDebt}h bedtime deficit. Starting the routine earlier may reduce that estimate; it is not measured sleep.`,
+        description: `Timer history estimates ${debt.netDebt}h of sleep debt. Starting the routine earlier may reduce that estimate; it is not measured sleep.`,
         action: { adjustMinutes: -30 }
       });
     }

@@ -453,9 +453,9 @@
                 <button class="unit-btn" data-unit="sec">sec</button>
               </div>
             </div>
-            <!-- Schedule › One night only overrides the duration above; render()
+            <!-- End at a set time (under Start) overrides the duration above; render()
                  says so here (violet: you set it), with a one-tap Clear. -->
-            <p class="tonight-target-note" id="tonight-target-note" hidden><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="6.5"/><path d="M9 5.5V9l2.5 1.6"/></svg><span>Ends at <strong id="tonight-target-when"></strong> (set on Schedule)</span><button type="button" class="link-btn tonight-target-clear" id="btn-tonight-target-clear">Clear</button></p>
+            <p class="tonight-target-note" id="tonight-target-note" hidden><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="6.5"/><path d="M9 5.5V9l2.5 1.6"/></svg><span>Ends at <strong id="tonight-target-when"></strong> (set time under Start)</span><button type="button" class="link-btn tonight-target-clear" id="btn-tonight-target-clear">Clear</button></p>
           </div>
           <div class="plan-field">
             <span class="plan-field-label">Ending</span>
@@ -479,6 +479,24 @@
             <svg class="glyph-solid" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M5.6 3.6v10.8L14.4 9z"/></svg>
             <span class="ns-play-label" id="ns-play-label">Start timer</span>
           </button>
+          <!-- End at a set time (screen map 2026-12-08: moved here from
+               Schedule › One time only, because it only changes this plan).
+               It sits under Start so Start keeps its place on small windows.
+               Same ids and behaviour: it overrides the duration above for the
+               next Start; it is not saved and starts nothing by itself. -->
+          <div class="plan-field plan-once" id="sch-once">
+            <div class="schedule-controls">
+              <label class="checkbox-label sch-arm" for="chk-schedule">
+                <span class="sch-arm-text">
+                  <strong><span id="sch-once-action">Shutdown</span> at a set time</strong>
+                  <small>Sets the timer to end at this time instead of the duration above. Not saved. Starts nothing by itself.</small>
+                </span>
+                <input type="checkbox" id="chk-schedule">
+              </label>
+              <input type="datetime-local" id="schedule-time" aria-label="End at a set time: date and time">
+              <small class="schedule-hint" id="schedule-hint"></small>
+            </div>
+          </div><!-- /sch-once -->
           <!-- Quick start: each chip starts that many minutes at once (one tap). -->
           <div class="plan-field" id="plan-quick-start">
             <span class="plan-field-label" id="plan-quick-label">Quick start <span class="plan-field-hint">Starts at once, with the ending above</span></span>
@@ -641,9 +659,10 @@
       <section class="readiness-strip" id="readiness-strip" aria-label="Readiness">
         <button type="button" class="rdy-row" data-rdy-go="device-card-phone"><span class="rdy-label">Phone</span><span class="rdy-value" id="rdy-phone">—</span><svg class="chip-glyph rdy-go" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M7 4.5 11.5 9 7 13.5"/></svg><span class="sr-only">, open in Devices</span></button>
         <button type="button" class="rdy-row" data-rdy-go="device-card-lights"><span class="rdy-label">Lights</span><span class="rdy-value" id="rdy-lights">—</span><svg class="chip-glyph rdy-go" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M7 4.5 11.5 9 7 13.5"/></svg><span class="sr-only">, open in Devices</span></button>
-        <!-- Network opens the Phone card on purpose: its value comes from the
-             companion's remote-control mode (off / this PC / Wi-Fi). -->
-        <button type="button" class="rdy-row" data-rdy-go="device-card-phone"><span class="rdy-label">Network</span><span class="rdy-value" id="rdy-network">—</span><svg class="chip-glyph rdy-go" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M7 4.5 11.5 9 7 13.5"/></svg><span class="sr-only">, open in Devices</span></button>
+        <!-- Three cells (screen map 2026-12-08): the old Network cell opened
+             the same Phone card from the same reading, so its words now sit in
+             the Phone cell's tooltip. Lights hides while the one-tap card
+             already lists the lights (one-tap.css). -->
         <button type="button" class="rdy-row" data-rdy-go="settings:power-safety"><span class="rdy-label">Safety</span><span class="rdy-value" id="rdy-safety">—</span><svg class="chip-glyph rdy-go" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M7 4.5 11.5 9 7 13.5"/></svg><span class="sr-only">, open Power and Safety</span></button>
       </section>
 
@@ -766,7 +785,6 @@
           <button type="button" class="page-jump-chip" data-jump="#sch-rules">Timers</button>
           <button type="button" class="page-jump-chip" data-jump="#sch-light-rules">Lights</button>
           <button type="button" class="page-jump-chip" data-jump="#sch-wifi-timers">Wi-Fi</button>
-          <button type="button" class="page-jump-chip" data-jump="#sch-once">One time</button>
           <button type="button" class="page-jump-chip" data-jump='[aria-labelledby="month-planner-title"]'>By date</button>
           <button type="button" class="page-jump-chip" data-jump="#sch-calendars">Calendars</button>
         </nav>
@@ -1028,24 +1046,6 @@
         </section>
 
         <!-- One night only: not saved; it only changes what Tonight's Start counts down to. -->
-        <section class="sch-section" id="sch-once" aria-labelledby="sch-once-title">
-          <div class="sch-section-head">
-            <h3 class="sch-eyebrow" id="sch-once-title">One time only</h3>
-            <span class="sch-section-note">Not saved. Starts nothing by itself.</span>
-          </div>
-          <div class="schedule-controls">
-            <label class="checkbox-label sch-arm" for="chk-schedule">
-              <span class="sch-arm-text">
-                <strong><span id="sch-once-action">Shutdown</span> at a set time</strong>
-                <small>Sets the timer to end at this time (used by Start and the Timer plan).</small>
-              </span>
-              <input type="checkbox" id="chk-schedule">
-            </label>
-            <input type="datetime-local" id="schedule-time" aria-label="One time only: date and time">
-            <small class="schedule-hint" id="schedule-hint"></small>
-          </div>
-        </section>
-
         <section class="sch-section month-planner" aria-labelledby="month-planner-title">
           <div class="sch-section-head"><div><h3 class="sch-eyebrow" id="month-planner-title">Plan by date</h3><p class="planner-hint">Choose any date to plan a timer, a light change or a Wi-Fi timer for that day. Everything you save shows on the calendar.</p></div></div>
           <div class="planner-toolbar">
@@ -1560,9 +1560,9 @@
               <!-- Populated by JS: aggregate runs/average completion time/before-11% per week or month -->
             </div>
           </div>
-          <!-- Bedtime deficit estimate -->
+          <!-- Sleep debt estimate (from timer history, not measured sleep) -->
           <div class="sleep-debt-section" id="sleep-debt-section">
-            <h4 class="debt-heading">Estimated Bedtime Deficit</h4>
+            <h4 class="debt-heading">Estimated Sleep Debt</h4>
             <p class="debt-note">Based on timer completion and the wake time below; this is not measured sleep.</p>
             <div class="debt-config">
               <label class="debt-field" for="sleep-wake-time"><span>Wake time</span><input type="time" id="sleep-wake-time" value="07:00"></label>

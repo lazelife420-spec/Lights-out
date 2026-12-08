@@ -315,10 +315,10 @@
     </section>
 
     <!-- ======= ROUTINES ======= -->
-    <section id="view-routines" class="home-view" hidden aria-label="Phone routines">
+    <section id="view-routines" class="home-view" hidden aria-label="Phone Modes">
       <div class="hero">
-        <p class="eyebrow">ROUTINES</p>
-        <h1 class="hero-title">A routine to switch off.</h1>
+        <p class="eyebrow">MODES</p>
+        <h1 class="hero-title">A Mode to switch off.</h1>
         <p class="truth">Saved and run on this phone. Add a Schedule rule to start automatically.</p>
       </div>
 
@@ -326,7 +326,7 @@
 
       <form id="routine-form" class="control-card">
         <div class="card-head">
-          <h2 id="routine-editor-title">New routine</h2>
+          <h2 id="routine-editor-title">New Mode</h2>
         </div>
         <ol class="steps">
           <li class="step">
@@ -364,7 +364,7 @@
         <input id="routine-name" maxlength="60" required placeholder="Weeknight wind-down">
         <small>Pause holds the timer. Cancel leaves lights as they are and cancels the finish action. Edits apply to the next run.</small>
         <div class="button-row">
-          <button class="primary" type="submit">Save routine</button>
+          <button class="primary" type="submit">Save Mode</button>
           <button class="secondary" type="button" id="new-routine">New</button>
         </div>
       </form>
@@ -382,7 +382,7 @@
       <div class="hero">
         <p class="eyebrow">SCHEDULE</p>
         <h1 class="hero-title">Lights out, on schedule.</h1>
-        <p class="truth" id="calendar-readiness">Calendar routines run on this phone, with the PC off.</p>
+        <p class="truth" id="calendar-readiness">Scheduled Modes run on this phone, with the PC off.</p>
       </div>
 
       <div id="upcoming-list" class="item-list"></div>
@@ -450,14 +450,14 @@
           </div>
           <div id="week-grid" class="week-grid"></div>
         </div>
-        <small>Tap a date to create a rule. ✦ marks a scheduled routine.</small>
+        <small>Tap a date to create a rule. ✦ marks a scheduled Mode.</small>
       </section>
 
       <div id="rule-list" class="item-list"></div>
 
       <form id="rule-form" class="control-card">
         <h2 id="rule-editor-title">New calendar rule</h2>
-        <label class="field" for="rule-routine">Routine</label>
+        <label class="field" for="rule-routine">Mode</label>
         <select id="rule-routine" required></select>
         <label class="field" for="rule-kind">Repeat</label>
         <select id="rule-kind">
@@ -479,7 +479,7 @@
           <input id="rule-date" type="date" min="2000-01-01" max="2199-12-31">
         </div>
         <label class="check"><input type="checkbox" id="rule-enabled" checked> Enabled</label>
-        <small>Android shows scheduled routines as alarms. If another phone timer is active, the routine is skipped. After a force-stop, reopen Lights Out to restore alarms.</small>
+        <small>Android shows scheduled Modes as alarms. If another phone timer is active, the Mode is skipped. After a force-stop, reopen Lights Out to restore alarms.</small>
         <div class="button-row">
           <button class="primary" type="submit">Save calendar rule</button>
           <button class="secondary" type="button" id="new-rule">New</button>
@@ -487,8 +487,8 @@
       </form>
 
       <details class="control-card">
-        <summary class="summary"><span>Recent routine outcomes</span><small>Local receipts</small></summary>
-        <div id="routine-outcomes" role="status">No calendar routine has run yet.</div>
+        <summary class="summary"><span>Recent scheduled runs</span><small>Local receipts</small></summary>
+        <div id="routine-outcomes" role="status">No scheduled Mode has run yet.</div>
       </details>
     </section>
 
@@ -502,7 +502,7 @@
   <nav class="home-tabs bottomnav" aria-label="Primary">
     <button type="button" data-tab="timer" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.6M9.5 2.5h5M18.5 5.5l1.2 1.2"/></svg><span>Timer</span></button>
     <button type="button" data-tab="lighting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.5c-4.5-4-2-10.5 3-10.5s7.5 6.5 3 10.5l-1 3h-4zM10 20h4"/></svg><span>Lights</span></button>
-    <button type="button" data-tab="routines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6M5 20h14"/></svg><span>Routines</span></button>
+    <button type="button" data-tab="routines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6M5 20h14"/></svg><span>Modes</span></button>
     <button type="button" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Schedule</span></button>
   </nav>
 

@@ -1863,7 +1863,7 @@ async function completeTimer() {
       const estimated = sleepDebt.estimateSleepHours(bedTime, wakeTime);
       sleepDebt.recordNight(bedTime, wakeTime, estimated);
     } catch (e) {
-      console.error('Failed to record estimated bedtime deficit:', e);
+      console.error('Failed to record the estimated sleep debt:', e);
     }
   }
   // Update receipt: completing.
@@ -4519,7 +4519,7 @@ ipcMain.handle('get-reality-check', async () => {
   } catch { return null; }
 });
 
-// Legacy IPC name retained for compatibility; payload is an estimated bedtime deficit.
+// Legacy IPC name retained for compatibility; payload is an estimated sleep debt (timer history, not measured sleep).
 ipcMain.handle('get-sleep-debt', async () => {
   try { return sleepDebt.getDebtSummary(); } catch { return null; }
 });

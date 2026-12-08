@@ -181,7 +181,7 @@ test('POWER_ACTION_TRUTH describes the native WindowsSuspend.exe dispatch', () =
 // --------------------------------------------------------------- docs-truth-11
 test('Android README uses the phone UI labels and documents First Light', () => {
   const tabs = [...phoneHtml.matchAll(/<button type="button" data-tab="[^"]+"[^>]*>[\s\S]*?<span>([^<]+)<\/span><\/button>/g)].map(m => m[1]);
-  assert.deepEqual(tabs, ['Timer', 'Lights', 'Routines', 'Schedule']);
+  assert.deepEqual(tabs, ['Timer', 'Lights', 'Modes', 'Schedule']);
   for (const tab of tabs) assert.ok(androidReadme.includes(`**${tab}**`), `README names the ${tab} tab`);
   assert.match(phoneHtml, />Start reminder </);
   assert.match(phoneHtml, />Pair PC</);

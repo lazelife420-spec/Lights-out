@@ -502,12 +502,11 @@ function createDefaultProfiles() {
 
 function initialize() {
   loadProfilesFromDisk();
-  
-  // Create defaults if no profiles exist
-  if (profilesCache.length === 0) {
-    createDefaultProfiles();
-  }
-  
+  // No starter My Modes (screen map, 2026-12-08): a new install already has
+  // whole-house Modes and presets, and the four starters repeated them
+  // ("Movie Night" twice). My Modes starts empty with a Save current plan
+  // card. Upgraders keep the starters they have on disk, and a user who
+  // deletes every My Mode no longer gets them back on the next launch.
   return profilesCache.length;
 }
 

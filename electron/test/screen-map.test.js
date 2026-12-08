@@ -28,7 +28,7 @@ test('Schedule jump bar: every chip points at a section that exists once', () =>
   const sch = html.slice(html.indexOf('id="ns-panel-sch"'));
   const nav = sch.slice(sch.indexOf('<nav class="page-jump"'), sch.indexOf('</nav>'));
   const targets = [...nav.matchAll(/data-jump=(?:"([^"]+)"|'([^']+)')/g)].map(m => m[1] || m[2]);
-  assert.deepEqual(targets.length, 6);
+  assert.deepEqual(targets.length, 5);
   for (const t of targets) {
     const id = t.startsWith('#') ? `id="${t.slice(1)}"` : t.slice(1, -1);
     const outside = html.replace(nav, '');

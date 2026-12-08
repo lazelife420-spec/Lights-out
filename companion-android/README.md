@@ -5,7 +5,7 @@ required. Start, pause, resume, add five minutes or cancel. Countdown ring is th
 default; an optional analog clock appears while idle. Timers remain saved when you
 leave the screen, close the app normally or reopen it. They finish with an Android
 notification, rather than a phone power action. The bottom tabs are **Timer**
-(the reminder timer), **Lights**, **Routines** and **Schedule**. Lights, Routines
+(the reminder timer), **Lights**, **Modes** and **Schedule**. Lights, Modes
 and Schedule are also native phone features: their saved settings and alarms do
 not need the PC or the PC companion server.
 
@@ -21,10 +21,10 @@ control, as requested; the PC does not control the phone timer.
    the WiZ app. Find lights or enter their local IPv4 addresses. Save up to eight
    lights. **Check** reads status without changing a bulb; On, Off and warm
    brightness controls require a WiZ acknowledgement before reporting success.
-2. Open **Routines**. Save a name and timer duration, optionally select lights,
+2. Open **Modes**. Save a name and timer duration, optionally select lights,
    warm starting brightness (10–100%, 2700K), and lights off at completion.
-   A routine can also be a phone reminder with no lighting action.
-3. Open **Schedule**, choose a saved routine and a local start time. Rules support
+   A Mode can also be a phone reminder with no lighting action.
+3. Open **Schedule**, choose a saved Mode and a local start time. Rules support
    ISO weekdays, selected months with days 1–31 or **last**, and individual dates.
    The month planner covers all months and can create a date rule by tapping a day.
 4. Grant **Allow precise alerts** on the Timer tab (Android Alarms & reminders).

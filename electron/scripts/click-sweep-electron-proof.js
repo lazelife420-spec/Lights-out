@@ -30,7 +30,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 // Listed, never pressed: window chrome and anything that opens a native
 // file/folder picker (it would block the run waiting for a person).
 const SKIP_IDS = new Set(['btn-close', 'btn-minimize', 'btn-maximize', 'btn-mini', 'btn-mini-exit']);
-const SKIP_TEXT = /\b(quit|import|export|choose file|browse|save as|open folder|load file|from file|upload)\b/i;
+const SKIP_TEXT = /\b(quit|import|export|choose file|browse|save as|open folder|load file|from file|upload|open [a-z ]*file)\b/i;
 
 function electronBinary() {
   const dist = path.join(ROOT, 'node_modules', 'electron', 'dist');
@@ -178,7 +178,7 @@ async function main() {
           await found.click({ timeout: 2500 });
         } catch (e) {
           r.result = 'unclickable';
-          r.detail = e.message.split('\n')[0];
+          r.detail = (e.message.split('\n').find(l => /intercepts pointer events|not visible|outside of the viewport/.test(l)) || e.message.split('\n')[0]).trim();
           results.push(r);
           continue;
         }
