@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (after v11.7.0)
+
+- Timer: **After this video**. Press it while something plays; when Windows
+  reports the media stopped for about 30 seconds, a short timer (1, 2, 5 or
+  10 min) starts with the ending and Test Mode above, so there is still a
+  countdown to cancel. It refuses when nothing is playing or Windows will not
+  say, never presses a media key, gives up after 4 hours, and starts nothing
+  if a run is already active. QA launches never read real media. Not yet
+  tried on a real PC.
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
