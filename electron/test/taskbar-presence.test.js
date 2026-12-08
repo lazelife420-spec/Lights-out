@@ -343,7 +343,7 @@ const WIRED = ['isCompletionInFlight', 'hasCancellableRun', 'refreshTrayMenu', '
 function mainSandbox({ qaPowerLock = false, dispatch } = {}) {
   const win = stubWindow();
   const log = { menus: [], notices: [], dispatched: [], timers: [] };
-  const context = {
+  const context = { IS_MAC: false, OS_NAME: 'Windows',
     console, Date, Math, Number, Boolean, JSON, String, Promise, AbortController: globalThis.AbortController,
     process: { platform: 'win32' },
     require: id => {

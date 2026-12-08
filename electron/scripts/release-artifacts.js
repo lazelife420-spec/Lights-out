@@ -4,6 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { appSourceFiles } = require('./app-source-files');
+const releaseSignature = require('./release-signature');
 const defaultApp = path.resolve(__dirname, '..');
 const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 // The Windows packaging runner checks out text with CRLF and the Linux publish
@@ -137,7 +138,7 @@ function create(output, { appDir = defaultApp } = {}) {
   console.log(JSON.stringify({ version: pkg.version, artifacts, runtimeFiles: manifest.runtime.length }));
 }
 
-function verify(output, strict = false, assetsOnly = false, { appDir = defaultApp } = {}) {
+function verify(output, strict = false, assetsOnly = false, { appDir = defaultApp, requireSignature = false, signers } = {}) {
   const app = appDir;
   const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
   const manifest = JSON.parse(fs.readFileSync(path.join(output, 'BUILD-MANIFEST.json'), 'utf8'));
@@ -211,6 +212,10 @@ function verify(output, strict = false, assetsOnly = false, { appDir = defaultAp
     }
   }
 
+  // The owner's signature over SHA256SUMS.txt (release-signing/README.md). CI builds are
+  // unsigned; a signature that is present must verify against the pinned release key.
+  const signature = releaseSignature.verifyDirectory(output, { require: requireSignature, ...(signers ? { signers } : {}) });
+
   for (const file of assetsOnly ? [] : manifest.runtime) {
     const target = path.resolve(output, 'win-unpacked', file.path);
     if (!target.startsWith(path.resolve(output, 'win-unpacked') + path.sep) || sha256(target) !== file.sha256) throw new Error('Runtime hash mismatch: ' + file.path);
@@ -218,12 +223,13 @@ function verify(output, strict = false, assetsOnly = false, { appDir = defaultAp
   for (const name of assetsOnly ? [] : appSourceFiles(app)) {
     if (sha256(path.join(app, name)) !== sha256(path.join(output, 'win-unpacked', 'resources', 'app', name))) throw new Error('Packaged application differs from source: ' + name);
   }
-  console.log(JSON.stringify({ status: 'passed', version: manifest.version, sourceCommit: manifest.sourceCommit, artifacts: manifest.artifacts.length, runtimeFiles: manifest.runtime.length }));
+  console.log(JSON.stringify({ status: 'passed', version: manifest.version, sourceCommit: manifest.sourceCommit, artifacts: manifest.artifacts.length, runtimeFiles: manifest.runtime.length, checksumSignature: signature.status }));
   return manifest;
 }
 if (require.main === module) {
   const [action, directory, mode] = process.argv.slice(2);
-  if (!directory || !['create', 'verify'].includes(action)) throw new Error('Usage: release-artifacts.js create|verify OUTPUT [--release]');
-  if (action === 'create') create(path.resolve(directory)); else verify(path.resolve(directory), mode === '--release' || mode === '--release-assets', mode === '--release-assets');
+  if (!directory || !['create', 'verify'].includes(action)) throw new Error('Usage: release-artifacts.js create|verify OUTPUT [--release|--release-assets] [--require-signature]');
+  if (action === 'create') create(path.resolve(directory));
+  else verify(path.resolve(directory), mode === '--release' || mode === '--release-assets', mode === '--release-assets', { requireSignature: process.argv.includes('--require-signature') });
 }
 module.exports = { create, verify, fileInventory, uncommittedAppSourceFiles, uncommittedBuildInputFiles, buildInputFiles };

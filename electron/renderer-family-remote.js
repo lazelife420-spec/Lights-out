@@ -86,6 +86,9 @@ function renderRemoteControl(rc) {
   if (els.remotePort && document.activeElement !== els.remotePort) els.remotePort.value = String(rc.port || 58732);
   if (els.remoteUrl) els.remoteUrl.textContent = rc.ready ? (rc.url || '') : '';
   if (els.remoteShortCode) els.remoteShortCode.textContent = rc.ready && mode === 'wifi' ? (rc.shortCode || '') : '';
+  // An older Android app still reopens the page with the old token in the
+  // address. Ask the owner to update or re-pair that phone.
+  if (els.remoteLegacyLink) els.remoteLegacyLink.style.display = rc.ready && rc.legacyPhoneLink ? '' : 'none';
   if (els.companionPairingDetails) els.companionPairingDetails.style.display = rc.ready && mode === 'wifi' ? '' : 'none';
   if (els.remoteStartupError) els.remoteStartupError.style.display = rc.failed ? '' : 'none';
   if (els.remoteStartupErrorText) els.remoteStartupErrorText.textContent = companionFailureMessage(rc);

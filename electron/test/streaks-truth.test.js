@@ -88,7 +88,7 @@ function resetStores() {
 function runCompleteTimer({ dryRun, receipt, cancelDuring }) {
   const calls = [];
   const receipts = new Map(receipt ? [[receipt.id, { ...receipt }]] : []);
-  const sandbox = {
+  const sandbox = { IS_MAC: false, OS_NAME: 'Windows',
     console: { warn: () => {}, log: () => {}, error: () => {} },
     setTimeout,
     AbortController: globalThis.AbortController,

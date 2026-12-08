@@ -7,6 +7,7 @@ const http = require('http');
 const net = require('net');
 const companion = require('../companion');
 const remoteControl = require('../remoteControl');
+const { connectPhone, closePhone } = require('../test-support/companionPhone');
 
 // The product default (companion.PWA_PORT, 58732) is not guaranteed bindable
 // on every Windows machine -- Hyper-V/WinNAT dynamically reserve ranges that
@@ -130,25 +131,6 @@ function wsUpgrade({ port, host, path }) {
   });
 }
 
-// Build a masked client->server WebSocket close frame with the given code.
-function encodeCloseFrame(code) {
-  const mask = Buffer.from([0x12, 0x34, 0x56, 0x78]);
-  const payload = Buffer.alloc(2);
-  payload.writeUInt16BE(code, 0);
-  for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
-  const header = Buffer.from([0x88, 0x82, ...mask]);
-  return Buffer.concat([header, payload]);
-}
-
-// Build a masked client->server WebSocket text frame carrying a JSON payload.
-function encodeTextFrame(obj) {
-  const mask = Buffer.from([0x12, 0x34, 0x56, 0x78]);
-  const payload = Buffer.from(JSON.stringify(obj), 'utf8');
-  for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
-  const header = Buffer.from([0x81, 0x80 | payload.length, ...mask]);
-  return Buffer.concat([header, payload]);
-}
-
 (async () => {
   try {
     // Ensure a clean state even if a previous run crashed.
@@ -194,104 +176,77 @@ function encodeTextFrame(obj) {
       assert(res.body.includes('pair-input'), 'pairing input missing');
     });
 
-    await check('companion: WebSocket without token rejected with 401', async () => {
-      const result = await wsUpgrade({ port: testPort, host: '127.0.0.1', path: '/' });
-      assert(result.status === 401, `expected 401, got ${result.status}`);
-      if (result.socket) result.socket.destroy();
+    const phoneKey = remoteControl.derivePhoneKey(token);
+    const badKey = remoteControl.derivePhoneKey(badToken);
+
+    await check('companion: WebSocket upgrade carries no secret and starts with a challenge', async () => {
+      const result = await connectPhone(testPort, phoneKey, { proofFor: () => null, timeoutMs: 400 });
+      assert(result.challenge && /^[0-9a-f]{64}$/.test(result.challenge.nonce), 'the PC must send a fresh challenge');
+      assert(!result.messages.some(m => m.type === 'hello' || m.type === 'state'), 'nothing is shared before the answer');
+      assert(companion.getStatus().clients === 0, 'an unanswered socket is not a connected phone');
+      closePhone(result);
+      await wait(100);
     });
 
-    await check('companion: WebSocket with invalid token rejected with 403', async () => {
-      const result = await wsUpgrade({
-        port: testPort,
-        host: '127.0.0.1',
-        path: `/?t=${badToken}`
-      });
+    await check('companion: old ?t= token upgrade rejected with 403', async () => {
+      const result = await wsUpgrade({ port: testPort, host: '127.0.0.1', path: `/?t=${token}` });
       assert(result.status === 403, `expected 403, got ${result.status}`);
       if (result.socket) result.socket.destroy();
     });
 
-    await check('companion: WebSocket with valid token connects', async () => {
-      const result = await wsUpgrade({
-        port: testPort,
-        host: '127.0.0.1',
-        path: `/?t=${token}`
-      });
-      assert(result.status === 101, 'valid token should upgrade');
-      assert(result.opcode !== 0x8, 'valid token should not receive an immediate close');
-      const status = companion.getStatus();
-      assert(status.clients === 1, 'server should record one connected client');
-      if (result.socket) {
-        try { result.socket.write(encodeCloseFrame(1000)); } catch {}
-        await wait(150);
-        result.socket.destroy();
-      }
+    await check('companion: wrong phone key is closed with 1008', async () => {
+      const result = await connectPhone(testPort, badKey);
+      assert(!result.ok && result.closeCode === 1008, `expected 1008, got ${JSON.stringify({ ok: result.ok, closeCode: result.closeCode })}`);
     });
 
-    await check('companion: protected action without token is rejected', async () => {
-      // Without a token the WebSocket handshake is rejected before any action
-      // can reach the protected control plane.
-      const result = await wsUpgrade({
-        port: testPort,
-        host: '127.0.0.1',
-        path: '/'
-      });
-      assert(result.status === 401, `expected 401 before action, got ${result.status}`);
-      if (result.socket) result.socket.destroy();
+    await check('companion: right phone key connects', async () => {
+      const result = await connectPhone(testPort, phoneKey);
+      assert(result.ok, 'the right key should get a hello');
+      await wait(100);
+      assert(companion.getStatus().clients === 1, 'server should record one connected client');
+      closePhone(result);
+      await wait(150);
     });
 
-    await check('companion: protected action with bad token is rejected', async () => {
-      // A bad token is also rejected before the handshake, so no action can be sent.
-      const result = await wsUpgrade({
-        port: testPort,
-        host: '127.0.0.1',
-        path: `/?t=${badToken}`
-      });
-      assert(result.status === 403, `expected 403 before action, got ${result.status}`);
-      if (result.socket) result.socket.destroy();
-    });
-
-    await check('companion: protected action with valid token is accepted', async () => {
-      const result = await wsUpgrade({
-        port: testPort,
-        host: '127.0.0.1',
-        path: `/?t=${token}`
-      });
-      assert(result.status === 101, 'valid token should upgrade');
-      assert(result.socket, 'socket should exist');
-
+    await check('companion: protected action before the answer is refused', async () => {
       let received = null;
       const handler = (msg) => { received = msg; };
       companion.onMessage(handler);
-      result.socket.write(encodeTextFrame({ action: 'togglePause' }));
-      await wait(400);
-      assert(received && received.action === 'togglePause', 'valid action should be emitted');
+      const result = await connectPhone(testPort, phoneKey, {
+        proofFor: () => null,
+        beforeAuth: (ws) => ws.send(JSON.stringify({ action: 'togglePause' }))
+      });
       companion.offMessage(handler);
+      assert(result.closeCode === 1008, `expected 1008, got ${result.closeCode}`);
+      assert(received === null, 'no action may reach the control plane before the answer');
+    });
 
-      try { result.socket.write(encodeCloseFrame(1000)); } catch {}
+    await check('companion: protected action after the answer is accepted', async () => {
+      const result = await connectPhone(testPort, phoneKey);
+      assert(result.ok, 'the right key should get a hello');
+      let received = null;
+      const handler = (msg) => { received = msg; };
+      companion.onMessage(handler);
+      result.ws.send(JSON.stringify({ action: 'togglePause' }));
+      await wait(400);
+      companion.offMessage(handler);
+      assert(received && received.action === 'togglePause', 'valid action should be emitted');
+      closePhone(result);
       await wait(150);
-      result.socket.destroy();
     });
 
     await check('companion: invalid action over valid socket is ignored', async () => {
-      const result = await wsUpgrade({
-        port: testPort,
-        host: '127.0.0.1',
-        path: `/?t=${token}`
-      });
-      assert(result.status === 101, 'valid token should upgrade');
-      assert(result.socket, 'socket should exist');
-
+      const result = await connectPhone(testPort, phoneKey);
+      assert(result.ok, 'the right key should get a hello');
       let received = null;
       const handler = (msg) => { received = msg; };
       companion.onMessage(handler);
-      result.socket.write(encodeTextFrame({ action: 'forceShutdown' }));
+      result.ws.send(JSON.stringify({ action: 'forceShutdown' }));
       await wait(400);
-      assert(received === null, 'dangerous action must be ignored');
       companion.offMessage(handler);
-
-      try { result.socket.write(encodeCloseFrame(1000)); } catch {}
+      assert(received === null, 'dangerous action must be ignored');
+      closePhone(result);
       await wait(150);
-      result.socket.destroy();
     });
 
     await check('companion: Protocol V3 hello, commandAck lifecycle, duplicate replay, and conflict rejection work over live WS', async () => {
@@ -309,14 +264,11 @@ function encodeTextFrame(obj) {
         });
       };
       companion.onMessage(handler);
-      const ws = new NodeWebSocket(`ws://127.0.0.1:${testPort}/?t=${encodeURIComponent(token)}`);
-      const frames = [];
+      const phone = await connectPhone(testPort, phoneKey);
+      if (!phone.ok) throw new Error('V3 WS connect failed');
+      const ws = phone.ws;
+      const frames = phone.messages;
       try {
-        await new Promise((resolve, reject) => {
-          ws.addEventListener('open', resolve, { once: true });
-          ws.addEventListener('error', () => reject(new Error('V3 WS connect failed')), { once: true });
-          ws.addEventListener('message', e => { try { frames.push(JSON.parse(String(e.data))); } catch {} });
-        });
         await wait(150);
         const hello = frames.find(f => f.type === 'hello');
         assert(hello && hello.protocol === 3, `expected protocol 3 hello, got ${JSON.stringify(hello)}`);
@@ -375,13 +327,11 @@ function encodeTextFrame(obj) {
       };
       companion.onMessage(handler);
 
-      const openClient = () => new Promise((resolve, reject) => {
-        const ws = new NodeWebSocket(`ws://127.0.0.1:${testPort}/?t=${encodeURIComponent(token)}`);
-        const frames = [];
-        ws.addEventListener('message', e => { try { frames.push(JSON.parse(String(e.data))); } catch {} });
-        ws.addEventListener('open', () => resolve({ ws, frames }), { once: true });
-        ws.addEventListener('error', () => reject(new Error('V3 multi-socket connect failed')), { once: true });
-      });
+      const openClient = async () => {
+        const phone = await connectPhone(testPort, phoneKey);
+        if (!phone.ok) throw new Error('V3 multi-socket connect failed');
+        return { ws: phone.ws, frames: phone.messages };
+      };
 
       const c1 = await openClient();
       const c2 = await openClient();
@@ -425,29 +375,16 @@ function encodeTextFrame(obj) {
     await wait(400);
     await companion.start({ token: newToken, host: '127.0.0.1', port: testPort });
 
-    await check('companion: old token invalidated after rotation', async () => {
-      const result = await wsUpgrade({
-        port: testPort,
-        host: '127.0.0.1',
-        path: `/?t=${token}`
-      });
-      assert(result.status === 403, `old token should be rejected with 403, got ${result.status}`);
-      if (result.socket) result.socket.destroy();
+    await check('companion: old phone key invalidated after rotation', async () => {
+      const result = await connectPhone(testPort, phoneKey);
+      assert(!result.ok && result.closeCode === 1008, `old key should be refused with 1008, got ${result.closeCode}`);
     });
 
-    await check('companion: new token accepted after rotation', async () => {
-      const result = await wsUpgrade({
-        port: testPort,
-        host: '127.0.0.1',
-        path: `/?t=${newToken}`
-      });
-      assert(result.status === 101, 'new token should upgrade');
-      assert(result.opcode !== 0x8, 'new token should not receive an immediate close');
-      if (result.socket) {
-        try { result.socket.write(encodeCloseFrame(1000)); } catch {}
-        await wait(150);
-        result.socket.destroy();
-      }
+    await check('companion: new phone key accepted after rotation', async () => {
+      const result = await connectPhone(testPort, remoteControl.derivePhoneKey(newToken));
+      assert(result.ok, 'new key should get a hello');
+      closePhone(result);
+      await wait(150);
     });
 
     await companion.stop();

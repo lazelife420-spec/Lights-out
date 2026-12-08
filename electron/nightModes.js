@@ -103,7 +103,7 @@ const BUILT_IN_CATALOGUE = Object.freeze([
     subtitle: 'Silence networked devices and settle the house.',
     artworkId: 'quiet-house',
     status: 'coming_soon',
-    availability: { supported: false, reason: 'A house-wide mode that settles every device at once is not built yet.' },
+    availability: { supported: false, reason: 'Use Whole house at the top of Modes: one tap sets the lights, Wi-Fi Guard and the timer.' },
     timer: {
       durationSeconds: 1800,
       action: 'sleep',

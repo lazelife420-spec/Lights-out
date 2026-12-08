@@ -1,6 +1,6 @@
 # Proposal: separate the pairing secrets (2026-12-08)
 
-Status: proposal only. Nothing here is implemented. Finding M2 in
+Status: implemented on 2026-12-08 (see "As built" at the end). Finding M2 in
 [ENGINEERING_AUDIT_2026-12-08.md](ENGINEERING_AUDIT_2026-12-08.md).
 
 ## Today
@@ -70,3 +70,48 @@ this later.
 About two days including tests: HMAC helpers and key derivation, upgrade
 challenge in `companion.js` and both phone pages, family signing, legacy
 acceptance window, and regression tests for replay, expiry and lockout.
+
+## As built (2026-12-08)
+
+Where the build differs from the proposal, and why:
+
+- **Purpose keys** as proposed: `phoneKey = HMAC(master, "lo-phone-v1")`,
+  `familyKey = HMAC(master, "lo-family-v1")` (`remoteControl.js`). Keys are
+  lowercase hex; HMAC keys are their UTF-8 bytes so the phone page can compute
+  the same values.
+- **Challenge**: after the WebSocket upgrade the PC sends
+  `{ type: "challenge", nonce }` (256-bit). The phone answers
+  `{ type: "auth", proof: HMAC(phoneKey, "lo-phone-auth-v1|" + nonce) }`.
+  A wrong answer, or any other frame first, closes with 1008 (the page shows
+  "Pairing expired"). No answer in 10 s closes with 4000 (the page retries).
+  Hello, state and commands start only after a correct answer.
+- **No WebCrypto over LAN HTTP**: `crypto.subtle` exists only in secure
+  contexts, so `companion.html` carries a small HMAC-SHA256 in plain JS. A
+  unit test checks it against Node's crypto.
+- **Key in the fragment**: the QR and link are
+  `http://IP:PORT/?host=IP%3APORT#k=<phoneKey>`. A fragment is never sent in
+  an HTTP request, so the key does not cross the network even at pairing by
+  QR. Only the short-code exchange returns the key over HTTP, once.
+- **Compatibility without a server-side legacy flag**: the page is always
+  served by the desktop, so an existing phone gets the new page on its next
+  load. That page turns the old saved token (or an old `?t=` link) into the
+  phone key locally, stores the key and deletes the token. The server never
+  accepts the raw token. A request that still carries `?t=` sets
+  `legacyLinkSeen`, and Phone Companion asks the owner to update that phone
+  or press Regenerate.
+- **Hello stays `protocol: 3`**: the command protocol did not change, and old
+  pages never talk to a new desktop, so the bump to 4 was not needed. The
+  hello adds the capability `challenge-auth`.
+- **Short code**: random, 6 hex characters, 10 minutes, one pairing, replaced
+  after 10 wrong guesses across all addresses. Per-address wait after 3 wrong
+  guesses: 30 s, doubling, at most 5 minutes, forgotten after 15 minutes.
+- **Family**: headers `x-lightsout-timestamp`, `x-lightsout-nonce`,
+  `x-lightsout-signature` over `"lo-family-cmd-v1\n" + ts + "\n" + nonce +
+  "\n" + body`. 60 s skew, nonce cache, 5 failures in 10 minutes make that
+  address wait 60 s. Outbound family commands are still refused locally
+  (`PAIRING_REQUIRED`) because PC-to-PC pairing does not exist yet.
+
+Limits that remain: without TLS, an attacker who can actively intercept LAN
+traffic can still take over a session after a phone logs in, and the short-code
+exchange returns the key over plain HTTP once. Passive capture and replay no
+longer give control.

@@ -362,7 +362,10 @@ async function main() {
   } finally {
     if (app) await app.close();
     await Promise.all(sockets.map(socket => new Promise(resolve => socket.close(resolve))));
-    if (outDir) fs.writeFileSync(path.join(outDir, `light-control-${source ? 'source' : 'packaged'}.json`), JSON.stringify(results, null, 2));
+    if (outDir) {
+      fs.mkdirSync(outDir, { recursive: true });
+      fs.writeFileSync(path.join(outDir, `light-control-${source ? 'source' : 'packaged'}.json`), JSON.stringify(results, null, 2));
+    }
     try { fs.rmSync(userData, { recursive: true, force: true }); } catch {}
   }
   console.log(`Light control Electron proof: ${results.checks.length} checks passed (${source ? 'source' : 'packaged'})`);

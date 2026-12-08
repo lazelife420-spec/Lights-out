@@ -3,3 +3,5 @@
 # Never convert their line endings on checkout (Windows runners use
 # core.autocrlf=true, which turned LF into CRLF and broke every hash).
 electron/test/fixtures/v11.5.2/** -text
+# Signed bytes: a line-ending change would break the signature.
+electron/test/fixtures/release-signature/** -text

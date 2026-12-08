@@ -76,7 +76,7 @@ function createPowerActionSandbox({ desktopUxProof = false, qaPowerLock = deskto
   const emitCalls = [];
   const receiptUpdates = [];
 
-  const sandbox = {
+  const sandbox = { IS_MAC: false, OS_NAME: 'Windows',
     console,
     AbortController: globalThis.AbortController,
     completionGuardController: null,

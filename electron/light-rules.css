@@ -238,3 +238,28 @@ body[data-theme="dawn"] .lr-section .lr-delete.is-confirming {
   background: var(--accent-amber);
   box-shadow: 0 0 6px color-mix(in srgb, var(--accent-amber) 80%, transparent);
 }
+
+/* Wi-Fi timers, By device (renderer-wifi-timers.js): each Wi-Fi Guard device
+   and the times it is off. */
+.wt-by-device { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 4px; }
+.wt-by-device[hidden] { display: none; }
+.wt-by-device .lr-form-title, .wt-by-device .lr-help { margin: 0; }
+.wt-device {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 12px; background: rgba(255, 255, 255, 0.02);
+}
+.wt-device-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.wt-device-mac { font: 500 11px var(--font-mono); color: var(--text-muted); }
+.wt-device-name-input { max-width: 260px; min-height: 32px; }
+.wt-device .lr-card-actions { display: flex; gap: 6px; }
+/* Sunset-aware rules: where sunset is computed, and the place editor. */
+.lr-sun { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 10px; }
+.lr-sun-text { flex: 1 1 320px; margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+.lr-sun-form { display: grid; grid-template-columns: repeat(2, minmax(0, 180px)) 1fr; align-items: end; gap: 10px 14px; margin: 0 0 12px; }
+.lr-sun-form[hidden] { display: none; }
+.lr-sun-form input { width: 100%; min-height: 36px; }
+.lr-sun-actions { display: flex; gap: 8px; }
+.lr-sun-form .lr-help { grid-column: 1 / -1; margin: 0; }
+.lr-card-time--sun { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.lr-card-time--sun .lr-card-hm { font-size: 14px; }
+.lr-card-time--sun .lr-card-ampm { margin: 0; white-space: nowrap; }

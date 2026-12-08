@@ -39,57 +39,67 @@ test('computeAccept changes with the key', () => {
   );
 });
 
-test('pair-check distinguishes a valid token from missing or expired pairing', () => {
-  assert.equal(companion.pairCheckStatus('current-token', 'current-token'), 204);
-  assert.equal(companion.pairCheckStatus('old-token', 'current-token'), 403);
-  assert.equal(companion.pairCheckStatus('', 'current-token'), 403);
-  assert.equal(companion.pairCheckStatus('current-token', ''), 401);
+test('pair-check is a reachability preflight and refuses old token links', () => {
+  assert.equal(companion.pairCheckStatus(false, true), 204);
+  assert.equal(companion.pairCheckStatus(true, true), 403, 'a ?t= link from an old page goes to the re-pair screen');
+  assert.equal(companion.pairCheckStatus(false, false), 401);
+  assert.equal(companion.pairCheckStatus(true, false), 401);
 });
 
-test('shortPairExchange accepts a valid 6-char hex short code case-insensitively and enforces lockout', () => {
-  const fullToken = 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788';
-  assert.deepEqual(companion.shortPairExchange(' a1b2c3 ', fullToken, 0), {
-    statusCode: 200,
-    token: fullToken
-  });
-  assert.deepEqual(companion.shortPairExchange('A1B2C3', fullToken, companion.SHORT_CODE_MAX_FAILURES - 1), {
-    statusCode: 200,
-    token: fullToken
-  });
-  assert.deepEqual(companion.shortPairExchange('ffffff', fullToken, 0), {
-    statusCode: 403,
-    error: 'INVALID_SHORT_CODE'
-  });
-  assert.deepEqual(companion.shortPairExchange('a1b2c', fullToken, 0), {
-    statusCode: 403,
-    error: 'INVALID_SHORT_CODE'
-  });
-  assert.deepEqual(companion.shortPairExchange('a1b2c3', fullToken, companion.SHORT_CODE_MAX_FAILURES), {
-    statusCode: 429,
-    error: 'SHORT_CODE_LOCKED'
-  });
-  assert.deepEqual(companion.shortPairExchange('a1b2c3', '', 0), {
-    statusCode: 401,
-    error: 'COMPANION_NOT_READY'
-  });
-  assert.deepEqual(companion.shortPairExchange('not-hex', 'not-hex-token', 0), {
-    statusCode: 403,
-    error: 'SHORT_CODE_UNAVAILABLE'
-  });
+test('shortPairExchange accepts the current code case-insensitively and returns the phone key', () => {
+  const key = 'k'.repeat(64);
+  const at = 1_000_000;
+  const currentCode = { code: 'A1B2C3', expiresAt: at + 60_000, failures: 0 };
+  assert.deepEqual(companion.shortPairExchange(' a1b2c3 ', { key, currentCode, at }), { statusCode: 200, key });
+  assert.deepEqual(companion.shortPairExchange('ffffff', { key, currentCode, at }), { statusCode: 403, error: 'INVALID_SHORT_CODE' });
+  assert.deepEqual(companion.shortPairExchange('a1b2c', { key, currentCode, at }), { statusCode: 403, error: 'INVALID_SHORT_CODE' });
+  assert.deepEqual(companion.shortPairExchange('a1b2c3', { key: '', currentCode, at }), { statusCode: 401, error: 'COMPANION_NOT_READY' });
+});
+
+test('shortPairExchange refuses an expired or missing code', () => {
+  const key = 'k'.repeat(64);
+  const at = 1_000_000;
+  assert.deepEqual(
+    companion.shortPairExchange('A1B2C3', { key, currentCode: { code: 'A1B2C3', expiresAt: at, failures: 0 }, at }),
+    { statusCode: 403, error: 'SHORT_CODE_UNAVAILABLE' }
+  );
+  assert.deepEqual(companion.shortPairExchange('A1B2C3', { key, currentCode: null, at }), { statusCode: 403, error: 'SHORT_CODE_UNAVAILABLE' });
+});
+
+test('shortPairExchange backs off only the address that guessed wrong, and the backoff clears itself', () => {
+  const key = 'k'.repeat(64);
+  const at = 1_000_000;
+  const currentCode = { code: 'A1B2C3', expiresAt: at + 600_000, failures: 0 };
+  const blocked = { failures: 3, blockedUntil: at + 30_000, lastAt: at };
+  assert.deepEqual(
+    companion.shortPairExchange('A1B2C3', { key, currentCode, addressEntry: blocked, at }),
+    { statusCode: 429, error: 'SHORT_CODE_BACKOFF', retryAfterSeconds: 30 }
+  );
+  // Another address (no entry) is unaffected.
+  assert.equal(companion.shortPairExchange('A1B2C3', { key, currentCode, addressEntry: null, at }).statusCode, 200);
+  // Once the backoff passes, the same address can pair.
+  assert.equal(companion.shortPairExchange('A1B2C3', { key, currentCode, addressEntry: blocked, at: at + 30_000 }).statusCode, 200);
+});
+
+test('shortCodeBackoffMs starts after a few misses, doubles, and is capped', () => {
+  assert.equal(companion.shortCodeBackoffMs(1), 0);
+  assert.equal(companion.shortCodeBackoffMs(companion.SHORT_CODE_BACKOFF_AFTER - 1), 0);
+  assert.equal(companion.shortCodeBackoffMs(companion.SHORT_CODE_BACKOFF_AFTER), 30_000);
+  assert.equal(companion.shortCodeBackoffMs(companion.SHORT_CODE_BACKOFF_AFTER + 1), 60_000);
+  assert.equal(companion.shortCodeBackoffMs(50), 5 * 60_000);
 });
 
 test('shortPairExchange rejects non-string code arguments with 400 instead of throwing or coercing', () => {
-  const fullToken = 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788';
+  const key = 'k'.repeat(64);
+  const at = 1_000_000;
+  const currentCode = { code: 'A1B2C3', expiresAt: at + 60_000, failures: 0 };
   for (const invalidCode of [{ toString: null }, ['a1b2c3'], null, undefined, 123456, true]) {
-    assert.deepEqual(companion.shortPairExchange(invalidCode, fullToken, 0), {
+    assert.deepEqual(companion.shortPairExchange(invalidCode, { key, currentCode, at }), {
       statusCode: 400,
       error: 'INVALID_REQUEST'
     });
   }
-  assert.deepEqual(companion.shortPairExchange('a1b2c3', fullToken, 0), {
-    statusCode: 200,
-    token: fullToken
-  });
+  assert.deepEqual(companion.shortPairExchange('a1b2c3', { key, currentCode, at }), { statusCode: 200, key });
 });
 
 // Failed-pairing-attempt visibility: purely informational (see the comment
@@ -888,6 +898,7 @@ test('C3-B: companion.html V3 client generates UUID requestIds, speaks V3 to pro
     ws: { readyState: 1, send: raw => sentFrames.push(JSON.parse(raw)) },
     desktopHello: { protocol: 3, desktopVersion: '11.2.0', capabilities: ['protocol-v3', 'command-ack'] },
     pendingOperation: { requestId: '11111111-2222-4333-8444-555555555555', awaitingAck: true },
+    socketAuthenticated: true,
     globalThis: { crypto: require('node:crypto').webcrypto }
   };
   vm.createContext(sandbox);

@@ -74,7 +74,10 @@ function loadUpdater(download) {
   };
   try {
     delete require.cache[require.resolve('../updater')];
-    return require('../updater');
+    const updater = require('../updater');
+    // These cases cover the Windows ZIP download, whatever OS runs the tests.
+    updater.setHostPlatform('win32', 'x64');
+    return updater;
   } finally {
     Module._load = originalLoad;
   }

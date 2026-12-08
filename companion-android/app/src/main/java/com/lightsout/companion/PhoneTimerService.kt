@@ -6,16 +6,26 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import androidx.core.app.NotificationManagerCompat
 import java.util.UUID
 
 /** User-started timer survives closing the screen. AlarmManager covers CPU sleep. */
 class PhoneTimerService : Service() {
     private val handler = Handler(Looper.getMainLooper())
+    private var ticks = 0
     private val tick = object : Runnable {
         override fun run() {
             PhoneTimerStore.finishIfDue(this@PhoneTimerService)
             val state = PhoneTimerStore.read(this@PhoneTimerService)
             PhoneLightExperience.tick(this@PhoneTimerService)
+            // The chronometer counts down by itself; refresh the lock-screen progress bar
+            // every 30 s instead of every second.
+            if (state.phase == "running" && ++ticks % 30 == 0) {
+                try {
+                    NotificationManagerCompat.from(this@PhoneTimerService)
+                        .notify(PhoneTimerStore.ONGOING, PhoneTimerStore.ongoing(this@PhoneTimerService, state))
+                } catch (_: SecurityException) { /* Notifications are off; the timer still runs. */ }
+            }
             if (state.phase in listOf("running", "paused")) {
                 handler.postDelayed(this, if (state.phase == "paused") 60000 else 1000)
             } else if (PhoneFirstLight.isRampActive()) {

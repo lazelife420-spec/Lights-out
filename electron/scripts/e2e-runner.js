@@ -97,6 +97,16 @@ function main() {
     true
   );
 
+  // Wi-Fi timers against a simulated loopback webhook: a QA refusal, a window
+  // that blocks at its minute, a restart inside it, and Wi-Fi given back at
+  // the end (about 9 minutes).
+  results.wifiTimers = runLane(
+    'wifi-timers-electron-proof.js',
+    [],
+    'wifi-timers-electron-proof',
+    true
+  );
+
   console.log('\n========================================');
   console.log('Lights Out E2E Summary');
   console.log('========================================');
@@ -110,18 +120,19 @@ function main() {
   console.log(`packaged-truth-smoke:        ${results.packagedTruth.ok ? 'PASS' : 'FAIL'}`);
   console.log(`night-modes-electron-proof:  ${results.nightModes.ok ? 'PASS' : 'FAIL'}`);
   console.log(`light-control-electron-proof: ${results.lightControl.ok ? 'PASS' : 'FAIL'}`);
+  console.log(`wifi-timers-electron-proof:  ${results.wifiTimers.ok ? 'PASS' : 'FAIL'}`);
   console.log('Real power actions: 0 (enforced by dry-run in harnesses)');
   console.log('========================================');
 
   if (IS_CI_MODE) {
-    if (!results.packagedTruth.ok || !results.nightModes.ok || !results.lightControl.ok) {
+    if (!results.packagedTruth.ok || !results.nightModes.ok || !results.lightControl.ok || !results.wifiTimers.ok) {
       process.exit(1);
     }
-    console.log('\nUnattended CI E2E PASSED (packaged-truth-smoke, night-modes-electron-proof and light-control-electron-proof). Full release qualification requires `npm run test:e2e:desktop`.');
+    console.log('\nUnattended CI E2E PASSED (packaged-truth-smoke, night-modes-electron-proof, light-control-electron-proof and wifi-timers-electron-proof). Full release qualification requires `npm run test:e2e:desktop`.');
     return;
   }
 
-  if (!results.packagedTruth.ok || !results.nightModes.ok || !results.lightControl.ok || (!results.desktopUx.ok && !results.desktopUx.environmentUnsupported)) {
+  if (!results.packagedTruth.ok || !results.nightModes.ok || !results.lightControl.ok || !results.wifiTimers.ok || (!results.desktopUx.ok && !results.desktopUx.environmentUnsupported)) {
     process.exit(1);
   }
 

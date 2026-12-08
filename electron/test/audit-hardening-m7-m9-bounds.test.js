@@ -167,10 +167,10 @@ test('M7: profiles.import merges existing profiles when merge:true and surfaces 
 });
 
 test('M7: main import-all-data checks settings, profiles, and streaks write failures and supports mergeProfiles', () => {
-  const block = mainSource.slice(
-    mainSource.indexOf("ipcMain.handle('import-all-data'"),
-    mainSource.indexOf("ipcMain.handle('import-all-data'") + 4200
-  );
+  // The whole handler, up to the next IPC handler (a fixed length broke on
+  // CRLF checkouts once the handler grew).
+  const importStart = mainSource.indexOf("ipcMain.handle('import-all-data'");
+  const block = mainSource.slice(importStart, mainSource.indexOf('ipcMain.handle(', importStart + 1));
   assert.match(block, /requireSave: true/);
   assert.match(block, /profiles\.import\(JSON\.stringify\(parsed\.profiles\),\s*mergeProfiles \? \{ merge: true \} : undefined\)/);
   assert.match(block, /Failed to save imported settings/);

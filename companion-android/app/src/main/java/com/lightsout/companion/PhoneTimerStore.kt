@@ -13,6 +13,7 @@ import org.json.JSONObject
 object PhoneTimerStore {
     const val TICK_CHANNEL = "phone_timer"
     const val END_CHANNEL = "phone_timer_end"
+    const val LIVE_CHANNEL = "phone_timer_live"
     const val ONGOING = 41
     private const val COMPLETE = 42
     private fun prefs(c: Context) = c.getSharedPreferences("phone_timer", Context.MODE_PRIVATE)
@@ -59,23 +60,41 @@ object PhoneTimerStore {
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(TICK_CHANNEL, "Active phone timer", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(END_CHANNEL, "Timer finished", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(LIVE_CHANNEL, "Live Timer", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "The running Timer on your lock screen, with Pause and +5 min. Never makes a sound."
+            setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        })
     }
     fun open(c: Context): PendingIntent = PendingIntent.getActivity(c, 0, Intent(c, HomeActivity::class.java),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    /**
+     * The live Timer: one ongoing notification that is shown in full on the lock screen,
+     * with Pause/Resume, +5 min and Cancel. Its own channel is default importance so the
+     * lock screen shows it (silent notifications can be hidden there), with no sound or
+     * vibration so it never alerts.
+     */
     fun ongoing(c: Context, t: PhoneTimer): Notification {
         channels(c)
-        val seconds = (left(c, t) + 999) / 1000
-        val label = if (t.phase == "paused") "Paused" else "Phone timer"
-        fun control(action: String) = PendingIntent.getService(c, action.hashCode(),
-            Intent(c, PhoneTimerService::class.java).setAction(action).putExtra("runId", t.runId),
+        val leftMs = left(c, t)
+        val view = LiveTimerNotice.view(t, leftMs)
+        fun control(action: String, seconds: Long = 0) = PendingIntent.getService(c, action.hashCode(),
+            Intent(c, PhoneTimerService::class.java).setAction(action).putExtra("runId", t.runId)
+                .putExtra("seconds", seconds),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val builder = NotificationCompat.Builder(c, TICK_CHANNEL).setSmallIcon(R.drawable.ic_moon)
-            .setContentTitle("Lights Out · $label").setContentText("%d:%02d remaining".format(seconds / 60, seconds % 60))
+        val builder = NotificationCompat.Builder(c, LIVE_CHANNEL).setSmallIcon(R.drawable.ic_moon)
+            .setContentTitle(view.title).setContentText(view.text)
             .setContentIntent(open(c)).setOnlyAlertOnce(true).setOngoing(true)
-            .addAction(0, if (t.phase == "paused") "Resume" else "Pause", control(if (t.phase == "paused") "resume" else "pause"))
-            .addAction(0, "Cancel", control("cancel"))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setProgress(100, view.progress, false)
+            .addAction(0, if (view.paused) "Resume" else "Pause", control(if (view.paused) "resume" else "pause"))
+        if (view.canAddFive) builder.addAction(0, "+5 min", control("snooze", LiveTimerNotice.PLUS_SECONDS))
+        builder.addAction(0, "Cancel", control("cancel"))
         if (t.phase == "running") {
-            builder.setContentText("Reminder on this phone").setWhen(System.currentTimeMillis() + left(c, t))
+            builder.setWhen(System.currentTimeMillis() + leftMs)
                 .setUsesChronometer(true).setChronometerCountDown(true).setShowWhen(true)
         }
         return builder.build()

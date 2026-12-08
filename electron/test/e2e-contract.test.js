@@ -73,11 +73,12 @@ test('CI qualification fails if any required runtime proof fails', () => {
       if (!Object.hasOwn(error, 'requestedExit')) throw error;
       exit = error.requestedExit;
     }
-    assert.deepEqual(calls, ['packaged-truth-smoke.js', 'night-modes-electron-proof.js', 'light-control-electron-proof.js']);
+    assert.deepEqual(calls, ['packaged-truth-smoke.js', 'night-modes-electron-proof.js', 'light-control-electron-proof.js', 'wifi-timers-electron-proof.js']);
     return exit;
   }
   assert.equal(runWithStatuses({}), 0);
   assert.equal(runWithStatuses({ 'packaged-truth-smoke.js': 1 }), 1);
   assert.equal(runWithStatuses({ 'night-modes-electron-proof.js': 1 }), 1);
   assert.equal(runWithStatuses({ 'light-control-electron-proof.js': 1 }), 1);
+  assert.equal(runWithStatuses({ 'wifi-timers-electron-proof.js': 1 }), 1);
 });

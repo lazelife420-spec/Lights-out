@@ -13679,3 +13679,6 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
 .onboarding-skip { white-space: nowrap; background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 12px; color: rgba(226, 236, 245, 0.72); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .onboarding-skip:hover, .onboarding-skip:focus-visible { color: #fff; }
 .onboard-mode-badge { align-self: flex-start; display: inline-block; margin: 6px 0 2px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; color: #04241f; background: #3df5da; }
+
+/* macOS build: features that exist only on Windows today (docs/MACOS.md). */
+.platform-darwin .windows-only { display: none !important; }

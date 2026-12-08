@@ -7,9 +7,18 @@ const DESKTOP_UX_PROOF = process.argv.includes('--lo-qa-proof=1') && (process.ar
 // The Windows regional format main passed in (validated BCP 47, or '').
 const REGION_LOCALE = ((process.argv.find(a => a.startsWith('--lo-region-locale=')) || '').slice('--lo-region-locale='.length).match(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,4}$/) || [''])[0];
 
+// The OS this copy runs on. html.platform-darwin lets styles.css hide what a
+// Mac build does not offer (class windows-only in index.html).
+const PLATFORM = process.platform;
+const markPlatform = () => { const root = globalThis.document?.documentElement; if (root) { root.dataset.platform = PLATFORM; root.classList.add(`platform-${PLATFORM}`); } };
+markPlatform();
+globalThis.addEventListener?.('DOMContentLoaded', markPlatform);
+
 // Secure IPC bridge
 contextBridge.exposeInMainWorld('electronAPI', {
   regionLocale: REGION_LOCALE,
+  platform: PLATFORM,
+  getPlatformCapabilities: () => ipcRenderer.invoke('get-platform-capabilities'),
   // Timer control
   startTimer: (options, action) => ipcRenderer.invoke('start-timer', options, action),
   cancelTimer: () => ipcRenderer.invoke('cancel-timer'),
@@ -122,7 +131,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getLightRules: () => ipcRenderer.invoke('get-light-rules'),
   saveLightRules: (rules) => ipcRenderer.invoke('save-light-rules', rules),
   setRunLightRules: (enabled) => ipcRenderer.invoke('set-run-light-rules', enabled),
+  saveSunLocation: (location) => ipcRenderer.invoke('save-sun-location', location),
   onLightRuleOutcome: (cb) => ipcRenderer.on('light-rule-outcome', () => cb()),
+  getWifiTimers: () => ipcRenderer.invoke('get-wifi-timers'),
+  saveWifiTimers: (timers) => ipcRenderer.invoke('save-wifi-timers', timers),
+  saveWifiDeviceNames: (names) => ipcRenderer.invoke('save-wifi-device-names', names),
+  setRunWifiTimers: (enabled) => ipcRenderer.invoke('set-run-wifi-timers', enabled),
+  onWifiTimerOutcome: (cb) => ipcRenderer.on('wifi-timer-outcome', () => cb()),
   // A timer rule's outcome was recorded (started, skipped or missed).
   onRoutineOutcome: (cb) => ipcRenderer.on('routine-outcome', () => cb()),
   previewLightCue: (name, action) => ipcRenderer.invoke('preview-light-cue', name, action),
@@ -305,12 +320,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
   exportReceipts: () => ipcRenderer.invoke('export-receipts'),
   clearReceipts: () => ipcRenderer.invoke('clear-receipts'),
   getReceiptStats: () => ipcRenderer.invoke('get-receipt-stats'),
+  // Nightly proof timeline (signed per night, checkable offline)
+  listProofTimeline: (limit) => ipcRenderer.invoke('proof-timeline-list', limit),
+  verifyProofTimeline: () => ipcRenderer.invoke('proof-timeline-verify'),
+  exportProofTimeline: () => ipcRenderer.invoke('proof-timeline-export'),
 
   // Night Modes
   getNightModesCatalogue: () => ipcRenderer.invoke('get-night-modes-catalogue'),
   getNightMode: (id) => ipcRenderer.invoke('get-night-mode', id),
   resolveNightMode: (id) => ipcRenderer.invoke('resolve-night-mode', id),
   useNightModeTonight: (id) => ipcRenderer.invoke('use-night-mode-tonight', id),
+  listHouseModes: () => ipcRenderer.invoke('list-house-modes'),
+  saveHouseModes: (modes) => ipcRenderer.invoke('save-house-modes', modes),
+  startHouseMode: (id) => ipcRenderer.invoke('start-house-mode', id),
+  onHouseModeWifi: (callback) => ipcRenderer.on('house-mode-wifi', (_event, data) => callback(data)),
 
   // Idle Detection
   getIdleSeconds: () => ipcRenderer.invoke('get-idle-seconds'),

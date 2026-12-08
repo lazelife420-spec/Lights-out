@@ -244,7 +244,7 @@ windowReady.then(async mainWindow => {
     })()\`);
     assert(unavailable.armed === null, 'prior ready mode stayed armed');
     assert(unavailable.disabled === true, 'unavailable action is enabled');
-    assert(unavailable.status.includes('not built yet'), 'honest reason missing');
+    assert(unavailable.status.includes('Whole house'), 'honest reason missing');
   });
 
   await cancelEverything();

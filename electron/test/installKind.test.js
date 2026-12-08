@@ -164,6 +164,9 @@ test('no PowerShell call in the app passes an encoded command', () => {
   const dir = path.join(__dirname, '..');
   for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.js'))) {
     const source = fs.readFileSync(path.join(dir, file), 'utf8');
+    // osascript's -e (macPlatform.js) is a plain script line, not PowerShell;
+    // a file that never names PowerShell cannot hand it an encoded command.
+    if (!/powershell/i.test(source)) continue;
     assert.doesNotMatch(source, /['"`]-(e|ec|enc|encodedcommand)['"`]/i, file);
   }
 });

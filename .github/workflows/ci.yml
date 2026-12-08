@@ -143,6 +143,55 @@ jobs:
             dist-native/WINDOWS-VERIFICATION.json
           if-no-files-found: error
 
+  mac:
+    name: Package (macOS, ad-hoc signed)
+    needs: verify
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.1'
+      - name: Match build npm version
+        run: npm install --global npm@11.12.1
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Provision and verify locked Electron
+        run: |
+          npm run electron:provision
+          npm run electron:verify
+      # The full suite runs on Linux (Lint & Smoke) and Windows. On macOS this
+      # runs the tests whose meaning depends on the host OS: power dispatch,
+      # suspend, receipts, the updater and the Mac layer. Other files still
+      # assume Windows or Linux test hosts (loopback aliases like 127.0.0.2,
+      # Windows-only routine handoff); see docs/MACOS.md, "Known gaps".
+      - name: Platform-sensitive unit tests on macOS
+        run: >-
+          node --test --test-timeout=30000
+          test/macos-platform.test.js test/power-action-lock-parity.test.js
+          test/power-action-truth.test.js test/receipt-action-truth.test.js
+          test/windows-suspend.test.js test/docs-hardening-copy.test.js
+          test/updaterPolicy.test.js test/updater-download-timing.test.js
+          test/updater-installer-download.test.js test/updater-startup-badge.test.js
+      - name: Build app bundle and disk image
+        run: bash scripts/package-native-macos.sh --output ../dist-mac
+      - name: Packaged launch smoke (QA power lock, throwaway profile)
+        run: node scripts/mac-launch-smoke.js "../dist-mac/mac-arm64/Lights Out.app"
+      - name: Check published hashes
+        working-directory: dist-mac
+        run: shasum -a 256 -c SHA256SUMS-mac.txt
+      - name: Upload macOS build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lights-out-macos
+          path: |
+            dist-mac/Lights-Out-v*-mac-*.dmg
+            dist-mac/SHA256SUMS-mac.txt
+            dist-mac/APP-TREE-SHA256-mac.txt
+            dist-mac/BUILD-MANIFEST-mac.json
+          if-no-files-found: error
+
   release:
     name: Publish verified release
     needs: [build, android]

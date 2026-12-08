@@ -30,6 +30,8 @@ const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
 const PORTABLE_NAME_RE = /^Lights-Out-Portable-v\d+\.\d+\.\d+-win-x64\.zip$/;
 // A copy installed with Setup is offered the matching installer EXE.
 const INSTALLER_NAME_RE = /^Lights-Out-Setup-v\d+\.\d+\.\d+\.exe$/;
+// A Mac is offered the disk image for its own CPU (arm64 or x64).
+const MAC_DMG_NAME_RE = /^Lights-Out-v\d+\.\d+\.\d+-mac-(arm64|x64)\.dmg$/;
 // Hard bound on any single artifact download, regardless of declared size.
 const MAX_ARTIFACT_BYTES = 512 * 1024 * 1024;
 
@@ -207,10 +209,41 @@ function resolvePortable(truth, base) {
   return { ...base, ...offerFor(artifact, 'portable-zip') };
 }
 
+function macDmgNameFor(version, arch) {
+  return `Lights-Out-v${version}-mac-${arch === 'arm64' ? 'arm64' : 'x64'}.dmg`;
+}
+
+// Locate this Mac's disk image: only an explicit artifacts[] entry with the
+// exact derived filename, platform macOS and a DMG distType. Never the Windows
+// ZIP or installer, and never one of two matching entries.
+function selectMacDmgArtifact(truth, version, arch) {
+  const expectedName = macDmgNameFor(version, arch);
+  if (!MAC_DMG_NAME_RE.test(expectedName)) return null;
+  const artifacts = Array.isArray(truth?.artifacts) ? truth.artifacts : [];
+  const matches = artifacts.filter(candidate =>
+    candidate && candidate.filename === expectedName &&
+    candidate.platform === 'macOS' &&
+    typeof candidate.distType === 'string' && /\bdmg\b/i.test(candidate.distType));
+  if (matches.length === 0) return null;
+  if (matches.length > 1) return { ambiguous: true, filename: expectedName };
+  const [artifact] = matches;
+  return { filename: artifact.filename, downloadUrl: artifact.downloadUrl, sha256: artifact.sha256, sizeBytes: artifact.sizeBytes };
+}
+
+function resolveMac(truth, base, arch) {
+  const dmg = selectMacDmgArtifact(truth, base.latestVersion, arch);
+  const name = macDmgNameFor(base.latestVersion, arch);
+  if (dmg?.ambiguous) return { ...base, available: false, error: `Release truth lists more than one ${name}`, code: 'AMBIGUOUS_MAC_DMG' };
+  if (!dmg) return { ...base, available: false, error: `No Mac download is published for v${base.latestVersion} yet (${name})`, code: 'MISSING_MAC_DMG' };
+  const problem = artifactProblem(dmg, { requireSize: true });
+  if (problem) return { ...base, available: false, ...problem };
+  return { ...base, ...offerFor(dmg, 'mac-dmg') };
+}
+
 // installKind: 'installed' only when the caller proved this copy is the one
 // Setup installed; anything else, including a missing or unknown value, keeps
 // the portable ZIP path unchanged.
-function resolveTruth(truth, currentVersion, { installKind = 'portable' } = {}) {
+function resolveTruth(truth, currentVersion, { installKind = 'portable', platform = 'win32', arch = 'x64' } = {}) {
   if (!truth || typeof truth !== 'object' || Array.isArray(truth)) {
     return { available: false, error: 'Invalid release truth metadata', code: 'INVALID_RELEASE_METADATA' };
   }
@@ -228,7 +261,7 @@ function resolveTruth(truth, currentVersion, { installKind = 'portable' } = {}) 
     currentVersion,
     latestVersion: publicVersion,
     releaseUrl: TRUTH_PAGE_URL,
-    installKind: installed ? 'installed' : 'portable'
+    installKind: platform === 'darwin' ? 'mac' : (installed ? 'installed' : 'portable')
   };
   if (!base.available) return base;
 
@@ -236,6 +269,7 @@ function resolveTruth(truth, currentVersion, { installKind = 'portable' } = {}) 
     return { ...base, available: false, error: 'Release truth marks download unavailable', code: 'DOWNLOAD_UNAVAILABLE' };
   }
 
+  if (platform === 'darwin') return resolveMac(truth, base, arch);
   if (!installed) return resolvePortable(truth, base);
 
   const installer = selectInstallerArtifact(truth, publicVersion);
@@ -285,7 +319,10 @@ module.exports = {
   TRUTH_PAGE_URL,
   PORTABLE_NAME_RE,
   INSTALLER_NAME_RE,
+  MAC_DMG_NAME_RE,
   MAX_ARTIFACT_BYTES,
+  macDmgNameFor,
+  selectMacDmgArtifact,
   compareVersions,
   portableNameFor,
   installerNameFor,
