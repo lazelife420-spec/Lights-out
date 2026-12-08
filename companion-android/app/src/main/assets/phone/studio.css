@@ -86,3 +86,48 @@
   .dial { width: min(70%, 224px); }
   .clock-choice { margin-bottom: 10px; }
 }
+
+/* Phone UI refresh (v11.8): Material-style nav. The active tab gets a pill
+   behind its icon; the bar sits on the gesture area's own inset. */
+.home-tabs,
+.bottomnav {
+  gap: 0;
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #ffffff10;
+  background: #0e1017eb;
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+.home-tabs button,
+.bottomnav button {
+  gap: 4px;
+  min-height: 60px;
+  padding: 4px 2px;
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: color .18s;
+}
+.home-tabs button svg,
+.bottomnav button svg {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 5px 20px;
+  border-radius: 999px;
+  transition: background-color .22s cubic-bezier(.2, .8, .2, 1), color .18s;
+}
+.home-tabs [aria-current="page"],
+.bottomnav [aria-current="page"] {
+  background: none;
+  color: var(--text);
+}
+.home-tabs [aria-current="page"] svg,
+.bottomnav [aria-current="page"] svg {
+  background: #b8a6ff2e;
+  color: #d9cfff;
+  stroke-width: 2;
+}
+.home-tabs button:active svg,
+.bottomnav button:active svg { background: #ffffff14; }

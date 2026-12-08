@@ -27,6 +27,8 @@
     }));
   }
   function tab(name) {
+    // A new tab starts at its top, like a native screen.
+    if (view !== name && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
     view = name;
     if (document.body) document.body.dataset.tab = name;
     ['timer', 'lighting', 'routines', 'calendar'].forEach(value => { const panel = $('view-' + value); if (panel) panel.hidden = name !== value; });

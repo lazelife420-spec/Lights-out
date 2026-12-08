@@ -660,3 +660,293 @@ footer {
   font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap;
 }
 .analog-time[hidden] { display: none; }
+
+/* ==========================================================================
+   Phone UI refresh (v11.8). One look with the desktop app: a calm dark
+   surface, one big primary action on the Timer page, clear type steps,
+   48dp+ touch targets and short, quiet motion. Sized for a 360x780 dp phone
+   with gesture navigation; the WebView is already inset by the native
+   system bars, so nothing here adds a second bottom inset.
+   ========================================================================== */
+:root {
+  --bg: #0d0e14; /* matches the WebView backdrop in HomeActivity */
+  --bg-elev: #13151e;
+  --bg-raised: #1a1d29;
+  --line: #ffffff12;
+  --line-strong: #ffffff1f;
+  --text: #f3f2f8;
+  --muted: #a9a7bc;
+  --faint: #8c8aa3;
+  --accent-ink: #1d1534;
+  --tint: #b8a6ff1a;
+  --tint-strong: #b8a6ff2e;
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --shadow-card: 0 1px 0 #ffffff08 inset, 0 10px 30px #00000040;
+}
+body {
+  background:
+    radial-gradient(120% 60% at 50% -10%, #1b1733 0%, transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+main { padding-top: 0; padding-inline: 18px; }
+
+/* Top bar stays put while the page scrolls, with a soft glass edge. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  margin: 0 -18px 6px;
+  padding: 6px 18px;
+  background: linear-gradient(#0d0e14f2 60%, #0d0e1400);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  flex-wrap: nowrap;
+}
+.brand { font-size: 1.125rem; font-weight: 750; letter-spacing: -0.03em; }
+.brand-star { color: var(--accent); filter: drop-shadow(0 0 6px #b8a6ff80); }
+.scope-pill {
+  padding: 6px 10px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  background: #85ded00f;
+  border-color: #85ded033;
+}
+
+/* Page headers: one quiet label, one clear title, one short line. */
+.hero { margin: 4px 2px 16px; }
+.hero .eyebrow { color: var(--accent); opacity: .85; margin-bottom: 4px; letter-spacing: .16em; }
+.hero-title, .home-view h1 { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; }
+.truth { font-size: 0.875rem; line-height: 1.5; max-width: 34ch; }
+#view-timer .hero { margin-bottom: 14px; }
+#view-timer .hero .eyebrow { display: none; }
+#view-timer .hero-title { font-size: 1.375rem; }
+#view-timer .truth { font-size: 0.8125rem; }
+
+/* Views fade up when you switch tabs. */
+.home-view:not([hidden]) { animation: lo-view-in .32s var(--ease-out) both; }
+@keyframes lo-view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* The one big action. */
+.one-tap-card { margin: 0 0 18px; }
+.one-tap-btn {
+  min-height: 92px;
+  padding: 16px 18px;
+  gap: 16px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 160% at 0% 0%, #ffffff66, transparent 50%),
+    linear-gradient(135deg, #d8ceff 0%, #b8a6ff 45%, #8d7be6 100%);
+  box-shadow: 0 1px 0 #ffffff66 inset, 0 16px 40px #7c6cdc4d, 0 2px 6px #00000059;
+  transition: transform .14s var(--ease-out), box-shadow .22s var(--ease-out), filter .14s;
+}
+.one-tap-btn:active { transform: scale(.98); filter: brightness(1.05); }
+.one-tap-moon { width: 48px; height: 48px; box-shadow: 0 0 22px #00d1b266, 0 0 0 4px #ffffff26; }
+.one-tap-moon svg { width: 24px; height: 24px; }
+.one-tap-text strong { font-size: 1.1875rem; letter-spacing: -0.02em; white-space: nowrap; }
+.one-tap-text span { font-size: 0.8125rem; line-height: 1.35; }
+.one-tap-scope { margin: 10px 6px 0; color: var(--faint); }
+
+/* Cards: one surface, one border, one radius. */
+.control-card, .item, .r-card, .up-card, .rule-card, .lamp, .timer-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, #171a25, var(--bg-elev));
+  box-shadow: var(--shadow-card);
+}
+.control-card { padding: 18px; margin: 12px 0; }
+.card-eyebrow { font-size: 0.6875rem; letter-spacing: .14em; }
+.control-card h2, .item h2 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; }
+.pc-card { box-shadow: var(--shadow-card); }
+.lights-strip, .first-light-card { background: linear-gradient(180deg, #171a25, var(--bg-elev)); }
+
+/* Attention banner: only shown when alerts may be late. Kept short so
+   the dial still shows on the first screen. */
+.alert-card {
+  border-color: #e8b96f40;
+  background: linear-gradient(180deg, #221c17, #1a1613);
+  padding: 14px 16px;
+}
+.alert-card .card-eyebrow { color: var(--amber); }
+.alert-card .card-head { margin-bottom: 4px; }
+.alert-card .muted { color: #d8cbb6; font-size: 0.8125rem; line-height: 1.45; margin: 0; }
+.alert-card .permission-actions { margin-top: 10px; gap: 8px; }
+.alert-card .permission-actions button { min-height: 44px; padding: 10px 14px; font-size: 0.875rem; }
+.alert-card .secondary { background: #e8b96f24; border-color: #e8b96f55; color: #ffe3b3; }
+
+/* Timer panel and dial. */
+.timer-panel {
+  padding: 18px 16px 14px;
+  margin: 0 0 14px;
+  background:
+    radial-gradient(70% 55% at 50% 22%, #b8a6ff14, transparent 70%),
+    linear-gradient(180deg, #171a25, var(--bg-elev));
+}
+.dial {
+  width: min(64%, 216px);
+  margin: 2px auto 14px;
+  transition: width .35s var(--ease-out);
+}
+body:is([data-state="running"], [data-state="paused"], [data-state="finished"]) .dial { width: min(82%, 272px); margin-top: 8px; }
+.ring-track, #arc { stroke-width: 7; }
+.ring-track { stroke: #ffffff0f; }
+#arc { stroke: url(#arc-grad); filter: drop-shadow(0 0 6px #b8a6ff59); transition: stroke-dashoffset .6s linear; }
+body[data-state="paused"] #arc { stroke: var(--amber); filter: none; }
+.dial-inner { padding: 0 16%; gap: 6px; }
+.dial-phase { font-size: 0.6875rem; letter-spacing: .14em; line-height: 1.35; text-wrap: balance; }
+.outcome:empty { min-height: 0; margin: 0; }
+#time { font-size: min(3rem, 15vw); font-weight: 650; letter-spacing: -0.045em; }
+body:is([data-state="running"], [data-state="paused"]) #time { font-size: min(3.5rem, 17vw); }
+.end-label { font-size: 0.75rem; }
+
+/* Presets: a single segmented row. */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 12px;
+  border-radius: 16px;
+  background: #0c0e15;
+  border: 1px solid var(--line);
+}
+.presets button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  transition: background-color .18s, color .18s;
+}
+.presets button.selected { background: var(--bg-raised); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong) inset, 0 2px 8px #0006; }
+.presets button::before { content: none; }
+
+/* Custom length: a quiet stepper. */
+.duration-label { font-size: 0.75rem; margin: 0 2px; }
+.duration-row { margin: 6px 0 14px; gap: 8px; }
+.duration-row button, .duration-row input { border-radius: var(--radius-control); border-color: var(--line-strong); }
+.duration-row button { background: var(--bg-raised); color: var(--accent); }
+.duration-row input { background: #0c0e15; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* Buttons. The reminder-only start is tonal so one tap stays the hero. */
+.primary, .secondary, .btn-secondary, .cancel, .chip, .clock-choice button, .duration-row button {
+  transition: transform .12s var(--ease-out), background-color .18s, filter .12s;
+}
+.primary:active, .secondary:active, .btn-secondary:active, .cancel:active, .chip:active, .duration-row button:active { transform: scale(.97); }
+.primary { border-radius: var(--radius-control); min-height: 52px; background: linear-gradient(180deg, #c6b8ff, #a996f7); color: var(--accent-ink); box-shadow: 0 1px 0 #ffffff55 inset, 0 8px 20px #7c6cdc33; }
+.secondary, .btn-secondary { border-radius: var(--radius-control); border-color: var(--line-strong); background: var(--bg-raised); color: #e4dcff; }
+#setup #start {
+  background: var(--tint);
+  color: #ddd3ff;
+  box-shadow: 0 0 0 1px #b8a6ff40 inset;
+}
+#setup #start .start-min { color: #b9aee6; opacity: 1; }
+.cancel { border-radius: var(--radius-control); border-color: var(--line-strong); }
+.scope { margin: 12px 0 2px; }
+
+/* Idle clock face: compact segmented control at the foot of the panel. */
+.clock-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.clock-choice button { min-height: 44px; padding: 8px 6px; border-radius: 12px; font-size: 0.8125rem; }
+.clock-choice button.selected { background: var(--tint-strong); border-color: transparent; color: #ece6ff; }
+.clock-choice .studio-link { grid-column: 1 / -1; color: var(--accent); min-height: 44px; }
+
+/* PC: title and its action share a row when they fit. */
+.pc-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.pc-card .card-head { flex: 1 1 100%; margin-bottom: 0; }
+.pc-card .pc-body { flex: 1 1 150px; min-width: 0; }
+.pc-card .pc-body strong { font-size: 0.9375rem; }
+.pc-card .pc-body .muted { font-size: 0.8125rem; margin: 0; line-height: 1.45; }
+.pc-card #pc { flex: 1 0 auto; width: auto; margin: 0; padding: 12px 18px; min-height: 48px; white-space: nowrap; }
+
+/* Quick lights: with no saved lights, offer setup instead of dead buttons. */
+.chip { border-radius: 12px; border-color: var(--line-strong); color: var(--text); background: var(--bg-raised); }
+.chip.link { color: var(--accent); background: var(--tint); border-color: transparent; }
+.lights-strip:has(#strip-warm:disabled) #strip-warm,
+.lights-strip:has(#strip-warm:disabled) #strip-off { display: none; }
+.lights-strip:has(#strip-warm:disabled) .card-head .muted::after { content: " · set up to use"; }
+
+/* Lights tab: room controls appear once a light is saved. */
+.phone-room-controls:has(#light-on:disabled) { display: none; }
+.lamp { padding: 16px; border-radius: 18px; }
+.lamp .dot { width: 14px; height: 14px; box-shadow: 0 0 0 4px #e8b96f1f, 0 0 16px #e8b96f80; }
+.empty-copy {
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Disclosures read as tappable rows with a chevron. */
+details > summary { list-style: none; position: relative; padding-right: 32px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--faint);
+  border-bottom: 2px solid var(--faint);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform .2s var(--ease-out);
+}
+details[open] > summary::after { transform: translateY(-30%) rotate(-135deg); }
+details[open] > summary + * { animation: lo-view-in .26s var(--ease-out) both; }
+
+/* Form controls. */
+.control-card input:not([type=checkbox]):not([type=radio]):not([type=range]),
+.control-card textarea,
+.control-card select {
+  background: #0c0e15;
+  border-color: var(--line-strong);
+  border-radius: 12px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.control-card input:focus, .control-card textarea:focus, .control-card select:focus { border-color: #b8a6ff80; box-shadow: 0 0 0 3px #b8a6ff26; outline: none; }
+.control-card input[type=range] { accent-color: var(--amber); }
+.step { border-left-color: var(--line-strong); }
+.step::before { background: var(--tint-strong); border-color: transparent; }
+
+/* Schedule. */
+.month-header h2 { font-size: 1.0625rem; }
+.day { border-radius: 12px; transition: background-color .15s; }
+.day:active { background: var(--tint); }
+.day.today { border-color: transparent; background: var(--tint-strong); color: #fff; font-weight: 700; }
+.cal-toggle { padding: 4px; gap: 4px; border-radius: 14px; background: #0c0e15; border: 1px solid var(--line); width: max-content; }
+.cal-toggle button { border: 0; min-height: 40px; border-radius: 10px; }
+.cal-toggle button.selected { background: var(--bg-raised); border: 0; color: var(--text); }
+.fl-next { color: var(--amber); }
+
+/* Status lines. */
+.phone-event { border-radius: 16px; }
+.error { border-radius: 16px; }
+footer { justify-content: center; gap: 12px; margin-top: 28px; opacity: .7; font-size: 0.6875rem; }
+
+@media (max-height: 740px) {
+  .dial { width: min(56%, 188px); }
+  .one-tap-btn { min-height: 80px; }
+}
+@media (max-width: 340px) {
+  main { padding-inline: 14px; }
+  .topbar { margin-inline: -14px; padding-inline: 14px; }
+  .one-tap-text strong { font-size: 1.0625rem; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-view:not([hidden]), details[open] > summary + * { animation: none; }
+  .one-tap-btn:active, .primary:active, .secondary:active, .chip:active { transform: none; }
+}
