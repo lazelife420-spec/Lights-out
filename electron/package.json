@@ -134,6 +134,7 @@
       "watchdog.js",
       "wifiGuard.js",
       "routerDrivers.js",
+      "hueBridgeRules.js",
       "wifiGuardLifecycle.js",
       "contentBlocker.js",
       "accountability.js",

@@ -831,6 +831,13 @@
             <span class="sch-arm-text"><strong>Run light rules</strong><small id="lr-arm-hint">Off: light rules are listed but never change a light.</small></span>
             <input type="checkbox" id="chk-run-light-rules" aria-describedby="lr-arm-hint">
           </label>
+          <!-- Hue Bridge rules (hueBridgeRules.js): the rules also live on the
+               Hue Bridge as its own schedules, so they run with this PC off. -->
+          <label class="checkbox-label sch-arm lr-arm" for="chk-hue-bridge-rules" id="lr-bridge-arm">
+            <span class="sch-arm-text"><strong>Also on the Hue Bridge</strong><small id="lr-bridge-hint">Keeps these rules on your Hue Bridge too, so Hue lights change even with this PC off.</small></span>
+            <input type="checkbox" id="chk-hue-bridge-rules" aria-describedby="lr-bridge-hint">
+          </label>
+          <p class="lr-bridge-status" id="lr-bridge-status" role="status" hidden></p>
           <div class="lr-sun" id="lr-sun">
             <p class="lr-sun-text" id="lr-sun-text"></p>
             <button class="btn-quiet btn-compact" id="btn-lr-sun-change" type="button" aria-controls="lr-sun-form">Set location</button>

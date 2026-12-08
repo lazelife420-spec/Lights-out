@@ -23,6 +23,7 @@ const lightControl = require('./lightControl');
 const lightScenes = require('./lightScenes');
 const houseModes = require('./houseModes');
 const lightRules = require('./lightRules');
+const hueBridgeRules = require('./hueBridgeRules');
 const sunTimes = require('./sunTimes');
 const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
@@ -3502,7 +3503,7 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
   if (settings.lastLight) settingsStore.updateSection('lastLight', settings.lastLight);
   if (settings.calendar && typeof settings.calendar === 'object') {
     // Light rules and their switch change only through their own checked calls.
-    const { lightRules: _rules, runLightRules: _run, ...calendarPatch } = settings.calendar;
+    const { lightRules: _rules, runLightRules: _run, hueBridgeRules: _bridge, ...calendarPatch } = settings.calendar;
     if (Object.prototype.hasOwnProperty.call(calendarPatch, 'importedEvents')) calendarPatch.importedEvents = calProviders.sanitizeImportedEvents(calendarPatch.importedEvents);
     settingsStore.updateSection('calendar', calendarPatch);
   }
@@ -3886,6 +3887,7 @@ ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   // Light rules and their switch change only through their own checked calls.
   delete patch.lightRules;
   delete patch.runLightRules;
+  delete patch.hueBridgeRules;
   delete patch.lightRuleSun;
   delete patch.sunLocation;
   // An imported calendar's choice: known calendars and values only.
@@ -4578,7 +4580,78 @@ ipcMain.handle('save-light-rules', async (event, rules) => {
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your light rules. Nothing was changed.' };
   }
+  queueHueBridgeSync('rules-saved');
   return { success: true, code: 'OK', rules: checked.rules.map(rule => (checked.sun[rule.id] ? { ...rule, sun: checked.sun[rule.id] } : rule)) };
+});
+
+// Hue Bridge rules (hueBridgeRules.js): light rules also kept on the Hue
+// Bridge as its own schedules, so they run with this PC off. Only while both
+// Run light rules and "Also on the Hue Bridge" are on; turning either off
+// takes Lights Out's schedules off the bridge (the owner's own stay). QA,
+// proof and installer launches reach only a loopback bridge. Syncs run one
+// at a time; the last result is kept for the Schedule page.
+let hueBridgeStatus = null;
+let hueBridgeTail = Promise.resolve();
+function hueBridgeAllowed() {
+  const identity = smartLights.hueBridgeIdentity();
+  if (!identity) return { ok: false, message: 'Set up a Hue Bridge in Settings › Smart lights first.' };
+  if ((QA_POWER_LOCK || INSTALLER_QA_MODE) && !/^(127\.|\[?::1\]?)/.test(identity.bridgeIp)) {
+    return { ok: false, message: 'A QA launch never changes a real Hue Bridge.' };
+  }
+  return { ok: true, identity };
+}
+function queueHueBridgeSync(why) {
+  const run = hueBridgeTail.then(async () => {
+    const calendar = settingsStore.getSection('calendar') || {};
+    const wanted = calendar.hueBridgeRules === true && calendar.runLightRules === true;
+    const allowed = hueBridgeAllowed();
+    if (!allowed.ok) {
+      hueBridgeStatus = wanted ? { success: false, code: 'NOT_AVAILABLE', message: allowed.message, at: Date.now() } : null;
+      return hueBridgeStatus;
+    }
+    const deps = {
+      call: (method, subpath, body) => smartLights.hueBridgeCall(method, subpath, body),
+      username: allowed.identity.username,
+      pcTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      now: new Date()
+    };
+    let result;
+    if (wanted) {
+      const { rules } = lightRules.validateRules(calendar.lightRules);
+      result = await hueBridgeRules.sync(rules, lightRules.validateSunMap(calendar.lightRuleSun, rules), deps);
+    } else {
+      result = await hueBridgeRules.removeAll(deps);
+      result = { ...result, removedOnly: true };
+    }
+    hueBridgeStatus = { ...result, at: Date.now() };
+    writeStartupLog('Hue Bridge rules sync', { why, success: result.success, code: result.code || null, onBridge: result.onBridge || 0 });
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('hue-bridge-rules-status', hueBridgeStatus);
+    return hueBridgeStatus;
+  });
+  hueBridgeTail = run.catch(() => {});
+  return run;
+}
+ipcMain.handle('get-hue-bridge-rules', async (event) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const calendar = settingsStore.getSection('calendar') || {};
+  return { success: true, code: 'OK', enabled: calendar.hueBridgeRules === true, hueReady: Boolean(smartLights.hueBridgeIdentity()), status: hueBridgeStatus };
+});
+ipcMain.handle('set-hue-bridge-rules', async (event, enabled) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  if (typeof enabled !== 'boolean') return { success: false, code: 'INVALID_REQUEST', message: 'The switch value is not valid. Nothing was changed.' };
+  if (enabled && !smartLights.hueBridgeIdentity()) return { success: false, code: 'HUE_NOT_SET_UP', message: 'Set up a Hue Bridge in Settings › Smart lights first. Nothing was changed.' };
+  try {
+    settingsStore.updateSection('calendar', { hueBridgeRules: enabled }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
+  }
+  const status = await queueHueBridgeSync(enabled ? 'switched-on' : 'switched-off');
+  return { success: true, code: 'OK', enabled, hueReady: true, status };
+});
+ipcMain.handle('sync-hue-bridge-rules', async (event) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const status = await queueHueBridgeSync('sync-now');
+  return { success: true, code: 'OK', status };
 });
 ipcMain.handle('set-run-light-rules', async (event, enabled) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
@@ -4588,6 +4661,7 @@ ipcMain.handle('set-run-light-rules', async (event, enabled) => {
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
   }
+  if ((settingsStore.getSection('calendar') || {}).hueBridgeRules === true) queueHueBridgeSync(enabled ? 'rules-on' : 'rules-off');
   return { success: true, code: 'OK', runLightRules: enabled };
 });
 // Wi-Fi timers: read, save (every timer valid, or nothing is saved) and the
@@ -5445,6 +5519,12 @@ app.whenReady().then(async () => {
 
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);
+
+  // Hue Bridge rules: bring the bridge in line once after launch (a rule
+  // edited by an import or an older build), when the owner turned it on.
+  if ((settingsStore.getSection('calendar') || {}).hueBridgeRules === true) {
+    setTimeout(() => { queueHueBridgeSync('startup').catch(() => {}); }, 20000);
+  }
 
   // Wi-Fi timers: the same one-minute check. Ends run even while Run Wi-Fi
   // timers is off; starts only while it is on.

@@ -323,6 +323,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveHouseModes: (modes) => ipcRenderer.invoke('save-house-modes', modes),
   startHouseMode: (id) => ipcRenderer.invoke('start-house-mode', id),
   onHouseModeWifi: (callback) => ipcRenderer.on('house-mode-wifi', (_event, data) => callback(data)),
+  getHueBridgeRules: () => ipcRenderer.invoke('get-hue-bridge-rules'),
+  setHueBridgeRules: (enabled) => ipcRenderer.invoke('set-hue-bridge-rules', enabled),
+  syncHueBridgeRules: () => ipcRenderer.invoke('sync-hue-bridge-rules'),
+  onHueBridgeRulesStatus: (callback) => ipcRenderer.on('hue-bridge-rules-status', (_event, data) => callback(data)),
   onNightModeHouse: (callback) => ipcRenderer.on('night-mode-house', (_event, data) => callback(data)),
 
   // Idle Detection
