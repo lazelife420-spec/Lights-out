@@ -24,17 +24,26 @@ means a fix before the tag.
       rule 2 minutes from now fires.
 - [ ] **Sunset rule.** Set your place on Schedule > Light rules; the shown
       sunset time matches your weather app within a few minutes.
-- [ ] **Hue** (only if you have a bridge): one bulb on/off from Lights.
+- [ ] **Hue** (only if you have a bridge): one bulb on/off from Lights. Then
+      turn on **Also on the Hue Bridge**, make a weekly off rule 3 minutes
+      out, quit Lights Out: the lights still go off.
 
 ## Wi-Fi (your router)
 
-- [ ] **Wi-Fi Guard.** Add one spare device (not this PC). Block it, check it
-      really loses internet, then restore it and check it is back.
+- [ ] **Check router.** Wi-Fi Guard > your router (Hitron, Netgear or ASUS)
+      > **Check router**. It signs in and reads, and changes nothing.
+- [ ] **Wi-Fi Guard.** Add one spare device (not this PC). Block it: the app
+      says "blocked" only after the router confirms. Check it really loses
+      internet, then restore it and check it is back. Any rules you made in
+      the router's own settings are still there afterwards.
 - [ ] **Wi-Fi timer.** Turn on **Run Wi-Fi timers**, make a 5-minute window
       for that device. Blocks at the start, back at the end.
 - [ ] **Whole-house Mode.** Modes > Whole house > a preset with lights and
       that device, ending No PC action. Lights change, device blocked; cancel
       the timer and the device comes back.
+- [ ] **Quiet House.** Start it in Test Mode first (nothing changes), then
+      for real with ending No PC action: night lights, the device is
+      blocked, and it comes back at 07:00 (or restore it by hand).
 
 If your router is not supported, write its make and model here: ________
 

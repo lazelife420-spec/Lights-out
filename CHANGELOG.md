@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (after v11.7.0)
+## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Wi-Fi Guard: **Hitron gateways** (Shaw, Rogers and other ISPs: CGNM,
   CGN3, CGNV4, CODA). Uses the gateway's Device Filter in Block Listed mode
@@ -38,8 +38,6 @@
   end never gives it back early. Test Mode and QA launches never change
   Wi-Fi or the hosts file, and a start from the phone never asks for
   administrator rights on the PC. Each start reports what it really did.
-- Modes: the Whole house section shows in the real app again (its script
-  now loads after `renderer.js`).
 - Wi-Fi Guard says "blocked" only when the router confirms it. The Netgear
   and ASUS drivers were rebuilt on the routers' real local APIs (Netgear's
   SOAP service with Access Control; ASUSWRT/Merlin Parental Controls) and
@@ -66,8 +64,6 @@
   protected storage). It switches on once the owner registers the two free
   app IDs: [docs/CALENDAR_SIGN_IN_SETUP.md](docs/CALENDAR_SIGN_IN_SETUP.md).
   The API-key and pasted-token fields still work meanwhile.
-
-## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Update download: only time spent waiting on the network counts toward the
   60-second stall limit. Creating the file and writing to disk (slow on
