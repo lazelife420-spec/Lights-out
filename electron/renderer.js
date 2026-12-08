@@ -1576,7 +1576,7 @@ function createTonightDial(applyDuration) {
   return TonightDial.createController({
     container,
     dial,
-    readout: { value: document.getElementById('tonight-dial-value'), ends: document.getElementById('tonight-dial-ends') },
+    readout: { value: document.getElementById('tonight-dial-value'), ends: document.getElementById('tonight-dial-ends'), side: document.getElementById('tonight-dial-side') },
     win: window,
     body: document.body,
     isInteractive: tonightDialInteractive,

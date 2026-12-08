@@ -189,3 +189,40 @@ body:not(.one-tap-home) #ns-hero-card .custom-timer > .ns-hero-label { display: 
   .one-tap-btn, .custom-timer-chevron, .onboard-seg-btn { transition: none; }
   .one-tap-btn:active { transform: none; }
 }
+
+/* -- The dial's two halves (tonightDial.js, v11.8) ---------------------------
+   Left half sets minutes, right half sets hours. A faint wash and a small
+   label show on hover; the half being dragged lights up. Appearance only. */
+.ring-container .dial-half {
+  position: absolute; top: 14%; bottom: 14%; width: 40%;
+  display: flex; align-items: center; pointer-events: none;
+  opacity: 0; transition: opacity 160ms ease, background 160ms ease;
+}
+.ring-container .dial-half-min { left: 8%; justify-content: flex-start; border-radius: 999px 0 0 999px; background: linear-gradient(90deg, rgba(var(--accent-rgb, 155, 147, 214), 0.10), transparent 80%); }
+.ring-container .dial-half-hr { right: 8%; justify-content: flex-end; border-radius: 0 999px 999px 0; background: linear-gradient(270deg, rgba(0, 209, 178, 0.10), transparent 80%); }
+.dial-half-label {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 2px; position: absolute; top: 50%; transform: translateY(-50%);
+  font: 700 9.5px/1 var(--font-instrument, 'Segoe UI', system-ui, sans-serif); letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.dial-half-label::before, .dial-half-label::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; opacity: 0.7; }
+.dial-half-label::before { transform: rotate(-45deg); margin-bottom: 2px; }
+.dial-half-label::after { transform: rotate(135deg); margin-top: 2px; }
+.ring-container.dial-live:not(.is-dragging)[data-dial-hover] .dial-half { opacity: 0.55; }
+.ring-container.dial-live:not(.is-dragging)[data-dial-hover="minutes"] .dial-half-min,
+.ring-container.dial-live:not(.is-dragging)[data-dial-hover="hours"] .dial-half-hr { opacity: 1; }
+.ring-container.is-dragging[data-dial-side="minutes"] .dial-half-min,
+.ring-container.is-dragging[data-dial-side="hours"] .dial-half-hr { opacity: 1; }
+/* The labels sit just outside the ring, clear of the face text and the 9/3 o'clock ticks. */
+.ring-container .dial-half-min .dial-half-label { right: calc(100% + 20% + 6px); }
+.ring-container .dial-half-hr .dial-half-label { left: calc(100% + 20% + 6px); }
+body.mini-mode .ring-container .dial-half { display: none; }
+.ring-container.is-dragging[data-dial-side="hours"] .dial-half-hr .dial-half-label { color: var(--pf-teal); }
+.ring-container.is-dragging[data-dial-side="minutes"] .dial-half-min .dial-half-label { color: var(--accent-cyan); }
+.ring-container[data-dial-hover="hours"].dial-live, .ring-container[data-dial-hover="minutes"].dial-live { cursor: ns-resize; }
+.tdr-side { font: 700 10px/1.2 var(--font-instrument, 'Segoe UI', system-ui, sans-serif); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-cyan); }
+.ring-container[data-dial-side="hours"] .tdr-side { color: var(--pf-teal); }
+@media (prefers-reduced-motion: reduce) { .ring-container .dial-half { transition: none; } }
+
+/* Hours dragging makes three-digit minute counts common; keep them readable. */
+body .plan-field .setup-row input#timer-input { width: 78px; }

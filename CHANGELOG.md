@@ -2,6 +2,11 @@
 
 ## Unreleased (planned for v11.8.0, after the owner tags v11.7.0)
 
+- Timer dial: drag up or down on the **left half** of the idle ring to set
+  minutes, on the **right half** to set whole hours (scroll works the same
+  way). Hovering shows MIN and HR beside the ring, and the readout names the
+  side while you drag, with the live length and end time. Arrow keys and Page
+  Up/Down are unchanged. The duration box now fits three digits.
 - One tap: the Timer screen now leads with one big **Put the house to bed**
   button. It runs your first whole-house Mode through the same path as Modes ›
   Whole house › Start, and the card says line by line what will happen (this

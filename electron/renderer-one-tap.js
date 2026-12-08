@@ -435,6 +435,9 @@ function startFirstNightGuide() {
     new MutationObserver(() => {
       const test = document.body.classList.contains('test-mode');
       const running = document.body.classList.contains('is-running');
+      // Setting a duration on the ring is the custom timer: open it, so the
+      // ring, Start and the plan all describe the same run.
+      if (document.body.classList.contains('dial-dragging') && custom.hidden && !root.hidden) setCustomOpen(true);
       if (test !== wasTest) { wasTest = test; render(); }
       // A run just ended: a new receipt may exist.
       if (wasRunning && !running) setTimeout(load, 1500);

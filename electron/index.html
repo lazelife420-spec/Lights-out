@@ -576,12 +576,17 @@
                before settings load and while One night only sets the end. -->
           <div class="tonight-dial" id="tonight-dial" role="slider" tabindex="-1" aria-label="Timer duration" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="480" aria-valuenow="28" aria-valuetext="28 minutes" aria-disabled="true" aria-describedby="tonight-dial-desc">
             <div class="tonight-dial-readout" id="tonight-dial-readout" aria-hidden="true">
+              <span class="tdr-side" id="tonight-dial-side">Setting minutes</span>
               <span class="tdr-eyebrow">If started now</span>
               <span class="tdr-value" id="tonight-dial-value"></span>
               <span class="tdr-ends" id="tonight-dial-ends"></span>
             </div>
-            <span class="tonight-dial-hint" aria-hidden="true"><svg class="chip-glyph" viewBox="0 0 18 18" focusable="false"><path d="M5.8 7.2 9 4l3.2 3.2M5.8 10.8 9 14l3.2-3.2"/></svg>Drag to set</span>
-            <span id="tonight-dial-desc" hidden>Drag up or down, scroll, or use the arrow keys. It sets the duration only and never starts the timer.</span>
+            <span class="tonight-dial-hint" aria-hidden="true"><svg class="chip-glyph" viewBox="0 0 18 18" focusable="false"><path d="M5.8 7.2 9 4l3.2 3.2M5.8 10.8 9 14l3.2-3.2"/></svg>Drag up or down</span>
+            <!-- v11.8: the dial's two halves. Left sets minutes, right sets
+                 hours. Shown on hover and while dragging; decorative. -->
+            <span class="dial-half dial-half-min" aria-hidden="true"><span class="dial-half-label">Min</span></span>
+            <span class="dial-half dial-half-hr" aria-hidden="true"><span class="dial-half-label">Hr</span></span>
+            <span id="tonight-dial-desc" hidden>Drag up or down on the left half to set minutes, on the right half to set hours; scroll works the same way. Arrow keys change a minute, Page Up and Page Down five. It sets the duration only and never starts the timer.</span>
           </div>
           <button class="fullscreen-clock-btn" id="btn-fullscreen-clock" title="Full screen clock" aria-label="Full screen clock" style="display:none"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span>Full screen</span></button>
         </div>
