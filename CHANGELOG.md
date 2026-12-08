@@ -5,6 +5,12 @@
 - Phone: the finished-timer notification now reads "Timer finished" and the
   finished screen says "Timer finished." instead of "Lights out. Stars up.";
   the foreground-service description says "phone timers", not "bedtime timers".
+- Timer ring: when the next start is a Schedule rule, **Skip next** and
+  **30 min later** sit under the ring (on hover or focus). One tap each; an
+  **Undo** shows for 10 seconds. Skip puts that date in the rule's skip list
+  (a one-time rule is switched off instead); 30 min later is the same
+  "just this one" move as dragging the marker. Both save through the
+  Schedule page's own path.
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 

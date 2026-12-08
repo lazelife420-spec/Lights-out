@@ -1380,4 +1380,24 @@ async function heroMoveSchedule(newStart, scope) {
   // On failure persistScheduleRules() restores the saved rules and says so.
   return (await persistScheduleRules()) ? { ok: true, plan } : { ok: false, reason: 'save' };
 }
-/* exported heroScheduleMoveInfo, heroMoveSchedule, ruleSkipNote */
+
+// One tap under the ring: skip the next built-in start, or start it 30 min
+// later just this once. Returns { ok, plan, undo } where undo() puts the
+// rules back exactly as they were (through the same save path).
+async function heroQuickSchedule(kind) {
+  const info = heroScheduleMoveInfo();
+  if (!info) return { ok: false, reason: 'not-builtin' };
+  const before = JSON.parse(JSON.stringify(scheduleRules));
+  const plan = kind === 'skip'
+    ? ScheduleMove.planSkip(scheduleRules, { evt: info.evt })
+    : kind === 'delay' ? ScheduleMove.planDelay(scheduleRules, { evt: info.evt }) : { ok: false, reason: 'kind' };
+  if (!plan.ok) return plan;
+  scheduleRules = plan.rules;
+  if (!(await persistScheduleRules())) return { ok: false, reason: 'save' };
+  const undo = async () => {
+    scheduleRules = before;
+    return persistScheduleRules();
+  };
+  return { ok: true, plan, undo, label: info.rule.label, start: info.evt.start };
+}
+/* exported heroScheduleMoveInfo, heroMoveSchedule, heroQuickSchedule, ruleSkipNote */
