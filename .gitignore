@@ -39,3 +39,6 @@ replay_pid*.log
 # Local governed-work and connector state (never commit)
 .hardline/
 .wrangler/
+
+# Pro license signing key (owner PC only, never commit)
+*license-private*.pem
