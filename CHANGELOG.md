@@ -2,14 +2,31 @@
 
 ## Unreleased (after v11.7.0)
 
-- Android Timer page: **plan from your next alarm.** When another app (usually
-  the Clock app) has an alarm set within 24 hours, the Timer page shows
-  "Your alarm is at 07:00. For 8 h of sleep, lights out at 23:00, in 2 h"
-  with a sleep goal (7, 7.5, 8 or 9 h, kept on the phone) and **Use** to set
-  that duration. Too late for the goal, it says how much sleep going now
-  gives. It only suggests; nothing starts until Start. Lights Out's own
-  alarms (First Light, calendar starts) are ignored. Not yet tried on a
-  phone.
+- The Android launcher icon is now the same mark as the Windows app icon
+  (the lamp over the teal broken O on the night badge), rendered from the
+  same master by electron/scripts/make-android-icons.js, with a one-colour
+  layer for Android 13+ themed icons.
+- Live logo. The tray icon is now the Lights Out ring drawn live: the full
+  teal ring when idle, and while a timer runs a bright arc for the time left,
+  amber in Test Mode and rose for a REAL action. Pause splits the notch into
+  pause bars, a finishing run shows the whole ring until Cancel no longer
+  applies, and a blue dot appears while Wi-Fi Guard reports the internet
+  blocked (the tooltip says "Wi-Fi blocked" too). It redraws at most 36 times
+  a run, with no extra timers, and falls back to the old icons if drawing
+  fails. The tray menu gains **Put the house to bed**, which runs your first
+  whole-house Mode on the same path as the home button and says in a
+  notification what happened (Test Mode included).
+- The header wordmark is a button. It opens a quick menu: **Put the house to
+  bed** (or Set up a whole-house Mode), Custom timer and Proof when idle;
+  Pause or Resume and Cancel session while a timer runs; and a status line
+  ("Running · 23:10 left · Test Mode"). Each item presses the app's own
+  control, so no new path reaches the timer, lights or Wi-Fi. Arrow keys,
+  Home/End and Esc work. While a timer runs, a soft glow breathes behind the
+  O (opacity only; still under reduced motion and when the window is not in
+  front). Works in Midnight and Dawn.
+- Android: the live Timer notification's status-bar icon is the Lights Out
+  ring, emptying in eight steps as the run passes, with pause bars when
+  paused.
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
   "Countdown ring" choice), Analog is clock hands only, Hybrid is the hands
@@ -23,6 +40,14 @@
   way). Hovering shows MIN and HR beside the ring, and the readout names the
   side while you drag, with the live length and end time. Arrow keys and Page
   Up/Down are unchanged. The duration box now fits three digits.
+- Android Timer page: **plan from your next alarm.** When another app (usually
+  the Clock app) has an alarm set within 24 hours, the Timer page shows
+  "Your alarm is at 07:00. For 8 h of sleep, lights out at 23:00, in 2 h"
+  with a sleep goal (7, 7.5, 8 or 9 h, kept on the phone) and **Use** to set
+  that duration. Too late for the goal, it says how much sleep going now
+  gives. It only suggests; nothing starts until Start. Lights Out's own
+  alarms (First Light, calendar starts) are ignored. Not yet tried on a
+  phone.
 - One tap: the Timer screen now leads with one big **Put the house to bed**
   button. It runs your first whole-house Mode through the same path as Modes ›
   Whole house › Start, and the card says line by line what will happen (this
