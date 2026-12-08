@@ -195,21 +195,21 @@ this.policy = calImportPolicy; this.help = calImportHelp; this.setup = setupImpo
 test('each imported calendar reads as a Test Mode countdown unless the user chose otherwise', () => {
   const page = importPage({});
   const p = (cal, src) => JSON.parse(JSON.stringify(page.context.policy(cal, src)));
-  assert.deepEqual(p({}, 'ical'), { mode: 'test', action: 'shutdown' });
-  assert.deepEqual(p(null, 'ical'), { mode: 'test', action: 'shutdown' });
-  assert.deepEqual(p({ builtin: { action: 'sleep' } }, 'google'), { mode: 'test', action: 'sleep' }, 'the legacy ending carries over');
-  assert.deepEqual(p({ importedEvents: { google: { mode: 'real', action: 'hibernate' } } }, 'google'), { mode: 'real', action: 'hibernate' });
-  assert.deepEqual(p({ importedEvents: { google: { mode: 'real' } } }, 'ical'), { mode: 'test', action: 'shutdown' }, 'one calendar never sets another');
-  assert.deepEqual(p({ importedEvents: { ical: { mode: 'REAL', action: 'reboot' } } }, 'ical'), { mode: 'test', action: 'shutdown' });
-  assert.deepEqual(p({ importedEvents: { ical: { mode: 'list', action: 'none' } } }, 'ical'), { mode: 'list', action: 'none' });
-  assert.deepEqual(p({ importedEvents: Object.create({ ical: { mode: 'real' } }) }, 'ical'), { mode: 'test', action: 'shutdown' }, 'an inherited key is not a choice');
+  assert.deepEqual(p({}, 'ical'), { mode: 'test', action: 'shutdown', offsetMinutes: 0 });
+  assert.deepEqual(p(null, 'ical'), { mode: 'test', action: 'shutdown', offsetMinutes: 0 });
+  assert.deepEqual(p({ builtin: { action: 'sleep' } }, 'google'), { mode: 'test', action: 'sleep', offsetMinutes: 0 }, 'the legacy ending carries over');
+  assert.deepEqual(p({ importedEvents: { google: { mode: 'real', action: 'hibernate' } } }, 'google'), { mode: 'real', action: 'hibernate', offsetMinutes: 0 });
+  assert.deepEqual(p({ importedEvents: { google: { mode: 'real' } } }, 'ical'), { mode: 'test', action: 'shutdown', offsetMinutes: 0 }, 'one calendar never sets another');
+  assert.deepEqual(p({ importedEvents: { ical: { mode: 'REAL', action: 'reboot' } } }, 'ical'), { mode: 'test', action: 'shutdown', offsetMinutes: 0 });
+  assert.deepEqual(p({ importedEvents: { ical: { mode: 'list', action: 'none' } } }, 'ical'), { mode: 'list', action: 'none', offsetMinutes: 0 });
+  assert.deepEqual(p({ importedEvents: Object.create({ ical: { mode: 'real' } }) }, 'ical'), { mode: 'test', action: 'shutdown', offsetMinutes: 0 }, 'an inherited key is not a choice');
 });
 
 test('renderer and main read the same choice for every stored value', () => {
   const cp = require('../calendarProviders');
   const page = importPage({});
   const values = [undefined, null, 'real', ['real'], {}, { mode: 'real' }, { mode: 'list' }, { mode: 'test', action: 'sleep' },
-    { mode: 'real', action: 'none' }, { mode: 'force', action: 'hibernate' }, { action: 'logoff' }, { mode: 1, action: true }];
+    { mode: 'real', action: 'none' }, { mode: 'force', action: 'hibernate' }, { action: 'logoff' }, { mode: 1, action: true }, { mode: 'real', offsetMinutes: -30 }, { offsetMinutes: 45 }, { offsetMinutes: '15' }];
   for (const legacy of [undefined, 'sleep', 'reboot']) {
     for (const value of values) {
       const cal = { builtin: legacy ? { action: legacy } : {}, importedEvents: { ical: value } };
@@ -224,6 +224,8 @@ test('the help line says what will really happen', () => {
   assert.match(page.context.help('test', 'sleep'), /^Test Mode: .* simulates sleep\. Nothing powers off\.$/);
   assert.match(page.context.help('real', 'hibernate'), /^Real: .* a real countdown that ends in hibernate\.$/);
   assert.match(page.context.help('real', 'none'), /ends in no PC action\.$/);
+  assert.match(page.context.help('test', 'sleep', -30), /Nothing powers off\. It starts 30 min before the event and runs to the event's end\.$/);
+  assert.match(page.context.help('real', 'sleep', 30), /It starts 30 min after the event starts and runs/);
 });
 
 test('each provider panel gets its own labelled choice, built once, and shows the stored values', () => {
@@ -237,7 +239,7 @@ test('each provider panel gets its own labelled choice, built once, and shows th
     assert.equal(panel.children.indexOf(boxes[0]), 1, `${src}: before the Check button`);
     page.register(boxes[0]);
     const labels = boxes[0].children.flatMap(c => c.children || []).filter(c => c.tagName === 'LABEL');
-    assert.deepEqual(labels.map(l => l.htmlFor), [`cal-mode-${src}`, `cal-ending-${src}`], 'every select has a label');
+    assert.deepEqual(labels.map(l => l.htmlFor), [`cal-mode-${src}`, `cal-ending-${src}`, `cal-offset-${src}`], 'every select has a label');
   }
   page.context.render({ importedEvents: { google: { mode: 'real', action: 'sleep' }, outlook: { mode: 'list' } } });
   assert.equal(page.ids['cal-mode-ical'].value, 'test');
@@ -247,6 +249,8 @@ test('each provider panel gets its own labelled choice, built once, and shows th
   assert.equal(page.ids['cal-import-help-google'].dataset.tone, 'real');
   assert.equal(page.ids['cal-mode-outlook'].value, 'list');
   assert.equal(page.ids['cal-ending-outlook'].disabled, true, 'list only has no ending');
+  assert.equal(page.ids['cal-offset-outlook'].disabled, true, 'list only has no start offset');
+  assert.equal(page.ids['cal-offset-google'].value, '0');
   assert.equal(page.ids['cal-ending-ical'].disabled, false);
 });
 
@@ -261,7 +265,7 @@ test('a change saves only that calendar, says so, and re-reads main', async () =
   page.ids['cal-mode-google'].value = 'real';
   page.ids['cal-ending-google'].value = 'sleep';
   await page.context.save('google');
-  assert.deepEqual(saves, [{ importedEvents: { google: { mode: 'real', action: 'sleep' } } }]);
+  assert.deepEqual(saves, [{ importedEvents: { google: { mode: 'real', action: 'sleep', offsetMinutes: 0 } } }]);
   assert.equal(page.notices[0].tone, 'warning', 'a real countdown is said as a warning');
   assert.match(page.notices[0].text, /real countdowns/);
   assert.equal(page.fetches, 1, 'the pills and hero are re-read from main');

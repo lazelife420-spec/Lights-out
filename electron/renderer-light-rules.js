@@ -36,6 +36,8 @@ const LightRulesModel = (() => {
   const SUN_EVENTS = Object.freeze(['sunset', 'sunrise']);
   const SUN_OFFSETS = Object.freeze([-120, -90, -60, -45, -30, -15, 0, 15, 30, 45, 60, 90, 120]);
   const MAX_SUN_OFFSET = 180;
+  // Slow fades (lightRules.js validateFade): minutes, 0 = at once.
+  const FADE_MINUTES = Object.freeze([5, 10, 15, 20, 30, 45, 60]);
 
   const isInt = value => Number.isInteger(value);
   const clampTo = (value, [min, max]) => Math.max(min, Math.min(max, Math.round(Number(value))));
@@ -68,7 +70,7 @@ const LightRulesModel = (() => {
       label: '', repeat: 'weekly', time: '07:00', date: today || '',
       days: DAYS.slice(), monthDays: [1], months: ALL_MONTHS.slice(),
       mode: 'on', look: 'level', level: 60, white: 3000, scene: '',
-      scope: 'all', room: '', ids: [], timing: 'time', offset: 0
+      scope: 'all', room: '', ids: [], timing: 'time', offset: 0, fade: 0
     };
   }
 
@@ -85,6 +87,7 @@ const LightRulesModel = (() => {
       form.timing = rule.sun.event;
       form.offset = isInt(rule.sun.offset) ? rule.sun.offset : 0;
     }
+    if (FADE_MINUTES.includes(rule.fade)) form.fade = rule.fade;
     if (Array.isArray(rule.days)) form.days = DAYS.filter(day => rule.days.includes(day));
     if (Array.isArray(rule.monthDays)) form.monthDays = rule.monthDays.slice();
     if (Array.isArray(rule.months)) form.months = ALL_MONTHS.filter(month => rule.months.includes(month));
@@ -164,6 +167,11 @@ const LightRulesModel = (() => {
       if (form.white !== null && form.white !== undefined && form.white !== '') rule.change.white = clampTo(form.white, WHITE_RANGE);
       rule.change.lights = lights;
     }
+    const fade = Math.round(Number(form.fade) || 0);
+    if (fade && !rule.change.scene) {
+      if (!FADE_MINUTES.includes(fade)) return fail('Choose a fade of 5 to 60 minutes.', 'fade');
+      rule.fade = fade;
+    }
     return { ok: true, rule };
   }
 
@@ -232,7 +240,11 @@ const LightRulesModel = (() => {
   // What a rule does, in words. sceneName(id) and lightName(id) return a
   // name or '' (unknown); sceneOnlyOn(id) is true for a scene that changes
   // only lights already on (Night, Dim, or a saved scene marked so).
-  function whatText(rule, { sceneName, lightName, sceneOnlyOn } = {}) {
+  function whatText(rule, opts = {}) {
+    const text = whatTextNow(rule, opts);
+    return FADE_MINUTES.includes(rule.fade) && !(rule.change || {}).scene ? `${text}, fading over ${rule.fade} min` : text;
+  }
+  function whatTextNow(rule, { sceneName, lightName, sceneOnlyOn } = {}) {
     const c = rule.change || {};
     if (c.mode === 'off') return `Turn off ${lightsText(c.lights, lightName)}`;
     if (c.scene) {
@@ -265,7 +277,7 @@ const LightRulesModel = (() => {
   return Object.freeze({
     DAYS, DAY_SHORT, MONTH_SHORT, ALL_MONTHS, LEVEL_RANGE, WHITE_RANGE, WARMTH_PRESETS, MAX_LABEL,
     cleanLabel, dateKey, validDate, newRuleId, blankForm, formFromRule, ruleFromForm,
-    daysText, whenText, whatText, lookText, nextRun, sunText, SUN_EVENTS, SUN_OFFSETS
+    daysText, whenText, whatText, lookText, nextRun, sunText, SUN_EVENTS, SUN_OFFSETS, FADE_MINUTES
   });
 })();
 
@@ -294,6 +306,8 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   const timingSelect = $('lr-timing');
   const offsetSelect = $('lr-offset');
   const offsetField = $('lr-offset-field');
+  const fadeSelect = $('lr-fade');
+  const fadeField = $('lr-fade-field');
   const sunText = $('lr-sun-text');
   const sunForm = $('lr-sun-form');
   const repeatSelect = $('lr-repeat');
@@ -732,7 +746,8 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
       room: roomSelect.value,
       ids: [...lightList.querySelectorAll('input:checked')].map(input => input.value),
       timing: timingSelect.value,
-      offset: Number(offsetSelect.value)
+      offset: Number(offsetSelect.value),
+      fade: fadeSelect ? Number(fadeSelect.value) || 0 : 0
     };
   }
 
@@ -749,6 +764,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
       offsetSelect.append(option);
     }
     offsetSelect.value = String(values.offset || 0);
+    if (fadeSelect) fadeSelect.value = String(M.FADE_MINUTES.includes(values.fade) ? values.fade : 0);
     dateInput.value = values.date;
     dateInput.min = today();
     press('lr-days', values.days);
@@ -784,6 +800,8 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     $('lr-level-fields').hidden = scene;
     $('lr-scene-fields').hidden = !scene;
     $('lr-lights-set').hidden = scene;
+    if (fadeField) fadeField.hidden = scene;
+    if ($('lr-fade-help')) $('lr-fade-help').hidden = scene || !values.fade;
     roomSelect.hidden = values.scope !== 'room';
     lightList.hidden = values.scope !== 'lights';
     levelOut.textContent = `${values.level}%`;
@@ -881,6 +899,15 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   whiteSelect.replaceChildren(keepWhite);
   for (const preset of M.WARMTH_PRESETS) { const option = el('option', '', `${preset.name} · ${preset.white} K`); option.value = String(preset.white); whiteSelect.append(option); }
 
+  if (fadeSelect) {
+    const now = el('option', '', 'At once');
+    now.value = '0';
+    fadeSelect.replaceChildren(now, ...M.FADE_MINUTES.map(minutes => {
+      const option = el('option', '', `Over ${minutes} min`);
+      option.value = String(minutes);
+      return option;
+    }));
+  }
   for (const offset of M.SUN_OFFSETS) {
     const option = el('option', '', offset === 0 ? 'Right at it' : `${Math.abs(offset)} min ${offset < 0 ? 'before' : 'after'}`);
     option.value = String(offset);

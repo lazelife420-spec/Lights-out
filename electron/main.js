@@ -89,6 +89,8 @@ const screenTime = require('./screenTime');
 const sleepDebt = require('./sleepDebt');
 const emergencyOverride = require('./emergencyOverride');
 const runReceipts = require('./runReceipts');
+const historyEraser = require('./historyEraser');
+const afterMedia = require('./afterMedia');
 // Nightly proof timeline (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
 // signed, chained receipt per night, sealed after noon. Created once the app
 // is ready (it needs userData and safeStorage); events before then are dropped.
@@ -2388,7 +2390,10 @@ async function checkCalendarAutoStart() {
     // Older than this is missed, never started.
     const notRunningBefore = calendarLaunchedAt - 60000;
     const startFloor = Math.max(nowMs - CALENDAR_START_MAX_LATENESS_MS, notRunningBefore);
-    const events = await calProviders.fetchAllEvents(calSettings, new Date(from), 1);
+    // An imported calendar can start its countdown up to an hour after an
+    // event starts (importedEventPolicy offsetMinutes), so look back that far.
+    const fetchFrom = from - (calProviders.MAX_IMPORTED_OFFSET_MINUTES || 0) * 60000;
+    const events = await calProviders.fetchAllEvents(calSettings, new Date(fetchFrom), 1);
     let reached = nowMs;
     let recorded = false;
     const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -2410,19 +2415,23 @@ async function checkCalendarAutoStart() {
       if (imported && imported.mode === 'list') continue;
       const start = new Date(event.start);
       if (!Number.isFinite(start.getTime())) continue;
-      if (start.getTime() <= from || start.getTime() > nowMs) continue;
+      // When this event's countdown starts: the event start, moved by the
+      // imported calendar's offset (a rule has none). The occurrence and the
+      // end stay the event's own.
+      const fireAt = start.getTime() + (imported ? imported.offsetMinutes : 0) * 60000;
+      if (fireAt <= from || fireAt > nowMs) continue;
       const end = event.end ? new Date(event.end) : new Date(start.getTime() + 60 * 60 * 1000);
       const occurrence = `${event.uid || ''}@${start.toISOString()}`;
       if (calendarStartedOccurrences.has(occurrence) || (calSettings.lastStartedOccurrences || []).includes(occurrence)) continue;
       const usable = event.routinePlan ? routineModel.availability(event.routinePlan, 'windows').available : true;
       if (!usable) continue;
 
-      if (start.getTime() < startFloor) {
+      if (fireAt < startFloor) {
         // Missed: recorded for a rule (an imported event has no history here).
         if (!event.routinePlan) continue;
         let missed;
         try { missed = routineLedger.claim(event.routinePlan, localDay(start), start.toISOString()); }
-        catch { reached = start.getTime() - 1; break; }
+        catch { reached = fireAt - 1; break; }
         if (!missed) continue;
         routineLedger.update(missed.occurrenceKey, { status: 'missed',
           reason: start.getTime() < notRunningBefore ? 'missed-not-running' : 'missed-late', finishedAt: now.toISOString(),
@@ -2441,7 +2450,7 @@ async function checkCalendarAutoStart() {
       let claimed = null;
       if (event.routinePlan) {
         try { claimed = routineLedger.claim(event.routinePlan, localDay(start), start.toISOString()); }
-        catch { reached = start.getTime() - 1; break; }
+        catch { reached = fireAt - 1; break; }
         if (!claimed) continue;
         // Every rule due in this check is handled: one that finds a run
         // already going (another rule's, at the same minute) is skipped.
@@ -2522,6 +2531,12 @@ const lightRuleRunner = lightRules.createRunner({
 async function checkLightRules() {
   try { await lightRuleRunner.check(); }
   catch (error) { writeStartupLog('Light rules check failed', { message: error && error.message }); }
+}
+// Slow fades step every 15 seconds while one is in progress (lightRules.js).
+async function tickLightFades() {
+  if (!lightRuleRunner.activeFades()) return;
+  try { await lightRuleRunner.tickFades(); }
+  catch (error) { writeStartupLog('Light fade step failed', { message: error && error.message }); }
 }
 
 // Wi-Fi timers (wifiTimers.js, docs/WIFI_TIMERS_V1.md): block chosen devices
@@ -3439,6 +3454,49 @@ ipcMain.handle('get-start-invocations', async () => (DESKTOP_UX_PROOF ? startInv
 ipcMain.handle('clear-start-invocations', async () => { if (DESKTOP_UX_PROOF) startInvocationLog.length = 0; return true; });
 ipcMain.handle('get-real-power-actions', async () => (DESKTOP_UX_PROOF ? realPowerActionLog.slice() : []));
 ipcMain.handle('cancel-timer', async () => cancelTimer());
+
+// "After this video" (afterMedia.js): wait for the media playing now to stop,
+// then start a short ordinary timer with the Timer page's ending and Test
+// Mode. Primary window only. QA and proof launches never read real media.
+const afterMediaWatcher = afterMedia.createWatcher({
+  readState: () => (QA_POWER_LOCK || INSTALLER_QA_MODE || process.platform !== 'win32'
+    ? Promise.resolve({ status: 'unknown', appId: '' }) : media.readMediaSessionState()),
+  onStop: async ({ options, graceSeconds }) => {
+    if (isRunActive()) {
+      showNativeNotification('Lights Out', 'Your video ended, but a run was already active. Nothing new was started.');
+      return;
+    }
+    const result = await startTimer({ ...options, durationSeconds: graceSeconds, origin: 'this-pc', startOrigin: 'after-media' });
+    if (result && result.success) showNativeNotification('Lights Out', `Your video ended. The timer is running: ${Math.round(graceSeconds / 60)} min.`);
+    else showNativeNotification('Lights Out', 'Your video ended, but the timer could not start.');
+  },
+  onExpire: () => showNativeNotification('Lights Out', 'Stopped waiting for your video after 4 hours. Nothing was started.'),
+  onChange: status => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('after-media', status);
+  }
+});
+ipcMain.handle('arm-after-media', async (event, request = {}) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED', message: 'Use the main Lights Out window.' };
+  if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it first.' };
+  const r = request && typeof request === 'object' ? request : {};
+  const options = {
+    action: typeof r.action === 'string' ? r.action : undefined,
+    dryRun: r.dryRun === true,
+    forceShutdown: r.forceShutdown === true,
+    muteSystem: r.muteSystem === true,
+    gracePeriod: r.gracePeriod,
+    profileId: typeof r.profileId === 'string' ? r.profileId : null
+  };
+  return afterMediaWatcher.arm({ options, graceSeconds: Number(r.graceSeconds) || afterMedia.DEFAULT_GRACE_SECONDS });
+});
+ipcMain.handle('cancel-after-media', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED' };
+  return afterMediaWatcher.cancel();
+});
+ipcMain.handle('get-after-media', async () => afterMediaWatcher.status());
+function pollAfterMedia() {
+  if (afterMediaWatcher.isArmed()) afterMediaWatcher.poll().catch(() => {});
+}
 ipcMain.handle('pause-timer', async () => pauseTimer());
 ipcMain.handle('resume-timer', async () => resumeTimer());
 ipcMain.handle('snooze-timer', async (event, seconds, reason) => snoozeTimer(seconds, reason));
@@ -3496,6 +3554,7 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
     // User-initiated: a failed write (Test Mode, Force) must reject so the UI
     // says so, instead of silently reverting at the next launch.
     settingsStore.updateSection('app', settings.app, { requireSave: true });
+    if (Object.prototype.hasOwnProperty.call(settings.app, 'autoUpdateCheck')) applyAutoUpdateCheck();
     // A Test Mode toggle reaches the tray and the desktop widget immediately.
     updateTrayText();
     refreshTrayMenu();
@@ -3654,7 +3713,26 @@ ipcMain.handle('get-wake-alarm-status', async () => {
   return alarm.getWakeAlarmStatus();
 });
 
-// Auto-update checker
+// Auto-update checker. Settings › About & updates can turn the automatic
+// check (launch + every 4 hours) off; Check for updates still works then.
+function onUpdateFound(result) {
+  if (!result.available) return;
+  showNativeNotification('Lights Out Update', `v${result.latestVersion} available. Click to download.`);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('update-available', result);
+  }
+}
+let autoUpdateCheckRunning = false;
+function applyAutoUpdateCheck() {
+  const wanted = settingsStore.getSection('app').autoUpdateCheck !== false;
+  if (wanted && !autoUpdateCheckRunning) {
+    updater.startPeriodicCheck(onUpdateFound);
+    autoUpdateCheckRunning = true;
+  } else if (!wanted && autoUpdateCheckRunning) {
+    updater.stopPeriodicCheck();
+    autoUpdateCheckRunning = false;
+  }
+}
 ipcMain.handle('check-for-update', async () => {
   return updater.checkForUpdate();
 });
@@ -3909,7 +3987,7 @@ ipcMain.handle('fetch-calendar-events', async (event, withinDays) => {
 function calendarEventTruth(e, calConfig) {
   if (e.source !== 'builtin') {
     const policy = calProviders.importedEventPolicy(calConfig, e.source);
-    return { action: policy.action, testMode: policy.mode === 'test', importMode: policy.mode };
+    return { action: policy.action, testMode: policy.mode === 'test', importMode: policy.mode, startOffsetMinutes: policy.offsetMinutes };
   }
   // A rule's saved routine too, so the hero's manual Start runs as that
   // routine (or refuses a removed one), like Auto-start.
@@ -3974,6 +4052,7 @@ ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   delete patch.hueBridgeRules;
   delete patch.lightRuleSun;
   delete patch.sunLocation;
+  delete patch.lightRuleFade;
   // An imported calendar's choice: known calendars and values only.
   if (Object.prototype.hasOwnProperty.call(patch, 'importedEvents')) patch.importedEvents = calProviders.sanitizeImportedEvents(patch.importedEvents);
   if (Array.isArray(calSettings?.builtin?.rules)) {
@@ -4324,6 +4403,15 @@ ipcMain.handle('export-receipts', async () => {
 ipcMain.handle('clear-receipts', async () => {
   return runReceipts.clearReceipts();
 });
+// Settings › Your data › Erase history (historyEraser.js). Refused while a
+// timer is running or paused.
+ipcMain.handle('erase-history', async (event, options = {}) => {
+  return historyEraser.eraseHistory({
+    includeProof: Boolean(options && options.includeProof === true),
+    timerActive: Boolean(timerState.running || timerState.paused || activeReceiptId),
+    parts: { runReceipts, streaks, overrideTax, routineLedger, proofTimeline }
+  });
+});
 ipcMain.handle('get-receipt-stats', async () => {
   return runReceipts.getReceiptStats();
 });
@@ -4655,9 +4743,16 @@ ipcMain.handle('get-light-rules', async (event) => {
   const calendar = settingsStore.getSection('calendar') || {};
   const { rules, dropped } = lightRules.validateRules(calendar.lightRules);
   const sun = lightRules.validateSunMap(calendar.lightRuleSun, rules);
-  return { success: true, code: 'OK', rules: rules.map(rule => (sun[rule.id] ? { ...rule, sun: sun[rule.id] } : rule)), dropped,
+  const fade = lightRules.validateFadeMap(calendar.lightRuleFade, rules);
+  return { success: true, code: 'OK', rules: rules.map(rule => withSunAndFade(rule, sun, fade)), dropped,
     runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES, ...sunLocationFacts(calendar) };
 });
+// A rule as the editor sees it: its sunset timing and fade travel with it.
+function withSunAndFade(rule, sun, fade) {
+  const out = sun[rule.id] ? { ...rule, sun: sun[rule.id] } : { ...rule };
+  if (fade[rule.id]) out.fade = fade[rule.id];
+  return out;
+}
 // Where sunset is computed, and today's times there, for the Schedule page.
 function sunLocationFacts(calendar) {
   const location = lightRules.effectiveLocation(calendar);
@@ -4686,12 +4781,13 @@ ipcMain.handle('save-light-rules', async (event, rules) => {
   try {
     // The whole map is replaced: deepMerge would keep a removed rule's entry.
     // settings.js replaces lightRuleSun whole, so a removed rule's entry goes.
-    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun }, { requireSave: true });
+    // lightRuleFade (slow fades) is replaced whole the same way.
+    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun, lightRuleFade: checked.fade }, { requireSave: true });
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your light rules. Nothing was changed.' };
   }
   queueHueBridgeSync('rules-saved');
-  return { success: true, code: 'OK', rules: checked.rules.map(rule => (checked.sun[rule.id] ? { ...rule, sun: checked.sun[rule.id] } : rule)) };
+  return { success: true, code: 'OK', rules: checked.rules.map(rule => withSunAndFade(rule, checked.sun, checked.fade)) };
 });
 
 // Hue Bridge rules (hueBridgeRules.js): light rules also kept on the Hue
@@ -5482,15 +5578,8 @@ app.whenReady().then(async () => {
   // If launched via --first-light, run the First Light sunrise sequence.
   if (launchOptions.firstLight) firstLightDelivery.request(process.argv);
 
-  // Start periodic update checker.
-  updater.startPeriodicCheck((result) => {
-    if (result.available) {
-      showNativeNotification('Lights Out Update', `v${result.latestVersion} available. Click to download.`);
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('update-available', result);
-      }
-    }
-  });
+  // Start the periodic update checker, unless the user turned it off.
+  applyAutoUpdateCheck();
 
   // Companion + family remote control. Listeners are registered once; the
   // servers only bind when the user explicitly enables remote control.
@@ -5634,6 +5723,9 @@ app.whenReady().then(async () => {
 
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);
+  setInterval(tickLightFades, 15 * 1000); // lightRules.FADE_STEP_MS
+  // After this video: one read every 15 s, only while it is waiting.
+  setInterval(pollAfterMedia, 15 * 1000); // afterMedia.POLL_MS
 
   // Hue Bridge rules: bring the bridge in line once after launch (a rule
   // edited by an import or an older build), when the owner turned it on.

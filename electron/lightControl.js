@@ -208,7 +208,10 @@ function wizCapabilityFrom(moduleName) {
 
 function wizRow(ip, device, reply) {
   const row = emptyRow(ip, 'wiz', device?.name || ip, device?.room || '');
-  row.canScene = true;
+  // LIFX and Govee lights ride the WiZ provider (wizLights.request hands them
+  // to their own LAN adapter); WiZ's numbered scenes are WiZ only.
+  row.brand = ['lifx', 'govee'].includes(device?.brand) ? device.brand : 'wiz';
+  row.canScene = row.brand === 'wiz';
   const caps = wizCapabilities.get(ip);
   if (caps) { row.canColor = caps.canColor; row.canWhite = caps.canWhite; }
   if (!reply || !reply.success) return row;
