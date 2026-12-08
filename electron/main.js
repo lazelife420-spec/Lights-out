@@ -2283,7 +2283,10 @@ async function checkCalendarAutoStart() {
     // Older than this is missed, never started.
     const notRunningBefore = calendarLaunchedAt - 60000;
     const startFloor = Math.max(nowMs - CALENDAR_START_MAX_LATENESS_MS, notRunningBefore);
-    const events = await calProviders.fetchAllEvents(calSettings, new Date(from), 1);
+    // An imported calendar can start its countdown up to an hour after an
+    // event starts (importedEventPolicy offsetMinutes), so look back that far.
+    const fetchFrom = from - (calProviders.MAX_IMPORTED_OFFSET_MINUTES || 0) * 60000;
+    const events = await calProviders.fetchAllEvents(calSettings, new Date(fetchFrom), 1);
     let reached = nowMs;
     let recorded = false;
     const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -2305,19 +2308,23 @@ async function checkCalendarAutoStart() {
       if (imported && imported.mode === 'list') continue;
       const start = new Date(event.start);
       if (!Number.isFinite(start.getTime())) continue;
-      if (start.getTime() <= from || start.getTime() > nowMs) continue;
+      // When this event's countdown starts: the event start, moved by the
+      // imported calendar's offset (a rule has none). The occurrence and the
+      // end stay the event's own.
+      const fireAt = start.getTime() + (imported ? imported.offsetMinutes : 0) * 60000;
+      if (fireAt <= from || fireAt > nowMs) continue;
       const end = event.end ? new Date(event.end) : new Date(start.getTime() + 60 * 60 * 1000);
       const occurrence = `${event.uid || ''}@${start.toISOString()}`;
       if (calendarStartedOccurrences.has(occurrence) || (calSettings.lastStartedOccurrences || []).includes(occurrence)) continue;
       const usable = event.routinePlan ? routineModel.availability(event.routinePlan, 'windows').available : true;
       if (!usable) continue;
 
-      if (start.getTime() < startFloor) {
+      if (fireAt < startFloor) {
         // Missed: recorded for a rule (an imported event has no history here).
         if (!event.routinePlan) continue;
         let missed;
         try { missed = routineLedger.claim(event.routinePlan, localDay(start), start.toISOString()); }
-        catch { reached = start.getTime() - 1; break; }
+        catch { reached = fireAt - 1; break; }
         if (!missed) continue;
         routineLedger.update(missed.occurrenceKey, { status: 'missed',
           reason: start.getTime() < notRunningBefore ? 'missed-not-running' : 'missed-late', finishedAt: now.toISOString(),
@@ -2336,7 +2343,7 @@ async function checkCalendarAutoStart() {
       let claimed = null;
       if (event.routinePlan) {
         try { claimed = routineLedger.claim(event.routinePlan, localDay(start), start.toISOString()); }
-        catch { reached = start.getTime() - 1; break; }
+        catch { reached = fireAt - 1; break; }
         if (!claimed) continue;
         // Every rule due in this check is handled: one that finds a run
         // already going (another rule's, at the same minute) is skipped.
@@ -3768,7 +3775,7 @@ ipcMain.handle('fetch-calendar-events', async (event, withinDays) => {
 function calendarEventTruth(e, calConfig) {
   if (e.source !== 'builtin') {
     const policy = calProviders.importedEventPolicy(calConfig, e.source);
-    return { action: policy.action, testMode: policy.mode === 'test', importMode: policy.mode };
+    return { action: policy.action, testMode: policy.mode === 'test', importMode: policy.mode, startOffsetMinutes: policy.offsetMinutes };
   }
   // A rule's saved routine too, so the hero's manual Start runs as that
   // routine (or refuses a removed one), like Auto-start.
