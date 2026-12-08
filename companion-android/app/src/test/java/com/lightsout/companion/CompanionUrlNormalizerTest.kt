@@ -68,8 +68,36 @@ class CompanionUrlNormalizerTest {
     @Test
     fun `buildUrl always targets the default port with the given token`() {
         assertEquals(
-            "http://192.168.0.16:58732/?t=abc123",
+            "http://192.168.0.16:58732/#k=abc123",
             CompanionUrlNormalizer.buildUrl("192.168.0.16", "abc123")
+        )
+    }
+
+    @Test
+    fun `extractToken reads the phone key from the fragment first`() {
+        assertEquals(
+            "feedface",
+            CompanionUrlNormalizer.extractToken("http://192.168.1.50:58732/?host=192.168.1.50%3A58732#k=feedface")
+        )
+        assertEquals(
+            "feedface",
+            CompanionUrlNormalizer.extractToken("http://192.168.1.50:58732/?t=oldtoken#k=feedface")
+        )
+    }
+
+    @Test
+    fun `normalize keeps the key fragment so the page can read it`() {
+        assertEquals(
+            "http://192.168.1.50:58732/?host=192.168.1.50%3A58732#k=feedface",
+            CompanionUrlNormalizer.normalize("http://192.168.1.50:58732/?host=192.168.1.50%3A58732#k=feedface")
+        )
+    }
+
+    @Test
+    fun `redactSecrets hides both the key fragment and the old token`() {
+        assertEquals(
+            "load http://pc/#k=[redacted] and http://pc/?t=[redacted]&host=x",
+            CompanionUrlNormalizer.redactSecrets("load http://pc/#k=feedface and http://pc/?t=abc123&host=x")
         )
     }
 
@@ -153,7 +181,7 @@ class CompanionUrlNormalizerTest {
     @Test
     fun `buildUrl brackets IPv6 hosts and encodes token characters`() {
         assertEquals(
-            "http://[fd00::1]:58732/?t=a%26b%3Dc",
+            "http://[fd00::1]:58732/#k=a%26b%3Dc",
             CompanionUrlNormalizer.buildUrl("fd00::1", "a&b=c")
         )
     }

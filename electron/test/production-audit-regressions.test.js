@@ -238,6 +238,7 @@ test('companion rejects fragmented or >125-byte control frames with close 1002',
   const writes = [];
   const client = {
     alive: true,
+    authenticated: true,
     buf: Buffer.alloc(0),
     socket: {
       write: (b) => { writes.push(Buffer.from(b)); return true; },

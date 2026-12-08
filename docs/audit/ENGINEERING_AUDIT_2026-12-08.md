@@ -7,6 +7,11 @@ adds this file; M2 has a written proposal in
 [PAIRING_TOKEN_PROPOSAL_2026-12-08.md](PAIRING_TOKEN_PROPOSAL_2026-12-08.md).
 The rest are open or wait on owner decisions.
 
+Second follow-up (same day): M2 and L1 are implemented as described in the
+"As built" section of the pairing proposal (separate derived keys, challenge
+login for phones, one-time short codes with per-address waits, signed family
+commands).
+
 Baseline: the requested `review/ENGINEERING-AUDIT-20261127.md` does not exist on `main` or any pushed branch. The most recent audit in the repo is `docs/audit/PRODUCTION_AUDIT_2026-11-25.md` (v11.3.0), so that is the baseline used here.
 
 ## Checks run on main

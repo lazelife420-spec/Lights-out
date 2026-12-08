@@ -42,6 +42,7 @@ function makeClient() {
   const writes = [];
   const client = {
     alive: true,
+    authenticated: true,
     buf: Buffer.alloc(0),
     socket: {
       write: (b) => { writes.push(Buffer.from(b)); return true; },

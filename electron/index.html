@@ -1845,11 +1845,15 @@
                 <div>
                   <p class="pairing-label">Short pairing code:</p>
                   <code id="remote-short-code" class="pairing-code-short"></code>
+                  <p id="remote-short-code-hint" class="pairing-label">Works for one phone, for 10 minutes.</p>
                 </div>
                 <button type="button" id="btn-regen-token" class="btn-secondary btn-compact">Regenerate</button>
               </div>
             </div>
 
+            <p id="remote-legacy-link" class="set-failed-attempts" style="display:none">
+              A phone is still opening the old pairing link. Update the Lights Out app on that phone, or press Regenerate and pair it again.
+            </p>
             <p id="remote-failed-attempts" class="set-failed-attempts" style="display:none">
               <span id="remote-failed-attempts-text"></span> &mdash; don't recognize it? Hit Regenerate above.
             </p>

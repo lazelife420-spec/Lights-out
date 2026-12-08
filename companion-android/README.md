@@ -98,7 +98,7 @@ hardware testing. The broader platform roadmap is in [docs/ROADMAP.md](../docs/R
 ## PC connection
 
 The desktop app serves the companion over **plain HTTP on your LAN**
-(`http://PC-IP:58732/?t=TOKEN`). Browsers refuse to install that as a standalone
+(`http://PC-IP:58732/?host=…#k=PHONE_KEY`; the key is in the fragment, so it is never sent over the network). Browsers refuse to install that as a standalone
 PWA — and a Trusted Web Activity (TWA) refuses to wrap it — because installability
 requires a **secure context (HTTPS)**, which a rotating LAN IP can't provide. A
 native WebView is not subject to that rule: it just loads the URL. The companion
@@ -210,7 +210,7 @@ ADB, just hit Run and skip the manual install.)
    (it reads **Open PC controls** once paired). For PC control,
    enable **Same Wi-Fi** in the desktop Phone Companion settings (it shows a QR).
 3. Tap **Scan QR code** and point the camera at it — the app pairs and connects
-   automatically. (Or paste/type the `http://PC-IP:58732/?t=TOKEN` link and tap
+   automatically. (Or paste/type the `http://PC-IP:58732/…#k=PHONE_KEY` link and tap
    **Connect**.)
 4. To repoint at a different PC later: **⋮ menu → Change PC / URL**.
 5. Use the **PC controls** screen's back arrow to return to your phone timer.

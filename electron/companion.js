@@ -24,8 +24,15 @@ let startGeneration = 0;
 let idempotencyRegistry = new IdempotencyRegistry();
 let currentStateRevision = 0;
 
-// Pairing token required from every client. Empty = no listener may bind.
-let expectedToken = '';
+// Phone key derived from the master pairing secret (remoteControl.derivePhoneKey).
+// The master itself is never kept here. Phones prove they hold this key by
+// answering a fresh challenge; they never send it. Empty = no listener may bind.
+let phoneKey = '';
+// Sockets that completed the HTTP upgrade but have not answered the challenge
+// yet. They get no hello, no state and no commands, and they are not counted
+// as connected phones.
+const pendingClients = new Set();
+const AUTH_TIMEOUT_MS = 10000;
 let bindHost = '127.0.0.1';
 
 // Connection status exposed to the desktop UI. Updated on each connect/disconnect.
@@ -40,29 +47,39 @@ let status = {
   errorCode: '',
   errorMessage: '',
   failedAttempts: 0,
-  lastFailedIp: ''
+  lastFailedIp: '',
+  legacyLinkSeen: false
 };
 
-// Failed-pairing-attempt counter, purely informational -- not a lockout. Resets
-// whenever the server (re)starts, e.g. after the user regenerates the pairing
-// code, so a burst of failures from the user's own device reconnecting with a
-// now-stale cached token doesn't linger as a false "someone's trying to get
-// in" signal after they've already moved on. Deliberately no rate limiting or
-// IP banning here: the 192-bit token already makes guessing infeasible, and a
-// hard lockout would risk locking out the user's own device on a fat-fingered
-// pairing code. This exists purely so the desktop UI can surface the fact
-// that *something* has been failing, for the user to react to (e.g. by
-// regenerating) if it's unexpected.
+// Failed-pairing-attempt counter, purely informational. Resets whenever the
+// server (re)starts, e.g. after the user regenerates the pairing code, so a
+// burst of failures from the user's own phone reconnecting with a stale key
+// doesn't linger as a false alarm. The 256-bit phone key cannot be guessed, so
+// a wrong challenge answer is never rate limited; only short-code guesses are
+// (per address, self-clearing, see SHORT_CODE_* below). The count exists so
+// the desktop UI can show that *something* has been failing.
 let failedAttempts = 0;
 let lastFailedIp = '';
 let failedEmitTimer = null;
 let lastFailedEmitAt = 0;
 const FAILED_ATTEMPT_EMIT_THROTTLE_MS = 500;
-const SHORT_CODE_LENGTH = 6;
 const SHORT_CODE_PATTERN = /^[0-9A-F]{6}$/;
-const SHORT_CODE_MAX_FAILURES = 5;
 const SHORT_CODE_BODY_MAX_BYTES = 512;
-let shortCodeFailedAttempts = 0;
+// The short code is its own random value with a short life: it expires after
+// 10 minutes, is replaced after one successful pairing, and is replaced after
+// 10 wrong guesses (so nobody can keep guessing the same code). Wrong guesses
+// slow down only the address that made them, and that clears itself, so one
+// device on the network can no longer lock pairing for everyone (audit L1).
+const SHORT_CODE_TTL_MS = 10 * 60 * 1000;
+const SHORT_CODE_MAX_FAILURES = 10;
+const SHORT_CODE_BACKOFF_AFTER = 3;
+const SHORT_CODE_BACKOFF_BASE_MS = 30 * 1000;
+const SHORT_CODE_BACKOFF_MAX_MS = 5 * 60 * 1000;
+const SHORT_CODE_ADDRESS_FORGET_MS = 15 * 60 * 1000;
+const SHORT_CODE_MAX_TRACKED_ADDRESSES = 256;
+let pairingCode = null; // { code, expiresAt, failures }
+const shortCodeAddressFailures = new Map(); // address -> { failures, blockedUntil, lastAt }
+let now = () => Date.now();
 
 // Computes the RFC 6455 Sec-WebSocket-Accept value for a client key. The magic
 // GUID must be exactly this string — a wrong GUID produces an accept that every
@@ -80,9 +97,13 @@ function tokenFromUrl(url) {
   catch { return ''; }
 }
 
-function pairCheckStatus(provided, expected) {
-  if (!expected) return 401;
-  if (!provided || !remoteControl.tokensMatch(provided, expected)) return 403;
+// /pair-check is a reachability preflight. A current phone never sends a key
+// here. A request that still carries `?t=` comes from a page loaded before the
+// pairing update; 403 sends that page to its pairing screen ("Pairing
+// expired"), and the next load of the page migrates the phone by itself.
+function pairCheckStatus(hasLegacyToken, ready) {
+  if (!ready) return 401;
+  if (hasLegacyToken) return 403;
   return 204;
 }
 
@@ -99,22 +120,72 @@ function normalizeShortCode(code) {
   return typeof code === 'string' ? code.trim().toUpperCase() : '';
 }
 
-function expectedShortCode(expected) {
-  const prefix = typeof expected === 'string' ? expected.trim().slice(0, SHORT_CODE_LENGTH).toUpperCase() : '';
-  return SHORT_CODE_PATTERN.test(prefix) ? prefix : '';
-}
-
-function shortPairExchange(code, expected, failedCount = shortCodeFailedAttempts) {
+// Pure decision for one short-code exchange. `addressEntry` is the caller's
+// backoff record for the requesting address (or null).
+function shortPairExchange(code, { key = '', currentCode = null, addressEntry = null, at = Date.now() } = {}) {
   if (typeof code !== 'string') return { statusCode: 400, error: 'INVALID_REQUEST' };
-  if (!expected) return { statusCode: 401, error: 'COMPANION_NOT_READY' };
-  const shortCode = expectedShortCode(expected);
-  if (!shortCode) return { statusCode: 403, error: 'SHORT_CODE_UNAVAILABLE' };
-  if (failedCount >= SHORT_CODE_MAX_FAILURES) return { statusCode: 429, error: 'SHORT_CODE_LOCKED' };
+  if (!key) return { statusCode: 401, error: 'COMPANION_NOT_READY' };
+  if (addressEntry && addressEntry.blockedUntil > at) {
+    return { statusCode: 429, error: 'SHORT_CODE_BACKOFF', retryAfterSeconds: Math.max(1, Math.ceil((addressEntry.blockedUntil - at) / 1000)) };
+  }
+  if (!currentCode || !SHORT_CODE_PATTERN.test(currentCode.code || '') || currentCode.expiresAt <= at) {
+    return { statusCode: 403, error: 'SHORT_CODE_UNAVAILABLE' };
+  }
   const normalized = normalizeShortCode(code);
-  if (!SHORT_CODE_PATTERN.test(normalized) || !remoteControl.tokensMatch(normalized, shortCode)) {
+  if (!SHORT_CODE_PATTERN.test(normalized) || !remoteControl.tokensMatch(normalized, currentCode.code)) {
     return { statusCode: 403, error: 'INVALID_SHORT_CODE' };
   }
-  return { statusCode: 200, token: expected };
+  return { statusCode: 200, key };
+}
+
+function shortCodeBackoffMs(failures) {
+  if (failures < SHORT_CODE_BACKOFF_AFTER) return 0;
+  const steps = failures - SHORT_CODE_BACKOFF_AFTER;
+  return Math.min(SHORT_CODE_BACKOFF_MAX_MS, SHORT_CODE_BACKOFF_BASE_MS * Math.pow(2, Math.min(steps, 10)));
+}
+
+let pairingCodeTimer = null;
+function issuePairingCode() {
+  if (pairingCodeTimer) { clearTimeout(pairingCodeTimer); pairingCodeTimer = null; }
+  pairingCode = phoneKey
+    ? { code: remoteControl.generateShortCode(), expiresAt: now() + SHORT_CODE_TTL_MS, failures: 0 }
+    : null;
+  if (pairingCode) {
+    // Replace the code on screen when it expires, not only on the next read.
+    pairingCodeTimer = setTimeout(() => {
+      pairingCodeTimer = null;
+      if (!phoneKey) return;
+      issuePairingCode();
+      updateStatus();
+    }, SHORT_CODE_TTL_MS);
+    pairingCodeTimer.unref?.();
+  }
+  return pairingCode;
+}
+
+// The code the desktop shows right now. Replaced automatically once expired.
+function currentPairingCode() {
+  if (!phoneKey) return null;
+  if (!pairingCode || pairingCode.expiresAt <= now()) issuePairingCode();
+  return pairingCode;
+}
+
+function getPairingCode() {
+  const current = currentPairingCode();
+  return current ? { code: current.code, expiresAt: current.expiresAt } : { code: '', expiresAt: 0 };
+}
+
+function pruneShortCodeAddresses(at) {
+  for (const [address, entry] of shortCodeAddressFailures) {
+    if (at - entry.lastAt > SHORT_CODE_ADDRESS_FORGET_MS && entry.blockedUntil <= at) shortCodeAddressFailures.delete(address);
+  }
+  while (shortCodeAddressFailures.size > SHORT_CODE_MAX_TRACKED_ADDRESSES) {
+    shortCodeAddressFailures.delete(shortCodeAddressFailures.keys().next().value);
+  }
+}
+
+function remoteAddressOf(socket) {
+  return String((socket && socket.remoteAddress) || '').replace(/^::ffff:/, '');
 }
 
 function computeStatus(patch = {}) {
@@ -176,7 +247,7 @@ function upgradeHandler(req, socket, head) {
   const key = req.headers['sec-websocket-key'];
   if (!key) { socket.destroy(); return; }
 
-  // Origin is not authentication (the token is), but a browser page from a
+  // Origin is not authentication (the challenge is), but a browser page from a
   // different host should never be allowed to drive the control plane. Non-
   // browser clients (health probes, the Android WebView without an Origin)
   // send none and are unaffected.
@@ -186,21 +257,15 @@ function upgradeHandler(req, socket, head) {
     return;
   }
 
-  const token = tokenFromUrl(req.url);
-
-  // Reject any client that does not present the correct pairing token before
-  // the WebSocket handshake, so the browser sees a proper HTTP 401/403 instead
-  // of an ambiguous WebSocket close code.
-  if (!expectedToken) {
-    writeHttpResponse(socket, '401 Unauthorized', { 'WWW-Authenticate': 'Bearer' }, 'Unauthorized');
+  if (!phoneKey) {
+    writeHttpResponse(socket, '401 Unauthorized', {}, 'Unauthorized');
     return;
   }
-  if (!token) {
-    recordFailedAttempt(socket);
-    writeHttpResponse(socket, '401 Unauthorized', { 'WWW-Authenticate': 'Bearer' }, 'Unauthorized');
-    return;
-  }
-  if (!remoteControl.tokensMatch(token, expectedToken)) {
+  // No secret travels in the upgrade request any more. A page from before the
+  // pairing update still appends ?t=; refuse it so that page shows its
+  // re-pair screen instead of putting a secret on the network again.
+  if (tokenFromUrl(req.url)) {
+    noteLegacyLink();
     recordFailedAttempt(socket);
     writeHttpResponse(socket, '403 Forbidden', {}, 'Forbidden');
     return;
@@ -221,7 +286,7 @@ function upgradeHandler(req, socket, head) {
   }
 
   // Cap concurrent clients so a misbehaving LAN device can't exhaust sockets.
-  if (clients.size >= MAX_CLIENTS) {
+  if (clients.size + pendingClients.size >= MAX_CLIENTS) {
     writeHttpResponse(socket, '503 Service Unavailable', {}, 'Service Unavailable');
     return;
   }
@@ -234,7 +299,83 @@ function upgradeHandler(req, socket, head) {
   );
 
   const initialBuf = head && head.length ? Buffer.from(head) : Buffer.alloc(0);
-  const client = { socket, alive: true, awaitingPong: false, buf: initialBuf, token, waiterCleanups: new Set() };
+  const client = {
+    socket,
+    alive: true,
+    awaitingPong: false,
+    buf: initialBuf,
+    token: '',
+    authenticated: false,
+    nonce: remoteControl.generateChallengeNonce(),
+    authTimer: null,
+    waiterCleanups: new Set()
+  };
+  pendingClients.add(client);
+  client.authTimer = setTimeout(() => {
+    client.authTimer = null;
+    // Slow or silent: not proof of a wrong key, so the phone just retries.
+    if (!client.authenticated && client.alive) closeClient(client, 4000);
+  }, AUTH_TIMEOUT_MS);
+  client.authTimer.unref?.();
+
+  // Challenge first. Nothing else is sent until the phone proves the key.
+  try {
+    client.socket.write(encodeWS(JSON.stringify({
+      type: 'challenge',
+      auth: 'hmac-sha256-v1',
+      nonce: client.nonce,
+      desktopVersion: APP_VERSION
+    })));
+  } catch { /* socket already gone; close handler cleans up */ }
+
+  socket.on('data', (chunk) => {
+    if (!client.alive) return;
+    client.awaitingPong = false;
+    client.buf = client.buf.length ? Buffer.concat([client.buf, chunk]) : chunk;
+    if (client.buf.length > MAX_BUFFER) { closeClient(client, 1009); return; }
+    consumeFrames(client);
+  });
+
+  socket.on('close', () => { forgetClient(client); updateStatus(); });
+  socket.on('error', () => { forgetClient(client); updateStatus(); });
+
+  if (client.buf.length > MAX_BUFFER) {
+    closeClient(client, 1009);
+  } else if (client.buf.length > 0) {
+    consumeFrames(client);
+  }
+}
+
+function forgetClient(client) {
+  cleanupClientWaiters(client);
+  if (client.authTimer) { clearTimeout(client.authTimer); client.authTimer = null; }
+  client.alive = false;
+  clients.delete(client);
+  pendingClients.delete(client);
+}
+
+function noteLegacyLink() {
+  if (status.legacyLinkSeen) return;
+  updateStatus({ legacyLinkSeen: true });
+}
+
+// The only frame a pending client may send is { type: 'auth', proof }.
+// Anything else, or a wrong proof, closes the socket with 1008, which the
+// phone page shows as "Pairing expired" with the re-pair screen.
+function handlePendingFrame(client, payload) {
+  let raw = null;
+  try { raw = JSON.parse(payload.toString('utf8')); } catch { raw = null; }
+  const proof = raw && typeof raw === 'object' && raw.type === 'auth' ? raw.proof : null;
+  if (!phoneKey || !client.nonce || !remoteControl.verifyPhoneAuthProof(phoneKey, client.nonce, proof)) {
+    recordFailedAttempt(client.socket);
+    closeClient(client, 1008);
+    return;
+  }
+  if (client.authTimer) { clearTimeout(client.authTimer); client.authTimer = null; }
+  client.nonce = '';
+  client.authenticated = true;
+  client.token = phoneKey;
+  pendingClients.delete(client);
   clients.add(client);
 
   // Protocol hello: lets the phone detect a too-old desktop instead of
@@ -254,29 +395,13 @@ function upgradeHandler(req, socket, head) {
         'protocol-v3',
         'command-ack',
         'idempotency',
-        'pause-resume'
+        'pause-resume',
+        'challenge-auth'
       ]
     });
   } catch { /* hello is best-effort */ }
-
-  socket.on('data', (chunk) => {
-    if (!client.alive) return;
-    client.awaitingPong = false;
-    client.buf = client.buf.length ? Buffer.concat([client.buf, chunk]) : chunk;
-    if (client.buf.length > MAX_BUFFER) { closeClient(client, 1009); return; }
-    consumeFrames(client);
-  });
-
-  socket.on('close', () => { cleanupClientWaiters(client); client.alive = false; clients.delete(client); updateStatus(); });
-  socket.on('error', () => { cleanupClientWaiters(client); client.alive = false; clients.delete(client); updateStatus(); });
-
   updateStatus();
   emitter.emit('connect', client);
-  if (client.buf.length > MAX_BUFFER) {
-    closeClient(client, 1009);
-  } else if (client.buf.length > 0) {
-    consumeFrames(client);
-  }
 }
 
 // Minimal RFC 6455 frame reader. Consumes every complete frame currently held in
@@ -400,7 +525,7 @@ function handleV3Message(client, raw) {
     return;
   }
 
-  const clientToken = (client && typeof client.token === 'string' && client.token) ? client.token : expectedToken;
+  const clientToken = (client && typeof client.token === 'string' && client.token) ? client.token : phoneKey;
   const reg = idempotencyRegistry.register(clientToken, v3.command.requestId, v3.command.action, v3.canonicalPayload);
 
   if (reg.state === 'invalid') {
@@ -508,6 +633,7 @@ function dispatchFrame(client, opcode, fin, payload) {
   switch (opcode) {
     case 0x1: // text — the only message type the companion sends
       if (!fin) return; // fragmented messages are not used; ignore safely
+      if (!client.authenticated) { handlePendingFrame(client, payload); return; }
       try {
         const raw = JSON.parse(payload.toString('utf8'));
         if (isProtocolV3Message(raw)) {
@@ -535,8 +661,7 @@ function closeClient(client, code) {
     body.writeUInt16BE(code || 1000, 0);
     client.socket.write(encodeFrame(0x8, body));
   } catch { /* socket may already be gone */ }
-  client.alive = false;
-  clients.delete(client);
+  forgetClient(client);
   try { client.socket.end(); } catch {}
   setTimeout(() => { try { client.socket.destroy?.(); } catch {} }, 1000).unref?.();
   updateStatus();
@@ -604,6 +729,7 @@ function broadcast(data) {
 
 async function revokeClients() {
   idempotencyRegistry.clear();
+  for (const pending of [...pendingClients]) closeClient(pending, 1008);
   const targets = [...clients].filter(client => client.alive);
   const notice = encodeWS(JSON.stringify({ type: 'pairing-revoked' }));
   await Promise.all(targets.map(client => new Promise(resolve => {
@@ -713,17 +839,38 @@ async function handleShortPairRequest(req, res) {
       }
       return;
     }
-    const result = shortPairExchange(bodyResult.code, expectedToken, shortCodeFailedAttempts);
+    const at = now();
+    pruneShortCodeAddresses(at);
+    const address = remoteAddressOf(req.socket);
+    const addressEntry = shortCodeAddressFailures.get(address) || null;
+    const result = shortPairExchange(bodyResult.code, { key: phoneKey, currentCode: currentPairingCode(), addressEntry, at });
     if (result.statusCode === 200) {
-      shortCodeFailedAttempts = 0;
-      sendJsonResponse(res, 200, { ok: true, token: result.token });
+      shortCodeAddressFailures.delete(address);
+      // One code, one pairing.
+      issuePairingCode();
+      updateStatus();
+      sendJsonResponse(res, 200, { ok: true, key: result.key });
       return;
     }
     if (result.statusCode === 403 || result.statusCode === 429) {
-      if (result.statusCode === 403) shortCodeFailedAttempts += 1;
       recordFailedAttempt(req.socket || {});
-      const locked = result.statusCode === 429 || shortCodeFailedAttempts >= SHORT_CODE_MAX_FAILURES;
-      sendJsonResponse(res, result.statusCode, { ok: false, error: result.error, locked });
+      if (result.statusCode === 403) {
+        const entry = addressEntry || { failures: 0, blockedUntil: 0, lastAt: at };
+        entry.failures += 1;
+        entry.lastAt = at;
+        const backoff = shortCodeBackoffMs(entry.failures);
+        if (backoff) entry.blockedUntil = at + backoff;
+        shortCodeAddressFailures.delete(address);
+        shortCodeAddressFailures.set(address, entry);
+        if (pairingCode) {
+          pairingCode.failures += 1;
+          if (pairingCode.failures >= SHORT_CODE_MAX_FAILURES) { issuePairingCode(); updateStatus(); }
+        }
+        const retryAfterSeconds = backoff ? Math.ceil(backoff / 1000) : 0;
+        sendJsonResponse(res, 403, { ok: false, error: result.error, ...(retryAfterSeconds ? { retryAfterSeconds } : {}) });
+        return;
+      }
+      sendJsonResponse(res, 429, { ok: false, error: result.error, retryAfterSeconds: result.retryAfterSeconds });
       return;
     }
     sendJsonResponse(res, result.statusCode, { ok: false, error: result.error });
@@ -749,7 +896,9 @@ function requestHandler(req, res) {
     // preflight lets the phone distinguish an expired pairing code from an
     // offline PC without exposing state or accepting an unauthenticated
     // WebSocket connection.
-    const statusCode = pairCheckStatus(tokenFromUrl(req.url), expectedToken);
+    const hasLegacyToken = Boolean(tokenFromUrl(req.url));
+    const statusCode = pairCheckStatus(hasLegacyToken, Boolean(phoneKey));
+    if (hasLegacyToken) noteLegacyLink();
     if (statusCode !== 204) recordFailedAttempt(req.socket || {});
     res.writeHead(statusCode, { 'Cache-Control': 'no-store' });
     res.end();
@@ -760,6 +909,10 @@ function requestHandler(req, res) {
       }
     });
   } else if (pathOnly === '/' || pathOnly === '/index.html') {
+    // An older Android app reopens the page as /?t=<old token>. The page
+    // migrates itself, but the old link still sent that token over the
+    // network, so the desktop tells the owner to update that phone.
+    if (tokenFromUrl(req.url)) noteLegacyLink();
     // Serve the static shell as an inert pairing-only view. It contains no
     // secrets and all controls are disabled until the WebSocket control plane
     // (upgradeHandler) validates the pairing token. This lets a phone load the
@@ -855,13 +1008,13 @@ function probeHttpStatus(host, port, pathName, expectedStatus, errorCode, label)
   });
 }
 
-function probeWebSocket(host, port, token) {
+function probeWebSocket(host, port) {
   return new Promise((resolve, reject) => {
     const key = Buffer.from(require('crypto').randomBytes(16)).toString('base64');
     const req = http.request({
       host,
       port,
-      path: `/?t=${encodeURIComponent(token)}`,
+      path: '/',
       timeout: 3000,
       agent: false,
       headers: {
@@ -887,26 +1040,28 @@ function probeWebSocket(host, port, token) {
   });
 }
 
-async function probeHostReadiness(host, port, token) {
+async function probeHostReadiness(host, port) {
   await probeHttpStatus(host, port, '/health', 204, 'HTTP_HEALTH_FAILED', 'Health probe');
-  await probeHttpStatus(host, port, `/pair-check?t=${encodeURIComponent(token)}`, 204, 'PAIR_CHECK_FAILED', 'Pairing preflight');
-  await probeWebSocket(host, port, token);
+  await probeHttpStatus(host, port, '/pair-check', 204, 'PAIR_CHECK_FAILED', 'Pairing preflight');
+  await probeWebSocket(host, port);
 }
 
-function probeReadiness(port, token, probeHost, bindHost = '127.0.0.1') {
+function probeReadiness(port, _unused, probeHost, bindHost = '127.0.0.1') {
   // Probe only what the listener actually claims to serve. A wildcard bind is
   // proven via loopback plus the advertised LAN address; a single-IP bind is
   // proven on that address (loopback correctly refuses there).
   const hosts = bindHost === '0.0.0.0'
     ? ['127.0.0.1', ...(probeHost && probeHost !== '127.0.0.1' ? [probeHost] : [])]
     : [bindHost];
-  return Promise.all(hosts.map(host => probeHostReadiness(host, port, token)));
+  return Promise.all(hosts.map(host => probeHostReadiness(host, port)));
 }
 
 function start(opts = {}) {
   if (server) return Promise.resolve(getStatus());
   const generation = ++startGeneration;
-  expectedToken = String(opts.token || '');
+  // opts.token is the master pairing secret. Only the derived phone key is kept.
+  phoneKey = opts.token ? remoteControl.derivePhoneKey(String(opts.token)) : '';
+  if (typeof opts.now === 'function') now = opts.now;
   bindHost = opts.host || '127.0.0.1';
   const port = opts.port || PWA_PORT;
   const probeHost = opts.probeHost || '';
@@ -914,10 +1069,12 @@ function start(opts = {}) {
   // Fresh start (including a regenerated token) clears the failed-attempt
   // count -- see recordFailedAttempt's comment for why this isn't a lockout.
   failedAttempts = 0;
-  shortCodeFailedAttempts = 0;
   lastFailedIp = '';
+  shortCodeAddressFailures.clear();
+  status = { ...status, legacyLinkSeen: false };
+  issuePairingCode();
   // Never expose a listener without a pairing token.
-  if (!expectedToken) return Promise.resolve(getStatus());
+  if (!phoneKey) return Promise.resolve(getStatus());
   const instance = http.createServer(requestHandler);
   server = instance;
   instance.on('upgrade', upgradeHandler);
@@ -958,7 +1115,7 @@ function start(opts = {}) {
       updateStatus({ running: true, ready: false, host: bindHost, port, failed: false, errorCode: '', errorMessage: '' });
       startHeartbeat();
       try {
-        await readinessProbe(port, expectedToken, probeHost, bindHost);
+        await readinessProbe(port, '', probeHost, bindHost);
         if (generation !== startGeneration || server !== instance) return resolve(getStatus());
         console.log(`Companion PWA ready on ${bindHost}:${port}`);
         updateStatus({ running: true, ready: true, host: bindHost, port, failed: false, connected: clients.size > 0, failedAttempts, lastFailedIp });
@@ -988,14 +1145,17 @@ function stop() {
   startGeneration++;
   const instance = server;
   server = null;
-  expectedToken = '';
-  shortCodeFailedAttempts = 0;
+  phoneKey = '';
+  pairingCode = null;
+  if (pairingCodeTimer) { clearTimeout(pairingCodeTimer); pairingCodeTimer = null; }
+  shortCodeAddressFailures.clear();
   stopHeartbeat();
-  for (const client of clients) {
-    cleanupClientWaiters(client);
+  for (const client of [...clients, ...pendingClients]) {
+    forgetClient(client);
     try { client.socket.destroy(); } catch {}
   }
   clients.clear();
+  pendingClients.clear();
   updateStatus({ running: false, ready: false, clients: 0, connected: false, failed: false, errorCode: '', errorMessage: '' });
   if (!instance) return Promise.resolve();
 
@@ -1052,7 +1212,12 @@ module.exports = {
   computeAccept,
   pairCheckStatus,
   shortPairExchange,
+  shortCodeBackoffMs,
+  getPairingCode,
   SHORT_CODE_MAX_FAILURES,
+  SHORT_CODE_TTL_MS,
+  SHORT_CODE_BACKOFF_AFTER,
+  AUTH_TIMEOUT_MS,
   // Exposed for unit testing the hand-rolled RFC 6455 frame codec. These are
   // pure with respect to the (test-supplied) client object; consumeFrames /
   // dispatchFrame only read/write client.buf, client.alive, and client.socket.
