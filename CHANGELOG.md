@@ -98,6 +98,14 @@
   way). Hovering shows MIN and HR beside the ring, and the readout names the
   side while you drag, with the live length and end time. Arrow keys and Page
   Up/Down are unchanged. The duration box now fits three digits.
+- Goodnight pre-check: when you tap **Put the house to bed** on a real run,
+  Lights Out first refreshes the Mode's plan and asks your WiZ or Hue lights
+  whether they answer (a read only; nothing changes). If any are offline, you
+  hear a low two-note heads-up and the notice says so ("Heads up: 2 of 3
+  lights did not answer just now."). Otherwise you hear the usual start notes.
+  Sounds follow the Sound setting. Test Mode reads nothing from the lights. The
+  check never holds the tap for more than 2.5 seconds; a slow read says
+  nothing. Steps the card already shows as not set up are not repeated.
 - One tap: the Timer screen now leads with one big **Put the house to bed**
   button. It runs your first whole-house Mode through the same path as Modes ›
   Whole house › Start, and the card says line by line what will happen (this
