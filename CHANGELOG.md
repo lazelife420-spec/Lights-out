@@ -2,6 +2,14 @@
 
 ## Unreleased (planned for v11.8.0, after the owner tags v11.7.0)
 
+- Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
+  and in Settings › Appearance. Digital is the time in large numbers (the old
+  "Countdown ring" choice), Analog is clock hands only, Hybrid is the hands
+  with the time in numbers in the lower dial. Clock Studio gains **Show as
+  Analog / Hybrid**, and Use this face keeps that choice instead of forcing
+  Analog. A leftover "hybrid" from the old default still opens as Digital;
+  only a Hybrid picked in this version counts (`clockHybrid`). The phone's
+  Timer page offers Countdown, Analog and Hybrid too (stored on the phone).
 - Timer dial: drag up or down on the **left half** of the idle ring to set
   minutes, on the **right half** to set whole hours (scroll works the same
   way). Hovering shows MIN and HR beside the ring, and the readout names the

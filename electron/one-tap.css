@@ -226,3 +226,20 @@ body.mini-mode .ring-container .dial-half { display: none; }
 
 /* Hours dragging makes three-digit minute counts common; keep them readable. */
 body .plan-field .setup-row input#timer-input { width: 78px; }
+
+/* v11.8 Clock Studio: Show as Analog / Hybrid, styled like the Timer page choice. */
+.cs-show-as { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 10px auto 2px; padding: 3px; width: fit-content; border: 1px solid var(--border-color); border-radius: var(--radius-pill, 999px); }
+.cs-show-as-label { padding: 0 8px 0 10px; color: var(--text-secondary); font: 600 11px/1.2 var(--font-instrument, 'Segoe UI', system-ui, sans-serif); }
+.cs-show-as-choice { min-height: 28px; padding: 5px 12px; border: 0; border-radius: var(--radius-pill, 999px); background: none; color: var(--text-secondary); font: 600 11px/1.2 var(--font-instrument, 'Segoe UI', system-ui, sans-serif); cursor: pointer; }
+.cs-show-as-choice[aria-pressed="true"] { color: var(--text-primary); background: rgba(var(--accent-rgb, 155, 147, 214), 0.16); }
+.cs-show-as-choice:hover { color: var(--text-primary); }
+.cs-show-as-choice:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+
+/* v11.8 Hybrid: the time in numbers in the lower dial, in the app's title face. */
+svg.analog-clock .analog-digital {
+  font-family: var(--font-title, var(--font-instrument, 'Segoe UI', system-ui, sans-serif));
+  font-size: 10px; font-weight: 400; letter-spacing: 0.04em;
+  fill: var(--clock-text-color, #eef3f8); text-shadow: none;
+  stroke: var(--clock-dial-color, #10151c); stroke-width: 2.6px; stroke-opacity: 0.9;
+  font-variant-numeric: tabular-nums lining-nums;
+}

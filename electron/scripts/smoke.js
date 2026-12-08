@@ -4574,7 +4574,7 @@ checkAsync('P13 settings fix: live writes carry only their own keys; Save drops 
   vm.runInContext(`${rendererJs.match(/const CLOCK_PREF_KEYS = [^\n]*\n/)[0]} this.run = async () => ${rendererJs.slice(clockStart, ci + 1)};`, clockBox);
   await clockBox.run();
   const clockApp = clockBox.sent[0]?.app || {};
-  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 14, 'persistClockPrefs sends only the fourteen clock keys');
+  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 15, 'persistClockPrefs sends only the fifteen clock keys (v11.8 adds clockHybrid)');
   assert(!('action' in clockApp) && !('focusBlocklist' in clockApp) && !Object.keys(clockApp).some(k => /OnDim$/.test(k)), 'persistClockPrefs never sends action, focusBlocklist or *OnDim');
   clockBox.api.saveAppSettings = async () => { throw new Error('disk full'); };
   await clockBox.run();

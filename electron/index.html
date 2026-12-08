@@ -558,7 +558,7 @@
               </g>
               <circle class="analog-cap" cx="50" cy="50" r="2.4"/>
               <circle class="analog-cap-second" cx="50" cy="50" r="1.1"/>
-              <text class="analog-digital" id="analog-digital" x="50" y="68" text-anchor="middle"></text>
+              <text class="analog-digital" id="analog-digital" x="50" y="72" text-anchor="middle"></text>
               <text class="analog-date" id="analog-date" x="50" y="78" text-anchor="middle"></text>
             </svg>
             <div class="time-main" id="timer-main" role="timer" aria-atomic="true">--:--</div>
@@ -591,8 +591,9 @@
           <button class="fullscreen-clock-btn" id="btn-fullscreen-clock" title="Full screen clock" aria-label="Full screen clock" style="display:none"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span>Full screen</span></button>
         </div>
         <div class="clock-face-controls" id="clock-face-controls" role="group" aria-label="Idle clock face" hidden>
-          <button type="button" class="clock-face-choice" data-clock-choice="digital" aria-pressed="true">Countdown ring</button>
-          <button type="button" class="clock-face-choice" data-clock-choice="analog" aria-pressed="false">Analog clock</button>
+          <button type="button" class="clock-face-choice" data-clock-choice="digital" aria-pressed="true" title="The time in large numbers">Digital</button>
+          <button type="button" class="clock-face-choice" data-clock-choice="analog" aria-pressed="false" title="Clock hands only">Analog</button>
+          <button type="button" class="clock-face-choice" data-clock-choice="hybrid" aria-pressed="false" title="Clock hands with the time in numbers">Hybrid</button>
         </div>
       </section>
 
@@ -2391,10 +2392,11 @@
           <div class="option-group">
             <label for="cz-clockface">Clock face <span class="set-live-tag">Applies now</span></label>
             <select id="cz-clockface" data-live="1">
-              <option value="digital" selected>Countdown ring</option>
-              <option value="analog">Analog clock</option>
+              <option value="digital" selected>Digital: the time in large numbers</option>
+              <option value="analog">Analog: clock hands only</option>
+              <option value="hybrid">Hybrid: clock hands with the time in numbers</option>
             </select>
-            <p class="set-hint">The clock appears while idle. Running timers always show time remaining.</p>
+            <p class="set-hint">The clock appears while idle. Running timers always show time remaining. Analog and Hybrid use your Clock Studio face.</p>
           </div>
 
           <div class="option-group">
@@ -2684,8 +2686,14 @@
               </g>
               <circle class="analog-cap" cx="50" cy="50" r="2.4"/>
               <circle class="analog-cap-second" cx="50" cy="50" r="1.1"/>
+              <text class="analog-digital" x="50" y="72" text-anchor="middle"></text>
               <text class="analog-date" x="50" y="70" text-anchor="middle"></text>
             </svg>
+          </div>
+          <div class="cs-show-as" role="group" aria-label="Show this face as">
+            <span class="cs-show-as-label">Show as</span>
+            <button type="button" class="cs-show-as-choice" data-show-as="analog" aria-pressed="true">Analog</button>
+            <button type="button" class="cs-show-as-choice" data-show-as="hybrid" aria-pressed="false">Hybrid</button>
           </div>
           <div class="cs-time">
             <div class="set-range-head"><label for="cs-time">Preview time</label><span id="cs-time-val">Now</span></div>

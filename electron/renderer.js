@@ -1258,7 +1258,7 @@ function actionLabel(action = state.action) {
 
 // The keys persistClockPrefs writes (a live clock control never carries the
 // rest of collectAppSettings()).
-const CLOCK_PREF_KEYS = ['clockFace', 'clockStyle', 'clockDial', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep'];
+const CLOCK_PREF_KEYS = ['clockFace', 'clockHybrid', 'clockStyle', 'clockDial', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep'];
 
 // -- What still runs in Test Mode (UI-R3 Fire 02) ------------------------------
 // Test Mode rehearses the in-app scene and skips automatic external effects (see
@@ -3423,7 +3423,9 @@ function syncTimerNameDefault() {
 function updateWallClock(now = new Date(), idleClockVisible = false) {
   const line = document.getElementById('timer-wall-clock');
   if (!line) return;
-  line.hidden = !(state.running || state.paused || (idleClockVisible && ['analog', 'hybrid'].includes(state.clockFace)));
+  // Idle, Analog is hands only and Hybrid draws the time inside the dial, so
+  // the "Now" line is for running and paused sessions.
+  line.hidden = !(state.running || state.paused) || idleClockVisible;
   setTextIfChanged(line, `Now ${formatIdleClockTime(now, false)}`);
 }
 
@@ -3478,9 +3480,9 @@ function render() {
     }
     if (showAnalog) {
       updateAnalogHands(now);
-      // The hybrid readout moved off the hands (P06): it reads "Now HH:MM"
-      // under the dial instead, so nothing is drawn over the hands.
-      if (els.analogDigital) els.analogDigital.textContent = '';
+      // Hybrid (v11.8): the digital time sits in the lower dial, haloed so a
+      // passing hand never hides it. Analog is hands only.
+      if (els.analogDigital) els.analogDigital.textContent = face === 'hybrid' ? timeText : '';
       if (els.analogDate) els.analogDate.textContent = compactDateText;
     }
     // Pure analog and hybrid draw no digital text in the disc; digital shows the full time.
@@ -6037,7 +6039,7 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
 
   if (els.czClockFace) {
     els.czClockFace.addEventListener('change', () => {
-      state.clockFace = els.czClockFace.value === 'analog' ? 'analog' : 'digital';
+      state.clockFace = CLOCK_FACES.includes(els.czClockFace.value) ? els.czClockFace.value : 'digital';
       updateClockStyleVisibility();
       render();
       persistClockPrefs();
@@ -6046,7 +6048,7 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
 
   document.querySelectorAll('[data-clock-choice]').forEach(button => {
     button.addEventListener('click', () => {
-      if (button.dataset.clockChoice !== state.clockFace) cycleClockFace();
+      if (button.dataset.clockChoice !== state.clockFace) setClockFace(button.dataset.clockChoice);
     });
   });
 
@@ -7012,15 +7014,18 @@ function updateLightsUIFromState() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function cycleClockFace() {
-  const order = ['digital', 'analog'];
-  const idx = order.indexOf(state.clockFace);
-  const next = order[(idx + 1) % order.length];
+  const idx = CLOCK_FACES.indexOf(state.clockFace);
+  setClockFace(CLOCK_FACES[(idx + 1) % CLOCK_FACES.length]);
+}
+
+function setClockFace(face) {
+  const next = CLOCK_FACES.includes(face) ? face : 'digital';
   state.clockFace = next;
   if (els.czClockFace) els.czClockFace.value = next;
   updateClockStyleVisibility();
   render();
   // Only the clock face: never flush a staged Settings form from a shortcut.
-  try { api.saveAppSettings({ app: { clockFace: next } }); } catch (_) { /* no-op */ }
+  try { api.saveAppSettings({ app: { clockFace: next, clockHybrid: next === 'hybrid' } }); } catch (_) { /* no-op */ }
 }
 
 api.onTimerUpdate(applyTimerPayload);

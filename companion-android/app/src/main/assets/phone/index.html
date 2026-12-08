@@ -58,12 +58,13 @@
             <strong id="time" role="timer" aria-live="off">30:00</strong>
             <span class="end-label" id="end">Ends with a reminder</span>
           </div>
-          <div class="analog" id="analog" hidden><svg class="face-clock" id="analog-face" viewBox="0 0 100 100" role="img" aria-label="Current time"></svg></div>
+          <div class="analog" id="analog" hidden><svg class="face-clock" id="analog-face" viewBox="0 0 100 100" role="img" aria-label="Current time"></svg><span class="analog-time" id="analog-time" hidden></span></div>
         </div>
 
         <div class="clock-choice" role="group" aria-label="Idle clock face">
           <button id="countdown" type="button" class="selected" aria-pressed="true">Countdown</button>
-          <button id="clock" type="button" aria-pressed="false">Analog clock</button>
+          <button id="clock" type="button" aria-pressed="false">Analog</button>
+          <button id="hybrid" type="button" aria-pressed="false">Hybrid</button>
           <button id="btn-clock-studio" class="studio-link" type="button" aria-haspopup="dialog">Clock Studio</button>
         </div>
 

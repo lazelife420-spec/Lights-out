@@ -168,9 +168,10 @@ system calls from the Electron main process, not as a separate app.) See
 - **Tray utility** - sit in the tray and show the current time while idle
   (Clock Mode), start common timers (28 min / 1 hour) and pause / resume / snooze /
   cancel straight from the tray, with the live countdown kept in the tray tooltip.
-- **Countdown ring and optional analog clock** - the countdown ring is the default.
-  Choose Analog clock beneath the idle dial or in Settings > Appearance; your
-  choice is remembered. Active timers always show time remaining, with a clear
+- **Digital, Analog or Hybrid idle clock** - Digital (the time in large numbers
+  inside the ring) is the default. Analog shows clock hands only; Hybrid shows the
+  hands with the time in numbers. Pick one beneath the idle dial, in Settings >
+  Appearance, or under Show as in Clock Studio; your choice is remembered. Active timers always show time remaining, with a clear
   end time or paused label. Clock size, 12/24-hour format, analog styles, hand
   color, and an optional second hand remain customizable.
 - **Wind-down phase** - ambient visuals (fireplace, rain, starfield, aurora),

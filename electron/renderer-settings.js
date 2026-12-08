@@ -12,8 +12,15 @@
 // (collectWifiGuardSettings/applyWifiGuardSettings read/write the
 // wifiSelectedDevices global declared there) and after renderer-ritual-focus.js
 // (setupWarningHandlers calls showOverrideModal, declared there).
-function normalizeClockFace(face) {
-  return face === 'analog' ? 'analog' : 'digital';
+// v11.8: Digital, Analog or Hybrid. 'hybrid' was the old default and was
+// retired to the ring, so a stored 'hybrid' counts only when it was picked
+// in v11.8 or later (clockHybrid: true); an old leftover stays Digital.
+/* exported CLOCK_FACES -- renderer.js uses the list */
+const CLOCK_FACES = ['digital', 'analog', 'hybrid'];
+function normalizeClockFace(face, hybridPicked = false) {
+  if (face === 'analog') return 'analog';
+  if (face === 'hybrid' && hybridPicked === true) return 'hybrid';
+  return 'digital';
 }
 
 /* exported collectWizSettings, applyWizSettings */
@@ -260,6 +267,7 @@ function collectAppSettings() {
       ? true
       : (typeof state.clockMode === 'boolean' ? state.clockMode : (els.chkClockMode?.checked ?? true)),
     clockFace: state.clockFace || els.czClockFace?.value || 'digital',
+    clockHybrid: (state.clockFace || els.czClockFace?.value) === 'hybrid',
     clockStyle: state.clockStyle || els.czClockStyle?.value || 'modern',
     clockDial: state.clockDial || els.czClockDial?.value || 'bars',
     clockFormat: state.clockFormat || els.czClockFormat?.value || 'auto',
@@ -343,7 +351,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   if (state.clockMode) state._clockDismissedByProfile = false; // explicit re-enable clears dismissal
   // The previous default was hybrid. Explicit analog choices remain analog;
   // missing, legacy-default and unknown values use the countdown ring.
-  state.clockFace = normalizeClockFace(app.clockFace);
+  state.clockFace = normalizeClockFace(app.clockFace, app.clockHybrid);
   if (els.czClockFace) els.czClockFace.value = state.clockFace;
   state.clockStyle = app.clockStyle || 'modern';
   state.clockDial = app.clockDial || 'bars';
