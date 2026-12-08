@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="light-experience.css">
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="clock-studio.css">
+  <script src="alarm-plan.js" defer></script>
   <script src="phone.js" defer></script>
   <script src="routine-model.js" defer></script>
   <script src="routine-transfer-ui.js" defer></script>
@@ -57,6 +58,19 @@
         </div>
 
         <div id="setup">
+          <div class="alarm-plan" id="alarm-plan" hidden>
+            <p id="alarm-plan-text"></p>
+            <div class="alarm-plan-row">
+              <label for="sleep-goal">Sleep goal</label>
+              <select id="sleep-goal">
+                <option value="420">7 h</option>
+                <option value="450">7 h 30 min</option>
+                <option value="480" selected>8 h</option>
+                <option value="540">9 h</option>
+              </select>
+              <button class="secondary" id="alarm-plan-use" type="button">Use</button>
+            </div>
+          </div>
           <div class="presets" role="group" aria-label="Reminder presets">
             <button type="button" data-minutes="15">15 min</button>
             <button type="button" data-minutes="30" class="selected">30 min</button>

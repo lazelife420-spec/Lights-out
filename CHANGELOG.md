@@ -2,6 +2,14 @@
 
 ## Unreleased (after v11.7.0)
 
+- Android Timer page: **plan from your next alarm.** When another app (usually
+  the Clock app) has an alarm set within 24 hours, the Timer page shows
+  "Your alarm is at 07:00. For 8 h of sleep, lights out at 23:00, in 2 h"
+  with a sleep goal (7, 7.5, 8 or 9 h, kept on the phone) and **Use** to set
+  that duration. Too late for the goal, it says how much sleep going now
+  gives. It only suggests; nothing starts until Start. Lights Out's own
+  alarms (First Light, calendar starts) are ignored. Not yet tried on a
+  phone.
 - Phone: the finished-timer notification now reads "Timer finished" and the
   finished screen says "Timer finished." instead of "Lights out. Stars up.";
   the foreground-service description says "phone timers", not "bedtime timers".

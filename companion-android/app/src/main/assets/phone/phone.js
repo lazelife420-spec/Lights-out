@@ -58,6 +58,7 @@
       $('arc').style.strokeDashoffset = String(active ? 100 - 100 * left / Math.max(1, state.totalSeconds) : finished ? 100 : 0);
     }
     if ($('setup')) $('setup').hidden = active || finished;
+    renderAlarmPlan(active || finished);
     const clockChoice = document.querySelector('.clock-choice');
     if (clockChoice) clockChoice.hidden = active || finished;
     if ($('active')) $('active').hidden = !active;
@@ -100,6 +101,22 @@
       text('pc', paired ? 'Open PC controls' : 'Pair PC');
     }
   }
+  // Plan from the phone's next alarm (alarm-plan.js). Suggests a duration only.
+  let alarmPlanMinutes = 0;
+  function renderAlarmPlan(busy) {
+    const box = $('alarm-plan');
+    if (!box || typeof PhoneAlarmPlan === 'undefined') return;
+    const goal = Number(localStorage.getItem('phone_sleep_goal')) || 480;
+    if ($('sleep-goal') && $('sleep-goal').value !== String(goal)) $('sleep-goal').value = String(goal);
+    const clock = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const p = busy || !state.nextAlarm ? null : PhoneAlarmPlan.plan(state.nextAlarm.alarmAtMs, Date.now(), goal, clock);
+    box.hidden = !p;
+    if (!p) return;
+    text('alarm-plan-text', p.text);
+    alarmPlanMinutes = p.minutes;
+    const use = $('alarm-plan-use');
+    if (use) { use.hidden = p.late; use.textContent = p.button || 'Use'; }
+  }
   window.phoneUI = {
     error,
     update(next) {
@@ -120,6 +137,8 @@
     }
   };
   if ($('minutes')) $('minutes').addEventListener('change', e => duration(e.target.value));
+  if ($('sleep-goal')) $('sleep-goal').addEventListener('change', e => { localStorage.setItem('phone_sleep_goal', String(Number(e.target.value) || 480)); render(); });
+  if ($('alarm-plan-use')) $('alarm-plan-use').onclick = () => { if (alarmPlanMinutes > 0) duration(alarmPlanMinutes); };
   if ($('less')) $('less').onclick = () => duration(minutes - 5);
   if ($('more')) $('more').onclick = () => duration(minutes + 5);
   document.querySelectorAll('[data-minutes]').forEach(el => { el.onclick = () => duration(el.dataset.minutes); });

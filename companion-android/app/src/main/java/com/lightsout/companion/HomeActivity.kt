@@ -358,6 +358,7 @@ class HomeActivity : AppCompatActivity() {
             .put("event", PhoneHomeStore.event(this)).put("upcoming", PhoneCalendar.upcoming(this))
             .put("routineOutcomes", PhoneRoutineOutcomes.display(this))
             .put("firstLight", PhoneFirstLight.statusJson(this))
+            .put("nextAlarm", AlarmPlan.json(this) ?: JSONObject.NULL)
             .put("handoffPairing", ReleaseGates.HANDOFF_PAIRING)
             .put("paired", !getSharedPreferences("lightsout", MODE_PRIVATE).getString("companion_token", null).isNullOrBlank())
         web.evaluateJavascript("window.phoneUI?.update($j)", null)
