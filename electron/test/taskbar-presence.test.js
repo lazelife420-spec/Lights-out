@@ -387,6 +387,7 @@ function mainSandbox({ qaPowerLock = false, dispatch } = {}) {
     updateTrayText() {},
     toggleMainWindow() {},
     startQuickTimer() {},
+    trayHouseModeItems: () => [],
     showNativeNotification: (_title, body) => log.notices.push(body),
     dispatchPowerAction: dispatch || (async options => { log.dispatched.push(options.action); return { success: true }; }),
     streaks: { recordEvent() {} },
