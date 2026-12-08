@@ -2076,7 +2076,7 @@ check('P03 truth: honest finale, footer truth bar, real hero facts, honest About
   assert(!step1.includes('&#x1F319;'), 'onboarding hero must be the lamp, not a moon emoji');
   const onboardSrc = fs.readFileSync(path.join(root, 'renderer-onboarding-updater.js'), 'utf8');
   assertMatch(p03FnBody(onboardSrc, 'hideOnboarding'), /app\.dryRun = onboardData\.runMode === 'test';[\s\S]*api\.saveAppSettings\(\{ app \}\);/, 'hideOnboarding must save the chosen dryRun with onboarded:true');
-  assertMatch(p03FnBody(onboardSrc, 'updateOnboardingUI'), /els\.onboardNext\.disabled = onboardStep >= 3 && !onboardData\.runMode;/, "\"Let's go\" stays disabled until a run mode is chosen");
+  assertMatch(p03FnBody(onboardSrc, 'updateOnboardingUI'), /els\.onboardNext\.disabled = onboardStep >= ONBOARD_STEPS && !onboardData\.runMode;/, 'Finish stays disabled until a run mode is chosen');
 
   // Ring colours tell the mode.
   assertMatch(css, /body\.phase-lastlight\.test-mode \.ring-progress \{ stroke: var\(--accent-amber\); \}/, 'Test Mode last light must be amber, never red');
@@ -4579,7 +4579,7 @@ checkAsync('P13 settings fix: live writes carry only their own keys; Save drops 
   vm.runInContext(`${rendererJs.match(/const CLOCK_PREF_KEYS = [^\n]*\n/)[0]} this.run = async () => ${rendererJs.slice(clockStart, ci + 1)};`, clockBox);
   await clockBox.run();
   const clockApp = clockBox.sent[0]?.app || {};
-  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 14, 'persistClockPrefs sends only the fourteen clock keys');
+  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 15, 'persistClockPrefs sends only the fifteen clock keys (v11.8 adds clockHybrid)');
   assert(!('action' in clockApp) && !('focusBlocklist' in clockApp) && !Object.keys(clockApp).some(k => /OnDim$/.test(k)), 'persistClockPrefs never sends action, focusBlocklist or *OnDim');
   clockBox.api.saveAppSettings = async () => { throw new Error('disk full'); };
   await clockBox.run();
