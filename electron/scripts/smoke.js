@@ -604,8 +604,19 @@ check('bedtime-reminder: runtime honors disabled state and avoids duplicate rend
   assertMatch(mainSrc, /minutesBefore: appSettings\.bedtimeReminderEnabled === false \? 0 : \(appSettings\.bedtimeReminderMinutes \|\| 15\)/, 'bedtime reminder startup should honor saved enabled state');
 });
 
+check('wifi-timers: the Schedule section ships, and a timer never uses the adapter or touches power', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  for (const file of ['wifiTimers.js', 'renderer-wifi-timers.js']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
+  const pageHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert(pageHtml.includes('id="sch-wifi-timers"') && pageHtml.includes('<script src="renderer-wifi-timers.js"></script>'), 'the Wi-Fi timers section must be on the Schedule page');
+  const engineSrc = fs.readFileSync(path.join(root, 'wifiTimers.js'), 'utf8');
+  assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
+  assert(!/startTimer|powerAction|setLights/.test(engineSrc), 'Wi-Fi timers must never start a countdown or touch power or lights');
+});
+
 check('settings: save-app-settings persists the auxiliary protection sections', () => {
-  assertMatch(mainSrc, /if \(settings\.wifiGuard\) settingsStore\.updateSection\('wifiGuard', capabilityTruth\.sanitizeWifiGuard\(settings\.wifiGuard\)\);/, 'wifiGuard truth-gated save missing');
+  // Wi-Fi timers and their switch are stripped: only their own calls change them.
+  assertMatch(mainSrc, /const \{ timers: _timers, runTimers: _runTimers, \.\.\.wifiPatch \} = settings\.wifiGuard;\s*settingsStore\.updateSection\('wifiGuard', capabilityTruth\.sanitizeWifiGuard\(wifiPatch\)\);/, 'wifiGuard truth-gated save missing');
   // Truth-gated on the merged section (a partial save cannot read as "off").
   assertMatch(mainSrc, /if \(settings\.contentBlocker\) settingsStore\.updateSection\('contentBlocker', mergedContentBlockerSettings\(settings\.contentBlocker\)\);/, 'contentBlocker truth-gated save missing');
   assertMatch(mainSrc, /return capabilityTruth\.sanitizeContentBlocker\(\{ \.\.\.current, \.\.\.\(patch && typeof patch === 'object' \? patch : \{\}\) \}\);/, 'contentBlocker saves sanitize the merged section');
@@ -1101,9 +1112,13 @@ check('companion: reconnects cannot let stale sockets replace a healthy connecti
   assert(companionHtml.includes('authoritativeGeneration === socketGeneration'), 'mutation availability must require current-generation authoritative state');
   assert(companionHtml.includes('awaitingInitialState'), 'reconnect must wait for current PC state');
   assert(companionHtml.includes('reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, 3000);'), 'reconnect timer state must clear before a new connection attempt');
-  assert(companionHtml.includes("fetch(`/pair-check?t=${encodeURIComponent(pairToken)}`"), 'companion should preflight pairing so an expired token is not reported as an offline PC');
+  // Secure pairing (audit M2): no secret in any URL. A wrong key is refused
+  // with close 1008, which is reported as "Pairing expired", not as offline.
+  assert(!companionHtml.includes('/pair-check?t='), 'companion must not send the pairing key in a preflight URL');
+  assert(companionHtml.includes("if (e.code === 1008) {"), 'a refused challenge answer must be reported as expired pairing, not an offline PC');
+  assert(companionHtml.includes("type: 'auth', proof: loAuthProof(pairToken, data.nonce)"), 'companion must answer the PC challenge instead of sending its key');
   assert(companionHtml.includes("setConnectionState('connecting', reconnecting ? 'Reconnecting' : 'Connecting…');"), 'background retries must expose their reconnecting state');
-  assert(companionHtml.includes('signal: AbortSignal.timeout(5000)'), 'pair-check preflight must not hang forever on an unreachable old PC address');
+  assert(companionHtml.includes('signal: AbortSignal.timeout(5000)'), 'the short-code exchange must not hang forever on an unreachable old PC address');
   assert(companionHtml.includes('id="pair-status" role="alert"'), 'pairing form must have a visible status region');
   assert(companionHtml.includes("showPairing('Pairing expired. Enter the current pairing code from the desktop app.')"), 'expired pairing must remain visible after the pairing form opens');
   assert((companionHtml.match(/function showToast\(msg\)/g) || []).length === 1, 'companion page must not contain duplicate function declarations');
@@ -1221,7 +1236,7 @@ check('companion: main mode contract maps to correct host binding', () => {
 });
 
 check('production truth: companion publishes pairing data only after readiness', () => {
-  assertMatch(mainSrc, /if \(ready && mode === 'wifi' && rc\.token\)/, 'wifi URL must be gated by verified readiness');
+  assertMatch(mainSrc, /if \(ready && mode === 'wifi' && phoneKey\)/, 'wifi URL must be gated by verified readiness');
   assertMatch(mainSrc, /if \(!state\.ready \|\| typeof text !== 'string' \|\| !text \|\| text !== state\.url\) return '';/, 'QR generation must reject stale or unverified URLs');
   assertMatch(mainSrc, /const ready = Boolean\(status\.ready && status\.running && !status\.failed && !companionNetworkFailure\);/, 'renderer state needs an explicit readiness field');
   assertMatch(mainSrc, /ipcMain\.handle\('set-remote-control-port'/, 'configurable-port recovery IPC missing');
@@ -1238,7 +1253,8 @@ check('production truth: companion publishes pairing data only after readiness',
   assertMatch(familySrc, /commandServer\.listen\(COMMAND_PORT, bindHost/, 'family command server must bind a specific host');
   assertMatch(mainSrc, /startCompanionNetworkMonitor\(\)/, 'network changes must trigger stale-pairing recovery');
   assertMatch(rendererSrc, /generation !== remoteQrGeneration \|\| els\.remoteUrl\?\.textContent !== url/, 'stale async QR results must be discarded');
-  assertMatch(mainSrc, /shortCode: ready && rc\.token/, 'short code must remain hidden before readiness');
+  assertMatch(mainSrc, /const pairingCode = ready && phoneKey \? companion\.getPairingCode\(\) : \{ code: '', expiresAt: 0 \};/, 'short code must remain hidden before readiness');
+  assertMatch(mainSrc, /shortCode: pairingCode\.code,/, 'short code comes from the companion, not from the master token');
   assert(!/\n\s*token: rc\.token \|\| ''/.test(mainSrc), 'raw token must not be returned as a separate renderer field');
 });
 
@@ -1303,21 +1319,24 @@ check('ipc: execute-action power-action channel removed (unvalidated, unused ren
   assert(!/executeAction/.test(rendererSrc), 'renderer (including the offline-preview fallback) should not reference executeAction');
 });
 
-check('companion: same-wifi URL includes token and host for Android APK', () => {
-  // The URL must carry the token and a host parameter so packaged Android
-  // companions (which load the UI locally) know where to connect.
-  const wifiUrlMatch = mainSrc.match(/url = `http:\/\/\$\{lanIp\}:\$\{port\}\/\?t=\$\{rc\.token\}&host=\$\{encodeURIComponent\(`\$\{lanIp\}:\$\{port\}`\)\}`;/);
+check('companion: same-wifi URL carries the phone key in the fragment and the host for Android APK', () => {
+  // The URL carries a host parameter so packaged Android companions know where
+  // to connect, and the derived phone key in the #fragment, which is never
+  // sent over the network. The master token is never in a link.
+  const wifiUrlMatch = mainSrc.match(/url = `http:\/\/\$\{lanIp\}:\$\{port\}\/\?host=\$\{encodeURIComponent\(`\$\{lanIp\}:\$\{port\}`\)\}#k=\$\{phoneKey\}`;/);
   assert(wifiUrlMatch, 'wifi URL construction not found or malformed');
   const wifiUrl = wifiUrlMatch[0];
-  assert(wifiUrl.includes('t=${rc.token}'), 'wifi URL missing token');
+  assert(wifiUrl.includes('#k=${phoneKey}'), 'wifi URL missing the phone key fragment');
+  assert(!wifiUrl.includes('rc.token'), 'wifi URL must not carry the master token');
   assert(wifiUrl.includes('host='), 'wifi URL missing host parameter');
   assert(wifiUrl.includes('encodeURIComponent'), 'wifi URL must encode the host parameter');
   assert(wifiUrl.includes('${lanIp}:${port}'), 'wifi URL host must include the selected LAN IP and configured port');
+  assertMatch(mainSrc, /const phoneKey = rc\.token \? remoteControl\.derivePhoneKey\(rc\.token\) : '';/, 'the link must use the derived phone key');
 });
 
 check('companion: QR URL has no host in off or local mode', () => {
   // Off and local modes intentionally omit the LAN host parameter.
-  const localUrlMatch = mainSrc.match(/url = `http:\/\/127\.0\.0\.1:\$\{port\}\/\?t=\$\{rc\.token\}`;/);
+  const localUrlMatch = mainSrc.match(/url = `http:\/\/127\.0\.0\.1:\$\{port\}\/#k=\$\{phoneKey\}`;/);
   assert(localUrlMatch, 'local URL construction not found');
   assert(!localUrlMatch[0].includes('host='), 'local URL should not include a host parameter');
 });
@@ -1637,7 +1656,7 @@ check('light rules: off by default, primary-window IPC, checked saves, own switc
     assert(at > 0, `${channel} handler missing`);
     assert(/fromPrimaryWindow\(event\)/.test(mainSrc.slice(at, at + 200)), `${channel} must be primary-window only`);
   }
-  assertMatch(mainSrc, /ipcMain\.handle\('save-light-rules'[\s\S]{0,200}lightRules\.checkRulesForSave\(rules\)/, 'light rules must be checked before they are saved');
+  assertMatch(mainSrc, /ipcMain\.handle\('save-light-rules'[\s\S]{0,400}lightRules\.splitSunForSave\(rules\)/, 'light rules must be checked before they are saved');
   assertMatch(mainSrc, /ipcMain\.handle\('set-run-light-rules'[\s\S]{0,200}typeof enabled !== 'boolean'/, 'the switch must take a boolean only');
   assertMatch(mainSrc, /ipcMain\.handle\('save-calendar-settings'[\s\S]{0,300}delete patch\.lightRules;\s*delete patch\.runLightRules;/, 'the calendar save must not reach light rules');
   assertMatch(mainSrc, /realLightsAllowed: \(\) => !\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\)/, 'light rules must be loopback-only in QA launches');
@@ -1652,6 +1671,24 @@ check('light rules: off by default, primary-window IPC, checked saves, own switc
   assert(htmlSrc.includes('id="sch-light-rules"') && htmlSrc.includes('<script src="renderer-light-rules.js"></script>'), 'the Light rules section must be on the Schedule page');
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   for (const file of ['lightRules.js', 'renderer-light-rules.js', 'light-rules.css']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
+});
+
+check('whole-house modes: primary-window IPC, checked saves, timer first, run-owned Wi-Fi, QA loopback lights, ships', () => {
+  const pageSrc = fs.readFileSync(path.join(root, 'renderer-house-modes.js'), 'utf8');
+  assertMatch(mainSrc, /const houseModes = require\('\.\/houseModes'\);/, 'main must load houseModes');
+  for (const channel of ['list-house-modes', 'save-house-modes', 'start-house-mode']) {
+    const at = mainSrc.indexOf(`ipcMain.handle('${channel}'`);
+    assert(at > 0, `${channel} handler missing`);
+    assert(/fromPrimaryWindow\(event\)/.test(mainSrc.slice(at, at + 200)), `${channel} must be primary-window only`);
+  }
+  assertMatch(mainSrc, /ipcMain\.handle\('save-house-modes'[\s\S]{0,200}houseModes\.checkForSave\(modes\)/, 'house modes must be checked before they are saved');
+  assertMatch(mainSrc, /qaLaunch: Boolean\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\)/, 'QA launches must never block Wi-Fi from a house mode');
+  for (const name of ['listHouseModes', 'saveHouseModes', 'startHouseMode']) assert(new RegExp(`${name}: \\(`).test(preloadSrc), `preload ${name} bridge missing`);
+  assert(/typeof api\.listHouseModes === 'function'/.test(pageSrc), 'the browser preview must hide house modes');
+  assert(!/innerHTML|insertAdjacentHTML/.test(pageSrc), 'house modes write user text with textContent only');
+  assert(htmlSrc.includes('id="house-modes-section"') && htmlSrc.includes('<script src="renderer-house-modes.js"></script>'), 'Whole house must be on the Modes page');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  for (const file of ['houseModes.js', 'renderer-house-modes.js', 'house-modes.css']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
 });
 
 check('receipts: export-receipts IPC handler and preload bridge wired', () => {
@@ -3900,7 +3937,7 @@ check('night-modes: six built-in modes with unique IDs', () => {
 check('night-modes: disabled modes have honest unavailability reasons', () => {
   assertMatch(nightModesSrc, /quiet-house[\s\S]*?status: 'coming_soon'/s, 'quiet-house not marked coming_soon');
   assertMatch(nightModesSrc, /school-night[\s\S]*?status: 'needs_router_setup'/s, 'school-night not marked needs_router_setup');
-  assertMatch(nightModesSrc, /house-wide mode[\s\S]*not built yet/, 'quiet-house reason missing');
+  assertMatch(nightModesSrc, /Use Whole house at the top of Modes/, 'quiet-house reason must point to Whole house');
   assertMatch(nightModesSrc, /router-level Wi-Fi control/, 'school-night reason missing');
   // UI-R3 Fire 08: the browser-preview fallback catalogue carries the same
   // reasons word for word (the two catalogues cannot drift apart).

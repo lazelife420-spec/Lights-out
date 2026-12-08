@@ -515,7 +515,10 @@ async function main() {
     try { fs.rmSync(userData, { recursive: true, force: true }); } catch {}
   }
   results.finishedAt = new Date().toISOString();
-  if (outDir) fs.writeFileSync(path.join(outDir, `calendar-${source ? 'source' : 'packaged'}.json`), JSON.stringify(results, null, 2));
+  if (outDir) {
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, `calendar-${source ? 'source' : 'packaged'}.json`), JSON.stringify(results, null, 2));
+  }
   console.log(`Calendar Electron proof: ${results.checks.length} checks passed (${source ? 'source' : 'packaged'})`);
 }
 

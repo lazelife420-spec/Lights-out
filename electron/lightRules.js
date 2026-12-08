@@ -26,6 +26,7 @@
 
 const routineModel = require('./routineModel');
 const lightScenes = require('./lightScenes');
+const sunTimes = require('./sunTimes');
 
 // Built-in scenes a rule may use. "Off" is left out: Turn off does that.
 const RULE_BUILT_IN_SCENES = Object.freeze(lightScenes.BUILT_IN_SCENES.map(scene => scene.id).filter(id => id !== 'off'));
@@ -38,6 +39,12 @@ const MAX_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 const RULE_ID_PATTERN = /^light-[a-z0-9-]{1,60}$/;
 const RULE_KEYS = Object.freeze(['id', 'label', 'repeat', 'time', 'days', 'monthDays', 'months', 'date', 'enabled', 'change']);
 const DAY_NAMES = Object.freeze(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
+// Sunset-aware rules: the timing lives beside the rules, in
+// calendar.lightRuleSun ({ [ruleId]: { event, offset } }), never inside a
+// rule. A build without sunset support keeps the rule and runs it at its
+// time, instead of dropping a rule with a field it does not know.
+const SUN_EVENTS = Object.freeze(['sunset', 'sunrise']);
+const MAX_SUN_OFFSET = 180;
 
 function isPlainObject(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -113,6 +120,61 @@ function checkRulesForSave(input) {
   return { ok: true, rules: out };
 }
 
+// { event, offset } -> the clean value, or null.
+function validateSun(input) {
+  if (!isPlainObject(input) || Object.keys(input).some(key => !['event', 'offset'].includes(key))) return null;
+  if (!SUN_EVENTS.includes(input.event)) return null;
+  const offset = input.offset === undefined ? 0 : input.offset;
+  if (!Number.isInteger(offset) || Math.abs(offset) > MAX_SUN_OFFSET) return null;
+  return { event: input.event, offset };
+}
+
+// The stored map, kept only for rules that exist.
+function validateSunMap(input, rules) {
+  const out = {};
+  if (!isPlainObject(input)) return out;
+  const ids = new Set((rules || []).map(rule => rule.id));
+  for (const [id, value] of Object.entries(input)) {
+    const sun = ids.has(id) ? validateSun(value) : null;
+    if (sun) out[id] = sun;
+  }
+  return out;
+}
+
+// { lat, lon, label? } -> clean, rounded to about a kilometre, or null.
+function validateLocation(input) {
+  if (!isPlainObject(input) || Object.keys(input).some(key => !['lat', 'lon', 'label'].includes(key))) return null;
+  const lat = Number(input.lat);
+  const lon = Number(input.lon);
+  if (typeof input.lat !== 'number' || typeof input.lon !== 'number' || !sunTimes.validLocation({ lat, lon })) return null;
+  const out = { lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100 };
+  const label = cleanLabel(input.label);
+  if (label) out.label = label;
+  return out;
+}
+
+// Splits what the editor sends (rules that may carry sun) into the rules and
+// the map. -> { ok, rules, sun } | { ok: false, error }
+function splitSunForSave(input) {
+  if (!Array.isArray(input)) return { ok: false, error: 'The light rules are not valid. Nothing was saved.' };
+  const sun = {};
+  const plain = [];
+  for (const raw of Array.from(input)) {
+    if (isPlainObject(raw) && Object.prototype.hasOwnProperty.call(raw, 'sun')) {
+      const { sun: value, ...rest } = raw;
+      if (value !== null && value !== undefined) {
+        const clean = validateSun(value);
+        if (!clean) return { ok: false, error: 'Choose sunset or sunrise and an offset of at most 3 hours. Nothing was saved.' };
+        if (typeof rest.id === 'string') sun[rest.id] = clean;
+      }
+      plain.push(rest);
+    } else plain.push(raw);
+  }
+  const checked = checkRulesForSave(plain);
+  if (!checked.ok) return checked;
+  return { ok: true, rules: checked.rules, sun: validateSunMap(sun, checked.rules) };
+}
+
 function localDay(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -120,19 +182,32 @@ function localDay(date) {
 // The occurrences of the rules whose start falls in (fromMs, toMs], oldest
 // first: [{ rule, plan, day, at }]. Times are local; a time a DST change
 // skips moves forward, as JavaScript dates do.
-function occurrencesBetween(rules, fromMs, toMs) {
+//
+// sunCtx { sun: { [ruleId]: { event, offset } }, location }: a rule with sun
+// timing runs at that day's sunset or sunrise plus its offset. With no
+// location it runs at its time. A day the sun does not set (or rise), or
+// whose shifted time falls on another day, has no occurrence.
+function occurrencesBetween(rules, fromMs, toMs, sunCtx = {}) {
   const out = [];
   if (!(toMs > fromMs)) return out;
+  const sunMap = isPlainObject(sunCtx && sunCtx.sun) ? sunCtx.sun : {};
+  const location = sunCtx && sunTimes.validLocation(sunCtx.location) ? sunCtx.location : null;
   for (const rule of rules) {
     if (rule.enabled === false) continue;
     let plan;
     try { plan = routineModel.fromWindowsLightRule(rule); } catch { continue; }
     const [h, m] = rule.time.split(':').map(Number);
+    const sun = location ? validateSun(sunMap[rule.id]) : null;
     const first = new Date(fromMs); first.setHours(0, 0, 0, 0);
+    // A negative offset can bring the next day's event before midnight's end;
+    // start a day early so nothing is skipped.
+    if (sun) first.setDate(first.getDate() - 1);
     for (let d = new Date(first); d.getTime() <= toMs; d.setDate(d.getDate() + 1)) {
       const day = localDay(d);
       if (!routineModel.matchesDate(plan.schedule, day)) continue;
-      const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
+      const at = sun ? sunTimes.eventMinute(day, location, sun.event, sun.offset)
+        : new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
+      if (!at) continue;
       if (at.getTime() > fromMs && at.getTime() <= toMs) out.push({ rule, plan, day, at });
     }
   }
@@ -181,6 +256,17 @@ function outcomeFor(result) {
   return { status: 'failed', reason: result.message || result.code || 'the lights did not confirm' };
 }
 
+// The place sunset is computed for: the saved one, else a guess from the
+// PC's time zone, else none (sun rules then run at their time).
+function effectiveLocation(calendar, timeZone) {
+  const saved = validateLocation(calendar && calendar.sunLocation);
+  if (saved) return { ...saved, source: 'saved' };
+  let zone = timeZone;
+  if (!zone) { try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { zone = null; } }
+  const guess = sunTimes.guessLocation(zone);
+  return guess ? { ...guess, source: 'time-zone' } : null;
+}
+
 // The engine. deps:
 //   now()                 -> ms
 //   getCalendar()         -> the calendar settings section
@@ -193,6 +279,7 @@ function outcomeFor(result) {
 //   savedCheckedThrough() -> optional: ms the last run's checks reached, or null
 //   saveCheckedThrough(v) -> optional: keep ms (null while light rules are off)
 //   launchedAt            -> optional: ms this launch began (default: now)
+//   timeZone              -> optional: IANA zone for the sunset guess (default: this PC's)
 function createRunner(deps) {
   let checkedThrough = null;
   let restored = false;
@@ -265,7 +352,8 @@ function createRunner(deps) {
       }
       const from = Math.max(now - MAX_LOOKBACK_MS, checkedThrough ?? now - 60 * 1000);
       const { rules } = validateRules(calendar.lightRules);
-      for (const occurrence of occurrencesBetween(rules, from, now)) {
+      const sunCtx = { sun: validateSunMap(calendar.lightRuleSun, rules), location: effectiveLocation(calendar, deps.timeZone) };
+      for (const occurrence of occurrencesBetween(rules, from, now, sunCtx)) {
         // The window moves past an occurrence only once it is claimed and
         // recorded. Claim first: a failed ledger write throws, nothing is
         // sent, and the next check starts again at this occurrence (one that
@@ -314,7 +402,14 @@ module.exports = {
   MAX_LATENESS_MS,
   RULE_ID_PATTERN,
   RULE_BUILT_IN_SCENES,
+  SUN_EVENTS,
+  MAX_SUN_OFFSET,
   validateRule,
+  validateSun,
+  validateSunMap,
+  validateLocation,
+  splitSunForSave,
+  effectiveLocation,
   validateRules,
   checkRulesForSave,
   occurrencesBetween,

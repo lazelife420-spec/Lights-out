@@ -8,6 +8,7 @@ import android.os.*
 import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.*
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
@@ -70,6 +71,38 @@ class HomeActivity : AppCompatActivity() {
             }
         } catch(_: Exception) { transferReply(request.first,null,"Could not save the routine file. Try another location.") }
     }
+    // Clock Studio face files (appearance only; the page validates every field).
+    private var faceOpenRequest: String? = null
+    private var faceSaveRequest: Pair<String,String>? = null
+    private val openFaceFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val id = faceOpenRequest ?: return@registerForActivityResult; faceOpenRequest = null
+        try {
+            if (uri == null) transferReply(id, JSONObject().put("cancelled", true))
+            else {
+                val text = contentResolver.openInputStream(uri)?.use { ClockFaceFiles.read(it) }
+                    ?: throw IllegalArgumentException("Could not open this face file.")
+                transferReply(id, JSONObject().put("text", text))
+            }
+        } catch (e: Exception) { transferReply(id, null, if (e is IllegalArgumentException) e.message else "Could not open this face file.") }
+    }
+    private val saveFaceFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val request = faceSaveRequest ?: return@registerForActivityResult; faceSaveRequest = null
+        try {
+            if (uri == null) transferReply(request.first, JSONObject().put("cancelled", true))
+            else {
+                val bytes = request.second.toByteArray(Charsets.UTF_8)
+                val descriptor = contentResolver.openFileDescriptor(uri, "rwt") ?: throw IllegalStateException()
+                ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output -> output.write(bytes); output.flush(); output.fd.sync() }
+                transferReply(request.first, JSONObject().put("saved", true))
+            }
+        } catch (_: Exception) { transferReply(request.first, null, "Could not save the face file. Try another location.") }
+    }
+    /** While Clock Studio is open, Back closes it (or asks about unsaved edits) instead of leaving the app. */
+    private val studioBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (::web.isInitialized) web.evaluateJavascript("window.clockStudioUI?.back()", null) else isEnabled = false
+        }
+    }
     private val poll = object : Runnable {
         override fun run() { refresh(); handler.postDelayed(this, 500) }
     }
@@ -105,6 +138,7 @@ class HomeActivity : AppCompatActivity() {
                     v.destroy()
                 } catch (_: Exception) {}
                 if (!isFinishing && !isDestroyed) {
+                    studioBack.isEnabled = false
                     web = createBundledWebView()
                     setContentView(web)
                     web.loadUrl("https://appassets.androidplatform.net/assets/phone/index.html")
@@ -132,6 +166,7 @@ class HomeActivity : AppCompatActivity() {
             return
         }
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        onBackPressedDispatcher.addCallback(this, studioBack)
         web = createBundledWebView()
         setContentView(web)
         web.loadUrl("https://appassets.androidplatform.net/assets/phone/index.html")
@@ -146,6 +181,7 @@ class HomeActivity : AppCompatActivity() {
             return
         }
         if(msg.optString("action").startsWith("routineFile")) { handleTransfer(msg);return }
+        if(msg.optString("action").startsWith("face") || msg.optString("action")=="studioOpen") { handleClockFace(msg);return }
         if(msg.optString("action")=="lightExperience"){
             val id=msg.optString("requestId");if(!id.matches(Regex("[a-zA-Z0-9-]{1,64}")))return
             try{val result=when(msg.optString("operation")){
@@ -270,6 +306,42 @@ class HomeActivity : AppCompatActivity() {
             }
             transferReply(id,result);refresh()
         } catch(e: Exception) { transferReply(id,null, if(e is IllegalArgumentException || e is IllegalStateException) e.message else "Could not apply this routine file. Check its format and values.") }
+    }
+    private fun handleClockFace(msg: JSONObject) {
+        val action = msg.optString("action")
+        if (action == "studioOpen") { studioBack.isEnabled = msg.optBoolean("open", false); return }
+        if (action == "faceShare") {
+            val text = ClockFaceFiles.outgoing(msg.optString("text"))
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                .putExtra(Intent.EXTRA_SUBJECT, "Lights Out clock face")
+            startActivity(Intent.createChooser(send, "Share clock face"))
+            return
+        }
+        val id = msg.optString("requestId")
+        if (!id.matches(Regex("[a-zA-Z0-9-]{1,64}"))) return
+        try {
+            when (action) {
+                "faceCopy" -> {
+                    val text = ClockFaceFiles.outgoing(msg.optString("text"))
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Lights Out clock face", text))
+                    transferReply(id, JSONObject().put("copied", true))
+                }
+                "faceFileOpen" -> {
+                    require(faceOpenRequest == null && faceSaveRequest == null && openRequest == null && saveRequest == null) { "Finish the current file picker first." }
+                    faceOpenRequest = id
+                    openFaceFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                }
+                "faceFileSave" -> {
+                    require(faceOpenRequest == null && faceSaveRequest == null && openRequest == null && saveRequest == null) { "Finish the current file picker first." }
+                    faceSaveRequest = id to ClockFaceFiles.outgoing(msg.optString("text"))
+                    saveFaceFile.launch(ClockFaceFiles.fileName(msg.optString("fileName")))
+                }
+                else -> throw IllegalArgumentException("Unknown clock face operation.")
+            }
+        } catch (e: Exception) {
+            transferReply(id, null, if (e is IllegalArgumentException) e.message else "Could not finish that. Try again.")
+        }
     }
     private fun showError(message: String) {
         web.evaluateJavascript("window.phoneUI?.error(${JSONObject.quote(message)})", null)

@@ -428,6 +428,7 @@ function makeFakeClient(token = 'c3b-test-token') {
   const writes = [];
   const client = {
     alive: true,
+    authenticated: true,
     buf: Buffer.alloc(0),
     token,
     waiterCleanups: new Set(),
@@ -615,6 +616,7 @@ test('C3-B: sendToClient write error cleans up duplicate client waiters', () => 
     let writeCount = 0;
     const flakyClient = {
       alive: true,
+      authenticated: true,
       buf: makeMaskedTextFrame({ protocolVersion: 3, requestId: reqId, action: 'pause' }),
       token: 'tok-drop',
       waiterCleanups: new Set(),

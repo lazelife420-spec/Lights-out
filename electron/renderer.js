@@ -17,7 +17,7 @@ const fallbackApi = (() => {
     { id: 'lights-down', version: 1, title: 'Lights Down', subtitle: 'A guided ritual, then sleep this PC.', artworkId: 'lights-down', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 2700, action: 'sleep', ritualId: 'standard' } },
     { id: 'movie-wind-down', version: 1, title: 'Movie Wind-Down', subtitle: 'Finish watching, then let this PC sleep.', artworkId: 'movie-wind-down', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 5400, action: 'sleep', ritualId: 'standard' } },
     { id: 'full-shutdown', version: 1, title: 'Full Shutdown', subtitle: 'A guided ritual, then shut down this PC.', artworkId: 'full-shutdown', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 3600, action: 'shutdown', ritualId: 'standard' } },
-    { id: 'quiet-house', version: 1, title: 'Quiet House', subtitle: 'Silence networked devices and settle the house.', artworkId: 'quiet-house', status: 'coming_soon', availability: { supported: false, reason: 'A house-wide mode that settles every device at once is not built yet.' }, timer: { durationSeconds: 1800, action: 'sleep', ritualId: 'none' } },
+    { id: 'quiet-house', version: 1, title: 'Quiet House', subtitle: 'Silence networked devices and settle the house.', artworkId: 'quiet-house', status: 'coming_soon', availability: { supported: false, reason: 'Use Whole house at the top of Modes: one tap sets the lights, Wi-Fi Guard and the timer.' }, timer: { durationSeconds: 1800, action: 'sleep', ritualId: 'none' } },
     { id: 'school-night', version: 1, title: 'School Night', subtitle: 'Scheduled shutdown with content blocking.', artworkId: 'school-night', status: 'needs_router_setup', availability: { supported: false, reason: 'Needs router-level Wi-Fi control that is qualified for whole-house use. Today Wi-Fi Guard is experimental.' }, timer: { durationSeconds: 1800, action: 'shutdown', ritualId: 'standard' } }
   ];
 
@@ -126,7 +126,19 @@ const fallbackApi = (() => {
       message: 'Light rules need the Lights Out app. Nothing was saved.' }),
     setRunLightRules: async () => ({ success: false, code: 'PREVIEW',
       message: 'Light rules need the Lights Out app. Nothing was changed.' }),
+    saveSunLocation: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Light rules need the Lights Out app. Nothing was changed.' }),
     onLightRuleOutcome: () => {},
+    // The static preview never touches the network.
+    getWifiTimers: async () => ({ success: false, code: 'PREVIEW', timers: [], runTimers: false, max: 16, devices: [], held: [],
+      message: 'Wi-Fi timers need the Lights Out app.' }),
+    saveWifiTimers: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Wi-Fi timers need the Lights Out app. Nothing was saved.' }),
+    saveWifiDeviceNames: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Wi-Fi timers need the Lights Out app. Nothing was saved.' }),
+    setRunWifiTimers: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Wi-Fi timers need the Lights Out app. Nothing was changed.' }),
+    onWifiTimerOutcome: () => {},
     onRoutineOutcome: () => {},
     // The static preview never touches lights.
     previewLightCue: async name => ({ cue: name, code: 'SKIPPED_NOT_CONFIGURED', preview: true, touched: 0, skippedOff: 0, restored: 0 }),
@@ -542,6 +554,8 @@ const els = {
   czSoundscape: document.getElementById('cz-soundscape'),
   czAmbient: document.getElementById('cz-ambient'),
   chkIdleDetect: document.getElementById('chk-idle-detect'),
+  chkStillHere: document.getElementById('chk-still-here'),
+  chkWeeklyRecap: document.getElementById('chk-weekly-recap'),
   chkBedtimeReminder: document.getElementById('chk-bedtime-reminder'),
   chkCalendarAutostart: document.getElementById('chk-calendar-autostart'),
   chkNightlightDim: document.getElementById('chk-nightlight-dim'),
@@ -630,6 +644,7 @@ const els = {
   remoteFailedAttempts: document.getElementById('remote-failed-attempts'),
   remoteFailedAttemptsText: document.getElementById('remote-failed-attempts-text'),
   remoteShortCode: document.getElementById('remote-short-code'),
+  remoteLegacyLink: document.getElementById('remote-legacy-link'),
 
   // Family mode
   btnFamilyScan: document.getElementById('btn-family-scan'),
@@ -2251,6 +2266,7 @@ function applyMainPanelVisibility(panel) {
   }
   // Light rules re-read their list (settings only) each time Schedule opens.
   if (panel === 'sch' && typeof window === 'object' && typeof window.refreshLightRules === 'function') window.refreshLightRules();
+  if (panel === 'sch' && typeof window === 'object' && typeof window.refreshWifiTimers === 'function') window.refreshWifiTimers();
   // The Devices peer refresh runs only while Devices is the visible panel.
   // typeof-guarded: navigation sandboxes extract this without the Devices code.
   if (panel === 'devices') {
@@ -3247,6 +3263,7 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
     // time Proof opens (the hero still un-hides only while idle).
     if (typeof renderNightStrip === 'function') void renderNightStrip();
     if (typeof loadMorningProof === 'function') void loadMorningProof();
+    if (typeof renderProofTimeline === 'function') void renderProofTimeline();
     // Proof › Routine (streaks + the deficit estimate) refreshes on arrival.
     // typeof-guarded: navigation sandboxes extract this router without them.
     if (typeof loadStreaks === 'function') loadStreaks();
@@ -4695,6 +4712,11 @@ function applyTimerPayload(data) {
     setSessionOutcome('cancelled');
     notify('Session cancelled', 'info', 3000, { sessionOutcome: true });
     if (typeof AmbientVisuals !== 'undefined') AmbientVisuals.stop();
+  } else if (data.type === 'still-here') {
+    // Main paused the run because the PC is in use near the end (opt-in,
+    // once per run); main already sent the native notification.
+    hideWarningModal();
+    notify(data.message || 'Still here? Timer paused.', 'info', 8000);
   } else if (data.type === 'warning') {
     SoundSystem.playWarning();
     if (data.message) {

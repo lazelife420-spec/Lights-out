@@ -36,7 +36,7 @@ import org.json.JSONArray
  * Thin WebView wrapper around the Lights Out desktop companion page.
  *
  * The desktop app serves the companion over plain HTTP on the LAN
- * (http://PC-IP:58732/?t=TOKEN). A browser can't install that as a standalone
+ * (http://PC-IP:58732/?host=PC-IP%3A58732#k=PHONE_KEY; older desktops used ?t=TOKEN). A browser can't install that as a standalone
  * PWA because it isn't a secure context, but a native WebView is not subject to
  * that restriction — it simply loads the URL. The pairing token is persisted by
  * the companion page itself in localStorage (DOM storage is enabled below), so
@@ -283,7 +283,7 @@ class MainActivity : AppCompatActivity() {
         target.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(msg: ConsoleMessage): Boolean {
                 if (BuildConfig.DEBUG) {
-                    val redacted = msg.message().replace(Regex("([?&]t=)[^&\\s]+"), "$1[redacted]")
+                    val redacted = CompanionUrlNormalizer.redactSecrets(msg.message())
                     Log.d("LightsOutWeb", "$redacted @${CompanionUrlNormalizer.redactForLog(msg.sourceId())}:${msg.lineNumber()}")
                 }
                 return true
@@ -337,7 +337,7 @@ class MainActivity : AppCompatActivity() {
         mainFrameLoadFailed = false
         // Captured here, at the moment a URL is actually provided (QR scan,
         // manual paste, or an auto-reconnect), rather than read back out of
-        // the WebView later -- companion.html strips `?t=` from the address
+        // the WebView later -- companion.html strips `#k=` (or an old `?t=`) from the address
         // bar via history.replaceState almost immediately after load, so by
         // the time onPageFinished's callback reports a URL, the token is
         // already gone from it. See CompanionUrlNormalizer.extractToken.
@@ -558,7 +558,11 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_URL = "companion_url"
         private const val KEY_TOKEN = "companion_token"
         private const val KEY_TOKEN_HOST = "companion_token_host"
-        private const val PAGE_TOKEN_KEY = "lightsout_pair_token"
+        // The page keeps the derived phone key here (never the PC's master
+        // secret). Older pages used "lightsout_pair_token" for the raw token;
+        // the page migrates that itself, and this capture then overwrites
+        // KEY_TOKEN with the phone key.
+        private const val PAGE_TOKEN_KEY = "lightsout_phone_key"
         private const val SCAN_COOLDOWN_MS = 20_000L
         private const val MAIN_FRAME_TIMEOUT_MS = 8_000L
     }

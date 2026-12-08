@@ -1,0 +1,298 @@
+/* Clock Studio on the phone (clock-studio.js).
+   The face rules mirror the desktop analog clock (electron/styles.css), so a
+   face looks the same on both. Parts with no colour of their own follow the
+   style; a set colour (the has-* classes) wins. */
+
+/* -- The face ------------------------------------------------------------ */
+.face-clock {
+  display: block;
+  overflow: visible;
+  --clock-hand-color: #9b93d6;
+  --clock-second-auto: #64fff0;
+  transition: opacity 1.2s ease;
+}
+.face-clock .analog-dial { fill: none; stroke: none; }
+.face-clock .analog-rim { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; display: none; }
+.face-clock .tick { stroke: rgba(255, 255, 255, 0.25); stroke-width: 1; stroke-linecap: round; }
+.face-clock .tick.major { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.6; }
+.face-clock .analog-hand { stroke-linecap: round; }
+.face-clock .analog-hand.hour { stroke: var(--text); stroke-width: 3.2; }
+.face-clock .analog-hand.minute { stroke: var(--clock-hand-color); stroke-width: 2.4; }
+.face-clock .analog-hand.second { stroke: var(--clock-second-color, var(--clock-second-auto)); stroke-width: 1.4; }
+.face-clock .analog-hand.second circle,
+.face-clock .analog-cap-second { fill: var(--clock-second-color, var(--clock-second-auto)); stroke: none; }
+.face-clock .analog-cap { fill: var(--clock-hand-color); }
+.face-clock .analog-date {
+  font-size: 4.6px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  fill: var(--muted);
+  text-transform: uppercase;
+}
+.face-clock .analog-numeral {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 7px;
+  font-weight: 600;
+  fill: var(--text);
+  display: none;
+}
+.face-clock .analog-arabic-numeral {
+  font-family: ui-monospace, 'Roboto Mono', monospace;
+  font-size: 6px;
+  font-weight: 700;
+  fill: var(--text);
+  display: none;
+}
+.face-clock[data-dial="roman"] .analog-numeral,
+.face-clock[data-dial="arabic"] .analog-arabic-numeral,
+.face-clock[data-dial="roman"] .analog-rim,
+.face-clock[data-dial="arabic"] .analog-rim { display: block; }
+.face-clock.hide-seconds :is(.analog-hand.second, .analog-cap-second),
+.face-clock[data-second-shape="none"] :is(.analog-hand.second, .analog-cap-second) { display: none; }
+.face-clock[data-second-shape="needle"] :is(.second-tip, .second-weight) { display: none; }
+.face-clock[data-second-shape="counterweight"] .second-tip { display: none; }
+
+/* Bold: thick, flat-capped hands and stronger ticks */
+.face-clock.style-bold .analog-hand { stroke-linecap: butt; }
+.face-clock.style-bold .analog-hand.hour { stroke-width: 5; }
+.face-clock.style-bold .analog-hand.minute { stroke-width: 3.6; }
+.face-clock.style-bold .analog-hand.second { stroke-width: 1.8; }
+.face-clock.style-bold .tick { stroke: rgba(255, 255, 255, 0.4); stroke-width: 1.6; }
+.face-clock.style-bold .tick.major { stroke: rgba(255, 255, 255, 0.75); stroke-width: 2.8; }
+/* Minimal: thin hands, only the major ticks */
+.face-clock.style-minimal .analog-hand.hour { stroke-width: 2.2; }
+.face-clock.style-minimal .analog-hand.minute { stroke-width: 1.6; }
+.face-clock.style-minimal .analog-hand.second { stroke-width: 0.8; }
+.face-clock.style-minimal .tick:not(.major) { display: none; }
+.face-clock.style-minimal .tick.major { stroke: rgba(255, 255, 255, 0.4); stroke-width: 1.4; }
+/* Neon: glowing hands and ticks */
+.face-clock.style-neon .analog-hand { filter: drop-shadow(0 0 2.5px var(--clock-hand-color)); }
+.face-clock.style-neon .analog-hand.hour { stroke: var(--clock-hand-color); stroke-width: 3.4; }
+.face-clock.style-neon .analog-hand.minute { stroke-width: 2.6; }
+.face-clock.style-neon .analog-hand.second { stroke-width: 1.3; filter: drop-shadow(0 0 2.5px var(--clock-second-color, var(--clock-second-auto))); }
+.face-clock.style-neon .tick { stroke: var(--clock-hand-color); opacity: 0.4; }
+.face-clock.style-neon .tick.major { stroke: var(--clock-hand-color); opacity: 0.85; }
+.face-clock.style-neon .analog-cap { filter: drop-shadow(0 0 2px var(--clock-hand-color)); }
+/* Classic */
+.face-clock.style-classic .analog-hand.hour { stroke: var(--text); stroke-width: 3; }
+.face-clock.style-classic .analog-hand.minute { stroke-width: 2.2; }
+.face-clock.style-classic .analog-hand.second { stroke-width: 0.9; opacity: 0.8; }
+/* Set colours win over the style. */
+body .face-clock.has-dial-color .analog-dial { fill: var(--clock-dial-color); }
+body .face-clock.has-hour-color .analog-hand.hour { stroke: var(--clock-hour-color); }
+body .face-clock.has-marker-color .tick { stroke: var(--clock-marker-color); }
+body .face-clock.has-marker-color :is(.analog-numeral, .analog-arabic-numeral) { fill: var(--clock-marker-color); }
+body .face-clock.has-marker-color .analog-rim { stroke: var(--clock-marker-color); opacity: 0.6; }
+.face-clock.is-night-dimmed { opacity: var(--clock-dim-level, 0.45); }
+
+/* -- The Timer page clock -------------------------------------------------- */
+.dial .analog {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dial .analog[hidden] { display: none; }
+.dial .analog svg {
+  transform: none;
+  width: min(100%, calc(84% * var(--clock-scale, 1)));
+  height: auto;
+  aspect-ratio: 1;
+}
+.clock-choice { flex-wrap: wrap; }
+.clock-choice .studio-link { color: var(--accent); }
+
+/* -- Studio sheet ---------------------------------------------------------- */
+body.studio-open { overflow: hidden; }
+.clock-studio {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--bg);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.clock-studio[hidden] { display: none; }
+.cs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 0 20px;
+}
+.cs-head h2 { margin: 0; font-size: 1.125rem; outline: none; }
+.cs-close {
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--muted);
+}
+/* The preview stays in view while the controls scroll under it. */
+.cs-preview-wrap {
+  flex: none;
+  padding: 0 20px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.cs-preview {
+  width: min(calc(46vw * var(--clock-scale, 1)), 200px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto 4px;
+}
+@media (max-height: 700px) { .cs-preview { width: min(36vw, 150px); } }
+.cs-range-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.cs-range-head span { font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+.cs-time-row { display: flex; align-items: center; gap: 10px; }
+.cs-time-row input { flex: 1; }
+.clock-studio input[type=range] { width: 100%; min-height: 40px; accent-color: var(--accent); margin: 0; }
+.cs-contrast { margin: 4px 0 0; font-size: 0.8125rem; color: var(--amber); }
+.cs-status { margin: 4px 0 0; min-height: 1.1em; font-size: 0.8125rem; color: var(--teal); line-height: 1.35; }
+.cs-status:empty { display: none; }
+.cs-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 20px 24px;
+}
+.cs-section {
+  margin: 22px 0 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.cs-section small { margin-left: 6px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.cs-hint { margin: 4px 0 8px; font-size: 0.8125rem; color: var(--faint); line-height: 1.4; }
+.cs-hint[hidden] { display: none; }
+.cs-field { margin: 12px 0; }
+.cs-field > label { display: block; margin-bottom: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.clock-studio input[type=text],
+.clock-studio input[type=time],
+.clock-studio select,
+.clock-studio textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  color: var(--text);
+  background: #0f1119;
+  border: 1px solid #393b4b;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+}
+.clock-studio select:disabled, .clock-studio input:disabled { opacity: 0.5; }
+.cs-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 0.9375rem;
+}
+.cs-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.cs-faces {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 92px;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.cs-face, .cs-library-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.cs-face { flex-direction: column; padding: 10px 6px; min-height: 48px; text-align: center; }
+.cs-thumb { width: 56px; height: 56px; flex: none; }
+.cs-library { display: grid; gap: 8px; }
+.cs-library-row { display: flex; gap: 8px; }
+.cs-library-open { flex: 1; min-width: 0; padding: 6px 12px 6px 6px; min-height: 56px; text-align: left; font-size: 0.875rem; }
+.cs-library-open .cs-thumb { width: 44px; height: 44px; }
+.cs-library-open span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-library-open small { color: var(--teal); font-size: 0.75rem; }
+.cs-library-open[aria-current="true"] { border-color: #6f5ba8; background: #221d33; }
+.cs-delete {
+  min-width: 76px;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.cs-delete.armed { border-color: var(--danger); color: var(--danger); }
+.cs-color-row {
+  display: grid;
+  grid-template-columns: 1fr 56px auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+}
+.cs-color-row label { font-size: 0.9375rem; }
+.cs-color-row input[type=color] {
+  width: 56px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid #393b4b;
+  border-radius: 10px;
+  background: #0f1119;
+}
+.cs-small, .cs-color-reset, .cs-revert {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  color: #ddd5f4;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.cs-color-reset { background: none; color: var(--muted); }
+.cs-share { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cs-paste { margin-top: 10px; display: grid; gap: 8px; }
+.cs-paste[hidden] { display: none; }
+.cs-paste label { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.cs-revert { width: 100%; margin-top: 22px; background: none; color: var(--muted); }
+.clock-studio .cs-footer {
+  display: block;
+  margin: 0;
+  color: var(--text);
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  flex: none;
+  padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: #10121af2;
+}
+.cs-actions { display: flex; gap: 8px; }
+.cs-actions > button { flex: 1; min-width: 0; padding: 12px 8px; font-size: 0.875rem; }
+.cs-actions > button[hidden] { display: none; }
+.cs-actions .primary { flex: 1.3; }
+.cs-discard p { margin: 0 0 8px; font-size: 0.875rem; }
+.cs-discard[hidden] { display: none; }
+.cs-discard-buttons { display: flex; gap: 8px; margin-bottom: 10px; }
+.cs-discard-buttons button { flex: 1; }
+.cs-danger { border-color: var(--danger); color: #f3b0b0; }
+/* The analog face replaces the countdown ring while it shows. */
+.dial:has(> .analog:not([hidden])) > svg { visibility: hidden; }

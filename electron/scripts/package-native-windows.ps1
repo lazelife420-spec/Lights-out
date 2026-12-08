@@ -130,6 +130,9 @@ foreach ($relative in $files) {
 
 # 4. Copy package manifests and install production dependencies
 & (Join-Path $PSScriptRoot 'build-windows-suspend.ps1') -SourceRoot $SourceRoot -OutputDirectory (Join-Path $AppDir 'native')
+# csc v4 stamps a build time and a random module id into the helper; derive both from its content.
+& node (Join-Path $PSScriptRoot 'pe-deterministic.js') (Join-Path (Join-Path $AppDir 'native') 'WindowsSuspend.exe')
+if ($LASTEXITCODE -ne 0) { throw "Suspend helper normalization failed: $LASTEXITCODE" }
 Copy-Item (Join-Path $SourceRoot 'package.json') (Join-Path $AppDir 'package.json') -Force
 Copy-Item (Join-Path $SourceRoot 'package-lock.json') (Join-Path $AppDir 'package-lock.json') -Force
 Push-Location $AppDir

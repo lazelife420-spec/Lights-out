@@ -1,0 +1,5 @@
+# Lights Out release key — the public half of the key that signs SHA256SUMS.txt.
+# Format: ssh-keygen(1) ALLOWED SIGNERS. One line: "lights-out-releases ssh-ed25519 <key>".
+# No key is pinned yet: the owner adds the line printed by
+#   ssh-keygen -y -f <your private key>   (prefix it with "lights-out-releases ")
+# and publishes the same line at https://theprooffoundry.com/lights-out/allowed_signers.
