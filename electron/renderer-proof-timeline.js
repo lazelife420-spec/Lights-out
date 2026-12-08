@@ -42,10 +42,10 @@ function proofNightEventText(e) {
     case 'timer.started': return `Timer started${e.action ? `, ending in ${PROOF_ACTION_WORD[e.action] || e.action}` : ''}${test}`;
     case 'timer.ended': return `Timer ${PROOF_RESULT_WORD[e.result] || e.result}${e.test && e.result !== 'dry_run_completed' ? test : ''}`;
     case 'lights.off': return e.confirmed ? 'Lights off, confirmed' : `Lights off not confirmed${e.code ? ` (${e.code})` : ''}`;
-    case 'power.waited': return `PC action waited ${e.minutes || 0} min${e.reason ? ` (${e.reason})` : ''}${e.gaveUp ? ', then went ahead at the limit' : ''}`;
     case 'wifi.blocked': return 'Wi-Fi blocked';
     case 'wifi.restored': return 'Wi-Fi restored';
     case 'wifi.failed': return 'Wi-Fi change not confirmed';
+    case 'power.waited': return `PC action waited ${e.minutes || 0} min${e.reason ? ` (${e.reason})` : ''}${e.gaveUp ? ', then went ahead at the limit' : ''}`;
     case 'schedule.ran': return `${name} ran`;
     case 'schedule.missed': return `${name} missed${e.reason === 'missed-not-running' ? ' (Lights Out was closed)' : ''}`;
     case 'schedule.skipped': return `${name} skipped${e.reason === 'timer-active' ? ' (a timer was already running)' : ''}`;
