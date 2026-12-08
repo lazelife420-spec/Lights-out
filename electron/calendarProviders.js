@@ -181,6 +181,38 @@ async function fetchGoogleEvents(apiKey, calendarId, from, withinDays, maxResult
   }
 }
 
+// Signed in with Google (calendarSignIn.js): the person's own calendar,
+// private events included, with a short-lived access token. calendarId
+// defaults to their primary calendar.
+async function fetchGoogleSignedInEvents(accessToken, calendarId, from, withinDays, maxResults = 50, report) {
+  if (!accessToken) return [];
+  const note = statusNote(report);
+  const timeMin = from.toISOString();
+  const timeMax = new Date(from.getTime() + withinDays * 86400000).toISOString();
+  const id = typeof calendarId === 'string' && calendarId.trim() ? calendarId.trim() : 'primary';
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(id)}/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=${maxResults}`;
+  try {
+    const response = await fetchWithTimeout(url, 10000, { Authorization: `Bearer ${accessToken}` });
+    const data = JSON.parse(response);
+    if (!data.items) { note({ ok: false, reason: 'unexpected-response' }); return []; }
+    const events = data.items.filter(item => item.status !== 'cancelled').map(item => ({
+      uid: item.id,
+      summary: item.summary || 'Event',
+      start: parseGoogleDate(item.start),
+      end: parseGoogleDate(item.end),
+      location: item.location || '',
+      source: 'google'
+    })).filter(e => e.start && !isNaN(e.start.getTime()));
+    note({ ok: true });
+    return events;
+  } catch (err) {
+    const reason = fetchFailureReason(err);
+    console.error('Google Calendar fetch failed:', reason);
+    note({ ok: false, reason });
+    return [];
+  }
+}
+
 function parseGoogleDate(dateObj) {
   if (!dateObj) return null;
   if (dateObj.dateTime) return new Date(dateObj.dateTime);
@@ -307,6 +339,13 @@ async function fetchIcsEvents(url, from, withinDays, report) {
 // Unified fetch: pulls from all configured providers
 // ─────────────────────────────────────────────────────────────────────────────
 
+// The calendar sign-in service (calendarSignIn.js), set once by main.js when
+// the app is ready. Tests pass one in options.signIn instead.
+let registeredSignIn = null;
+function setSignIn(service) {
+  registeredSignIn = service && typeof service.isSignedIn === 'function' && typeof service.accessToken === 'function' ? service : null;
+}
+
 async function fetchAllEvents(config, from, withinDays = 14, options = {}) {
   const allEvents = [];
   // Only the renderer's own 14-day Schedule fetch records a status (main's
@@ -326,14 +365,23 @@ async function fetchAllEvents(config, from, withinDays = 14, options = {}) {
     allEvents.push(...icsEvents);
   }
 
-  // Google Calendar.
-  if (config.google?.apiKey && config.google?.calendarId) {
+  // Google Calendar: a sign-in (calendarSignIn.js) wins over an API key.
+  const signIn = (options && options.signIn) || registeredSignIn;
+  if (signIn && signIn.isSignedIn('google')) {
+    const token = await signIn.accessToken('google');
+    if (token) allEvents.push(...await fetchGoogleSignedInEvents(token, config.google?.calendarId, from, withinDays, undefined, reporter('google')));
+    else reporter('google')({ ok: false, reason: 'http-401' });
+  } else if (config.google?.apiKey && config.google?.calendarId) {
     const gcalEvents = await fetchGoogleEvents(config.google.apiKey, config.google.calendarId, from, withinDays, undefined, reporter('google'));
     allEvents.push(...gcalEvents);
   }
 
-  // Outlook.
-  if (config.outlook?.accessToken) {
+  // Outlook: a sign-in wins over a pasted Graph token.
+  if (signIn && signIn.isSignedIn('outlook')) {
+    const token = await signIn.accessToken('outlook');
+    if (token) allEvents.push(...await fetchOutlookEvents(token, from, withinDays, undefined, reporter('outlook')));
+    else reporter('outlook')({ ok: false, reason: 'http-401' });
+  } else if (config.outlook?.accessToken) {
     const outlookEvents = await fetchOutlookEvents(config.outlook.accessToken, from, withinDays, undefined, reporter('outlook'));
     allEvents.push(...outlookEvents);
   }
@@ -452,6 +500,10 @@ function eventTimeIsTrusted(event) {
 const IMPORTED_SOURCES = Object.freeze(['ical', 'google', 'outlook', 'calendly']);
 const IMPORTED_MODES = Object.freeze(['test', 'real', 'list']);
 const IMPORTED_ENDINGS = Object.freeze(['shutdown', 'sleep', 'hibernate', 'none']);
+// When the countdown starts, in minutes from the event's start: negative is
+// before it, positive after it. 0 (at the start) is the default.
+const IMPORTED_OFFSETS = Object.freeze([-60, -30, -15, 0, 15, 30]);
+const MAX_IMPORTED_OFFSET_MINUTES = 60;
 const ownValue = (object, key) => (object && typeof object === 'object' && !Array.isArray(object)
   && Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined);
 
@@ -460,9 +512,11 @@ function importedEventPolicy(calendar, source) {
   const mode = ownValue(entry, 'mode');
   const action = ownValue(entry, 'action');
   const legacy = ownValue(ownValue(calendar, 'builtin'), 'action');
+  const offset = ownValue(entry, 'offsetMinutes');
   return {
     mode: IMPORTED_MODES.includes(mode) ? mode : 'test',
-    action: IMPORTED_ENDINGS.includes(action) ? action : (IMPORTED_ENDINGS.includes(legacy) ? legacy : 'shutdown')
+    action: IMPORTED_ENDINGS.includes(action) ? action : (IMPORTED_ENDINGS.includes(legacy) ? legacy : 'shutdown'),
+    offsetMinutes: IMPORTED_OFFSETS.includes(offset) ? offset : 0
   };
 }
 
@@ -477,6 +531,8 @@ function sanitizeImportedEvents(value) {
     const clean = {};
     if (IMPORTED_MODES.includes(mode)) clean.mode = mode;
     if (IMPORTED_ENDINGS.includes(action)) clean.action = action;
+    const offset = ownValue(entry, 'offsetMinutes');
+    if (IMPORTED_OFFSETS.includes(offset)) clean.offsetMinutes = offset;
     if (Object.keys(clean).length) out[source] = clean;
   }
   return out;
@@ -486,6 +542,8 @@ module.exports = {
   IMPORTED_SOURCES,
   IMPORTED_MODES,
   IMPORTED_ENDINGS,
+  IMPORTED_OFFSETS,
+  MAX_IMPORTED_OFFSET_MINUTES,
   importedEventPolicy,
   sanitizeImportedEvents,
   getProviders,
@@ -496,6 +554,8 @@ module.exports = {
   fetchCalendlyEvents,
   fetchIcsEvents,
   fetchAllEvents,
+  fetchGoogleSignedInEvents,
+  setSignIn,
   fetchEvents,
   getLastFetchStatus,
   eventTimeIsTrusted,

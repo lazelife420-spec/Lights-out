@@ -34,12 +34,12 @@ Pricing block:
 
 ```text
 Free to use. Pay once for Pro.
-Free: lights, scenes and light rules, repeat rules and calendars, timers with every ending, Test Mode, Wi-Fi Guard, Modes, Clock Studio and receipts. Nothing that is free today becomes paid.
-Pro, $19 once: whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device, sunset-aware light rules. Every PC and phone you use, every update. Try it all in Test Mode first.
+Free: lights, scenes and light rules, repeat rules and calendars, timers with every ending, Test Mode, Wi-Fi Guard, Modes, Clock Studio and receipts. These stay free for everyone, for good.
+Pro, $19 once: whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device, sunset-aware light rules. Free in v11.7.0; everyone who uses v11.7.0 before Pro opens keeps them with a free founder key. New users after that: every PC and phone you use, every update, and try it all in Test Mode first.
 Your key is a signed receipt the app checks offline. No account, no activation server, nothing phones home.
 ```
 
-Until the checkout opens, say "Pro is coming after v11.7.0" and do not link a checkout. v11.7.0 itself ships every feature free.
+Until the checkout opens, say "Pro is coming after v11.7.0" and do not link a checkout. v11.7.0 itself ships every feature free, and its users keep the Pro features with a free founder key. Never write "nothing free becomes paid" without that founder-key line: the Pro features are free in v11.7.0 and paid for new users later.
 
 ## Hero
 
@@ -295,7 +295,7 @@ Yes. Releases include an installer and portable build when published.
 
 ### Will Lights Out stay free?
 
-Yes. Everything in the current release stays free, with no time limit and no nagging. Lights Out Pro, coming after v11.7.0, is a one-time $19 key for whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device and sunset-aware light rules. The source stays MIT.
+The core does. Lights, schedules, timers, Wi-Fi Guard, Modes, Clock Studio and receipts stay free for everyone, with no time limit and no nagging. v11.7.0 is entirely free, including whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device and sunset-aware light rules. Those four become Lights Out Pro, a one-time $19 key, for new users once Pro opens. If you use v11.7.0 before then, ask for a free founder key and you keep them. The source stays MIT.
 
 ### How do I verify the download?
 

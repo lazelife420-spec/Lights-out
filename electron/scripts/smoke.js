@@ -610,7 +610,7 @@ check('wifi-timers: the Schedule section ships, and a timer never uses the adapt
   const pageHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert(pageHtml.includes('id="sch-wifi-timers"') && pageHtml.includes('<script src="renderer-wifi-timers.js"></script>'), 'the Wi-Fi timers section must be on the Schedule page');
   const engineSrc = fs.readFileSync(path.join(root, 'wifiTimers.js'), 'utf8');
-  assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
+  assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'hitron', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
   assert(!/startTimer|powerAction|setLights/.test(engineSrc), 'Wi-Fi timers must never start a countdown or touch power or lights');
 });
 
@@ -1687,6 +1687,9 @@ check('whole-house modes: primary-window IPC, checked saves, timer first, run-ow
   assert(/typeof api\.listHouseModes === 'function'/.test(pageSrc), 'the browser preview must hide house modes');
   assert(!/innerHTML|insertAdjacentHTML/.test(pageSrc), 'house modes write user text with textContent only');
   assert(htmlSrc.includes('id="house-modes-section"') && htmlSrc.includes('<script src="renderer-house-modes.js"></script>'), 'Whole house must be on the Modes page');
+  // It reads the api const renderer.js declares, so it must load after it
+  // (before, the section stayed hidden in the real app).
+  assert(htmlSrc.indexOf('<script src="renderer-house-modes.js"></script>') > htmlSrc.indexOf('<script src="renderer.js"></script>'), 'renderer-house-modes.js must load after renderer.js');
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   for (const file of ['houseModes.js', 'renderer-house-modes.js', 'house-modes.css']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
 });
@@ -2857,7 +2860,7 @@ check('P08 Devices: host strip, honest family control, live signals', () => {
   assert(liveSets.length === 1 && /function noteWifiGuardLive\(blocked\) \{\s*window\.wifiGuardLive = \{ blocked: Boolean\(blocked\), at: Date\.now\(\) \};/.test(rendererOnly), 'wifiGuardLive is written only by noteWifiGuardLive');
   const noteCalls = [...rendererSrc.matchAll(/^.*noteWifiGuardLive\((?!blocked\)).*$/gm)].map(m => m[0].trim());
   for (const line of noteCalls) {
-    assert(/^noteWifiGuardLive\(data\.blocked\);$|^if \(result\?\.success\) noteWifiGuardLive\((true|false)\);$|^if \(restored\) noteWifiGuardLive\(false\);$/.test(line), `noteWifiGuardLive only from the event or a real success: ${line}`);
+    assert(/^noteWifiGuardLive\(data\.blocked\);$|^if \(result\?\.success\) noteWifiGuardLive\((true|false)\);$|^if \(result\?\.success && result\.confirmed !== false\) noteWifiGuardLive\(true\);$|^if \(restored\) noteWifiGuardLive\(false\);$/.test(line), `noteWifiGuardLive only from the event or a real success: ${line}`);
   }
   assertMatch(rendererOnly, /api\.onWifiGuardStatus\?\.\(data => \{[\s\S]*?noteWifiGuardLive\(data\.blocked\);/, 'the wifi-guard-status event feeds the live row');
   assertMatch(rendererOnly, /if \(r\?\.success\) \{\s*restored = true;/, 'Restore succeeds only on a real success');
@@ -3920,7 +3923,7 @@ const nightModesSrc = fs.readFileSync(path.join(root, 'nightModes.js'), 'utf8');
 
 check('night-modes: module exists and exports catalogue', () => {
   assert(mainSrc.includes("require('./nightModes')"), 'nightModes not required in main');
-  assertMatch(nightModesSrc, /function getCatalogue\(\)/, 'getCatalogue missing');
+  assertMatch(nightModesSrc, /function getCatalogue\(/, 'getCatalogue missing');
   assertMatch(nightModesSrc, /function resolveForExecution\(/, 'resolveForExecution missing');
   assertMatch(nightModesSrc, /function validateMode\(/, 'validateMode missing');
 });
@@ -3935,15 +3938,17 @@ check('night-modes: six built-in modes with unique IDs', () => {
 });
 
 check('night-modes: disabled modes have honest unavailability reasons', () => {
-  assertMatch(nightModesSrc, /quiet-house[\s\S]*?status: 'coming_soon'/s, 'quiet-house not marked coming_soon');
-  assertMatch(nightModesSrc, /school-night[\s\S]*?status: 'needs_router_setup'/s, 'school-night not marked needs_router_setup');
-  assertMatch(nightModesSrc, /Use Whole house at the top of Modes/, 'quiet-house reason must point to Whole house');
-  assertMatch(nightModesSrc, /router-level Wi-Fi control/, 'school-night reason missing');
+  // Quiet House is ready; School Night is ready only once Wi-Fi timers are
+  // (availabilityFor), and says what to set up.
+  assertMatch(nightModesSrc, /id: 'quiet-house'[\s\S]*?status: 'ready'/s, 'quiet-house not ready');
+  assertMatch(nightModesSrc, /wifiRequired: true/, 'school-night must require Wi-Fi timers');
+  assertMatch(nightModesSrc, /status: 'needs_router_setup'/, 'school-night has no setup status');
+  assertMatch(nightModesSrc, /Needs Wi-Fi timers: set up Wi-Fi Guard/, 'school-night reason missing');
   // UI-R3 Fire 08: the browser-preview fallback catalogue carries the same
   // reasons word for word (the two catalogues cannot drift apart).
   const catalogueReasons = [...nightModesSrc.matchAll(/reason: '([^']+)'/g)].map(m => m[1]);
   const fallbackReasons = [...rendererSrc.matchAll(/availability: \{ supported: false, reason: '([^']+)' \}/g)].map(m => m[1]);
-  assert(catalogueReasons.length === 2 && JSON.stringify(fallbackReasons) === JSON.stringify(catalogueReasons), `fallback reasons match nightModes.js (${fallbackReasons.join(' | ')})`);
+  assert(catalogueReasons.length === 1 && JSON.stringify(fallbackReasons) === JSON.stringify(catalogueReasons), `fallback reasons match nightModes.js (${fallbackReasons.join(' | ')})`);
   assert(!/not yet supported|Multi-device control/.test(nightModesSrc + rendererSrc), 'no shelf reason denies multi-device control');
 });
 
@@ -5559,7 +5564,7 @@ check('Fire 09 schedule', () => {
   assertMatch(mainSrc, /ipcMain\.handle\('get-calendar-fetch-status', \(\) => calProviders\.getLastFetchStatus\(\)\);/, 'main answers it argument-free from getLastFetchStatus');
   assertMatch(mainSrc, /calProviders\.fetchAllEvents\(calConfig, new Date\(\), withinDays \|\| 14, \{ recordStatus: true \}\)/, 'only the renderer fetch records a status');
   // v11.3: the auto-start fetch looks back to its watermark (from).
-  assert((mainSrc.match(/calProviders\.fetchAllEvents\(calSettings, new Date\((?:Date\.now\(\) - 60000|lookBackFrom\(\)|from)?\), 1\)/g) || []).length === 2, 'the 1-day background fetches record nothing');
+  assert((mainSrc.match(/calProviders\.fetchAllEvents\(calSettings, new Date\((?:Date\.now\(\) - 60000|lookBackFrom\(\)|from|fetchFrom)?\), 1\)/g) || []).length === 2, 'the 1-day background fetches record nothing');
   assertMatch(coreSrc, /getCalendarFetchStatus: async \(\) => \(\{\}\),/, 'the browser preview has a fallback');
   const cpOutsideClassifier = cpSrc.replace(p03FnBody(cpSrc, 'fetchFailureReason'), '').replace(/\/\/[^\n]*/g, '');
   assert(!/err\.message/.test(cpOutsideClassifier) && /console\.error\('ICS feed fetch failed:', reason\);/.test(cpSrc), 'only fetchFailureReason reads err.message; nothing logs or stores it (feed URLs and tokens are secrets)');

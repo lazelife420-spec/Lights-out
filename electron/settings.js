@@ -274,8 +274,10 @@ function importableSection(section, value) {
     const calendar = migrateLegacyCalendar(patch);
     if (calendar && typeof calendar === 'object' && !Array.isArray(calendar)) {
       calendar.runLightRules = false;
+      calendar.hueBridgeRules = false;
       if (Object.prototype.hasOwnProperty.call(calendar, 'lightRules')) calendar.lightRules = lightRules.validateRules(calendar.lightRules).rules;
       if (Object.prototype.hasOwnProperty.call(calendar, 'lightRuleSun')) calendar.lightRuleSun = lightRules.validateSunMap(calendar.lightRuleSun, calendar.lightRules || []);
+      if (Object.prototype.hasOwnProperty.call(calendar, 'lightRuleFade')) calendar.lightRuleFade = lightRules.validateFadeMap(calendar.lightRuleFade, calendar.lightRules || []);
       if (Object.prototype.hasOwnProperty.call(calendar, 'sunLocation')) calendar.sunLocation = lightRules.validateLocation(calendar.sunLocation);
       // An imported calendar's Test Mode / List only / ending come in; a real
       // countdown is chosen on this PC only, so 'real' keeps this PC's value.
@@ -405,6 +407,9 @@ const DEFAULTS = {
     // default; weeklyRecapLastSent is the local day it was last shown.
     weeklyRecapNotify: false,
     weeklyRecapLastSent: null,
+    // Automatic update check (updater.js): at launch and every 4 hours. On by
+    // default; when off, Lights Out only checks when you press Check for updates.
+    autoUpdateCheck: true,
     calendarAutoStart: false,
     // Autopilot Bedtime: learns your pattern and auto-starts the timer. OFF by default.
     autopilotEnabled: false,
@@ -471,9 +476,15 @@ const DEFAULTS = {
     // Auto-start).
     runLightRules: false,
     lightRules: [],
+    // Also keep light rules on the Hue Bridge as bridge schedules
+    // (hueBridgeRules.js), so they run with this PC off. Off by default.
+    hueBridgeRules: false,
     // Sunset-aware light rules: { [ruleId]: { event, offset } } beside the
     // rules (an older build keeps the rule and runs it at its time), and the
     // place sunset is computed for (null: a guess from the time zone).
+    // Slow fades per light rule: { [ruleId]: minutes } beside the rules, so
+    // an older build keeps the rule and changes the lights at once.
+    lightRuleFade: {},
     lightRuleSun: {},
     sunLocation: null
   },
@@ -1108,6 +1119,9 @@ function updateSection(section, patch, options = {}) {
   // Sunset timing per light rule replaces whole, like clockFaceByMode.
   if (section === 'calendar' && effectivePatch && Object.prototype.hasOwnProperty.call(effectivePatch, 'lightRuleSun')) {
     cache.calendar.lightRuleSun = clone(effectivePatch.lightRuleSun);
+  }
+  if (section === 'calendar' && effectivePatch && Object.prototype.hasOwnProperty.call(effectivePatch, 'lightRuleFade')) {
+    cache.calendar.lightRuleFade = clone(effectivePatch.lightRuleFade);
   }
   dropDetachedLocks(section);
   if (!save(options) && (options.requireSave || secretEdited || lastSaveErrorCode === 'CREDENTIAL_STORAGE_UNAVAILABLE')) {

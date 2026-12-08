@@ -1015,7 +1015,7 @@ async function runElectronProof() {
   });
   await check('C2: main rejects forged startNightMode with disabled ID', async () => {
     const before = await desktopEval("({ running: state.running, paused: state.paused })");
-    await sendRealWebSocketFrame({ action: 'startNightMode', nightModeId: 'quiet-house' });
+    await sendRealWebSocketFrame({ action: 'startNightMode', nightModeId: 'school-night' });
     await wait(500);
     const after = await desktopEval("({ running: state.running, paused: state.paused })");
     assert(!before.running && !before.paused && !after.running && !after.paused, JSON.stringify({ before, after }));
@@ -1460,7 +1460,7 @@ async function runElectronProof() {
     const frames = await sendV3Frames([
       { protocolVersion: 3, requestId: idlePauseId, action: 'pause' },
       { protocolVersion: 3, requestId: unknownNmId, action: 'startNightMode', nightModeId: 'no-such-mode' },
-      { protocolVersion: 3, requestId: disabledNmId, action: 'startNightMode', nightModeId: 'quiet-house' },
+      { protocolVersion: 3, requestId: disabledNmId, action: 'startNightMode', nightModeId: 'school-night' },
       { protocolVersion: 4, requestId: badPvId, action: 'cancel' },
       { protocolVersion: 3, requestId: 'bad', action: 'cancel' },
       { protocolVersion: 3, requestId: forbiddenId, action: 'start', timerAction: 'logout', durationSeconds: 600 }

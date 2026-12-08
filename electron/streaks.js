@@ -236,6 +236,15 @@ function longestRun(events) {
 
 // Callers only record REAL completions (main.js completeTimer and
 // emergencyOverride skip Test Mode runs), so new events carry source:'real'.
+// Settings › Your data › Erase history: every night, streak and achievement.
+function clearHistory() {
+  const previous = cache;
+  cache = clone(DEFAULTS);
+  if (save()) return true;
+  cache = previous;
+  return false;
+}
+
 function recordEvent(bedTime, action, snoozed) {
   const data = load();
   const tonight = nightKey();
@@ -701,6 +710,7 @@ module.exports = {
   getTrend,
   exportData,
   replaceAll,
+  clearHistory,
   lastSaveSucceeded: () => lastSaveOk,
   // Testing helpers.
   _longestRun: longestRun,

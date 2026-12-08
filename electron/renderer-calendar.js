@@ -225,6 +225,8 @@ function setupCalendarHandlers() {
     el?.addEventListener('change', queueCalendarConfigSave);
   });
 
+  wireCalendarSignIn();
+
   // Check buttons (Fire 09): 'Checking…', then whether each feed was reached.
   [els.btnCalIcalFetch, els.btnCalGoogleFetch, els.btnCalOutlookFetch, els.btnCalCalendlyFetch].forEach(btn => {
     btn?.addEventListener('click', () => { void checkCalendarFeeds(btn); });
@@ -251,6 +253,9 @@ function setupCalendarHandlers() {
 const CAL_IMPORT_SOURCES = ['ical', 'google', 'outlook', 'calendly'];
 const CAL_IMPORT_MODES = [['test', 'Start a Test Mode countdown'], ['real', 'Start a real countdown'], ['list', 'Only list them']];
 const CAL_IMPORT_ENDINGS = [['shutdown', 'Shutdown'], ['sleep', 'Sleep'], ['hibernate', 'Hibernate'], ['none', 'No PC action']];
+// When the countdown starts (calProviders.IMPORTED_OFFSETS), minutes from the event start.
+const CAL_IMPORT_OFFSETS = [['-60', '1 hour before the event'], ['-30', '30 min before the event'], ['-15', '15 min before the event'],
+  ['0', 'When the event starts'], ['15', '15 min after the event starts'], ['30', '30 min after the event starts']];
 let calImportSaving = Promise.resolve();
 // The choices as main last returned them (for the Auto-start row).
 let calImportChoices = {};
@@ -259,18 +264,36 @@ function calImportPolicy(cal, source) {
   const entry = cal && cal.importedEvents && Object.prototype.hasOwnProperty.call(cal.importedEvents, source) ? cal.importedEvents[source] : null;
   const endings = CAL_IMPORT_ENDINGS.map(([value]) => value);
   const legacy = endings.includes(cal?.builtin?.action) ? cal.builtin.action : 'shutdown';
+  const offset = CAL_IMPORT_OFFSETS.some(([value]) => Number(value) === entry?.offsetMinutes) ? entry.offsetMinutes : 0;
   return {
     mode: CAL_IMPORT_MODES.some(([value]) => value === entry?.mode) ? entry.mode : 'test',
-    action: endings.includes(entry?.action) ? entry.action : legacy
+    action: endings.includes(entry?.action) ? entry.action : legacy,
+    offsetMinutes: offset
   };
 }
 
-function calImportHelp(mode, action) {
+// When an event's countdown starts: its start, moved by its calendar's offset
+// (main sends startOffsetMinutes; a Schedule rule has none).
+function eventFireAt(e) {
+  const start = new Date(e.start).getTime();
+  const offset = Number.isInteger(e?.startOffsetMinutes) ? e.startOffsetMinutes : 0;
+  return new Date(start + offset * 60000);
+}
+
+function offsetPhrase(minutes) {
+  if (!minutes) return '';
+  const n = Math.abs(minutes);
+  const amount = n === 60 ? '1 hour' : `${n} min`;
+  return minutes < 0 ? `${amount} before the event` : `${amount} after the event starts`;
+}
+
+function calImportHelp(mode, action, offsetMinutes = 0) {
   if (mode === 'list') return 'Events are listed here and never start a countdown.';
   const ending = action === 'none' ? 'no PC action' : actionLabel(action).toLowerCase();
+  const when = offsetMinutes ? ` It starts ${offsetPhrase(offsetMinutes)} and runs to the event's end.` : '';
   return mode === 'real'
-    ? `Real: a matching event from this calendar starts a real countdown that ends in ${ending}.`
-    : `Test Mode: a matching event from this calendar starts a countdown that simulates ${ending}. Nothing powers off.`;
+    ? `Real: a matching event from this calendar starts a real countdown that ends in ${ending}.${when}`
+    : `Test Mode: a matching event from this calendar starts a countdown that simulates ${ending}. Nothing powers off.${when}`;
 }
 
 function setupImportPolicies() {
@@ -305,11 +328,13 @@ function setupImportPolicies() {
     };
     row(`cal-mode-${source}`, 'With Auto-start on', CAL_IMPORT_MODES, 'cal-import-mode');
     row(`cal-ending-${source}`, 'Ending', CAL_IMPORT_ENDINGS, 'cal-import-ending');
+    row(`cal-offset-${source}`, 'Countdown starts', CAL_IMPORT_OFFSETS, 'cal-import-offset').value = '0';
     const help = document.createElement('p');
     help.className = 'cal-import-help';
     help.id = `cal-import-help-${source}`;
     box.append(help);
-    const check = panel.querySelector('button');
+    // The panel's own Check button, not one nested in the sign-in box.
+    const check = Array.from(panel.children).find(el => el.tagName === 'BUTTON');
     panel.insertBefore(box, check || null);
   }
 }
@@ -323,8 +348,10 @@ function renderImportPolicies(cal) {
     const ending = document.getElementById(`cal-ending-${source}`);
     if (mode) mode.value = policy.mode;
     if (ending) { ending.value = policy.action; ending.disabled = policy.mode === 'list'; }
+    const offset = document.getElementById(`cal-offset-${source}`);
+    if (offset) { offset.value = String(policy.offsetMinutes); offset.disabled = policy.mode === 'list'; }
     const help = document.getElementById(`cal-import-help-${source}`);
-    if (help) { help.textContent = calImportHelp(policy.mode, policy.action); help.dataset.tone = policy.mode; }
+    if (help) { help.textContent = calImportHelp(policy.mode, policy.action, policy.offsetMinutes); help.dataset.tone = policy.mode; }
   }
 }
 
@@ -333,9 +360,10 @@ function renderImportPolicies(cal) {
 function saveImportPolicy(source) {
   const mode = document.getElementById(`cal-mode-${source}`)?.value;
   const action = document.getElementById(`cal-ending-${source}`)?.value;
+  const offsetMinutes = Number(document.getElementById(`cal-offset-${source}`)?.value) || 0;
   const run = calImportSaving.then(async () => {
     try {
-      await api.saveCalendarSettings({ importedEvents: { [source]: { mode, action } } });
+      await api.saveCalendarSettings({ importedEvents: { [source]: { mode, action, offsetMinutes } } });
       notify(mode === 'real' ? 'This calendar\u2019s matching events will start real countdowns.'
         : mode === 'list' ? 'This calendar\u2019s events will only be listed.'
           : 'This calendar\u2019s matching events will start Test Mode countdowns.', mode === 'real' ? 'warning' : 'success');
@@ -606,10 +634,11 @@ function queueCalendarConfigSave() {
 // The providers main's fetchAllEvents would fetch, from the current fields
 // (the same tests: a URL, API key + calendar ID, or a token). Truthiness only.
 function calConfiguredProviders() {
+  const signedIn = typeof calSignInState === 'object' && calSignInState ? calSignInState : {};
   return CAL_EXTERNAL_PROVIDERS.filter(id => ({
     ical: Boolean(els.calIcalUrl?.value),
-    google: Boolean(els.calGoogleApikey?.value && els.calGoogleCalid?.value),
-    outlook: Boolean(els.calOutlookToken?.value),
+    google: Boolean(signedIn.google?.signedIn || (els.calGoogleApikey?.value && els.calGoogleCalid?.value)),
+    outlook: Boolean(signedIn.outlook?.signedIn || els.calOutlookToken?.value),
     calendly: Boolean(els.calCalendlyToken?.value)
   })[id]);
 }
@@ -771,8 +800,8 @@ function renderScheduleNext() {
   if (!card) return;
   const now = new Date();
   const evt = calEvents
-    .filter(e => isAutoStartEligible(e) && new Date(e.start) > now)
-    .sort((a, b) => new Date(a.start) - new Date(b.start))[0] || null;
+    .filter(e => isAutoStartEligible(e) && eventFireAt(e) > now)
+    .sort((a, b) => eventFireAt(a) - eventFireAt(b))[0] || null;
   calNextEvent = evt;
 
   const eyebrowEl = document.getElementById('sch-next-eyebrow');
@@ -1346,8 +1375,9 @@ function renderCalendarEvents() {
     const willTone = !state.settingsLoaded ? 'off' : (testRun ? 'test' : 'real');
     // An action is named only for a run that will really end in it; a listed
     // event shows its times, a Test Mode run says it is a test.
+    const fire = eventFireAt(e);
     const meta = !will ? `${schClock(start)} – ${schClock(end)}`
-      : `${schClock(start)} → ${scheduleSpanAction(e.action || 'shutdown', testRun)} ${schClock(end)}`;
+      : `${schClock(fire)} → ${scheduleSpanAction(e.action || 'shutdown', testRun)} ${schClock(end)}${e.startOffsetMinutes ? ` · countdown ${offsetPhrase(e.startOffsetMinutes)}` : ''}`;
     return `<div class="calendar-event" data-uid="${escapeHtml(e.uid)}">
       <span class="sch-ev-date">${escapeHtml(date)}</span>
       <div class="sch-ev-main">
@@ -1371,6 +1401,77 @@ function heroScheduleMoveInfo() {
   return { evt: { uid: calNextEvent.uid, source: calNextEvent.source, start: new Date(calNextEvent.start) }, rule: { id: rule.id, label: rule.label || 'Lights out', repeat: rule.repeat || 'weekly' } };
 }
 
+// -- Calendar sign-in (calendarSignIn.js) ---------------------------------------
+// (var: calConfiguredProviders reads it, and tests load parts of this file.)
+var calSignInState = {};
+// Google and Outlook: Sign in opens the person's own browser; main keeps the
+// sign-in in this PC's protected storage. Only fixed copy and the account's
+// email are shown, never a token.
+function calSignInText(provider, st) {
+  const name = provider === 'google' ? 'Google Calendar' : 'Outlook';
+  if (!st) return '';
+  if (!st.configured) return `${name} sign-in is not set up in this build yet. Use the fields below meanwhile.`;
+  if (!st.keychain) return 'This PC\'s protected storage is not available, so Lights Out cannot keep a sign-in.';
+  if (st.signingIn) return 'Finish signing in in your browser. This waits up to 5 minutes.';
+  if (st.signedIn) return `Signed in${st.account ? ` as ${st.account}` : ''}. Lights Out reads this calendar and stays signed in.`;
+  if (st.needsSignIn) return `${name} ended the sign-in (it was removed or expired). Sign in again to keep reading this calendar.`;
+  return provider === 'google'
+    ? 'Sign in to read your own Google Calendar, private events included. Lights Out only reads it.'
+    : 'Sign in to read your Outlook or Microsoft 365 calendar. Lights Out only reads it, and stays signed in.';
+}
+function renderCalSignIn() {
+  document.querySelectorAll('[data-sign-in]').forEach(box => {
+    const provider = box.dataset.signIn;
+    const st = calSignInState[provider];
+    const text = box.querySelector('[data-sign-in-text]');
+    const start = box.querySelector('[data-sign-in-start]');
+    const out = box.querySelector('[data-sign-in-out]');
+    if (!st) return;
+    if (text) text.textContent = calSignInText(provider, st);
+    if (start) {
+      start.hidden = Boolean(st.signedIn);
+      start.disabled = !st.configured || !st.keychain;
+      start.textContent = st.signingIn ? 'Cancel sign-in' : (provider === 'google' ? 'Sign in with Google' : 'Sign in with Microsoft');
+    }
+    if (out) out.hidden = !st.signedIn;
+  });
+}
+async function refreshCalSignIn() {
+  if (typeof api.calendarSignInStatus !== 'function') return;
+  try {
+    const result = await api.calendarSignInStatus();
+    if (result && result.success && result.providers) calSignInState = result.providers;
+  } catch { /* leave the boxes as they are */ }
+  renderCalSignIn();
+}
+function wireCalendarSignIn() {
+  document.querySelectorAll('[data-sign-in]').forEach(box => {
+    const provider = box.dataset.signIn;
+    box.querySelector('[data-sign-in-start]')?.addEventListener('click', async () => {
+      const st = calSignInState[provider] || {};
+      if (st.signingIn) { await api.calendarSignInCancel?.(provider); return; }
+      calSignInState[provider] = { ...st, signingIn: true };
+      renderCalSignIn();
+      let result;
+      try { result = await api.calendarSignIn(provider); } catch { result = null; }
+      await refreshCalSignIn();
+      if (result && result.success) {
+        if (typeof notify === 'function') notify(`${provider === 'google' ? 'Google Calendar' : 'Outlook'} is signed in.`, 'success');
+        void checkCalendarFeeds(box.closest('.cal-provider-config')?.querySelector('[id^="btn-cal-"][id$="-fetch"]') || null);
+      } else if (typeof notify === 'function') {
+        notify((result && result.message) || 'The sign-in did not finish. Nothing was saved.', 'warning', 8000);
+      }
+    });
+    box.querySelector('[data-sign-in-out]')?.addEventListener('click', async () => {
+      try { await api.calendarSignOut(provider); } catch { /* status below tells */ }
+      await refreshCalSignIn();
+    });
+  });
+  void refreshCalSignIn();
+}
+if (typeof window !== 'undefined') window.calSignInText = calSignInText;
+
+
 async function heroMoveSchedule(newStart, scope) {
   const info = heroScheduleMoveInfo();
   if (!info) return { ok: false, reason: 'not-builtin' };
@@ -1380,4 +1481,24 @@ async function heroMoveSchedule(newStart, scope) {
   // On failure persistScheduleRules() restores the saved rules and says so.
   return (await persistScheduleRules()) ? { ok: true, plan } : { ok: false, reason: 'save' };
 }
-/* exported heroScheduleMoveInfo, heroMoveSchedule, ruleSkipNote */
+
+// One tap under the ring: skip the next built-in start, or start it 30 min
+// later just this once. Returns { ok, plan, undo } where undo() puts the
+// rules back exactly as they were (through the same save path).
+async function heroQuickSchedule(kind) {
+  const info = heroScheduleMoveInfo();
+  if (!info) return { ok: false, reason: 'not-builtin' };
+  const before = JSON.parse(JSON.stringify(scheduleRules));
+  const plan = kind === 'skip'
+    ? ScheduleMove.planSkip(scheduleRules, { evt: info.evt })
+    : kind === 'delay' ? ScheduleMove.planDelay(scheduleRules, { evt: info.evt }) : { ok: false, reason: 'kind' };
+  if (!plan.ok) return plan;
+  scheduleRules = plan.rules;
+  if (!(await persistScheduleRules())) return { ok: false, reason: 'save' };
+  const undo = async () => {
+    scheduleRules = before;
+    return persistScheduleRules();
+  };
+  return { ok: true, plan, undo, label: info.rule.label, start: info.evt.start };
+}
+/* exported heroScheduleMoveInfo, heroMoveSchedule, heroQuickSchedule, ruleSkipNote */

@@ -88,10 +88,9 @@ In order. Each line is removed when it ships.
    sets so it never looks empty.
 4. **Trust page and support.** One page on exactly what the app does to your
    network and power, and a no-tracking way to report a bug.
-5. **Calendar connections that last.** Outlook takes a one-hour Graph token
-   and Google API keys read public calendars only; iCal links are the honest
-   path today.
-6. **Modes still waiting.** School Night (needs a proven router driver).
+5. **Calendar sign-in live.** Register the free Google and Microsoft app IDs
+   (docs/CALENDAR_SIGN_IN_SETUP.md) so Sign in with Google/Microsoft turns on.
+6. **Prove Netgear and ASUS** Wi-Fi Guard drivers on real routers.
 7. **Light control v1.1** (`docs/LIGHT_CONTROL_V1.md`): slow fades, Hue Bridge
    rules, LIFX/Govee/Matter, phone light control.
 

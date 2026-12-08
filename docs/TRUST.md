@@ -51,7 +51,7 @@ armed time. The task never powers anything off itself; disarming removes it.
 
 | Connection | To | What is sent |
 |---|---|---|
-| Update check, at launch and every 4 hours | `https://theprooffoundry.com/truth/products/lights-out.json` | A plain GET with the user agent `LightsOut-UpdateCheck`. No ID, no version string, no cookies |
+| Update check, at launch and every 4 hours (turn off in Settings › About & updates) | `https://theprooffoundry.com/truth/products/lights-out.json` | A plain GET with the user agent `LightsOut-UpdateCheck`. No ID, no version string, no cookies |
 | Update download, only when you press Download | `downloads.theprooffoundry.com` | A plain GET. The file is checked against the published SHA-256 and saved to Downloads. Lights Out never runs it |
 
 ### Only when you turn the feature on
@@ -59,13 +59,15 @@ armed time. The task never powers anything off itself; disarming removes it.
 | Feature | Talks to | Notes |
 |---|---|---|
 | WiZ lights | Your bulbs on your own network, UDP port 38899 | Local only. Discovery and Verify only read state |
-| Philips Hue | Your Hue Bridge on your own network; `discovery.meethue.com` if you press Find bridge | The bridge key is stored with Windows' credential protection |
+| LIFX lights | Your bulbs on your own network, UDP port 56700 | Local only, no LIFX account or cloud. Discovery and Verify only read state |
+| Govee lights | Your lights on your own network: commands to UDP 4003, replies on UDP 4002, discovery to multicast 239.255.255.250:4001 | Local only, no Govee account or cloud key. Needs LAN Control switched on in the Govee app |
+| Philips Hue | Your Hue Bridge on your own network; `discovery.meethue.com` if you press Find bridge | The bridge key is stored with Windows' credential protection. If you turn on "Run rules on the Hue Bridge", your light rules are copied to the bridge as its own schedules, marked as Lights Out's, and removed when you turn it off |
 | HTTP webhook lights | The URL you enter | Sent exactly as you configure it |
-| Wi-Fi Guard (experimental) | Your router's admin page over HTTP, your webhook, or this PC's own Wi-Fi adapter | Saves a credential-free recovery record before any change and tries to undo the block when the run ends, on cancel, on quit and on the next launch. **Not yet qualified on real routers**; a router saying OK does not prove the internet is back |
+| Wi-Fi Guard (experimental) | Your router's admin page over HTTP, your webhook, or this PC's own Wi-Fi adapter | Saves a credential-free recovery record before any change and tries to undo the block when the run ends, on cancel, on quit and on the next launch. **Not yet qualified on real routers**. Netgear, ASUS and Hitron blocks are read back from the router and only shown as blocked when confirmed; TP-Link is not supported. A router saying OK does not prove the internet is back |
 | Content blocker | Nothing on the network | Adds lines to the Windows `hosts` file during the times you choose, and removes them after |
 | Phone companion | Your phone on the same Wi-Fi, port 58732 | Off by default. "This PC only" binds to this PC alone. Wi-Fi mode adds Windows Firewall rules that Lights Out names and removes. Every command needs the pairing secret |
 | Family mode | Other Lights Out PCs on your network, UDP 58733 and TCP 58734 | Off by default. A beacon every 10 seconds on your local network; commands need the pairing secret |
-| Calendars | The calendar you connect: an iCal URL, Google Calendar, Microsoft Graph (Outlook) or Calendly | Reads events only |
+| Calendars | The calendar you connect: an iCal URL, Google Calendar, Microsoft Graph (Outlook) or Calendly. If you use Sign in, your browser opens Google sign-in (`accounts.google.com`, `oauth2.googleapis.com`) or Microsoft sign-in (`login.microsoftonline.com`), and the answer comes back to this PC only (127.0.0.1) | Reads events only. The sign-in is kept encrypted with Windows' credential protection; Sign out deletes it |
 | Accountability partner | Discord, Slack, your webhook, or email | Short messages such as "timer started" or "override used", only to the partner you add |
 
 There is no other network code. Searching `electron/*.js` for `https://`

@@ -265,6 +265,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   wifiGuardScan: () => ipcRenderer.invoke('wifi-guard-scan'),
   wifiGuardBlock: () => ipcRenderer.invoke('wifi-guard-block'),
   wifiGuardUnblock: () => ipcRenderer.invoke('wifi-guard-unblock'),
+  wifiGuardCheckRouter: () => ipcRenderer.invoke('wifi-guard-check-router'),
   saveWifiGuardSettings: (s) => ipcRenderer.invoke('save-wifi-guard-settings', s),
   getWifiGuardSettings: () => ipcRenderer.invoke('get-wifi-guard-settings'),
 
@@ -310,6 +311,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   listReceipts: (limit) => ipcRenderer.invoke('list-receipts', limit),
   exportReceipts: () => ipcRenderer.invoke('export-receipts'),
   clearReceipts: () => ipcRenderer.invoke('clear-receipts'),
+  eraseHistory: (options) => ipcRenderer.invoke('erase-history', options),
+  armAfterMedia: (request) => ipcRenderer.invoke('arm-after-media', request),
+  cancelAfterMedia: () => ipcRenderer.invoke('cancel-after-media'),
+  getAfterMedia: () => ipcRenderer.invoke('get-after-media'),
+  onAfterMedia: (callback) => { ipcRenderer.on('after-media', (_event, status) => callback(status)); },
   getReceiptStats: () => ipcRenderer.invoke('get-receipt-stats'),
   // Nightly proof timeline (signed per night, checkable offline)
   listProofTimeline: (limit) => ipcRenderer.invoke('proof-timeline-list', limit),
@@ -325,6 +331,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveHouseModes: (modes) => ipcRenderer.invoke('save-house-modes', modes),
   startHouseMode: (id) => ipcRenderer.invoke('start-house-mode', id),
   onHouseModeWifi: (callback) => ipcRenderer.on('house-mode-wifi', (_event, data) => callback(data)),
+  calendarSignInStatus: () => ipcRenderer.invoke('calendar-sign-in-status'),
+  calendarSignIn: (provider) => ipcRenderer.invoke('calendar-sign-in', provider),
+  calendarSignInCancel: (provider) => ipcRenderer.invoke('calendar-sign-in-cancel', provider),
+  calendarSignOut: (provider) => ipcRenderer.invoke('calendar-sign-out', provider),
+  getHueBridgeRules: () => ipcRenderer.invoke('get-hue-bridge-rules'),
+  setHueBridgeRules: (enabled) => ipcRenderer.invoke('set-hue-bridge-rules', enabled),
+  syncHueBridgeRules: () => ipcRenderer.invoke('sync-hue-bridge-rules'),
+  onHueBridgeRulesStatus: (callback) => ipcRenderer.on('hue-bridge-rules-status', (_event, data) => callback(data)),
+  onNightModeHouse: (callback) => ipcRenderer.on('night-mode-house', (_event, data) => callback(data)),
 
   // Idle Detection
   getIdleSeconds: () => ipcRenderer.invoke('get-idle-seconds'),

@@ -104,6 +104,29 @@ test('a slow download that keeps arriving finishes, however long it takes in tot
   assert.ok(saved.equals(PAYLOAD), 'the saved ZIP is the exact payload');
 });
 
+test('slow local disk work is not a network stall', async () => {
+  // Windows runners (and real PCs with antivirus) can take longer than the
+  // stall window to create the file or write a chunk. Only time spent waiting
+  // for data from the network counts toward the stall window.
+  const fsp = require('node:fs/promises');
+  const realOpen = fsp.open;
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+  fsp.open = async (...args) => {
+    await delay(300);
+    const handle = await realOpen(...args);
+    const realWrite = handle.write.bind(handle);
+    handle.write = async (...w) => { await delay(250); return realWrite(...w); };
+    return handle;
+  };
+  try {
+    const { result } = await runDownload(signal => streamingBody(signal, { gapMs: 40 }), { stallMs: 200, maxMs: 20000 });
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.code, 'VERIFIED_PORTABLE_ZIP_SAVED');
+  } finally {
+    fsp.open = realOpen;
+  }
+});
+
 test('a download that stops sending is abandoned after the stall window, leaving nothing behind', async () => {
   const { result, files } = await runDownload(signal => streamingBody(signal, { gapMs: 20, hangAfter: 3 }), { stallMs: 200, maxMs: 10000 });
   assert.equal(result.success, false);

@@ -23,6 +23,7 @@ const lightControl = require('./lightControl');
 const lightScenes = require('./lightScenes');
 const houseModes = require('./houseModes');
 const lightRules = require('./lightRules');
+const hueBridgeRules = require('./hueBridgeRules');
 const sunTimes = require('./sunTimes');
 const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
@@ -33,6 +34,7 @@ const lastLight = require('./lastLight');
 const streaks = require('./streaks');
 const alarm = require('./alarm');
 const updater = require('./updater');
+const calendarSignIn = require('./calendarSignIn');
 const calProviders = require('./calendarProviders');
 const companion = require('./companion');
 const companionNetwork = require('./companionNetwork');
@@ -94,6 +96,8 @@ const screenTime = require('./screenTime');
 const sleepDebt = require('./sleepDebt');
 const emergencyOverride = require('./emergencyOverride');
 const runReceipts = require('./runReceipts');
+const historyEraser = require('./historyEraser');
+const afterMedia = require('./afterMedia');
 // Nightly proof timeline (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
 // signed, chained receipt per night, sealed after noon. Created once the app
 // is ready (it needs userData and safeStorage); events before then are dropped.
@@ -1164,7 +1168,104 @@ function resolveTimerProfileIdentity(profileId, source, origin) {
 }
 
 // Delegate to nightModes module (single source of truth for canonical resolution).
-const resolveNightModeStart = nightModes.resolveNightModeStart;
+// Mode availability can depend on this PC's Wi-Fi timers (School Night).
+const resolveNightModeStart = options => nightModes.resolveNightModeStart(options, nightModeContext());
+
+// What Modes with house settings can use on this PC now (nightModes.js).
+// Wi-Fi timers are ready when Run Wi-Fi timers is on, Wi-Fi Guard uses a
+// router or webhook that can confirm a block, and it has devices.
+function nightModeContext() {
+  const config = settingsStore.getSection('wifiGuard') || {};
+  let problem = null;
+  if (config.enabled !== true) problem = 'Wi-Fi Guard is off';
+  else if (!houseModes.wifiReady(config)) problem = wifiTimers.setupProblem(config) || 'Wi-Fi Guard needs a Netgear, ASUS or Hitron router or a webhook';
+  else if (!(config.deviceMacs || []).some(mac => wifiTimers.macKey(mac))) problem = 'Wi-Fi Guard has no devices';
+  else if (config.runTimers !== true) problem = 'Run Wi-Fi timers is off';
+  return { wifiTimersReady: problem === null, wifiProblem: problem };
+}
+
+// A Mode's house settings (nightModes.js `house`), applied only after its run
+// really started: lights through applyScene with the QA rule, Wi-Fi as a
+// one-time Wi-Fi timer until the mode's morning time (it stays on the router
+// with the PC off and ends by itself), sites through the content blocker for
+// this run. Test Mode and QA launches never change the network or the hosts
+// file. Every step is reported, never assumed.
+// A Mode with house settings (Quiet House, School Night) applies them only
+// once its run really started (startTimer's two success paths).
+function afterModeStart(options, nmIdentity) {
+  if (!nmIdentity || !nmIdentity.nightModeId) return;
+  const dryRun = typeof options.dryRun === 'boolean' ? options.dryRun : undefined;
+  const remote = ['phone', 'family', 'remote'].includes(options.origin) || options.source === 'remote';
+  applyNightModeHouse(nmIdentity.nightModeId, { dryRun, remote })
+    .catch(error => writeStartupLog('Mode house settings failed', { message: error && error.message }));
+}
+
+async function applyNightModeHouse(modeId, { dryRun: requestedDryRun, remote = false } = {}) {
+  const ctx = nightModeContext();
+  const mode = nightModes.getById(modeId, ctx);
+  if (!mode || !mode.house || !nightModes.isAvailable(mode)) return null;
+  const dryRun = typeof requestedDryRun === 'boolean' ? requestedDryRun : Boolean((settingsStore.getSection('app') || {}).dryRun);
+  const qaLaunch = Boolean(QA_POWER_LOCK || INSTALLER_QA_MODE);
+  const steps = { lights: { status: 'skipped', reason: 'left as they are' }, wifi: { status: 'skipped', reason: 'left as it is' }, sites: { status: 'skipped', reason: 'left as they are' } };
+  if (mode.house.wifiUntil) {
+    const config = settingsStore.getSection('wifiGuard') || {};
+    if (!ctx.wifiTimersReady) steps.wifi = { status: 'skipped', reason: ctx.wifiProblem };
+    else if (qaLaunch) steps.wifi = { status: 'skipped', reason: 'a QA launch never changes the network' };
+    else if (dryRun) steps.wifi = { status: 'skipped', reason: 'Test Mode keeps Wi-Fi on' };
+    else {
+      const planned = nightModes.houseWifiTimer(mode, new Date(), config.deviceMacs || []);
+      if (!planned.ok) steps.wifi = { status: 'skipped', reason: planned.reason };
+      else {
+        const others = wifiTimers.validateTimers(config.timers).timers.filter(timer => timer.id !== planned.timer.id);
+        // Never push out one of the owner's own timers to make room.
+        const checked = others.length >= wifiTimers.MAX_TIMERS
+          ? { ok: false, error: `there are already ${wifiTimers.MAX_TIMERS} Wi-Fi timers` }
+          : wifiTimers.checkTimersForSave([...others, planned.timer]);
+        if (!checked.ok) steps.wifi = { status: 'failed', reason: checked.error };
+        else {
+          try {
+            settingsStore.updateSection('wifiGuard', { timers: checked.timers }, { requireSave: true });
+            steps.wifi = { status: 'scheduled', reason: `blocked from ${planned.timer.start} until ${planned.timer.end} by a Wi-Fi timer` };
+            if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-timer-outcome');
+          } catch {
+            steps.wifi = { status: 'failed', reason: 'Lights Out could not save the Wi-Fi timer' };
+          }
+        }
+      }
+    }
+  }
+  if (mode.house.contentBlock) {
+    if (qaLaunch || dryRun || remote) {
+      // The hosts file change can ask for administrator rights on this PC;
+      // never pop that up on an unattended PC from the phone.
+      steps.sites = { status: 'skipped', reason: qaLaunch ? 'a QA launch never changes the hosts file' : dryRun ? 'Test Mode leaves websites alone' : 'website blocking starts only from this PC' };
+    }
+    else {
+      const cbConfig = settingsStore.getSection('contentBlocker') || {};
+      const sites = (cbConfig.useDefault !== false) ? contentBlocker.DEFAULT_BLOCKLIST : (cbConfig.blocklist || []);
+      try {
+        const result = await contentBlocker.blockSites(sites);
+        if (result && result.success) { windDownChanges.modeContentBlock = true; steps.sites = { status: 'done', reason: `${result.sites} sites blocked` }; }
+        else steps.sites = { status: 'failed', reason: 'Windows did not let Lights Out change the hosts file' };
+      } catch { steps.sites = { status: 'failed', reason: 'the website block failed' }; }
+    }
+  }
+  if (mode.house.lights) {
+    const lights = smartLights.getConfig();
+    if (!(lights.enabled && lights.provider && lights.provider !== 'none')) steps.lights = { status: 'skipped', reason: 'smart lights are not set up' };
+    else {
+      try {
+        const result = await lightControl.applyScene(mode.house.lights, savedLightScenes(), { realLightsAllowed: !qaLaunch });
+        steps.lights = result && (result.success || result.code === 'NOTHING_TO_CHANGE')
+          ? { status: 'done', reason: result.message || null }
+          : { status: 'failed', reason: (result && result.message) || 'the lights did not confirm' };
+      } catch { steps.lights = { status: 'failed', reason: 'the light command failed' }; }
+    }
+  }
+  writeStartupLog('Mode house settings', { mode: mode.id, lights: steps.lights.status, wifi: steps.wifi.status, sites: steps.sites.status });
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('night-mode-house', { id: mode.id, title: mode.title, steps });
+  return steps;
+}
 
 // A guided ritual counts as an active run only until its timer step hands off
 // to a countdown. From then on the countdown itself (timerState) is the run.
@@ -1283,6 +1384,7 @@ function startTimer(input, legacyAction, routineOccurrenceKey = null) {
         error: 'The guided ritual could not start its countdown. Nothing is running.'
       };
     }
+    afterModeStart(options, nmIdentity);
     return { success: true, ritualStarted: true };
   }
 
@@ -1298,7 +1400,9 @@ function startTimer(input, legacyAction, routineOccurrenceKey = null) {
   }
 
   // Direct countdown: canonical Night Mode (ritualId: none) or no mode at all.
-  return beginValidatedCountdown(options, identity, nmIdentity);
+  const begun = beginValidatedCountdown(options, identity, nmIdentity);
+  if (begun && begun.success) afterModeStart(options, nmIdentity);
+  return begun;
 }
 
 // Quick starts with nobody looking at the main window (tray items, global
@@ -1954,7 +2058,7 @@ function playLastLightRitual(dryRun, runLastLight = null) {
 // it paused whatever the user was playing. Removing the Night Light value when
 // this app never set it could likewise switch off the user's own Night Light.
 // mediaPause holds this run's pause attempt (resolves to { count }).
-const windDownChanges = { mediaPause: null, nightLightAttempt: null, wifiSession: null, lockoutApplied: false };
+const windDownChanges = { mediaPause: null, nightLightAttempt: null, wifiSession: null, lockoutApplied: false, modeContentBlock: false };
 
 // Appearance > Opacity (customization.opacity), the value a run's end and
 // First Light return the window to, instead of a hard-coded 1.
@@ -2108,8 +2212,10 @@ function restoreAfterTimer({ reason = 'cancel' } = {}) {
   // Unblock distracting websites -- but not if a recurring schedule
   // (independent of this timer) still wants them blocked right now.
   const cbConfig = settingsStore.getSection('contentBlocker');
-  if (!(typeof timerState !== 'undefined' && timerState.dryRun) && cbConfig && cbConfig.enabled && cbConfig.unblockOnComplete !== false) {
-    if (!contentBlocker.isAnyScheduleActive(cbConfig.schedules, new Date())) {
+  const modeBlocked = windDownChanges.modeContentBlock === true;
+  windDownChanges.modeContentBlock = false;
+  if (!(typeof timerState !== 'undefined' && timerState.dryRun) && ((cbConfig && cbConfig.enabled && cbConfig.unblockOnComplete !== false) || modeBlocked)) {
+    if (!contentBlocker.isAnyScheduleActive((cbConfig && cbConfig.schedules) || [], new Date())) {
       contentBlocker.unblockSites().catch(() => {});
     }
   }
@@ -2342,7 +2448,10 @@ async function checkCalendarAutoStart() {
     // Older than this is missed, never started.
     const notRunningBefore = calendarLaunchedAt - 60000;
     const startFloor = Math.max(nowMs - CALENDAR_START_MAX_LATENESS_MS, notRunningBefore);
-    const events = await calProviders.fetchAllEvents(calSettings, new Date(from), 1);
+    // An imported calendar can start its countdown up to an hour after an
+    // event starts (importedEventPolicy offsetMinutes), so look back that far.
+    const fetchFrom = from - (calProviders.MAX_IMPORTED_OFFSET_MINUTES || 0) * 60000;
+    const events = await calProviders.fetchAllEvents(calSettings, new Date(fetchFrom), 1);
     let reached = nowMs;
     let recorded = false;
     const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -2364,19 +2473,23 @@ async function checkCalendarAutoStart() {
       if (imported && imported.mode === 'list') continue;
       const start = new Date(event.start);
       if (!Number.isFinite(start.getTime())) continue;
-      if (start.getTime() <= from || start.getTime() > nowMs) continue;
+      // When this event's countdown starts: the event start, moved by the
+      // imported calendar's offset (a rule has none). The occurrence and the
+      // end stay the event's own.
+      const fireAt = start.getTime() + (imported ? imported.offsetMinutes : 0) * 60000;
+      if (fireAt <= from || fireAt > nowMs) continue;
       const end = event.end ? new Date(event.end) : new Date(start.getTime() + 60 * 60 * 1000);
       const occurrence = `${event.uid || ''}@${start.toISOString()}`;
       if (calendarStartedOccurrences.has(occurrence) || (calSettings.lastStartedOccurrences || []).includes(occurrence)) continue;
       const usable = event.routinePlan ? routineModel.availability(event.routinePlan, 'windows').available : true;
       if (!usable) continue;
 
-      if (start.getTime() < startFloor) {
+      if (fireAt < startFloor) {
         // Missed: recorded for a rule (an imported event has no history here).
         if (!event.routinePlan) continue;
         let missed;
         try { missed = routineLedger.claim(event.routinePlan, localDay(start), start.toISOString()); }
-        catch { reached = start.getTime() - 1; break; }
+        catch { reached = fireAt - 1; break; }
         if (!missed) continue;
         routineLedger.update(missed.occurrenceKey, { status: 'missed',
           reason: start.getTime() < notRunningBefore ? 'missed-not-running' : 'missed-late', finishedAt: now.toISOString(),
@@ -2395,7 +2508,7 @@ async function checkCalendarAutoStart() {
       let claimed = null;
       if (event.routinePlan) {
         try { claimed = routineLedger.claim(event.routinePlan, localDay(start), start.toISOString()); }
-        catch { reached = start.getTime() - 1; break; }
+        catch { reached = fireAt - 1; break; }
         if (!claimed) continue;
         // Every rule due in this check is handled: one that finds a run
         // already going (another rule's, at the same minute) is skipped.
@@ -2476,6 +2589,12 @@ const lightRuleRunner = lightRules.createRunner({
 async function checkLightRules() {
   try { await lightRuleRunner.check(); }
   catch (error) { writeStartupLog('Light rules check failed', { message: error && error.message }); }
+}
+// Slow fades step every 15 seconds while one is in progress (lightRules.js).
+async function tickLightFades() {
+  if (!lightRuleRunner.activeFades()) return;
+  try { await lightRuleRunner.tickFades(); }
+  catch (error) { writeStartupLog('Light fade step failed', { message: error && error.message }); }
 }
 
 // Wi-Fi timers (wifiTimers.js, docs/WIFI_TIMERS_V1.md): block chosen devices
@@ -2638,7 +2757,7 @@ function handleCompanionMessage(msg, client, v3Context = null) {
           resolveV3Rejected(ritualActive ? REASON.RITUAL_ACTIVE : REASON.NOT_IDLE);
           break;
         }
-        const resolution = nightModes.resolveForExecution(msg.nightModeId);
+        const resolution = nightModes.resolveForExecution(msg.nightModeId, nightModeContext());
         if (!resolution.success) {
           const exists = Boolean(nightModes.getById(msg.nightModeId));
           resolveV3Rejected(exists ? REASON.MODE_UNAVAILABLE : REASON.MODE_UNKNOWN);
@@ -2705,7 +2824,7 @@ function handleCompanionMessage(msg, client, v3Context = null) {
       }
       case 'getNightModes':
         if (client) {
-          const nmCatalogue = nightModes.getCatalogue();
+          const nmCatalogue = nightModes.getCatalogue(nightModeContext());
           if (msg.correlationId) {
             companion.sendToClient(client, { type: 'nightModes', modes: nmCatalogue, correlationId: msg.correlationId });
           } else {
@@ -3393,6 +3512,49 @@ ipcMain.handle('get-start-invocations', async () => (DESKTOP_UX_PROOF ? startInv
 ipcMain.handle('clear-start-invocations', async () => { if (DESKTOP_UX_PROOF) startInvocationLog.length = 0; return true; });
 ipcMain.handle('get-real-power-actions', async () => (DESKTOP_UX_PROOF ? realPowerActionLog.slice() : []));
 ipcMain.handle('cancel-timer', async () => cancelTimer());
+
+// "After this video" (afterMedia.js): wait for the media playing now to stop,
+// then start a short ordinary timer with the Timer page's ending and Test
+// Mode. Primary window only. QA and proof launches never read real media.
+const afterMediaWatcher = afterMedia.createWatcher({
+  readState: () => (QA_POWER_LOCK || INSTALLER_QA_MODE || process.platform !== 'win32'
+    ? Promise.resolve({ status: 'unknown', appId: '' }) : media.readMediaSessionState()),
+  onStop: async ({ options, graceSeconds }) => {
+    if (isRunActive()) {
+      showNativeNotification('Lights Out', 'Your video ended, but a run was already active. Nothing new was started.');
+      return;
+    }
+    const result = await startTimer({ ...options, durationSeconds: graceSeconds, origin: 'this-pc', startOrigin: 'after-media' });
+    if (result && result.success) showNativeNotification('Lights Out', `Your video ended. The timer is running: ${Math.round(graceSeconds / 60)} min.`);
+    else showNativeNotification('Lights Out', 'Your video ended, but the timer could not start.');
+  },
+  onExpire: () => showNativeNotification('Lights Out', 'Stopped waiting for your video after 4 hours. Nothing was started.'),
+  onChange: status => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('after-media', status);
+  }
+});
+ipcMain.handle('arm-after-media', async (event, request = {}) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED', message: 'Use the main Lights Out window.' };
+  if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it first.' };
+  const r = request && typeof request === 'object' ? request : {};
+  const options = {
+    action: typeof r.action === 'string' ? r.action : undefined,
+    dryRun: r.dryRun === true,
+    forceShutdown: r.forceShutdown === true,
+    muteSystem: r.muteSystem === true,
+    gracePeriod: r.gracePeriod,
+    profileId: typeof r.profileId === 'string' ? r.profileId : null
+  };
+  return afterMediaWatcher.arm({ options, graceSeconds: Number(r.graceSeconds) || afterMedia.DEFAULT_GRACE_SECONDS });
+});
+ipcMain.handle('cancel-after-media', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED' };
+  return afterMediaWatcher.cancel();
+});
+ipcMain.handle('get-after-media', async () => afterMediaWatcher.status());
+function pollAfterMedia() {
+  if (afterMediaWatcher.isArmed()) afterMediaWatcher.poll().catch(() => {});
+}
 ipcMain.handle('pause-timer', async () => pauseTimer());
 ipcMain.handle('resume-timer', async () => resumeTimer());
 ipcMain.handle('snooze-timer', async (event, seconds, reason) => snoozeTimer(seconds, reason));
@@ -3450,6 +3612,7 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
     // User-initiated: a failed write (Test Mode, Force) must reject so the UI
     // says so, instead of silently reverting at the next launch.
     settingsStore.updateSection('app', settings.app, { requireSave: true });
+    if (Object.prototype.hasOwnProperty.call(settings.app, 'autoUpdateCheck')) applyAutoUpdateCheck();
     // A Test Mode toggle reaches the tray and the desktop widget immediately.
     updateTrayText();
     refreshTrayMenu();
@@ -3459,7 +3622,7 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
   if (settings.lastLight) settingsStore.updateSection('lastLight', settings.lastLight);
   if (settings.calendar && typeof settings.calendar === 'object') {
     // Light rules and their switch change only through their own checked calls.
-    const { lightRules: _rules, runLightRules: _run, ...calendarPatch } = settings.calendar;
+    const { lightRules: _rules, runLightRules: _run, hueBridgeRules: _bridge, ...calendarPatch } = settings.calendar;
     if (Object.prototype.hasOwnProperty.call(calendarPatch, 'importedEvents')) calendarPatch.importedEvents = calProviders.sanitizeImportedEvents(calendarPatch.importedEvents);
     settingsStore.updateSection('calendar', calendarPatch);
   }
@@ -3608,7 +3771,26 @@ ipcMain.handle('get-wake-alarm-status', async () => {
   return alarm.getWakeAlarmStatus();
 });
 
-// Auto-update checker
+// Auto-update checker. Settings › About & updates can turn the automatic
+// check (launch + every 4 hours) off; Check for updates still works then.
+function onUpdateFound(result) {
+  if (!result.available) return;
+  showNativeNotification('Lights Out Update', `v${result.latestVersion} available. Click to download.`);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('update-available', result);
+  }
+}
+let autoUpdateCheckRunning = false;
+function applyAutoUpdateCheck() {
+  const wanted = settingsStore.getSection('app').autoUpdateCheck !== false;
+  if (wanted && !autoUpdateCheckRunning) {
+    updater.startPeriodicCheck(onUpdateFound);
+    autoUpdateCheckRunning = true;
+  } else if (!wanted && autoUpdateCheckRunning) {
+    updater.stopPeriodicCheck();
+    autoUpdateCheckRunning = false;
+  }
+}
 ipcMain.handle('check-for-update', async () => {
   return updater.checkForUpdate();
 });
@@ -3863,7 +4045,7 @@ ipcMain.handle('fetch-calendar-events', async (event, withinDays) => {
 function calendarEventTruth(e, calConfig) {
   if (e.source !== 'builtin') {
     const policy = calProviders.importedEventPolicy(calConfig, e.source);
-    return { action: policy.action, testMode: policy.mode === 'test', importMode: policy.mode };
+    return { action: policy.action, testMode: policy.mode === 'test', importMode: policy.mode, startOffsetMinutes: policy.offsetMinutes };
   }
   // A rule's saved routine too, so the hero's manual Start runs as that
   // routine (or refuses a removed one), like Auto-start.
@@ -3874,13 +4056,61 @@ function calendarEventTruth(e, calConfig) {
 // whether the last Schedule fetch reached it ({ ok, at } or { ok:false, reason,
 // at }); the reason is a fixed category, never error text, a URL or a token.
 ipcMain.handle('get-calendar-fetch-status', () => calProviders.getLastFetchStatus());
+
+// Calendar sign-in (calendarSignIn.js): Google and Outlook with OAuth PKCE in
+// the person's own browser, a loopback redirect, and the refresh token kept
+// only in this PC's protected storage (calendar-sign-in.json, encrypted by
+// safeStorage). Client IDs come from oauth-clients.json beside the app.
+// QA, proof and installer launches never open a browser or a sign-in.
+let calendarSignInInstance = null;
+function calendarSignInService() {
+  if (calendarSignInInstance) return calendarSignInInstance;
+  let clients = {};
+  for (const file of [path.join(__dirname, 'oauth-clients.json'), path.join(app.getPath('userData'), 'oauth-clients.json')]) {
+    try { clients = { ...clients, ...calendarSignIn.cleanClients(JSON.parse(fs.readFileSync(file, 'utf8'))) }; } catch { /* absent or not valid */ }
+  }
+  const { safeStorage } = require('electron');
+  calendarSignInInstance = calendarSignIn.createSignIn({
+    clients,
+    store: calendarSignIn.createTokenStore({ filePath: () => path.join(app.getPath('userData'), 'calendar-sign-in.json'), safeStorage }),
+    openExternal: url => shell.openExternal(url)
+  });
+  return calendarSignInInstance;
+}
+const SIGN_IN_PROVIDERS = ['google', 'outlook'];
+ipcMain.handle('calendar-sign-in-status', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  const service = calendarSignInService();
+  return { success: true, providers: Object.fromEntries(SIGN_IN_PROVIDERS.map(id => [id, service.status(id)])) };
+});
+ipcMain.handle('calendar-sign-in', async (event, provider) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  if (!SIGN_IN_PROVIDERS.includes(provider)) return { success: false, code: 'UNKNOWN_PROVIDER', message: 'Unknown calendar.' };
+  if (QA_POWER_LOCK || INSTALLER_QA_MODE) return { success: false, code: 'QA_LAUNCH', message: 'A QA launch never opens a sign-in.' };
+  const result = await calendarSignInService().signIn(provider);
+  if (mainWindow && !mainWindow.isDestroyed()) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); }
+  writeStartupLog('Calendar sign-in', { provider, success: result.success, code: result.code });
+  return result;
+});
+ipcMain.handle('calendar-sign-in-cancel', async (event, provider) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  if (SIGN_IN_PROVIDERS.includes(provider)) calendarSignInService().cancel(provider);
+  return { success: true };
+});
+ipcMain.handle('calendar-sign-out', async (event, provider) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  if (!SIGN_IN_PROVIDERS.includes(provider)) return { success: false, code: 'UNKNOWN_PROVIDER' };
+  return calendarSignInService().signOut(provider);
+});
 ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   const patch = { ...calSettings };
   // Light rules and their switch change only through their own checked calls.
   delete patch.lightRules;
   delete patch.runLightRules;
+  delete patch.hueBridgeRules;
   delete patch.lightRuleSun;
   delete patch.sunLocation;
+  delete patch.lightRuleFade;
   // An imported calendar's choice: known calendars and values only.
   if (Object.prototype.hasOwnProperty.call(patch, 'importedEvents')) patch.importedEvents = calProviders.sanitizeImportedEvents(patch.importedEvents);
   if (Array.isArray(calSettings?.builtin?.rules)) {
@@ -4093,6 +4323,14 @@ ipcMain.handle('wifi-guard-unblock', async () => {
   if (!timers.success) return { success: false, error: 'A Wi-Fi timer could not give Wi-Fi back. Lights Out tries again every minute.' };
   return wifiGuard.unblockInternet(config);
 });
+// Check router: signs in to the router and reads its settings, changes
+// nothing. A QA launch never sends the router password anywhere.
+ipcMain.handle('wifi-guard-check-router', async () => {
+  if (QA_POWER_LOCK || INSTALLER_QA_MODE) return { success: false, error: 'A QA launch never contacts the router.' };
+  const config = settingsStore.getSection('wifiGuard');
+  if (!config) return { success: false, error: 'Set up Wi-Fi Guard first.' };
+  try { return await wifiGuard.probeRouter(config); } catch { return { success: false, error: 'Check router failed. Nothing was changed.' }; }
+});
 ipcMain.handle('save-wifi-guard-settings', async (e, wifiSettings) => {
   // Wi-Fi timers and their switch change only through their own checked calls.
   const { timers: _timers, runTimers: _runTimers, ...wifiPatch } = wifiSettings && typeof wifiSettings === 'object' ? wifiSettings : {};
@@ -4212,6 +4450,15 @@ ipcMain.handle('export-receipts', async () => {
 ipcMain.handle('clear-receipts', async () => {
   return runReceipts.clearReceipts();
 });
+// Settings › Your data › Erase history (historyEraser.js). Refused while a
+// timer is running or paused.
+ipcMain.handle('erase-history', async (event, options = {}) => {
+  return historyEraser.eraseHistory({
+    includeProof: Boolean(options && options.includeProof === true),
+    timerActive: Boolean(timerState.running || timerState.paused || activeReceiptId),
+    parts: { runReceipts, streaks, overrideTax, routineLedger, proofTimeline }
+  });
+});
 ipcMain.handle('get-receipt-stats', async () => {
   return runReceipts.getReceiptStats();
 });
@@ -4241,18 +4488,18 @@ ipcMain.handle('proof-timeline-export', async () => {
 });
 // Night Modes IPC.
 ipcMain.handle('get-night-modes-catalogue', async () => {
-  return nightModes.getCatalogue();
+  return nightModes.getCatalogue(nightModeContext());
 });
 ipcMain.handle('get-night-mode', async (e, id) => {
-  return nightModes.getById(id);
+  return nightModes.getById(id, nightModeContext());
 });
 ipcMain.handle('resolve-night-mode', async (e, nightModeId) => {
-  return nightModes.resolveForExecution(nightModeId);
+  return nightModes.resolveForExecution(nightModeId, nightModeContext());
 });
 // "Use Tonight" — resolves the mode and returns canonical timer options
 // without starting anything. The renderer loads these into the lobby.
 ipcMain.handle('use-night-mode-tonight', async (e, nightModeId) => {
-  const resolution = nightModes.resolveForExecution(nightModeId);
+  const resolution = nightModes.resolveForExecution(nightModeId, nightModeContext());
   if (!resolution.success) return resolution;
   // Return resolved options for the renderer to display in lobby.
   // The timer is NOT started here — selection remains inert.
@@ -4369,6 +4616,13 @@ async function startHouseModeNow(id, origin) {
         : { status: 'failed', reason: (result && result.message) || 'the lights did not confirm' };
     } catch {
       steps.lights = { status: 'failed', reason: 'the light command failed' };
+    }
+    // A Mode that turns the house lights off is part of tonight's proof, the
+    // same as a timer's final lights-off. Only a real light change counts: a
+    // QA launch never reaches a real light.
+    if (!ctx.qaLaunch && houseModes.sceneTurnsLightsOff(plan.lights.ref, savedLightScenes())) {
+      const confirmed = steps.lights.status === 'done';
+      recordProofEvent({ kind: 'lights.off', source: 'house-mode', confirmed, code: confirmed ? null : 'NOT_CONFIRMED' });
     }
   }
   return { success: true, id: mode.id, name: mode.name, dryRun: ctx.dryRun, steps };
@@ -4561,9 +4815,16 @@ ipcMain.handle('get-light-rules', async (event) => {
   const calendar = settingsStore.getSection('calendar') || {};
   const { rules, dropped } = lightRules.validateRules(calendar.lightRules);
   const sun = lightRules.validateSunMap(calendar.lightRuleSun, rules);
-  return { success: true, code: 'OK', rules: rules.map(rule => (sun[rule.id] ? { ...rule, sun: sun[rule.id] } : rule)), dropped,
+  const fade = lightRules.validateFadeMap(calendar.lightRuleFade, rules);
+  return { success: true, code: 'OK', rules: rules.map(rule => withSunAndFade(rule, sun, fade)), dropped,
     runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES, ...sunLocationFacts(calendar) };
 });
+// A rule as the editor sees it: its sunset timing and fade travel with it.
+function withSunAndFade(rule, sun, fade) {
+  const out = sun[rule.id] ? { ...rule, sun: sun[rule.id] } : { ...rule };
+  if (fade[rule.id]) out.fade = fade[rule.id];
+  return out;
+}
 // Where sunset is computed, and today's times there, for the Schedule page.
 function sunLocationFacts(calendar) {
   const location = lightRules.effectiveLocation(calendar);
@@ -4592,11 +4853,83 @@ ipcMain.handle('save-light-rules', async (event, rules) => {
   try {
     // The whole map is replaced: deepMerge would keep a removed rule's entry.
     // settings.js replaces lightRuleSun whole, so a removed rule's entry goes.
-    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun }, { requireSave: true });
+    // lightRuleFade (slow fades) is replaced whole the same way.
+    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun, lightRuleFade: checked.fade }, { requireSave: true });
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your light rules. Nothing was changed.' };
   }
-  return { success: true, code: 'OK', rules: checked.rules.map(rule => (checked.sun[rule.id] ? { ...rule, sun: checked.sun[rule.id] } : rule)) };
+  queueHueBridgeSync('rules-saved');
+  return { success: true, code: 'OK', rules: checked.rules.map(rule => withSunAndFade(rule, checked.sun, checked.fade)) };
+});
+
+// Hue Bridge rules (hueBridgeRules.js): light rules also kept on the Hue
+// Bridge as its own schedules, so they run with this PC off. Only while both
+// Run light rules and "Also on the Hue Bridge" are on; turning either off
+// takes Lights Out's schedules off the bridge (the owner's own stay). QA,
+// proof and installer launches reach only a loopback bridge. Syncs run one
+// at a time; the last result is kept for the Schedule page.
+let hueBridgeStatus = null;
+let hueBridgeTail = Promise.resolve();
+function hueBridgeAllowed() {
+  const identity = smartLights.hueBridgeIdentity();
+  if (!identity) return { ok: false, message: 'Set up a Hue Bridge in Settings › Smart lights first.' };
+  if ((QA_POWER_LOCK || INSTALLER_QA_MODE) && !/^(127\.|\[?::1\]?)/.test(identity.bridgeIp)) {
+    return { ok: false, message: 'A QA launch never changes a real Hue Bridge.' };
+  }
+  return { ok: true, identity };
+}
+function queueHueBridgeSync(why) {
+  const run = hueBridgeTail.then(async () => {
+    const calendar = settingsStore.getSection('calendar') || {};
+    const wanted = calendar.hueBridgeRules === true && calendar.runLightRules === true;
+    const allowed = hueBridgeAllowed();
+    if (!allowed.ok) {
+      hueBridgeStatus = wanted ? { success: false, code: 'NOT_AVAILABLE', message: allowed.message, at: Date.now() } : null;
+      return hueBridgeStatus;
+    }
+    const deps = {
+      call: (method, subpath, body) => smartLights.hueBridgeCall(method, subpath, body),
+      username: allowed.identity.username,
+      pcTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      now: new Date()
+    };
+    let result;
+    if (wanted) {
+      const { rules } = lightRules.validateRules(calendar.lightRules);
+      result = await hueBridgeRules.sync(rules, lightRules.validateSunMap(calendar.lightRuleSun, rules), deps);
+    } else {
+      result = await hueBridgeRules.removeAll(deps);
+      result = { ...result, removedOnly: true };
+    }
+    hueBridgeStatus = { ...result, at: Date.now() };
+    writeStartupLog('Hue Bridge rules sync', { why, success: result.success, code: result.code || null, onBridge: result.onBridge || 0 });
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('hue-bridge-rules-status', hueBridgeStatus);
+    return hueBridgeStatus;
+  });
+  hueBridgeTail = run.catch(() => {});
+  return run;
+}
+ipcMain.handle('get-hue-bridge-rules', async (event) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const calendar = settingsStore.getSection('calendar') || {};
+  return { success: true, code: 'OK', enabled: calendar.hueBridgeRules === true, hueReady: Boolean(smartLights.hueBridgeIdentity()), status: hueBridgeStatus };
+});
+ipcMain.handle('set-hue-bridge-rules', async (event, enabled) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  if (typeof enabled !== 'boolean') return { success: false, code: 'INVALID_REQUEST', message: 'The switch value is not valid. Nothing was changed.' };
+  if (enabled && !smartLights.hueBridgeIdentity()) return { success: false, code: 'HUE_NOT_SET_UP', message: 'Set up a Hue Bridge in Settings › Smart lights first. Nothing was changed.' };
+  try {
+    settingsStore.updateSection('calendar', { hueBridgeRules: enabled }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
+  }
+  const status = await queueHueBridgeSync(enabled ? 'switched-on' : 'switched-off');
+  return { success: true, code: 'OK', enabled, hueReady: true, status };
+});
+ipcMain.handle('sync-hue-bridge-rules', async (event) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const status = await queueHueBridgeSync('sync-now');
+  return { success: true, code: 'OK', status };
 });
 ipcMain.handle('set-run-light-rules', async (event, enabled) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
@@ -4606,6 +4939,7 @@ ipcMain.handle('set-run-light-rules', async (event, enabled) => {
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
   }
+  if ((settingsStore.getSection('calendar') || {}).hueBridgeRules === true) queueHueBridgeSync(enabled ? 'rules-on' : 'rules-off');
   return { success: true, code: 'OK', runLightRules: enabled };
 });
 // Wi-Fi timers: read, save (every timer valid, or nothing is saved) and the
@@ -5316,15 +5650,8 @@ app.whenReady().then(async () => {
   // If launched via --first-light, run the First Light sunrise sequence.
   if (launchOptions.firstLight) firstLightDelivery.request(process.argv);
 
-  // Start periodic update checker.
-  updater.startPeriodicCheck((result) => {
-    if (result.available) {
-      showNativeNotification('Lights Out Update', `v${result.latestVersion} available. Click to download.`);
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('update-available', result);
-      }
-    }
-  });
+  // Start the periodic update checker, unless the user turned it off.
+  applyAutoUpdateCheck();
 
   // Companion + family remote control. Listeners are registered once; the
   // servers only bind when the user explicitly enables remote control.
@@ -5461,8 +5788,22 @@ app.whenReady().then(async () => {
     writeStartupLog('Nightly proof unavailable', { message: error && error.message });
   }
 
+  // Calendar sign-in: every calendar fetch (Schedule, Auto-start, morning
+  // briefing) uses a Google or Outlook sign-in when there is one.
+  try { calProviders.setSignIn(calendarSignInService()); }
+  catch (error) { writeStartupLog('Calendar sign-in unavailable', { message: error && error.message }); }
+
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);
+  setInterval(tickLightFades, 15 * 1000); // lightRules.FADE_STEP_MS
+  // After this video: one read every 15 s, only while it is waiting.
+  setInterval(pollAfterMedia, 15 * 1000); // afterMedia.POLL_MS
+
+  // Hue Bridge rules: bring the bridge in line once after launch (a rule
+  // edited by an import or an older build), when the owner turned it on.
+  if ((settingsStore.getSection('calendar') || {}).hueBridgeRules === true) {
+    setTimeout(() => { queueHueBridgeSync('startup').catch(() => {}); }, 20000);
+  }
 
   // Wi-Fi timers: the same one-minute check. Ends run even while Run Wi-Fi
   // timers is off; starts only while it is on.

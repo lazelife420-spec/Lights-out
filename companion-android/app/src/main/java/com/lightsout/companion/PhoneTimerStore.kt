@@ -105,7 +105,7 @@ object PhoneTimerStore {
         write(c, t.command("finish", 0, SystemClock.elapsedRealtime(), System.currentTimeMillis(), boot(c), ""))
         channels(c)
         val notification = NotificationCompat.Builder(c, END_CHANNEL).setSmallIcon(R.drawable.ic_moon)
-            .setContentTitle("Lights out. Stars up.").setContentText("Your phone timer has finished.")
+            .setContentTitle("Timer finished").setContentText("Your Lights Out phone timer has finished.")
             .setContentIntent(open(c)).setAutoCancel(true).build()
         try { NotificationManagerCompat.from(c).notify(COMPLETE, notification) } catch (_: SecurityException) {}
         PhoneLightExperience.finished(c,allowBeacon=!t.offAtEnd)

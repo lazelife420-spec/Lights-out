@@ -124,9 +124,10 @@ function newModeId(modes, random = Math.random) {
 // Wi-Fi Guard set up well enough for a house mode to block: on, with a
 // router or webhook provider. The Wi-Fi adapter (this PC's own Wi-Fi) is left
 // out, as for Wi-Fi timers: it would cut this PC's lights and phone link too.
+// TP-Link is left out as well: its driver refuses, it cannot confirm a block.
 function wifiReady(wifiConfig) {
   return Boolean(isPlainObject(wifiConfig) && wifiConfig.enabled === true
-    && ['tplink', 'asus', 'netgear', 'webhook'].includes(wifiConfig.provider));
+    && ['asus', 'netgear', 'hitron', 'webhook'].includes(wifiConfig.provider));
 }
 
 // The plan for one start, before anything happens. ctx:
@@ -135,6 +136,23 @@ function wifiReady(wifiConfig) {
 //   dryRun       Test Mode is on
 //   qaLaunch     a QA, proof or installer-verification launch
 // -> { timer, lights: { run, ref?, reason? }, wifi: { run, reason? } }
+// True when a Mode's light scene turns every light it names off: the built-in
+// Off scene, or a saved scene whose every light is off. Used for the nightly
+// proof, so it errs towards false (a scene that leaves any light on is not
+// "lights off").
+function sceneTurnsLightsOff(ref, savedScenes = []) {
+  if (!ref || typeof ref !== 'object') return false;
+  if (ref.kind === 'builtin') {
+    const scene = lightScenes.builtInScene(ref.id);
+    return Boolean(scene && scene.look && scene.look.on === false);
+  }
+  if (ref.kind === 'saved') {
+    const scene = (Array.isArray(savedScenes) ? savedScenes : []).find(item => item && item.id === ref.id);
+    return Boolean(scene && Array.isArray(scene.lights) && scene.lights.length && scene.lights.every(light => light && light.on === false));
+  }
+  return false;
+}
+
 function planStart(mode, ctx = {}) {
   const plan = {
     timer: { durationSeconds: mode.minutes * 60, action: mode.action },
@@ -184,6 +202,7 @@ module.exports = {
   newModeId,
   wifiReady,
   planStart,
+  sceneTurnsLightsOff,
   describe,
   cleanName
 };

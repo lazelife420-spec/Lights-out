@@ -92,7 +92,10 @@ function configurationKey(value = config) {
   const provider = value.provider || 'none';
   if (provider === 'wiz') {
     const ips = wizLights.normalizeAddresses(value.wizAddresses);
-    return ips.length ? `wiz:${ips.join(',')}` : '';
+    // A LIFX or Govee light adds its brand, so changing a light's brand asks
+    // for Verify again; an all-WiZ setup keeps the key it always had.
+    const brand = new Map((Array.isArray(value.wizDevices) ? value.wizDevices : []).map(d => [d && d.ip, d && d.brand]));
+    return ips.length ? `wiz:${ips.map(ip => (['lifx', 'govee'].includes(brand.get(ip)) ? `${ip}@${brand.get(ip)}` : ip)).join(',')}` : '';
   }
   if (provider === 'hue') return `hue:${value.hueBridgeIp || ''}:${secretDigest(value.hueUsername)}:${value.hueGroupId || ''}`;
   if (provider === 'http') return `http:${value.httpMethod || 'POST'}:${secretDigest(value.httpUrl)}:${httpHeadersDigest(value.httpHeaders)}:${secretDigest(value.httpBodyTemplate)}`;
@@ -608,6 +611,26 @@ function hueBridgeFailure(data, fallbackMessage) {
 async function hueApi(bridgeIp, username, method, subpath, body, timeoutMs = 5000) {
   const safeUser = safeHueSegment(username, 'username');
   return hueRequest(bridgeIp, method, `/api/${safeUser}${subpath}`, body, timeoutMs, { credential: String(username).trim() });
+}
+
+// One call to the configured Hue Bridge's own API, for Hue Bridge rules
+// (hueBridgeRules.js): the same HTTPS pinning and private-address rules as
+// every other Hue call. -> { ok, status, data }. Throws { code } when Hue is
+// not set up or the bridge cannot be reached.
+async function hueBridgeCall(method, subpath, body) {
+  if (config.provider !== 'hue' || !config.hueBridgeIp || !config.hueUsername) {
+    throw Object.assign(new Error('Hue is not set up'), { code: 'HUE_NOT_SET_UP' });
+  }
+  if (!['GET', 'POST', 'PUT', 'DELETE'].includes(method) || typeof subpath !== 'string' || !/^\/[A-Za-z0-9/_-]*$/.test(subpath)) {
+    throw Object.assign(new Error('Invalid Hue call'), { code: 'INVALID_INPUT' });
+  }
+  const r = await hueApi(config.hueBridgeIp, config.hueUsername, method, subpath, body === undefined ? null : body, 8000);
+  return { ok: r.ok, status: r.status, data: r.data };
+}
+
+function hueBridgeIdentity() {
+  return config.provider === 'hue' && config.hueBridgeIp && config.hueUsername
+    ? { bridgeIp: config.hueBridgeIp, username: String(config.hueUsername).trim() } : null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1836,6 +1859,7 @@ function loadConfig(newConfig) {
       || pinReplaced || JSON.stringify(merged.hueLightIds) !== JSON.stringify(config.hueLightIds)
       || JSON.stringify(merged.wizLook) !== JSON.stringify(config.wizLook)) resetSmartLightState();
   config = merged;
+  wizLights.setBrands(config.wizDevices);
   lastRejectedFields = rejected;
   return rejected.length
     ? { migrated: merged.verifiedConfigKey !== requestedKey, rejected }
@@ -1884,9 +1908,12 @@ module.exports = {
   migrateVerifiedConfigKey,
   setConfigPersistence,
   SHIPPED_PROVIDERS,
-  discoverWizLights: wizLights.discover,
+  // WiZ, LIFX and Govee (each light carries its brand).
+  discoverWizLights: options => wizLights.discoverAll(options),
 
   // Hue functions
+  hueBridgeCall,
+  hueBridgeIdentity,
   findHueBridge,
   discoverHueBridgeLocal,
   registerHueBridge,

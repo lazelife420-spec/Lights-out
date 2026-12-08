@@ -489,9 +489,24 @@
             </div>
             <p class="plan-help" id="plan-quick-note">Uses the ending above; replaces the selected mode.</p>
           </div>
+          <!-- Start ritual and After this video share one row so Start,
+               readiness and Test Mode still fit at 900x640 (layout proof).
+               After this video: renderer-after-video.js, afterMedia.js. -->
           <div class="plan-ritual-entry">
-            <button class="btn-secondary btn-ritual" id="btn-ritual" aria-describedby="plan-ritual-note"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5c.6 2.4 2.1 3.9 4.5 4.5-2.4.6-3.9 2.1-4.5 4.5-.6-2.4-2.1-3.9-4.5-4.5 2.4-.6 3.9-2.1 4.5-4.5z"/><path d="M14 11.5c.3 1 .9 1.6 1.9 1.9-1 .3-1.6.9-1.9 1.9-.3-1-.9-1.6-1.9-1.9 1-.3 1.6-.9 1.9-1.9z"/></svg>Start ritual</button>
-            <p class="plan-help" id="plan-ritual-note">A guided countdown that steps through your ritual.</p>
+            <button class="btn-secondary btn-ritual" id="btn-ritual" aria-describedby="plan-ritual-note" title="A guided countdown that steps through your ritual."><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5c.6 2.4 2.1 3.9 4.5 4.5-2.4.6-3.9 2.1-4.5 4.5-.6-2.4-2.1-3.9-4.5-4.5 2.4-.6 3.9-2.1 4.5-4.5z"/><path d="M14 11.5c.3 1 .9 1.6 1.9 1.9-1 .3-1.6.9-1.9 1.9-.3-1-.9-1.6-1.9-1.9 1-.3 1.6-.9 1.9-1.9z"/></svg>Start ritual</button>
+            <div class="after-video-row" id="plan-after-video" role="group" aria-labelledby="plan-after-video-label">
+              <span class="sr-only" id="plan-after-video-label">After this video</span>
+              <button type="button" class="btn-secondary btn-after-video" id="btn-after-video" aria-describedby="plan-after-video-note" title="Press while a video or song plays. When it stops for about 30 seconds, a short timer starts with the ending above. Gives up after 4 hours.">After this video</button>
+              <select id="sel-after-video-grace" class="sch-select" aria-label="Timer after the video">
+                <option value="60">then 1 min</option>
+                <option value="120" selected>then 2 min</option>
+                <option value="300">then 5 min</option>
+                <option value="600">then 10 min</option>
+              </select>
+            </div>
+            <p class="sr-only" id="plan-ritual-note">A guided countdown that steps through your ritual.</p>
+            <p class="sr-only" id="plan-after-video-note">Press while a video or song plays. When it stops for about 30 seconds, a short timer starts with the ending above. Gives up after 4 hours.</p>
+            <p class="plan-help" id="after-video-status" role="status" hidden><span id="after-video-text"></span> <button type="button" class="link-btn" id="btn-after-video-cancel">Cancel</button></p>
           </div>
         </div>
         </div>
@@ -860,6 +875,13 @@
             <span class="sch-arm-text"><strong>Run light rules</strong><small id="lr-arm-hint">Off: light rules are listed but never change a light.</small></span>
             <input type="checkbox" id="chk-run-light-rules" aria-describedby="lr-arm-hint">
           </label>
+          <!-- Hue Bridge rules (hueBridgeRules.js): the rules also live on the
+               Hue Bridge as its own schedules, so they run with this PC off. -->
+          <label class="checkbox-label sch-arm lr-arm" for="chk-hue-bridge-rules" id="lr-bridge-arm">
+            <span class="sch-arm-text"><strong>Also on the Hue Bridge</strong><small id="lr-bridge-hint">Keeps these rules on your Hue Bridge too, so Hue lights change even with this PC off.</small></span>
+            <input type="checkbox" id="chk-hue-bridge-rules" aria-describedby="lr-bridge-hint">
+          </label>
+          <p class="lr-bridge-status" id="lr-bridge-status" role="status" hidden></p>
           <div class="lr-sun" id="lr-sun">
             <p class="lr-sun-text" id="lr-sun-text"></p>
             <button class="btn-quiet btn-compact" id="btn-lr-sun-change" type="button" aria-controls="lr-sun-form">Set location</button>
@@ -883,6 +905,7 @@
               <label class="lr-field"><span class="lr-label">When</span><select id="lr-timing"><option value="time">At a set time</option><option value="sunset">At sunset</option><option value="sunrise">At sunrise</option></select></label>
               <label class="lr-field" id="lr-offset-field" hidden><span class="lr-label">Offset</span><select id="lr-offset"></select></label>
               <label class="lr-field"><span class="lr-label" id="lr-time-label">Time</span><input type="time" id="lr-time" value="07:00"></label>
+              <label class="lr-field" id="lr-fade-field"><span class="lr-label">Fade</span><select id="lr-fade" aria-describedby="lr-fade-help"><option value="0">At once</option></select></label>
               <label class="lr-field"><span class="lr-label">Repeat</span><select id="lr-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
               <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="lr-date" min="2000-01-01" max="2199-12-31"></label>
             </div>
@@ -924,6 +947,7 @@
               <div class="lr-light-list" id="lr-light-list" role="group" aria-label="Chosen lights" hidden></div>
               <p class="help-text lr-help" id="lr-lights-note" aria-live="polite"></p>
             </fieldset>
+            <p class="help-text lr-help" id="lr-fade-help">A fade moves each light from its own level a little every 15 seconds. Changing a light by hand, or a timer run taking the lights, stops it for that light.</p>
             <p class="lr-preview" id="lr-preview" aria-live="polite"></p>
             <p class="lr-error" id="lr-error" role="alert" hidden></p>
             <div class="lr-actions">
@@ -1048,6 +1072,15 @@
 
           <!-- Google Calendar config -->
           <div class="cal-provider-config" id="cal-cfg-google" style="display:none">
+            <!-- Sign in (calendarSignIn.js): the person's own calendar, private
+                 events included; the key below is only for public calendars. -->
+            <div class="cal-sign-in" data-sign-in="google">
+              <p class="cal-sign-in-text" data-sign-in-text>Sign in to read your own Google Calendar, private events included. Lights Out only reads it.</p>
+              <div class="cal-sign-in-actions">
+                <button class="btn-primary btn-compact" data-sign-in-start type="button">Sign in with Google</button>
+                <button class="btn-quiet btn-compact" data-sign-in-out type="button" hidden>Sign out</button>
+              </div>
+            </div>
             <div class="option-group">
               <label for="cal-google-apikey">Google API Key</label>
               <input type="password" id="cal-google-apikey" placeholder="AIza...">
@@ -1055,7 +1088,7 @@
             <div class="option-group">
               <label for="cal-google-calid">Calendar ID</label>
               <input type="text" id="cal-google-calid" placeholder="your@gmail.com">
-              <small>An API key reads only a calendar that is shared publicly. For a private Google calendar, choose iCal Feed and paste its "Secret address in iCal format".</small>
+              <small>Signed in, this is optional: leave it empty for your main calendar. Without signing in, an API key reads only a calendar that is shared publicly.</small>
             </div>
             <button class="btn-secondary btn-compact" id="btn-cal-google-fetch" type="button">Check calendar</button>
             <p class="sch-cal-status" id="sch-cal-status-google" role="status" hidden></p>
@@ -1063,10 +1096,17 @@
 
           <!-- Outlook config -->
           <div class="cal-provider-config" id="cal-cfg-outlook" style="display:none">
+            <div class="cal-sign-in" data-sign-in="outlook">
+              <p class="cal-sign-in-text" data-sign-in-text>Sign in to read your Outlook or Microsoft 365 calendar. Lights Out only reads it, and stays signed in.</p>
+              <div class="cal-sign-in-actions">
+                <button class="btn-primary btn-compact" data-sign-in-start type="button">Sign in with Microsoft</button>
+                <button class="btn-quiet btn-compact" data-sign-in-out type="button" hidden>Sign out</button>
+              </div>
+            </div>
             <div class="option-group">
               <label for="cal-outlook-token">Microsoft Graph access Token</label>
               <input type="password" id="cal-outlook-token" placeholder="eyJ...">
-              <small>A Graph access token stops working after about an hour. For a link that keeps working, publish the calendar in Outlook (Settings, Calendar, Shared calendars), then choose iCal Feed and paste its ICS link.</small>
+              <small>Without signing in: a Graph access token stops working after about an hour. For a link that keeps working, publish the calendar in Outlook (Settings, Calendar, Shared calendars), then choose iCal Feed and paste its ICS link.</small>
             </div>
             <button class="btn-secondary btn-compact" id="btn-cal-outlook-fetch" type="button">Check calendar</button>
             <p class="sch-cal-status" id="sch-cal-status-outlook" role="status" hidden></p>
@@ -1634,6 +1674,13 @@
             <span class="updater-status-text" id="set-updater-status-text">Check for the latest version</span>
           </div>
         </div>
+        <div class="option-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-auto-update-check" data-live="1" checked>
+            Check for updates automatically (at launch and every 4 hours) <span class="set-live-tag">Applies now</span>
+          </label>
+          <span class="help-text">Off: Lights Out never goes online to look for a new version. Check for updates still works when you press it.</span>
+        </div>
         <div class="option-group set-action-row">
           <button type="button" class="btn-secondary" id="btn-set-check-update">Check for updates</button>
           <button type="button" class="device-link set-shortcuts-link" id="btn-set-shortcuts">Keyboard shortcuts <span aria-hidden="true">&rsaquo;</span></button>
@@ -1642,6 +1689,22 @@
         <h3>Your data</h3>
         <div class="option-group">
           <p class="help-text" id="set-data-note">Settings and run receipts are stored only on this PC. No account, no cloud sync. Copy your receipts from Proof › Full ledger.</p>
+        </div>
+        <div class="option-group set-erase-history" id="set-erase-history">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-erase-proof">
+            Also erase the signed nightly proof (its chain starts again; the signing key stays)
+          </label>
+          <span class="help-text">Erase history removes run receipts, streaks and stats, snooze history and Schedule history older than two days. Your settings, rules, lights and Modes stay. It cannot be undone.</span>
+          <div class="set-action-row">
+            <button type="button" class="btn-secondary" id="btn-erase-history">Erase history…</button>
+            <span class="set-erase-confirm" id="set-erase-confirm" hidden>
+              <span id="set-erase-question">Erase it all?</span>
+              <button type="button" class="btn-secondary" id="btn-erase-history-keep">Keep</button>
+              <button type="button" class="btn-secondary btn-danger" id="btn-erase-history-confirm">Erase</button>
+            </span>
+          </div>
+          <p class="help-text" id="set-erase-status" role="status" aria-live="polite"></p>
         </div>
         </div>
 
@@ -1717,21 +1780,21 @@
               <!-- The value the save path reads; the segments above drive it. -->
               <select id="sel-light-provider" class="sr-only" aria-hidden="true" tabindex="-1">
                 <option value="none">None</option>
-                <option value="wiz">WiZ Wi-Fi lights</option>
+                <option value="wiz">Wi-Fi lights (WiZ, LIFX, Govee)</option>
                 <option value="hue">Philips Hue</option>
                 <option value="http">HTTP Webhook</option>
               </select>
             </div>
 
               <div id="wiz-targets" class="lighting-step wiz-setup-block" hidden>
-              <div class="option-group wiz-selection-heading"><div class="lighting-step-title"><span class="lighting-step-number">01</span><h4>Your lights &amp; rooms</h4></div><button type="button" class="btn-secondary" id="btn-discover-wiz">Find WiZ lights</button><span id="wiz-discovery-result" role="status" aria-live="polite"></span></div>
+              <div class="option-group wiz-selection-heading"><div class="lighting-step-title"><span class="lighting-step-number">01</span><h4>Your lights &amp; rooms</h4></div><button type="button" class="btn-secondary" id="btn-discover-wiz">Find lights</button><span id="wiz-discovery-result" role="status" aria-live="polite"></span></div>
               <div class="wiz-selection-tools"><button type="button" class="btn-small" id="wiz-select-all">Select all</button><button type="button" class="btn-small" id="wiz-select-none">Clear selection</button><span id="wiz-selection-count" role="status" aria-live="polite">0 selected</span></div>
               <div id="wiz-room-options" class="wiz-selection-tools" aria-label="Select a room"></div>
               <div class="wiz-device-column-head" aria-hidden="true"><span>Selected light</span><span>Name</span><span>Room</span></div>
               <div id="wiz-device-list" class="wiz-device-list" role="group" aria-label="WiZ lights">Find lights or enter an IP address to begin.</div>
               <p class="help-text">Name your lights and rooms here. Room groups are saved in Lights Out on this PC. Finding lights keeps your current selection.</p>
               <details class="settings-help-details wiz-manual-details"><summary>Manual addresses &amp; connection help</summary><div class="option-group wiz-manual"><label for="wiz-addresses">Selected IP addresses · or enter manually</label><textarea id="wiz-addresses" rows="2" placeholder="192.168.0.40, 192.168.0.41" aria-describedby="wiz-setup-hint"></textarea></div>
-              <p class="help-text" id="wiz-setup-hint">Keep this PC and your lights on the same Wi-Fi. In the WiZ app, enable My home → Security → Allow local communication. Discovery and Verify only read light status.</p></details>
+              <p class="help-text" id="wiz-setup-hint">Keep this PC and your lights on the same Wi-Fi. In the WiZ app, enable My home → Security → Allow local communication. LIFX needs nothing more. For Govee, turn on LAN Control for each light in the Govee Home app. Discovery and Verify only read light status. LIFX and Govee have no WiZ presets.</p></details>
               </div>
 
             <div class="lighting-step-title lighting-behavior-heading"><span class="lighting-step-number">02</span><h4>Timer lighting</h4></div>
@@ -2040,17 +2103,18 @@
               <select id="sel-wifi-provider">
                 <option value="firewall" disabled>Windows Firewall — unavailable for other devices</option>
                 <option value="adapter">WiFi Adapter (disable entirely)</option>
-                <option value="tplink">TP-Link Router</option>
-                <option value="asus">ASUS Router</option>
                 <option value="netgear">Netgear Router</option>
+                <option value="asus">ASUS Router</option>
+                <option value="hitron">Hitron Gateway (Shaw, Rogers and other ISPs)</option>
+                <option value="tplink">TP-Link Router (not supported: use Custom Webhook)</option>
                 <option value="webhook">Custom Webhook</option>
               </select>
               <small class="help-text">
-                Router integrations are model-dependent and experimental. Webhook is the most explicit integration. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.
+                Netgear and ASUS use the router's own local API, and Lights Out says "blocked" only when the router confirms it. Hitron uses the gateway's Device Filter (user name usually cusadmin); press Check router first, which signs in and changes nothing. TP-Link has no single API Lights Out can confirm, so use the Custom Webhook (for example Home Assistant) for it. Webhook says "blocked" only when it answers {"blocked": true}. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.
               </small>
             </div>
 
-            <!-- Router config (shown for tplink/asus/netgear) -->
+            <!-- Router config (shown for tplink/asus/netgear/hitron) -->
             <div id="wifi-router-cfg" style="display:none">
               <div class="option-group">
                 <label for="wifi-router-ip">Router IP</label>
@@ -2063,6 +2127,10 @@
               <div class="option-group">
                 <label for="wifi-router-pass">Password</label>
                 <input type="password" id="wifi-router-pass" placeholder="Router admin password">
+              </div>
+              <div class="option-group" id="wifi-hitron-check" hidden>
+                <button type="button" id="btn-wifi-check-router" class="btn-secondary">Check router</button>
+                <small class="help-text" id="wifi-check-router-result" aria-live="polite">Signs in and reads Device Filter. Changes nothing. Also saves this setup.</small>
               </div>
             </div>
 
@@ -3139,7 +3207,7 @@
         <ul class="about-guarantees">
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 11.2 12 4.5l8.5 6.7"/><path d="M6 9.6V19.5h12V9.6"/><path d="M10 19.5v-5h4v5"/></svg>
-            <div><b>No account · no cloud sync</b><span>Settings and run history stay on your devices. Only the update check (at launch and every 4 hours), and calendar feeds or webhooks you add, go online.</span></div>
+            <div><b>No account · no cloud sync</b><span>Settings and run history stay on your devices. Only the update check (at launch and every 4 hours; you can turn it off in Settings), and calendar feeds or webhooks you add, go online.</span></div>
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M10.6 17.6h2.8"/><path d="M12 7.2v4.6"/></svg>
@@ -3296,5 +3364,6 @@
   <script src="lightExperience.js"></script>
   <script src="renderer-light-experience.js"></script>
   <script src="renderer-hero.js"></script>
+  <script src="renderer-after-video.js"></script>
 </body>
 </html>

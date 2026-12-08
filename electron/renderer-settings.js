@@ -66,6 +66,19 @@ function renderWizDevices(devices = wizDeviceDraft) {
     const ip = document.createElement('span'); ip.textContent = device.ip;
     label.append(checkbox, ip);
     row.append(label);
+    // Which kind of light this address is (wizLights.request routes LIFX and
+    // Govee to their own LAN adapters). Discovery fills it in.
+    const brand = document.createElement('select'); brand.className = 'wiz-device-brand';
+    brand.setAttribute('aria-label', `Brand of ${device.name || device.ip}`);
+    for (const [value, text] of [['wiz', 'WiZ'], ['lifx', 'LIFX'], ['govee', 'Govee']]) {
+      const option = document.createElement('option'); option.value = value; option.textContent = text; brand.append(option);
+    }
+    brand.value = ['lifx', 'govee'].includes(device.brand) ? device.brand : 'wiz';
+    brand.addEventListener('change', () => {
+      if (brand.value === 'wiz') delete device.brand; else device.brand = brand.value;
+      document.getElementById('wiz-addresses')?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    row.append(brand);
     for (const key of ['name', 'room']) {
       const input = document.createElement('input'); input.type = 'text'; input.maxLength = 60;
       input.value = device[key] || ''; input.placeholder = key === 'name' ? 'Light name' : 'Room (optional)';
@@ -231,12 +244,15 @@ function setupSettingsSearch() {
     button.disabled=true; if(status) status.textContent='Looking for WiZ lights…';
     try {
       const lights=await api.discoverWizLights?.();
-      if (!Array.isArray(lights) || !lights.length) { if(status) status.textContent='No lights found. Check the WiZ local communication setting, or enter their IP addresses.'; return; }
+      if (!Array.isArray(lights) || !lights.length) { if(status) status.textContent='No lights found. Check WiZ\u2019s Allow local communication or Govee\u2019s LAN Control, or enter their IP addresses.'; return; }
       const known = new Map(wizDeviceDraft.map(device => [device.ip, device]));
-      for (const light of lights) if (!known.has(light.ip)) known.set(light.ip, { ip: light.ip, name: '', room: '' });
+      for (const light of lights) {
+        const brand = ['lifx', 'govee'].includes(light.brand) ? { brand: light.brand } : {};
+        if (!known.has(light.ip)) known.set(light.ip, { ip: light.ip, name: '', room: '', ...brand });
+      }
       renderWizDevices([...known.values()]);
       document.getElementById('wiz-addresses')?.dispatchEvent(new Event('input', { bubbles: true }));
-      if(status) status.textContent=`Found ${lights.length} WiZ light${lights.length === 1 ? '' : 's'}. Select the lights or room to control, then Verify connection.`;
+      if(status) status.textContent=`Found ${lights.length} light${lights.length === 1 ? '' : 's'} (WiZ, LIFX or Govee). Select the lights or room to control, then Verify connection.`;
     } catch { if(status) status.textContent='Discovery could not finish. Enter the light IP addresses to connect directly.'; }
     finally { button.disabled=false; }
   });
@@ -331,6 +347,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   // Restore persisted toggle states for new features.
   if (els.chkIdleDetect) els.chkIdleDetect.checked = !!app.idleDetectionEnabled;
   if (els.chkStillHere) els.chkStillHere.checked = app.stillHerePause === true;
+  if (els.chkAutoUpdateCheck) els.chkAutoUpdateCheck.checked = app.autoUpdateCheck !== false;
   if (els.chkWeeklyRecap) els.chkWeeklyRecap.checked = app.weeklyRecapNotify === true;
   if (els.chkBedtimeReminder) els.chkBedtimeReminder.checked = app.bedtimeReminderEnabled !== false;
   // #chk-calendar-autostart is not an app-section field: it mirrors
@@ -1031,6 +1048,9 @@ function setupCustomizeHandlers() {
   els.chkStillHere?.addEventListener('change', () => {
     api.saveAppSettings?.({ app: { stillHerePause: els.chkStillHere.checked } });
   });
+  els.chkAutoUpdateCheck?.addEventListener('change', () => {
+    api.saveAppSettings?.({ app: { autoUpdateCheck: els.chkAutoUpdateCheck.checked } });
+  });
   els.chkWeeklyRecap?.addEventListener('change', () => {
     api.saveAppSettings?.({ app: { weeklyRecapNotify: els.chkWeeklyRecap.checked } });
   });
@@ -1094,6 +1114,53 @@ function setupWarningHandlers() {
     if (event.target === els.warningModal) hideWarningModal();
   });
 }
+// -- Settings › Your data › Erase history ---------------------------------
+// Two steps: Erase history… opens the inline question (Keep focused); only
+// Erase deletes. Main refuses while a timer is running or paused.
+function setupEraseHistory() {
+  const openBtn = document.getElementById('btn-erase-history');
+  const box = document.getElementById('set-erase-confirm');
+  const keep = document.getElementById('btn-erase-history-keep');
+  const go = document.getElementById('btn-erase-history-confirm');
+  const proof = document.getElementById('chk-erase-proof');
+  const question = document.getElementById('set-erase-question');
+  const status = document.getElementById('set-erase-status');
+  if (!openBtn || !box || !keep || !go) return;
+  const close = (focus = true) => { box.hidden = true; openBtn.hidden = false; if (focus) openBtn.focus(); };
+  openBtn.addEventListener('click', () => {
+    if (question) question.textContent = proof?.checked ? 'Erase history and the nightly proof?' : 'Erase history?';
+    if (status) status.textContent = '';
+    openBtn.hidden = true;
+    box.hidden = false;
+    keep.focus();
+  });
+  keep.addEventListener('click', () => close());
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(); } });
+  go.addEventListener('click', async () => {
+    if (go.disabled) return;
+    go.disabled = true;
+    let result = null;
+    try { result = await api.eraseHistory?.({ includeProof: Boolean(proof?.checked) }); } catch { result = null; }
+    go.disabled = false;
+    close();
+    let msg;
+    if (result?.ok) {
+      msg = proof?.checked ? 'History and nightly proof erased from this PC.' : 'History erased from this PC.';
+      if (proof) proof.checked = false;
+      notify(msg, 'info');
+      if (typeof refreshProofSurfaces === 'function') refreshProofSurfaces();
+    } else if (result?.code === 'TIMER_ACTIVE') {
+      msg = 'Stop the timer first. Nothing was erased.';
+      notify(msg, 'warning');
+    } else {
+      const left = (result?.failed || []).join(', ');
+      msg = left ? `Some history could not be erased (${left}). The rest was.` : 'History could not be erased. Nothing was changed.';
+      notify(msg, 'error');
+    }
+    if (status) status.textContent = msg;
+  });
+}
+
 // Settings › Advanced › Report a problem. Copy diagnostics asks main for an
 // allow-listed summary (diagnostics.js) and puts it on the clipboard; nothing
 // is sent. The bug form is a fixed GitHub URL with no data in it.
@@ -1114,4 +1181,4 @@ function setupReportProblem() {
     else say('Open github.com/lazelife420-spec/Lights-out/issues to report a bug.');
   });
 }
-/* exported setupReportProblem, sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, applyNightDim, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */
+/* exported setupEraseHistory, setupReportProblem, sanitizeAccent, accentIsReserved, sanitizeRingStyle, effectiveClockHandColor, sanitizeClockSecondColor, sanitizeClockSecondShape, CLOCK_PART_COLORS, collectAppSettings, applyAppSettings, collectWifiGuardSettings, collectContentBlockerSettings, collectAccountabilitySettings, applyWifiGuardSettings, applyContentBlockerSettings, setupCbScheduleHandlers, applyAccountabilitySettings, applyNightDim, setupCustomizeHandlers, showWarningModal, applyWarmFilter, removeWarmFilter, setupWarningHandlers */

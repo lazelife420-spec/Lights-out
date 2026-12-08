@@ -9,7 +9,10 @@
    then leaves it out) and a new one-time rule with the same label, length,
    ending, routine and Test Mode is added at the new time.
    scope 'all' (every time): the rule's time changes. Not offered when the
-   move crosses midnight, because that would also change which days it runs. */
+   move crosses midnight, because that would also change which days it runs.
+
+   planSkip / planDelay are the one-tap "Skip next" and "30 min later"
+   buttons under the ring: the same skipDates and one-time-rule moves. */
 (function (root) {
   'use strict';
 
@@ -108,7 +111,37 @@
     return { ok: true, rules: list, rule, added };
   }
 
-  const api = { SNAP_MINUTES, MAX_SHIFT_MINUTES, dateKey, hhmm, occurrenceUid, findRuleForEvent, timeFromAngle, shiftMinutes, moveOptions, planMove };
+  // One tap: skip the next start. A repeating rule gets that date in
+  // skipDates (it runs again on its next day); a one-time rule is switched
+  // off, kept in the list so it can be switched back on.
+  function planSkip(rules, { evt, now = new Date() } = {}) {
+    const list = JSON.parse(JSON.stringify(Array.isArray(rules) ? rules : []));
+    const rule = findRuleForEvent(list, evt);
+    if (!rule) return { ok: false, reason: 'not-builtin' };
+    const start = new Date(evt.start);
+    if (!Number.isFinite(start.getTime())) return { ok: false, reason: 'invalid' };
+    if (start.getTime() <= now.getTime()) return { ok: false, reason: 'past' };
+    if ((rule.repeat || 'weekly') === 'once') {
+      rule.enabled = false;
+      return { ok: true, rules: list, rule, kind: 'disabled' };
+    }
+    const today = dateKey(now);
+    rule.skipDates = [...new Set([...(Array.isArray(rule.skipDates) ? rule.skipDates : []), dateKey(start)])]
+      .filter(k => typeof k === 'string' && k >= today).sort();
+    return { ok: true, rules: list, rule, kind: 'skipped' };
+  }
+
+  // One tap: start the next one later, just this once (the same path as
+  // dragging the ring marker and pressing "Just this one").
+  const DELAY_MINUTES = 30;
+  function planDelay(rules, { evt, minutes = DELAY_MINUTES, now = new Date(), newId } = {}) {
+    const m = Math.round(Number(minutes));
+    if (!Number.isFinite(m) || m <= 0 || m > MAX_SHIFT_MINUTES) return { ok: false, reason: 'invalid' };
+    if (!evt) return { ok: false, reason: 'not-builtin' };
+    return planMove(rules, { evt, newStart: shiftMinutes(evt.start, m), scope: 'once', now, newId });
+  }
+
+  const api = { SNAP_MINUTES, MAX_SHIFT_MINUTES, DELAY_MINUTES, dateKey, hhmm, occurrenceUid, findRuleForEvent, timeFromAngle, shiftMinutes, moveOptions, planMove, planSkip, planDelay };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ScheduleMove = api;
 })(globalThis);

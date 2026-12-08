@@ -111,13 +111,14 @@ test('update-check disclosure names exactly the hosts and cadence the updater us
   assert.ok(interval, 'updater interval is hours-based');
   const hours = Number(interval[1]);
   assert.match(mainJs, /updater\.startPeriodicCheck\(/, 'the check starts with the app');
+  assert.match(mainJs, /\n {2}applyAutoUpdateCheck\(\);/, 'startup applies the automatic-check setting');
   assert.doesNotMatch(updaterSrc, /api\.github\.com|releases\/latest/, 'the updater has no GitHub source');
   assert.match(readme, new RegExp(policy.TRUTH_URL.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')));
   assert.match(readme, new RegExp(`every ${hours} hours`));
   assert.ok(readme.includes(policy.DOWNLOAD_HOST), 'README names the download host');
   assert.doesNotMatch(readme, /fallback to the GitHub Releases API/);
   assert.match(site, new RegExp(`every ${hours} hours`));
-  assert.match(indexHtml, new RegExp(`update check \\(at launch and every ${hours} hours\\)`), 'About guarantee states the cadence');
+  assert.match(indexHtml, new RegExp(`update check \\(at launch and every ${hours} hours[;)]`), 'About guarantee states the cadence');
 });
 
 // ---------------------------------------------------------------- docs-truth-6
@@ -209,7 +210,7 @@ test('electron/README describes the real window, pages and power plumbing', () =
 test('site and landing name the clock faces and Night Modes that exist', () => {
   const nightModes = read('electron/nightModes.js');
   const ready = [...nightModes.matchAll(/title: '([^']+)',[\s\S]*?status: '([a-z_]+)'/g)].filter(m => m[2] === 'ready').map(m => m[1]);
-  assert.deepEqual(ready, ['Quick Sleep', 'Lights Down', 'Movie Wind-Down', 'Full Shutdown']);
+  assert.deepEqual(ready, ['Quick Sleep', 'Lights Down', 'Movie Wind-Down', 'Full Shutdown', 'Quiet House', 'School Night']);
   const cards = [...site.matchAll(/<div class="profile-name">([^<]+)<\/div>/g)].map(m => m[1]);
   for (const card of cards) assert.ok(ready.includes(card) || card === 'My Modes', `site card "${card}" is a real Night Mode`);
   assert.doesNotMatch(site, /Mission complete/, 'the app never says "Mission complete"');
