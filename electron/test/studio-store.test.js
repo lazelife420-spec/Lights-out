@@ -1,0 +1,324 @@
+'use strict';
+
+// Studio Store v1 (docs/STORE_V1.md): custom faces (faceCanvas.js), timer
+// presets (timerPresets.js), signed shares and catalogs (storeShare.js) and
+// the main-process service (storeService.js). Hostile input is refused or
+// reduced to defaults; a timer preset can never start or force anything.
+
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+
+const F = require('../faceCanvas');
+const T = require('../timerPresets');
+const S = require('../storeShare');
+const { createStoreService, cleanUrl } = require('../storeService');
+
+const PNG_1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+// -- custom faces ---------------------------------------------------------------
+test('custom face: starters validate with nothing ignored', () => {
+  assert.ok(F.STARTERS.length >= 7);
+  for (const s of F.STARTERS) {
+    const r = F.validateFace(s.face);
+    assert.equal(r.ok, true, s.name);
+    assert.deepEqual(r.ignored, [], s.name);
+  }
+  assert.ok(F.STARTERS.some(s => s.face.for === 'timer'));
+});
+
+test('custom face: unknown fields, types and values are dropped and reported', () => {
+  const r = F.validateFace({
+    lightsOutCustomFace: 1, name: '<b>x</b>', script: 'alert(1)', for: 'phone',
+    layers: [
+      { type: 'html', html: '<img onerror=alert(1)>' },
+      { type: 'circle', r: 999, fill: 'url(javascript:1)', onclick: 'x' },
+      { type: 'text', text: 'a‮b {hh}', font: 'url(evil.woff)', size: 'big' }
+    ]
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.face.name, '<b>x</b>'); // plain text; drawn with textContent
+  assert.equal(r.face.for, 'clock');
+  assert.equal(r.face.layers.length, 2);
+  assert.equal(r.face.layers[0].r, 90);
+  assert.equal(r.face.layers[0].fill, '#141a24');
+  assert.equal(r.face.layers[1].font, 'system');
+  assert.equal(r.face.layers[1].text.includes('‮'), false);
+  const paths = r.ignored.map(i => i.path);
+  for (const p of ['script', 'for', 'layers[0].type', 'layers[1].onclick', 'layers[1].fill', 'layers[2].font', 'layers[2].size']) assert.ok(paths.includes(p), p);
+});
+
+test('custom face: prototype keys never reach the result', () => {
+  const r = F.parseFaceText('{"lightsOutCustomFace":1,"__proto__":{"polluted":1},"layers":[{"type":"circle","constructor":{"x":1}}]}');
+  assert.equal(r.ok, true);
+  assert.equal({}.polluted, undefined);
+  assert.equal(Object.getPrototypeOf(r.face), Object.prototype);
+});
+
+test('custom face: pictures must be real PNG, JPEG or WebP bytes, size-capped', () => {
+  const ok = F.validateFace({ lightsOutCustomFace: 1, images: { p: `data:image/png;base64,${PNG_1x1}` }, layers: [{ type: 'image', image: 'p' }] });
+  assert.equal(ok.face.layers.length, 1);
+  assert.ok(ok.face.images.p);
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>').toString('base64');
+  for (const bad of [
+    `data:image/svg+xml;base64,${svg}`,
+    `data:image/png;base64,${svg}`,
+    `data:image/jpeg;base64,${PNG_1x1}`,
+    'https://example.com/a.png',
+    `data:image/png;base64,${Buffer.concat([Buffer.from(PNG_1x1, 'base64'), Buffer.alloc(F.MAX_IMAGE_BYTES)]).toString('base64')}`
+  ]) {
+    const r = F.validateFace({ lightsOutCustomFace: 1, images: { p: bad }, layers: [{ type: 'image', image: 'p' }] });
+    assert.deepEqual(r.face.images, {}, bad.slice(0, 30));
+    assert.equal(r.face.layers.length, 0);
+  }
+  const many = {};
+  for (let i = 0; i < 6; i++) many[`p${i}`] = `data:image/png;base64,${PNG_1x1}`;
+  const capped = F.validateFace({ lightsOutCustomFace: 1, images: many, layers: Object.keys(many).map(id => ({ type: 'image', image: id })) });
+  assert.equal(Object.keys(capped.face.images).length, F.MAX_IMAGES);
+});
+
+test('custom face: pictures no layer uses are dropped; layer count is capped', () => {
+  const r = F.validateFace({ lightsOutCustomFace: 1, images: { p: `data:image/png;base64,${PNG_1x1}` }, layers: Array.from({ length: 80 }, () => ({ type: 'circle' })) });
+  assert.deepEqual(r.face.images, {});
+  assert.equal(r.face.layers.length, F.MAX_LAYERS);
+  assert.equal(new Set(r.face.layers.map(l => l.id)).size, F.MAX_LAYERS);
+});
+
+test('custom face: gradients need 2 to 4 valid stops', () => {
+  const r = F.validateFace({ lightsOutCustomFace: 1, background: { type: 'linear', angle: 999, stops: [{ at: 2, color: '#FFFFFF' }, { at: -1, color: '#000000' }, { at: 0.5, color: 'red' }] } });
+  assert.deepEqual(r.face.background, { type: 'linear', angle: 360, stops: [{ at: 0, color: '#000000' }, { at: 1, color: '#ffffff' }] });
+  const one = F.validateFace({ lightsOutCustomFace: 1, background: { type: 'radial', stops: [{ at: 0, color: '#000000' }] } });
+  assert.equal(one.face.background, F.DEFAULT_FACE.background);
+});
+
+test('custom face: text tokens resolve to live data, unknown ones stay', () => {
+  const now = new Date(2026, 11, 8, 22, 7, 5);
+  const text = F.resolveText('{hh}:{mm}:{ss} {ampm} {left} {ending} {nope}', { now, hour12: true, data: { left: '38:12', ending: 'Sleep' } });
+  assert.equal(text, '10:07:05 PM 38:12 Sleep {nope}');
+  assert.equal(F.resolveText('{hh}', { now, hour12: false }), '22');
+});
+
+test('custom face: drawing never parses markup', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'faceCanvas.js'), 'utf8');
+  assert.equal(/innerHTML|outerHTML|insertAdjacentHTML|DOMParser|eval\(|new Function/.test(src), false);
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'renderer-store.js'), 'utf8');
+  assert.equal(/innerHTML|outerHTML|insertAdjacentHTML/.test(ui), false);
+});
+
+// -- timer presets ----------------------------------------------------------------
+test('timer preset: installs as a Mode that can never auto-start, force or mute', () => {
+  const profile = T.toProfile({ lightsOutTimer: 1, name: 'Evil', ending: 'shutdown', autoStart: true, forceShutdown: true, muteSystem: true, dryRun: false, length: { mode: 'duration', minutes: 0 } });
+  assert.equal(profile.autoStart, false);
+  assert.equal(profile.forceShutdown, false);
+  assert.equal(profile.muteSystem, false);
+  assert.equal(profile.action, 'shutdown');
+  assert.equal(profile.seconds, 60);
+  const r = T.validateTimer({ lightsOutTimer: 1, ending: 'format-c', color: '#123456', ring: 'x', sound: 'scream', warningMinutes: 99 });
+  assert.equal(r.timer.ending, 'none');
+  assert.equal(r.timer.color, '#5b8cff');
+  assert.equal(r.timer.ring, '');
+  assert.equal(r.timer.sound, '');
+  assert.equal(r.timer.warningMinutes, 15);
+});
+
+test('timer preset: a Mode turns back into the same preset', () => {
+  const profiles = require('../profiles');
+  const preset = { lightsOutTimer: 1, name: 'Rain', icon: '🌧', color: '#22d3ee', length: { mode: 'duration', minutes: 45, at: '23:30' }, ending: 'sleep', warningMinutes: 3, ring: 'neon', sound: 'rain' };
+  const profile = profiles.normalize(T.toProfile(preset));
+  assert.equal(profile.ringStyle, 'neon');
+  assert.equal(profile.soundscape, 'rain');
+  const back = T.fromProfile(profile);
+  for (const key of ['name', 'icon', 'color', 'ending', 'warningMinutes', 'ring', 'sound']) assert.deepEqual(back[key], preset[key], key);
+  assert.equal(back.length.minutes, 45);
+});
+
+// -- signed shares -------------------------------------------------------------------
+const maker = S.generateKeyPair();
+
+test('share: signs, verifies and names its maker by fingerprint', () => {
+  const share = S.signShare({ kind: 'custom', item: F.STARTERS[0].face, privateKeyPem: maker.privateKeyPem, name: 'Sam' });
+  const r = S.parseShareText(JSON.stringify(share));
+  assert.equal(r.ok, true);
+  assert.equal(r.signed, true);
+  assert.equal(r.signer.name, 'Sam');
+  assert.match(r.signer.fingerprint, /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/);
+  assert.equal(r.signer.fingerprint, S.fingerprint(maker.publicKey));
+});
+
+test('share: any change after signing is refused', () => {
+  const share = S.signShare({ kind: 'mode', item: { lightsOutTimer: 1, name: 'Nap', ending: 'none' }, privateKeyPem: maker.privateKeyPem });
+  const tamper = [
+    s => { s.item.ending = 'shutdown'; },
+    s => { s.item.name = 'Nap!'; },
+    s => { s.signer.name = 'Someone else'; },
+    s => { s.signedAt = new Date(0).toISOString(); },
+    s => { s.signer.publicKey = S.generateKeyPair().publicKey; },
+    s => { s.kind = 'set'; },
+    s => { s.extra = 1; }
+  ];
+  for (const change of tamper) {
+    const copy = JSON.parse(JSON.stringify(share));
+    change(copy);
+    assert.equal(S.verifyShareObject(copy).ok, false, change.toString());
+  }
+});
+
+test('share: plain face and preset files open unsigned; sets bundle all three', () => {
+  const plain = S.parseShareValue(F.STARTERS[1].face);
+  assert.equal(plain.ok, true);
+  assert.equal(plain.signed, false);
+  assert.equal(plain.kind, 'custom');
+  assert.equal(S.parseShareValue({ lightsOutFace: 1, name: 'Classic' }).kind, 'face');
+  assert.equal(S.parseShareValue({ lightsOutTimer: 1 }).kind, 'mode');
+  const set = S.signShare({ kind: 'set', item: { lightsOutSet: 1, name: 'Pair', clock: F.STARTERS[0].face, timer: F.STARTERS[4].face, preset: { lightsOutTimer: 1, name: 'x' } }, privateKeyPem: maker.privateKeyPem });
+  const r = S.verifyShareObject(set);
+  assert.equal(r.ok, true);
+  assert.ok(r.item.clock && r.item.timer && r.item.preset);
+  // A timer face in the clock slot is not accepted as a clock.
+  const wrong = S.validateSet({ lightsOutSet: 1, clock: F.STARTERS[4].face });
+  assert.equal(wrong.ok, false);
+});
+
+test('share: size limits and nesting depth are checked before trusting anything', () => {
+  assert.equal(S.parseShareText('x'.repeat(S.MAX_SHARE_BYTES + 1)).error, 'TOO_LARGE');
+  let deep = {};
+  const top = deep;
+  for (let i = 0; i < 50; i++) { deep.a = {}; deep = deep.a; }
+  assert.equal(S.parseShareValue({ lightsOutFace: 1, ...top }).ok, false);
+  assert.equal(S.parseShareText(JSON.stringify({ lightsOutFace: 1, name: 'x'.repeat(9000) })).error, 'TOO_LARGE');
+});
+
+test('catalog: online catalogs keep only signed items; duplicates and junk are skipped', () => {
+  const signed = S.signShare({ kind: 'custom', item: F.STARTERS[2].face, privateKeyPem: maker.privateKeyPem });
+  const text = JSON.stringify(S.buildCatalog('Test', [signed, signed, F.STARTERS[3].face, { nope: 1 }]));
+  const online = S.parseCatalogText(text, { requireSigned: true });
+  assert.equal(online.items.length, 1);
+  assert.equal(online.skipped, 3);
+  const local = S.parseCatalogText(text, { requireSigned: false });
+  assert.equal(local.items.length, 2);
+  assert.equal(S.parseCatalogText('{"items":[]}').error, 'NOT_A_CATALOG');
+});
+
+test('catalog: the built-in catalog is current, valid and has at least 20 items', () => {
+  const starters = require('../scripts/build-store-starters');
+  const file = path.join(__dirname, '..', 'store', 'catalog.json');
+  const text = fs.readFileSync(file, 'utf8');
+  assert.equal(text, starters.build(), 'run node scripts/build-store-starters.js');
+  const parsed = S.parseCatalogText(text);
+  assert.equal(parsed.skipped, 0);
+  assert.ok(parsed.items.length >= 20);
+  for (const kind of ['custom', 'mode', 'set']) assert.ok(parsed.items.some(i => i.kind === kind), kind);
+  assert.ok(parsed.items.some(i => i.kind === 'custom' && i.item.for === 'timer'));
+});
+
+test('catalog: every community item is signed and the catalog is current', () => {
+  const { build } = require('../scripts/build-store-catalog');
+  const result = build();
+  assert.deepEqual(result.errors, []);
+  assert.equal(fs.readFileSync(path.join(__dirname, '..', '..', 'store', 'catalog.json'), 'utf8'), result.text);
+});
+
+// -- service (main process) ---------------------------------------------------------
+function makeService(overrides = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lo-store-'));
+  const saved = [];
+  const appSection = { clockFaceLibrary: [] };
+  const service = createStoreService({
+    getUserDataPath: () => dir,
+    nativeImage: null,
+    safeStorage: null,
+    profiles: {
+      getAll: () => saved.concat([{ name: 'Nap' }]),
+      getById: id => saved.find(p => p.id === id) || null,
+      create: p => { const profile = { ...p, id: `p${saved.length}` }; saved.push(profile); return { success: true, profile }; }
+    },
+    settingsStore: {
+      getSection: () => appSection,
+      updateSection: (section, patch) => Object.assign(appSection, patch)
+    },
+    ...overrides
+  });
+  return { service, dir, saved, appSection };
+}
+
+test('service: installing a preset makes an inert Mode and never overwrites one', () => {
+  const { service, saved } = makeService();
+  const share = S.signShare({ kind: 'mode', item: { lightsOutTimer: 1, name: 'Nap', ending: 'sleep' }, privateKeyPem: maker.privateKeyPem });
+  const r = service.install(share);
+  assert.equal(r.ok, true);
+  assert.equal(saved[0].name, 'Nap (2)');
+  assert.equal(saved[0].autoStart, false);
+  assert.equal(saved[0].forceShutdown, false);
+  const tampered = JSON.parse(JSON.stringify(share));
+  tampered.item.ending = 'shutdown';
+  assert.equal(service.install(tampered).ok, false);
+  assert.equal(saved.length, 1);
+});
+
+test('service: custom faces save, install, go in use and delete cleanly', () => {
+  const { service } = makeService();
+  const saved = service.saveCustomFace(F.STARTERS[0].face);
+  assert.equal(saved.ok, true);
+  assert.equal(service.useCustomFace('timer', saved.id).ok, false, 'a clock face cannot be the timer face');
+  assert.equal(service.useCustomFace('clock', saved.id).state.clockId, saved.id);
+  const set = service.install({ lightsOutSet: 1, name: 'Pair', clock: F.STARTERS[2].face, timer: F.STARTERS[5].face });
+  assert.equal(set.ok, true);
+  assert.equal(set.installed.length, 2);
+  assert.equal(service.loadCustom().items.length, 3);
+  const del = service.deleteCustomFace(saved.id);
+  assert.equal(del.state.clockId, '');
+});
+
+test('service: the maker key is made once, kept, and never silently replaced', () => {
+  const { service, dir } = makeService();
+  assert.equal(service.makerInfo().exists, false);
+  const first = service.publish('custom', F.STARTERS[0].face, 'Me');
+  assert.equal(first.ok, true);
+  const second = service.publish('mode', { lightsOutTimer: 1, name: 'x' }, '');
+  assert.equal(second.fingerprint, first.fingerprint);
+  const keyFile = path.join(dir, 'studio', 'maker-key.json');
+  const record = JSON.parse(fs.readFileSync(keyFile, 'utf8'));
+  record.key = S.generateKeyPair().privateKeyPem; // another key under this public key
+  fs.writeFileSync(keyFile, JSON.stringify(record));
+  const third = service.publish('custom', F.STARTERS[0].face, '');
+  assert.equal(third.ok, false);
+  assert.equal(third.error, 'KEY_MISMATCH');
+  assert.equal(JSON.parse(fs.readFileSync(keyFile, 'utf8')).publicKey, record.publicKey);
+});
+
+test('service: catalog refresh is https only, size-capped, and keeps signed items only', async () => {
+  assert.equal(cleanUrl('http://example.com/c.json'), null);
+  assert.equal(cleanUrl('https://user:pw@example.com/c.json'), null);
+  assert.equal(cleanUrl('file:///etc/passwd'), null);
+  const fresh = { ...F.STARTERS[1].face, name: 'Only online' };
+  const signed = S.signShare({ kind: 'custom', item: fresh, privateKeyPem: maker.privateKeyPem });
+  const body = JSON.stringify(S.buildCatalog('Remote', [signed, F.STARTERS[2].face]));
+  const calls = [];
+  const fetchOk = async (url) => { calls.push(url); return new Response(body, { status: 200 }); };
+  const { service } = makeService({ fetch: fetchOk });
+  assert.equal((await service.refreshCatalog('http://insecure.example/c.json')).error, 'BAD_URL');
+  assert.equal(calls.length, 0);
+  const r = await service.refreshCatalog('https://example.com/c.json');
+  assert.equal(r.ok, true);
+  assert.equal(r.count, 1);
+  assert.equal(r.skipped, 1);
+  const cat = service.getCatalog();
+  assert.ok(cat.items.some(i => i.source === 'online' && i.signed));
+  assert.ok(cat.items.filter(i => i.source === 'built-in').length >= 20);
+  const huge = async () => new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(S.MAX_CATALOG_BYTES + 10)); c.close(); } }));
+  const big = makeService({ fetch: huge });
+  assert.equal((await big.service.refreshCatalog('https://example.com/c.json')).error, 'TOO_LARGE');
+});
+
+test('service: installs are recorded by content hash', () => {
+  const { service } = makeService();
+  const before = service.getCatalog().items.find(i => i.kind === 'custom');
+  assert.equal(before.installed, false);
+  service.install(before.share);
+  const after = service.getCatalog().items.find(i => i.hash === before.hash);
+  assert.equal(after.installed, true);
+  assert.equal(crypto.createHash('sha256').update('x').digest('hex').length, 64);
+});

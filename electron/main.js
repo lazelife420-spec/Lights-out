@@ -3651,6 +3651,17 @@ ipcMain.handle('routine-file-export', async (event, selection) => {
   if (!require('./durableJsonStore').writeTmpVerifyRename(result.filePath, text)) throw Error('Could not save the routine file');
   return { saved: true };
 });
+// Studio Store (docs/STORE_V1.md): custom clock and timer faces, timer
+// presets, signed sharing and the catalog. Validated again in storeService;
+// installing never starts a timer. The network is used only on Check for new.
+require('./storeService').createStoreService({
+  getUserDataPath: () => app.getPath('userData'),
+  nativeImage,
+  safeStorage: require('electron').safeStorage,
+  profiles,
+  settingsStore,
+  fetch: (url, options) => require('electron').net.fetch(url, options)
+}).register(ipcMain, { dialog, getWindow: () => mainWindow, clipboard });
 // Clock Studio faces (v1 step 6). Every face that crosses this boundary is
 // validated by clockFaces.js: a face is appearance only and can never reach
 // timer, power, lights or settings code. Files are read only after a size

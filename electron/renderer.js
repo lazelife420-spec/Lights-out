@@ -4724,7 +4724,8 @@ function applyTimerPayload(data) {
     if (outcomeTimer) clearTimeout(outcomeTimer);
     setOutcomeBodyClass(null);
     playSessionArrival();
-    const sc = state.customization.soundscape || 'off';
+    // A loaded Mode's own sound (Studio Store timer preset) wins over Appearance.
+    const sc = (typeof storeProfileSoundscape === 'function' && storeProfileSoundscape()) || state.customization.soundscape || 'off';
     if (sc !== 'off') Soundscape.start(sc);
   } else if (data.type === 'tick' && state.remainingSeconds <= 10 && state.remainingSeconds > 0) {
     SoundSystem.playTone(220, 0.06, 'sine', 0.08);

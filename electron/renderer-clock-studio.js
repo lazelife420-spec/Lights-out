@@ -433,6 +433,8 @@ async function studioUse() {
     }
     studioAdopt(app, legacy);
     clockStudio.original = studioCurrentFace();
+    // A classic face in use replaces a custom clock face (Studio Store).
+    if (typeof storeUseCustom === 'function' && studioStore.custom.clockId) void storeUseCustom('clock', '');
     studioMarkClean();
     studioSetStatus(switchToAnalog
       ? `${face.name} is now the Timer page clock. Clock Face is now Analog clock.`
