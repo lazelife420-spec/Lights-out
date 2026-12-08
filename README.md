@@ -24,6 +24,8 @@ No cloud account.
 - `Lights-Out-Portable-v11.6.0-win-x64.zip` — extract, then run `Lights Out.exe`; no install needed
 - `SHA256SUMS.txt` — checksums for both artifacts
 
+New to it? The **[install guide](https://theprooffoundry.com/lights-out/install.html)** ([source](docs/install.html)) shows the 30-second checksum check and exactly what Windows SmartScreen will ask, step by step.
+
 <img src="docs/assets/brand/lights-out-social-card.png" width="720" alt="Lights Out lamp wordmark with the line Your lights, Wi-Fi and PC, on your schedule, beside the Lights page">
 
 ### Why I built it
@@ -174,9 +176,10 @@ system calls from the Electron main process, not as a separate app.) See
 - **Tray utility** - sit in the tray and show the current time while idle
   (Clock Mode), start common timers (28 min / 1 hour) and pause / resume / snooze /
   cancel straight from the tray, with the live countdown kept in the tray tooltip.
-- **Countdown ring and optional analog clock** - the countdown ring is the default.
-  Choose Analog clock beneath the idle dial or in Settings > Appearance; your
-  choice is remembered. Active timers always show time remaining, with a clear
+- **Digital, Analog or Hybrid idle clock** - Digital (the time in large numbers
+  inside the ring) is the default. Analog shows clock hands only; Hybrid shows the
+  hands with the time in numbers. Pick one beneath the idle dial, in Settings >
+  Appearance, or under Show as in Clock Studio; your choice is remembered. Active timers always show time remaining, with a clear
   end time or paused label. Clock size, 12/24-hour format, analog styles, hand
   color, and an optional second hand remain customizable.
 - **Clock Studio** - design your own analog clock face (Settings > Appearance &

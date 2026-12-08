@@ -529,7 +529,8 @@ test('markup: one focusable role=slider inside the instrument, loaded before ren
   const ring = htmlSource.slice(htmlSource.indexOf('<div class="ring-container">'), htmlSource.indexOf('<div class="clock-face-controls"'));
   assert.match(ring, /<div class="tonight-dial" id="tonight-dial" role="slider" tabindex="-1" aria-label="Timer duration" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="480" aria-valuenow="\d+" aria-valuetext="[^"]+" aria-disabled="true" aria-describedby="tonight-dial-desc">/);
   assert.match(ring, /id="tonight-dial-readout" aria-hidden="true"[\s\S]*id="tonight-dial-value"[\s\S]*id="tonight-dial-ends"/);
-  assert.match(ring, /class="tonight-dial-hint" aria-hidden="true">[\s\S]*Drag to set<\/span>/);
+  assert.match(ring, /class="tonight-dial-hint" aria-hidden="true">[\s\S]*Drag up or down<\/span>/);
+  assert.match(ring, /class="dial-half dial-half-min" aria-hidden="true">[\s\S]*class="dial-half dial-half-hr" aria-hidden="true">/);
   assert.equal((htmlSource.match(/role="slider"/g) || []).length, 1);
   const dialAt = htmlSource.indexOf('<script src="tonightDial.js"></script>');
   assert.ok(dialAt > 0 && dialAt < htmlSource.indexOf('<script src="renderer.js"></script>'));
@@ -546,4 +547,35 @@ test('styles: no drag region, no selection, a grab cursor, the preview only whil
   assert.match(block, /body\.dial-dragging:not\(\.is-running\):not\(\.is-paused\) \.timer-section \.ring-progress \{[^}]*opacity: 1;/);
   assert.match(block, /@media \(prefers-reduced-motion: reduce\)/);
   assert.doesNotMatch(block, /-webkit-app-region: drag/);
+});
+
+test('v11.8: the left half sets minutes, the right half sets hours', () => {
+  const rect = { left: 100, width: 200, top: 0, height: 200 };
+  assert.equal(Dial.sideOf(150, rect), 'minutes');
+  assert.equal(Dial.sideOf(250, rect), 'hours');
+  assert.equal(Dial.sideOf(200, rect), 'minutes', 'the centre line belongs to minutes, the finer unit');
+  assert.equal(Dial.PX_PER_HOUR, 22);
+  assert.equal(Dial.dragMinutes(28, -22, false, 60), 88, 'one hour up keeps the minutes');
+  assert.equal(Dial.dragMinutes(28, -21, false, 60), 28, 'less than a full hour step changes nothing');
+  assert.equal(Dial.dragMinutes(150, 44, false, 60), 30);
+  assert.equal(Dial.dragMinutes(30, 44, false, 60), 1, 'clamped at the minimum');
+  assert.equal(Dial.dragMinutes(420, -66, true, 60), 480, 'clamped at 8 h; Shift does not change an hour step');
+  let d = Dial.startDrag(45, 100, 'hours');
+  assert.equal(d.side, 'hours');
+  d = Dial.moveDrag(d, 56);
+  assert.equal(d.minutes, 165, 'two hours up from 45 min');
+  d = Dial.startDrag(45, 100);
+  assert.equal(d.side, 'minutes');
+  d = Dial.moveDrag(d, 88);
+  assert.equal(d.minutes, 47);
+});
+
+test('v11.8: a drag that starts on the right half steps whole hours through apply()', () => {
+  const h = createHarness({ seconds: 1800 });
+  fire(h.container, 'pointerdown', pointer({ clientX: 160, clientY: 100 }));
+  fire(h.container, 'pointermove', pointer({ clientX: 160, clientY: 56 }));
+  assert.equal(h.plan.seconds, (30 + 120) * 60);
+  fire(h.container, 'pointerup', pointer({ clientX: 160, clientY: 56 }));
+  fire(h.container, 'wheel', { clientX: 160, clientY: 100, deltaY: -120, deltaMode: 0, shiftKey: false, deltaX: 0 });
+  assert.equal(h.plan.seconds, (30 + 180) * 60, 'the wheel on the right half adds an hour');
 });

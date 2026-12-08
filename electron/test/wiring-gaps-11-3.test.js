@@ -92,18 +92,22 @@ function loadSettings(t) {
   return { settings: m.exports, primary: path.join(dir, 'settings.json') };
 }
 
-test('onboarding saves Last Light under the keys main reads', () => {
+test('first run saves only the onboarded flag and the Test Mode choice, never Last Light or sound', () => {
   const saves = [];
   const box = {
     els: { onboarding: { style: {} } },
-    onboardData: { sequence: 'ExitTheGrid', sound: false },
+    onboardData: { action: 'lock', minutes: 15, runMode: 'test', sound: false },
     api: { saveAppSettings: patch => { saves.push(patch); return Promise.resolve({}); } },
-    state: { lastLight: {}, customization: {} },
-    render() {}, updateLastLightUIFromState() {}, setInputFromSeconds() {}, notify() {}
+    state: { lastLight: {}, customization: {}, running: false, paused: false, action: 'shutdown' },
+    render() {}, setInputFromSeconds() {}, notify() {}, applyOnboardPlan: () => Promise.resolve()
   };
   vm.runInNewContext(`${extractFunction(read('renderer-onboarding-updater.js'), 'hideOnboarding')}\nhideOnboarding();`, box);
-  const lastLight = saves.find(p => p.lastLight).lastLight;
-  assert.deepEqual({ ...lastLight }, { enabled: true, sequence: 'ExitTheGrid', sound: 'Off' });
+  assert.equal(saves.length, 1);
+  assert.deepEqual({ ...saves[0].app }, { onboarded: true, dryRun: true });
+  assert.ok(!saves.some(p => p.lastLight || p.customization));
+  // The custom timer agrees with the one-tap plan.
+  assert.equal(box.state.action, 'lock');
+  assert.equal(box.state.totalSeconds, 900);
 });
 
 test('a Last Light choice saved under the old onboarding keys is migrated on load', t => {

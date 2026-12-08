@@ -161,6 +161,8 @@ function planStart(mode, ctx = {}) {
   };
   if (mode.lights) {
     if (!ctx.lightsReady) plan.lights = { run: false, reason: 'smart lights are not set up' };
+    // Test Mode promises that no lights or Wi-Fi change (first run says so).
+    else if (ctx.dryRun) plan.lights = { run: false, reason: 'Test Mode leaves the lights as they are' };
     else plan.lights = { run: true, ref: { ...mode.lights } };
   }
   if (mode.wifi === 'block') {
