@@ -442,6 +442,9 @@ function renderWifiSelectedSummary() {
   } else {
     text = `${n} selected · not blocked automatically`;
   }
+  const privateCount = typeof PrivateWifiAddress === 'undefined' ? 0
+    : wifiSelectedDevices.macs.filter(mac => PrivateWifiAddress.isPrivate(mac)).length;
+  if (privateCount) text += ` · ${privateCount} with a private Wi-Fi address (it can change and slip past the block; hover it for how to turn it off)`;
   out.textContent = text;
 }
 
@@ -456,8 +459,12 @@ function renderWifiDevices(devices) {
   const focusedMac = document.activeElement?.closest?.('.wifi-device')?.dataset.mac;
   els.wifiDeviceList.innerHTML = list.map(d => {
     const selected = wifiSelectedDevices.macs.includes(d.mac) || wifiSelectedDevices.ips.includes(d.ip);
+    const isPrivate = typeof PrivateWifiAddress !== 'undefined' && PrivateWifiAddress.isPrivate(d.mac);
+    const privateTag = isPrivate
+      ? `<span class="set-device-private" title="${escapeHtml(`${PrivateWifiAddress.WHY} ${PrivateWifiAddress.FIX}`)}">${escapeHtml(PrivateWifiAddress.SHORT)}</span>`
+      : '';
     return `<button type="button" class="wifi-device set-device${selected ? ' is-selected' : ''}" data-mac="${escapeHtml(d.mac)}" data-ip="${escapeHtml(d.ip)}" aria-pressed="${selected ? 'true' : 'false'}">
-      <span class="set-device-id">${escapeHtml(d.mac)}</span><span class="set-device-ip">${escapeHtml(d.ip)}</span><span class="set-device-state">${selected ? 'Selected' : 'Select'}</span>
+      <span class="set-device-id">${escapeHtml(d.mac)}</span><span class="set-device-ip">${escapeHtml(d.ip)}</span>${privateTag}<span class="set-device-state">${selected ? 'Selected' : 'Select'}</span>
     </button>`;
   }).join('');
 

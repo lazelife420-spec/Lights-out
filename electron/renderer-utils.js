@@ -226,6 +226,7 @@ function pickWindDownFacts({ app, contentBlocker, wifiGuard, lights } = {}) {
     app: a ? {
       nightLightOnDim: a.nightLightOnDim === true,
       pauseMediaOnDim: a.pauseMediaOnDim === true,
+      fadeVolumeOnDim: a.fadeVolumeOnDim === true,
       lockoutOnDim: a.lockoutOnDim === true,
       closeApps: Array.isArray(a.focusBlocklist) ? a.focusBlocklist.filter(n => typeof n === 'string' && WIND_DOWN_APP_NAME.test(n)).length : 0
     } : null,
@@ -254,6 +255,7 @@ function windDownEffects(facts) {
   const n = app ? Math.max(0, Number(app.closeApps) || 0) : 0;
   if (n > 0) add('close-apps', `closes ${n} app${n === 1 ? '' : 's'}`);
   if (app && app.pauseMediaOnDim === true) add('pause-media', 'pauses media');
+  if (app && app.fadeVolumeOnDim === true) add('fade-volume', 'turns the volume down');
   if (app && app.lockoutOnDim === true) add('on-top', 'keeps Lights Out on top');
   const wg = f.wifiGuard;
   if (wg && wg.enabled && wg.blockOnDim !== false) {

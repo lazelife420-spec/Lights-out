@@ -7723,6 +7723,14 @@ body.mini-mode:has(.modal.active, .last-light-overlay.active.active, .context-me
   color: var(--text-muted);
 }
 .set-device.is-selected .set-device-state { color: var(--accent-cyan); }
+.set-device-private {
+  font: 600 10.5px var(--font-ui);
+  color: var(--accent-amber);
+  border: 1px solid rgba(245, 184, 61, 0.45);
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
 
 /* -- UI-R3 · P10: Schedule as one honest page, Focus and Routine moved ------- */
 /* One scrolling Schedule page: the next lights-out (when the action really
