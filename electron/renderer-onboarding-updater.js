@@ -163,12 +163,32 @@ async function applyAppVersion() {
 }
 
 let onboardStep = 1;
-// runMode: 'test' | 'real' | null -- step 3 requires an explicit choice.
-let onboardData = { bedtime: null, focus: null, sequence: null, runMode: null, sound: false };
+const ONBOARD_STEPS = 2;
+// First run (v11.8) is two short screens: the one-tap plan (how the PC ends
+// and after how long), then an explicit Test Mode / Real choice. runMode is
+// 'test' | 'real' | null -- step 2 requires an explicit choice. Sound stays
+// off: first run never turns on a soundscape.
+let onboardData = { action: 'sleep', minutes: 30, runMode: null, sound: false };
 
 function showOnboarding() {
   if (!els.onboarding) return;
   els.onboarding.style.display = 'flex';
+}
+
+// The one-tap button runs the first whole-house Mode, so first run writes its
+// choices there (main validates the list again). Lights and Wi-Fi keep the
+// mode's own choices; they only act once set up.
+async function applyOnboardPlan(choice = onboardData) {
+  if (typeof api.listHouseModes !== 'function' || typeof api.saveHouseModes !== 'function') return;
+  try {
+    const res = await api.listHouseModes();
+    if (!res?.success || !Array.isArray(res.modes) || !res.modes.length) return;
+    const list = res.modes.map(m => ({ id: m.id, name: m.name, lights: m.lights, wifi: m.wifi, minutes: m.minutes, action: m.action }));
+    list[0] = { ...list[0], action: choice.action, minutes: choice.minutes };
+    const saved = await api.saveHouseModes(list);
+    if (!saved?.success && typeof notify === 'function') notify(saved?.message || 'Your one-tap choice was not saved. Change it in Modes.', 'warning', 5000);
+    if (typeof window !== 'undefined' && typeof window.refreshOneTap === 'function') window.refreshOneTap();
+  } catch { /* the defaults stay; Modes can change them */ }
 }
 
 function hideOnboarding() {
@@ -178,53 +198,36 @@ function hideOnboarding() {
   // (dryRun is an immediate-commit field, so it rides in the same save).
   const app = { onboarded: true };
   if (onboardData.runMode === 'test' || onboardData.runMode === 'real') app.dryRun = onboardData.runMode === 'test';
-  if (onboardData.bedtime) app.bedtime = onboardData.bedtime;
-  if (onboardData.focus) app.focusBlocklist = onboardData.focus.split(',').map(s => s.trim()).filter(Boolean);
   api.saveAppSettings({ app });
   if (typeof app.dryRun === 'boolean') {
     state.dryRun = app.dryRun;
-    render();
   }
-  // Apply selected ritual.
-  if (onboardData.sequence) {
-    // The settings section's own keys (what main's playLastLightRitual reads),
-    // not the profile field names.
-    const custom = { enabled: true, sequence: onboardData.sequence, sound: onboardData.sound ? 'Soft' : 'Off' };
-    Promise.resolve(api.saveAppSettings({ lastLight: custom })).catch(error => {
-      if (typeof notify === 'function') notify(`Your Last Light choice was not saved: ${error?.message || error}`, 'warning', 5000);
-    });
-    state.lastLight.enabled = true;
-    state.lastLight.sequence = onboardData.sequence;
-    state.lastLight.sound = onboardData.sound ? 'Soft' : 'Off';
-    updateLastLightUIFromState();
+  // The custom timer and the ring agree with the one-tap plan.
+  if (!state.running && !state.paused && ['sleep', 'shutdown', 'lock'].includes(onboardData.action)) {
+    state.action = onboardData.action;
+    const seconds = Math.round(Number(onboardData.minutes) || 30) * 60;
+    state.remainingSeconds = seconds;
+    state.totalSeconds = seconds;
+    if (typeof setInputFromSeconds === 'function') setInputFromSeconds(seconds);
   }
-  // Apply soundscape.
-  if (onboardData.sound) {
-    state.customization.soundscape = 'rain';
-    api.saveAppSettings({ customization: { soundscape: 'rain' } });
-  }
+  render();
+  void applyOnboardPlan();
+  if (typeof startFirstNightGuide === 'function') startFirstNightGuide();
   // Tell a new user what to do next, in the mode they chose.
   if (typeof notify === 'function') {
     const next = onboardData.runMode === 'real'
-      ? 'You are set. Press Start when you are ready; you can cancel any time before the timer ends. Connect lights in the Lights tab.'
-      : 'Test Mode is on. Press Start for a safe rehearsal: nothing powers off, and you get a receipt. Connect lights in the Lights tab.';
+      ? 'You are set. Tap Put the house to bed when you are ready; you can cancel any time before the timer ends.'
+      : 'Test Mode is on. Follow Your first night on the Timer screen: a 1-minute rehearsal powers nothing off and leaves a receipt.';
     notify(next, 'info', 8000);
   }
-  // Set timer from bedtime if not already running.
-  if (onboardData.bedtime && !state.running) {
-    const [h, m] = onboardData.bedtime.split(':').map(Number);
-    const now = new Date();
-    let target = new Date(now);
-    target.setHours(h, m, 0, 0);
-    if (target <= now) target.setDate(target.getDate() + 1);
-    const diffSec = Math.round((target - now) / 1000);
-    if (diffSec > 60 && diffSec < 24 * 3600) {
-      state.remainingSeconds = diffSec;
-      state.totalSeconds = diffSec;
-      setInputFromSeconds(diffSec);
-      render();
-    }
-  }
+}
+
+// The live sentence under the step 1 choices.
+function onboardPlanSentence(choice = onboardData) {
+  const minutes = Math.round(Number(choice.minutes) || 30);
+  const length = minutes % 60 === 0 ? (minutes === 60 ? '1 hour' : `${minutes / 60} hours`) : `${minutes} minutes`;
+  const verb = { sleep: 'sleeps', shutdown: 'shuts down', lock: 'locks' }[choice.action] || 'sleeps';
+  return `Tap once: lights go to Night, Wi-Fi pauses if you set it up, and in ${length} this PC ${verb}. Cancel any time.`;
 }
 
 // What the REAL choice really does, in words that match the configured action.
@@ -253,22 +256,33 @@ function updateOnboardingUI() {
   const activePanel = document.getElementById(`onboard-step-${onboardStep}`);
   if (activePanel) activePanel.classList.add('active');
   const stepCount = document.getElementById('onboard-step-count');
-  if (stepCount) stepCount.textContent = `Step ${onboardStep} of 3`;
-  // Step 3 holds the Test Mode choice itself, so Skip is only on 1 and 2.
+  if (stepCount) stepCount.textContent = `Step ${onboardStep} of ${ONBOARD_STEPS}`;
+  // The last step holds the Test Mode choice itself, so Skip is only before it.
   const skip = document.getElementById('onboard-skip');
-  if (skip) skip.hidden = onboardStep >= 3;
+  if (skip) skip.hidden = onboardStep >= ONBOARD_STEPS;
   // Back button visibility.
   if (els.onboardBack) els.onboardBack.style.visibility = onboardStep > 1 ? 'visible' : 'hidden';
-  // Next button text. Step 3 cannot finish until a run mode is chosen.
+  // Next button text. The last step cannot finish until a run mode is chosen.
   if (els.onboardNext) {
-    els.onboardNext.textContent = onboardStep >= 3 ? "Let's go" : 'Continue';
-    els.onboardNext.disabled = onboardStep >= 3 && !onboardData.runMode;
+    els.onboardNext.textContent = onboardStep >= ONBOARD_STEPS ? 'Finish' : 'Continue';
+    els.onboardNext.disabled = onboardStep >= ONBOARD_STEPS && !onboardData.runMode;
   }
+  // Step 1: the segmented choices and their sentence.
+  document.querySelectorAll('.onboard-seg').forEach(group => {
+    const field = group.dataset.onboardField;
+    group.querySelectorAll('.onboard-seg-btn').forEach(btn => {
+      const on = String(onboardData[field]) === btn.dataset.value;
+      btn.classList.toggle('selected', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  });
+  const sentence = document.getElementById('onboard-plan-sentence');
+  if (sentence) sentence.textContent = onboardPlanSentence();
   // The REAL choice names the action this PC will actually run.
   const realLabel = document.getElementById('onboard-mode-real-label');
-  if (realLabel) realLabel.textContent = `Real: ${actionLabel()} when the timer ends`;
+  if (realLabel) realLabel.textContent = `Real: ${actionLabel(onboardData.action)} when the timer ends`;
   const realSub = document.getElementById('onboard-mode-real-sub');
-  if (realSub) realSub.textContent = onboardRealActionSentence();
+  if (realSub) realSub.textContent = onboardRealActionSentence(onboardData.action);
   document.querySelectorAll('.onboard-mode-choice').forEach(btn => {
     const selected = btn.dataset.runMode === onboardData.runMode;
     btn.classList.toggle('selected', selected);
@@ -279,26 +293,18 @@ function updateOnboardingUI() {
 function setupOnboarding() {
   if (!els.onboarding) return;
 
-  // Choice button clicks (step 1 & 2).
-  document.querySelectorAll('.onboard-choice').forEach(btn => {
-    btn.addEventListener('click', () => {
-      btn.closest('.onboarding-choice-grid').querySelectorAll('.onboard-choice').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      if (btn.dataset.bed) onboardData.bedtime = btn.dataset.bed;
-      if (btn.dataset.focus !== undefined) onboardData.focus = btn.dataset.focus;
+  // Step 1: how the PC ends, and after how long.
+  document.querySelectorAll('.onboard-seg').forEach(group => {
+    const field = group.dataset.onboardField;
+    group.querySelectorAll('.onboard-seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        onboardData[field] = field === 'minutes' ? Number(btn.dataset.value) : btn.dataset.value;
+        updateOnboardingUI();
+      });
     });
   });
 
-  // Ritual button clicks (step 3).
-  document.querySelectorAll('.onboard-ritual').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.onboard-ritual').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      onboardData.sequence = btn.dataset.seq;
-    });
-  });
-
-  // Run mode (step 3): an explicit Test Mode / Real choice, neither preselected.
+  // Run mode (step 2): an explicit Test Mode / Real choice, neither preselected.
   document.querySelectorAll('.onboard-mode-choice').forEach(btn => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.runMode;
@@ -307,30 +313,6 @@ function setupOnboarding() {
       updateOnboardingUI();
     });
   });
-
-  // Sound toggle.
-  const soundToggle = document.getElementById('onboard-sound');
-  if (soundToggle) {
-    soundToggle.addEventListener('change', () => {
-      onboardData.sound = soundToggle.checked;
-    });
-  }
-
-  // Custom bedtime override.
-  const customBed = document.getElementById('onboard-custom-bed');
-  if (customBed) {
-    customBed.addEventListener('change', () => {
-      if (customBed.value) onboardData.bedtime = customBed.value;
-    });
-  }
-
-  // Custom focus override.
-  const customFocus = document.getElementById('onboard-custom-focus');
-  if (customFocus) {
-    customFocus.addEventListener('input', () => {
-      if (customFocus.value.trim()) onboardData.focus = customFocus.value.trim();
-    });
-  }
 
   // Nav buttons.
   els.onboardBack?.addEventListener('click', () => {
@@ -345,7 +327,7 @@ function setupOnboarding() {
   });
 
   els.onboardNext?.addEventListener('click', () => {
-    if (onboardStep < 3) {
+    if (onboardStep < ONBOARD_STEPS) {
       onboardStep++;
       updateOnboardingUI();
     } else if (onboardData.runMode) {

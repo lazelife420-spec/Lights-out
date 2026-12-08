@@ -95,7 +95,7 @@
 
     const actions = [];
     if (mode === 'idle') {
-      actions.push({ id: 'start', label: 'Start', target: 'ns-play-btn' });
+      actions.push({ id: 'start', label: 'Start', target: snap.startTarget || 'ns-play-btn' });
       actions.push({ id: 'lights', label: snap.lightsReady ? 'Lights' : 'Set up lights', target: 'nav-lights' });
     } else if (active) {
       actions.push({ id: 'pause', label: snap.paused ? 'Resume' : 'Pause', target: 'btn-pause' });
@@ -160,6 +160,7 @@
 
     badge.addEventListener('click', () => {
       if (badge.getAttribute('aria-disabled') === 'true') return;
+      if (typeof win.openCustomTimer === 'function') win.openCustomTimer();
       const chip = doc.querySelector('#action-chips-row .action-chip[aria-pressed="true"]')
         || doc.querySelector('#action-chips-row .action-chip');
       if (chip) {
@@ -392,12 +393,17 @@
       let nextRun = null;
       try { nextRun = s.settingsLoaded && typeof win.nextAutoRun === 'function' ? win.nextAutoRun() : null; } catch { nextRun = null; }
       const lights = s.smartLights || {};
+      // While the home screen leads with Put the house to bed (custom timer
+      // folded away), the ring's ending and Start follow that button.
+      let oneTap = null;
+      try { oneTap = !armed && !s.running && !s.paused && typeof win.oneTapPlan === 'function' ? win.oneTapPlan() : null; } catch { oneTap = null; }
       return {
         settingsLoaded: Boolean(s.settingsLoaded),
         running: Boolean(s.running),
         paused: Boolean(s.paused),
         phase: s.phase,
-        action: armed && !s.running && !s.paused ? armed.action : s.action,
+        action: armed && !s.running && !s.paused ? armed.action : (oneTap ? oneTap.action : s.action),
+        startTarget: oneTap ? oneTap.target : null,
         dryRun: Boolean(s.dryRun),
         remainingSeconds: s.remainingSeconds,
         totalSeconds: s.totalSeconds,
