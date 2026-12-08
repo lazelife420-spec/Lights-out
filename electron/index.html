@@ -477,9 +477,24 @@
             </div>
             <p class="plan-help" id="plan-quick-note">Uses the ending above; replaces the selected mode.</p>
           </div>
+          <!-- Start ritual and After this video share one row so Start,
+               readiness and Test Mode still fit at 900x640 (layout proof).
+               After this video: renderer-after-video.js, afterMedia.js. -->
           <div class="plan-ritual-entry">
-            <button class="btn-secondary btn-ritual" id="btn-ritual" aria-describedby="plan-ritual-note"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5c.6 2.4 2.1 3.9 4.5 4.5-2.4.6-3.9 2.1-4.5 4.5-.6-2.4-2.1-3.9-4.5-4.5 2.4-.6 3.9-2.1 4.5-4.5z"/><path d="M14 11.5c.3 1 .9 1.6 1.9 1.9-1 .3-1.6.9-1.9 1.9-.3-1-.9-1.6-1.9-1.9 1-.3 1.6-.9 1.9-1.9z"/></svg>Start ritual</button>
-            <p class="plan-help" id="plan-ritual-note">A guided countdown that steps through your ritual.</p>
+            <button class="btn-secondary btn-ritual" id="btn-ritual" aria-describedby="plan-ritual-note" title="A guided countdown that steps through your ritual."><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5c.6 2.4 2.1 3.9 4.5 4.5-2.4.6-3.9 2.1-4.5 4.5-.6-2.4-2.1-3.9-4.5-4.5 2.4-.6 3.9-2.1 4.5-4.5z"/><path d="M14 11.5c.3 1 .9 1.6 1.9 1.9-1 .3-1.6.9-1.9 1.9-.3-1-.9-1.6-1.9-1.9 1-.3 1.6-.9 1.9-1.9z"/></svg>Start ritual</button>
+            <div class="after-video-row" id="plan-after-video" role="group" aria-labelledby="plan-after-video-label">
+              <span class="sr-only" id="plan-after-video-label">After this video</span>
+              <button type="button" class="btn-secondary btn-after-video" id="btn-after-video" aria-describedby="plan-after-video-note" title="Press while a video or song plays. When it stops for about 30 seconds, a short timer starts with the ending above. Gives up after 4 hours.">After this video</button>
+              <select id="sel-after-video-grace" class="sch-select" aria-label="Timer after the video">
+                <option value="60">then 1 min</option>
+                <option value="120" selected>then 2 min</option>
+                <option value="300">then 5 min</option>
+                <option value="600">then 10 min</option>
+              </select>
+            </div>
+            <p class="sr-only" id="plan-ritual-note">A guided countdown that steps through your ritual.</p>
+            <p class="sr-only" id="plan-after-video-note">Press while a video or song plays. When it stops for about 30 seconds, a short timer starts with the ending above. Gives up after 4 hours.</p>
+            <p class="plan-help" id="after-video-status" role="status" hidden><span id="after-video-text"></span> <button type="button" class="link-btn" id="btn-after-video-cancel">Cancel</button></p>
           </div>
         </div>
         </div>
@@ -878,6 +893,7 @@
               <label class="lr-field"><span class="lr-label">When</span><select id="lr-timing"><option value="time">At a set time</option><option value="sunset">At sunset</option><option value="sunrise">At sunrise</option></select></label>
               <label class="lr-field" id="lr-offset-field" hidden><span class="lr-label">Offset</span><select id="lr-offset"></select></label>
               <label class="lr-field"><span class="lr-label" id="lr-time-label">Time</span><input type="time" id="lr-time" value="07:00"></label>
+              <label class="lr-field" id="lr-fade-field"><span class="lr-label">Fade</span><select id="lr-fade" aria-describedby="lr-fade-help"><option value="0">At once</option></select></label>
               <label class="lr-field"><span class="lr-label">Repeat</span><select id="lr-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
               <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="lr-date" min="2000-01-01" max="2199-12-31"></label>
             </div>
@@ -919,6 +935,7 @@
               <div class="lr-light-list" id="lr-light-list" role="group" aria-label="Chosen lights" hidden></div>
               <p class="help-text lr-help" id="lr-lights-note" aria-live="polite"></p>
             </fieldset>
+            <p class="help-text lr-help" id="lr-fade-help">A fade moves each light from its own level a little every 15 seconds. Changing a light by hand, or a timer run taking the lights, stops it for that light.</p>
             <p class="lr-preview" id="lr-preview" aria-live="polite"></p>
             <p class="lr-error" id="lr-error" role="alert" hidden></p>
             <div class="lr-actions">
@@ -1645,6 +1662,13 @@
             <span class="updater-status-text" id="set-updater-status-text">Check for the latest version</span>
           </div>
         </div>
+        <div class="option-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-auto-update-check" data-live="1" checked>
+            Check for updates automatically (at launch and every 4 hours) <span class="set-live-tag">Applies now</span>
+          </label>
+          <span class="help-text">Off: Lights Out never goes online to look for a new version. Check for updates still works when you press it.</span>
+        </div>
         <div class="option-group set-action-row">
           <button type="button" class="btn-secondary" id="btn-set-check-update">Check for updates</button>
           <button type="button" class="device-link set-shortcuts-link" id="btn-set-shortcuts">Keyboard shortcuts <span aria-hidden="true">&rsaquo;</span></button>
@@ -1653,6 +1677,22 @@
         <h3>Your data</h3>
         <div class="option-group">
           <p class="help-text" id="set-data-note">Settings and run receipts are stored only on this PC. No account, no cloud sync. Copy your receipts from Proof › Full ledger.</p>
+        </div>
+        <div class="option-group set-erase-history" id="set-erase-history">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-erase-proof">
+            Also erase the signed nightly proof (its chain starts again; the signing key stays)
+          </label>
+          <span class="help-text">Erase history removes run receipts, streaks and stats, snooze history and Schedule history older than two days. Your settings, rules, lights and Modes stay. It cannot be undone.</span>
+          <div class="set-action-row">
+            <button type="button" class="btn-secondary" id="btn-erase-history">Erase history…</button>
+            <span class="set-erase-confirm" id="set-erase-confirm" hidden>
+              <span id="set-erase-question">Erase it all?</span>
+              <button type="button" class="btn-secondary" id="btn-erase-history-keep">Keep</button>
+              <button type="button" class="btn-secondary btn-danger" id="btn-erase-history-confirm">Erase</button>
+            </span>
+          </div>
+          <p class="help-text" id="set-erase-status" role="status" aria-live="polite"></p>
         </div>
         </div>
 
@@ -1728,21 +1768,21 @@
               <!-- The value the save path reads; the segments above drive it. -->
               <select id="sel-light-provider" class="sr-only" aria-hidden="true" tabindex="-1">
                 <option value="none">None</option>
-                <option value="wiz">WiZ Wi-Fi lights</option>
+                <option value="wiz">Wi-Fi lights (WiZ, LIFX, Govee)</option>
                 <option value="hue">Philips Hue</option>
                 <option value="http">HTTP Webhook</option>
               </select>
             </div>
 
               <div id="wiz-targets" class="lighting-step wiz-setup-block" hidden>
-              <div class="option-group wiz-selection-heading"><div class="lighting-step-title"><span class="lighting-step-number">01</span><h4>Your lights &amp; rooms</h4></div><button type="button" class="btn-secondary" id="btn-discover-wiz">Find WiZ lights</button><span id="wiz-discovery-result" role="status" aria-live="polite"></span></div>
+              <div class="option-group wiz-selection-heading"><div class="lighting-step-title"><span class="lighting-step-number">01</span><h4>Your lights &amp; rooms</h4></div><button type="button" class="btn-secondary" id="btn-discover-wiz">Find lights</button><span id="wiz-discovery-result" role="status" aria-live="polite"></span></div>
               <div class="wiz-selection-tools"><button type="button" class="btn-small" id="wiz-select-all">Select all</button><button type="button" class="btn-small" id="wiz-select-none">Clear selection</button><span id="wiz-selection-count" role="status" aria-live="polite">0 selected</span></div>
               <div id="wiz-room-options" class="wiz-selection-tools" aria-label="Select a room"></div>
               <div class="wiz-device-column-head" aria-hidden="true"><span>Selected light</span><span>Name</span><span>Room</span></div>
               <div id="wiz-device-list" class="wiz-device-list" role="group" aria-label="WiZ lights">Find lights or enter an IP address to begin.</div>
               <p class="help-text">Name your lights and rooms here. Room groups are saved in Lights Out on this PC. Finding lights keeps your current selection.</p>
               <details class="settings-help-details wiz-manual-details"><summary>Manual addresses &amp; connection help</summary><div class="option-group wiz-manual"><label for="wiz-addresses">Selected IP addresses · or enter manually</label><textarea id="wiz-addresses" rows="2" placeholder="192.168.0.40, 192.168.0.41" aria-describedby="wiz-setup-hint"></textarea></div>
-              <p class="help-text" id="wiz-setup-hint">Keep this PC and your lights on the same Wi-Fi. In the WiZ app, enable My home → Security → Allow local communication. Discovery and Verify only read light status.</p></details>
+              <p class="help-text" id="wiz-setup-hint">Keep this PC and your lights on the same Wi-Fi. In the WiZ app, enable My home → Security → Allow local communication. LIFX needs nothing more. For Govee, turn on LAN Control for each light in the Govee Home app. Discovery and Verify only read light status. LIFX and Govee have no WiZ presets.</p></details>
               </div>
 
             <div class="lighting-step-title lighting-behavior-heading"><span class="lighting-step-number">02</span><h4>Timer lighting</h4></div>
@@ -3155,7 +3195,7 @@
         <ul class="about-guarantees">
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 11.2 12 4.5l8.5 6.7"/><path d="M6 9.6V19.5h12V9.6"/><path d="M10 19.5v-5h4v5"/></svg>
-            <div><b>No account · no cloud sync</b><span>Settings and run history stay on your devices. Only the update check (at launch and every 4 hours), and calendar feeds or webhooks you add, go online.</span></div>
+            <div><b>No account · no cloud sync</b><span>Settings and run history stay on your devices. Only the update check (at launch and every 4 hours; you can turn it off in Settings), and calendar feeds or webhooks you add, go online.</span></div>
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M10.6 17.6h2.8"/><path d="M12 7.2v4.6"/></svg>
@@ -3311,5 +3351,6 @@
   <script src="lightExperience.js"></script>
   <script src="renderer-light-experience.js"></script>
   <script src="renderer-hero.js"></script>
+  <script src="renderer-after-video.js"></script>
 </body>
 </html>

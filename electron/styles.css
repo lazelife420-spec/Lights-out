@@ -11581,8 +11581,9 @@ body.dial-dragging .timer-section .ring-bg { stroke: rgba(var(--accent-rgb), 0.1
 .wiz-selection-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
 .wiz-selection-tools span { font-size: 12px; color: var(--text-secondary); }
 .wiz-device-list { display: grid; gap: 8px; margin: 12px 0; }
-.wiz-device-row { display: grid; grid-template-columns: minmax(145px, 1fr) minmax(100px, 1fr) minmax(100px, 1fr); gap: 8px; align-items: center; }
+.wiz-device-row { display: grid; grid-template-columns: minmax(145px, 1fr) minmax(76px, auto) minmax(100px, 1fr) minmax(100px, 1fr); gap: 8px; align-items: center; }
 .wiz-device-row input[type="text"] { min-width: 0; width: 100%; }
+.wiz-device-row .wiz-device-brand { min-width: 0; }
 .wiz-device-check { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .wiz-manual { margin: 12px 0; }
 #wiz-config .option-group[hidden] { display: none; }

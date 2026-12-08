@@ -253,6 +253,9 @@ function setupCalendarHandlers() {
 const CAL_IMPORT_SOURCES = ['ical', 'google', 'outlook', 'calendly'];
 const CAL_IMPORT_MODES = [['test', 'Start a Test Mode countdown'], ['real', 'Start a real countdown'], ['list', 'Only list them']];
 const CAL_IMPORT_ENDINGS = [['shutdown', 'Shutdown'], ['sleep', 'Sleep'], ['hibernate', 'Hibernate'], ['none', 'No PC action']];
+// When the countdown starts (calProviders.IMPORTED_OFFSETS), minutes from the event start.
+const CAL_IMPORT_OFFSETS = [['-60', '1 hour before the event'], ['-30', '30 min before the event'], ['-15', '15 min before the event'],
+  ['0', 'When the event starts'], ['15', '15 min after the event starts'], ['30', '30 min after the event starts']];
 let calImportSaving = Promise.resolve();
 // The choices as main last returned them (for the Auto-start row).
 let calImportChoices = {};
@@ -261,18 +264,36 @@ function calImportPolicy(cal, source) {
   const entry = cal && cal.importedEvents && Object.prototype.hasOwnProperty.call(cal.importedEvents, source) ? cal.importedEvents[source] : null;
   const endings = CAL_IMPORT_ENDINGS.map(([value]) => value);
   const legacy = endings.includes(cal?.builtin?.action) ? cal.builtin.action : 'shutdown';
+  const offset = CAL_IMPORT_OFFSETS.some(([value]) => Number(value) === entry?.offsetMinutes) ? entry.offsetMinutes : 0;
   return {
     mode: CAL_IMPORT_MODES.some(([value]) => value === entry?.mode) ? entry.mode : 'test',
-    action: endings.includes(entry?.action) ? entry.action : legacy
+    action: endings.includes(entry?.action) ? entry.action : legacy,
+    offsetMinutes: offset
   };
 }
 
-function calImportHelp(mode, action) {
+// When an event's countdown starts: its start, moved by its calendar's offset
+// (main sends startOffsetMinutes; a Schedule rule has none).
+function eventFireAt(e) {
+  const start = new Date(e.start).getTime();
+  const offset = Number.isInteger(e?.startOffsetMinutes) ? e.startOffsetMinutes : 0;
+  return new Date(start + offset * 60000);
+}
+
+function offsetPhrase(minutes) {
+  if (!minutes) return '';
+  const n = Math.abs(minutes);
+  const amount = n === 60 ? '1 hour' : `${n} min`;
+  return minutes < 0 ? `${amount} before the event` : `${amount} after the event starts`;
+}
+
+function calImportHelp(mode, action, offsetMinutes = 0) {
   if (mode === 'list') return 'Events are listed here and never start a countdown.';
   const ending = action === 'none' ? 'no PC action' : actionLabel(action).toLowerCase();
+  const when = offsetMinutes ? ` It starts ${offsetPhrase(offsetMinutes)} and runs to the event's end.` : '';
   return mode === 'real'
-    ? `Real: a matching event from this calendar starts a real countdown that ends in ${ending}.`
-    : `Test Mode: a matching event from this calendar starts a countdown that simulates ${ending}. Nothing powers off.`;
+    ? `Real: a matching event from this calendar starts a real countdown that ends in ${ending}.${when}`
+    : `Test Mode: a matching event from this calendar starts a countdown that simulates ${ending}. Nothing powers off.${when}`;
 }
 
 function setupImportPolicies() {
@@ -307,6 +328,7 @@ function setupImportPolicies() {
     };
     row(`cal-mode-${source}`, 'With Auto-start on', CAL_IMPORT_MODES, 'cal-import-mode');
     row(`cal-ending-${source}`, 'Ending', CAL_IMPORT_ENDINGS, 'cal-import-ending');
+    row(`cal-offset-${source}`, 'Countdown starts', CAL_IMPORT_OFFSETS, 'cal-import-offset').value = '0';
     const help = document.createElement('p');
     help.className = 'cal-import-help';
     help.id = `cal-import-help-${source}`;
@@ -326,8 +348,10 @@ function renderImportPolicies(cal) {
     const ending = document.getElementById(`cal-ending-${source}`);
     if (mode) mode.value = policy.mode;
     if (ending) { ending.value = policy.action; ending.disabled = policy.mode === 'list'; }
+    const offset = document.getElementById(`cal-offset-${source}`);
+    if (offset) { offset.value = String(policy.offsetMinutes); offset.disabled = policy.mode === 'list'; }
     const help = document.getElementById(`cal-import-help-${source}`);
-    if (help) { help.textContent = calImportHelp(policy.mode, policy.action); help.dataset.tone = policy.mode; }
+    if (help) { help.textContent = calImportHelp(policy.mode, policy.action, policy.offsetMinutes); help.dataset.tone = policy.mode; }
   }
 }
 
@@ -336,9 +360,10 @@ function renderImportPolicies(cal) {
 function saveImportPolicy(source) {
   const mode = document.getElementById(`cal-mode-${source}`)?.value;
   const action = document.getElementById(`cal-ending-${source}`)?.value;
+  const offsetMinutes = Number(document.getElementById(`cal-offset-${source}`)?.value) || 0;
   const run = calImportSaving.then(async () => {
     try {
-      await api.saveCalendarSettings({ importedEvents: { [source]: { mode, action } } });
+      await api.saveCalendarSettings({ importedEvents: { [source]: { mode, action, offsetMinutes } } });
       notify(mode === 'real' ? 'This calendar\u2019s matching events will start real countdowns.'
         : mode === 'list' ? 'This calendar\u2019s events will only be listed.'
           : 'This calendar\u2019s matching events will start Test Mode countdowns.', mode === 'real' ? 'warning' : 'success');
@@ -775,8 +800,8 @@ function renderScheduleNext() {
   if (!card) return;
   const now = new Date();
   const evt = calEvents
-    .filter(e => isAutoStartEligible(e) && new Date(e.start) > now)
-    .sort((a, b) => new Date(a.start) - new Date(b.start))[0] || null;
+    .filter(e => isAutoStartEligible(e) && eventFireAt(e) > now)
+    .sort((a, b) => eventFireAt(a) - eventFireAt(b))[0] || null;
   calNextEvent = evt;
 
   const eyebrowEl = document.getElementById('sch-next-eyebrow');
@@ -1350,8 +1375,9 @@ function renderCalendarEvents() {
     const willTone = !state.settingsLoaded ? 'off' : (testRun ? 'test' : 'real');
     // An action is named only for a run that will really end in it; a listed
     // event shows its times, a Test Mode run says it is a test.
+    const fire = eventFireAt(e);
     const meta = !will ? `${schClock(start)} – ${schClock(end)}`
-      : `${schClock(start)} → ${scheduleSpanAction(e.action || 'shutdown', testRun)} ${schClock(end)}`;
+      : `${schClock(fire)} → ${scheduleSpanAction(e.action || 'shutdown', testRun)} ${schClock(end)}${e.startOffsetMinutes ? ` · countdown ${offsetPhrase(e.startOffsetMinutes)}` : ''}`;
     return `<div class="calendar-event" data-uid="${escapeHtml(e.uid)}">
       <span class="sch-ev-date">${escapeHtml(date)}</span>
       <div class="sch-ev-main">
@@ -1455,5 +1481,24 @@ async function heroMoveSchedule(newStart, scope) {
   // On failure persistScheduleRules() restores the saved rules and says so.
   return (await persistScheduleRules()) ? { ok: true, plan } : { ok: false, reason: 'save' };
 }
-/* exported heroScheduleMoveInfo, heroMoveSchedule, ruleSkipNote */
 
+// One tap under the ring: skip the next built-in start, or start it 30 min
+// later just this once. Returns { ok, plan, undo } where undo() puts the
+// rules back exactly as they were (through the same save path).
+async function heroQuickSchedule(kind) {
+  const info = heroScheduleMoveInfo();
+  if (!info) return { ok: false, reason: 'not-builtin' };
+  const before = JSON.parse(JSON.stringify(scheduleRules));
+  const plan = kind === 'skip'
+    ? ScheduleMove.planSkip(scheduleRules, { evt: info.evt })
+    : kind === 'delay' ? ScheduleMove.planDelay(scheduleRules, { evt: info.evt }) : { ok: false, reason: 'kind' };
+  if (!plan.ok) return plan;
+  scheduleRules = plan.rules;
+  if (!(await persistScheduleRules())) return { ok: false, reason: 'save' };
+  const undo = async () => {
+    scheduleRules = before;
+    return persistScheduleRules();
+  };
+  return { ok: true, plan, undo, label: info.rule.label, start: info.evt.start };
+}
+/* exported heroScheduleMoveInfo, heroMoveSchedule, heroQuickSchedule, ruleSkipNote */

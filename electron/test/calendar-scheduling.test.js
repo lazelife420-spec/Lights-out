@@ -133,3 +133,30 @@ test('a calendar with no ending of its own keeps the legacy builtin ending', asy
   assert.equal(run.starts[0].action, 'sleep');
   assert.equal(run.starts[0].dryRun, false);
 });
+
+test('an imported calendar start offset moves when the countdown starts, not which event it is', async () => {
+  const cp = require('../calendarProviders');
+  const imported = (startOffsetMs) => ({ uid: 'evt', source: 'ical', start: new Date(now + startOffsetMs).toISOString(), end: new Date(now + 3600000).toISOString(), summary: 'bedtime' });
+  const withOffset = minutes => ({ calendar: { importedEvents: { ical: { mode: 'test', offsetMinutes: minutes } } } });
+  const patched = run => { run.context.calProviders.MAX_IMPORTED_OFFSET_MINUTES = cp.MAX_IMPORTED_OFFSET_MINUTES; return run; };
+  // 30 min before: an event 29.9 min away starts now; one 31 min away waits.
+  const before = patched(runtime([imported(30 * 60000 - 10000)], withOffset(-30)));
+  await before.context.checkCalendar();
+  assert.equal(before.starts.length, 1);
+  assert.equal(before.starts[0].dryRun, true);
+  assert.ok(before.starts[0].durationSeconds >= 3590, 'the countdown runs to the event end');
+  const notYet = patched(runtime([imported(31 * 60000)], withOffset(-30)));
+  await notYet.context.checkCalendar();
+  assert.equal(notYet.starts.length, 0);
+  // 15 min after: an event that began 15 min 10 s ago starts now; one that began 1 min ago waits.
+  const after = patched(runtime([imported(-15 * 60000 - 10000)], withOffset(15)));
+  await after.context.checkCalendar();
+  assert.equal(after.starts.length, 1);
+  const tooEarly = patched(runtime([imported(-60000)], withOffset(15)));
+  await tooEarly.context.checkCalendar();
+  assert.equal(tooEarly.starts.length, 0);
+  // No offset: the old behaviour.
+  const plain = patched(runtime([imported(-10000)]));
+  await plain.context.checkCalendar();
+  assert.equal(plain.starts.length, 1);
+});

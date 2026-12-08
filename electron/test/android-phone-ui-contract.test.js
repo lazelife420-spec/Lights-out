@@ -159,6 +159,15 @@ test('Android LO-UX-R1 markup & CSS enforce locked copy, 4-tab nav, safe-area in
   for (const [name, src] of [['index.html', indexHtml], ['phone.js', phoneJs], ['home.js', homeJs]]) {
     assert.doesNotMatch(src, /tonight|bedtime|call it a night|your night/i, `${name} must not bring back bedtime copy`);
   }
+  // The finished-timer notification, the finished screen and the foreground-service
+  // description use plain timer words, not "bedtime timers" or "Stars up".
+  const androidMain = path.join(__dirname, '..', '..', 'companion-android', 'app', 'src', 'main');
+  const timerStore = fs.readFileSync(path.join(androidMain, 'java', 'com', 'lightsout', 'companion', 'PhoneTimerStore.kt'), 'utf8');
+  const manifest = fs.readFileSync(path.join(androidMain, 'AndroidManifest.xml'), 'utf8');
+  for (const [name, src] of [['PhoneTimerStore.kt', timerStore], ['AndroidManifest.xml', manifest], ['index.html', indexHtml]]) {
+    assert.doesNotMatch(src, /bedtime timers|Stars up/i, `${name} must not use bedtime notification copy`);
+  }
+  assert.match(timerStore, /setContentTitle\("Timer finished"\)/);
   assert.match(indexHtml, /data-tab="lighting"[\s\S]*Lights/);
   assert.match(indexHtml, /data-tab="routines"[\s\S]*Routines/);
   assert.match(indexHtml, /data-tab="calendar"[\s\S]*Schedule/);

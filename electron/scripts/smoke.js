@@ -5564,7 +5564,7 @@ check('Fire 09 schedule', () => {
   assertMatch(mainSrc, /ipcMain\.handle\('get-calendar-fetch-status', \(\) => calProviders\.getLastFetchStatus\(\)\);/, 'main answers it argument-free from getLastFetchStatus');
   assertMatch(mainSrc, /calProviders\.fetchAllEvents\(calConfig, new Date\(\), withinDays \|\| 14, \{ recordStatus: true \}\)/, 'only the renderer fetch records a status');
   // v11.3: the auto-start fetch looks back to its watermark (from).
-  assert((mainSrc.match(/calProviders\.fetchAllEvents\(calSettings, new Date\((?:Date\.now\(\) - 60000|lookBackFrom\(\)|from)?\), 1\)/g) || []).length === 2, 'the 1-day background fetches record nothing');
+  assert((mainSrc.match(/calProviders\.fetchAllEvents\(calSettings, new Date\((?:Date\.now\(\) - 60000|lookBackFrom\(\)|from|fetchFrom)?\), 1\)/g) || []).length === 2, 'the 1-day background fetches record nothing');
   assertMatch(coreSrc, /getCalendarFetchStatus: async \(\) => \(\{\}\),/, 'the browser preview has a fallback');
   const cpOutsideClassifier = cpSrc.replace(p03FnBody(cpSrc, 'fetchFailureReason'), '').replace(/\/\/[^\n]*/g, '');
   assert(!/err\.message/.test(cpOutsideClassifier) && /console\.error\('ICS feed fetch failed:', reason\);/.test(cpSrc), 'only fetchFailureReason reads err.message; nothing logs or stores it (feed URLs and tokens are secrets)');
