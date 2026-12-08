@@ -663,7 +663,8 @@ footer {
 
 /* ==========================================================================
    Phone UI (v11.8), matched to the desktop app: the same slate, teal and
-   violet palette (electron/styles.css), the real wordmark in the top bar,
+   violet palette (electron/styles.css), the shared lockup in the top bar
+   (lights-out-lockup.svg, byte-identical to electron/assets/brand/),
    the knurled dial with its teal glow, and the violet one-tap button. The
    Timer tab is one screen: the dial, the lengths under it and one
    thumb-reach button; everything else sits below as quiet rows. Sized for a
@@ -711,8 +712,8 @@ main { padding-top: 0; padding-inline: 18px; }
   background: linear-gradient(#0c1418eb 60%, #0c141800);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
-.brand { min-height: 48px; padding: 0; margin-left: -4px; }
-.brand-wordmark { display: block; height: 38px; width: auto; filter: drop-shadow(0 0 10px #00ffd12e); }
+.brand { min-height: 48px; padding: 0 4px 0 0; }
+.brand-wordmark { display: block; height: 28px; width: auto; filter: drop-shadow(0 0 8px #00ffd140); }
 .scope-pill {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 6px 11px; font-size: 0.6875rem; letter-spacing: .12em;
@@ -959,7 +960,7 @@ footer { justify-content: center; gap: 12px; margin-top: 30px; opacity: .6; font
 @media (max-width: 340px) {
   main { padding-inline: 14px; }
   .topbar { margin-inline: -14px; padding-inline: 14px; }
-  .brand-wordmark { height: 32px; }
+  .brand-wordmark { height: 24px; }
   .one-tap-text strong { font-size: 1.0625rem; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -3,8 +3,8 @@
 ## Unreleased (after v11.7.0)
 
 - Android phone app: redesigned to match the desktop app. Same slate, teal
-  and violet colours, the real Lights Out wordmark (lamp and neon letters) in
-  the top bar with its teal lamp glow, and the desktop's dial: a knurled
+  and violet colours, the new Lights Out lockup (power ring and LIGHTS OUT,
+  the same file as the desktop header) in the top bar, and the desktop's dial: a knurled
   bezel, dark glass face and glowing teal ring. The Timer tab is now one
   screen, sized for a 360×780 dp phone with gesture navigation: the dial, the
   lengths as one segmented row (violet when picked) with a small − / +
