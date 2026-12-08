@@ -2,22 +2,21 @@
 
 ## Unreleased (after v11.7.0)
 
-- Android phone app: new look, sized for a 360×780 dp phone with gesture
-  navigation and matching the desktop app. The Timer page leads with a larger
-  **Put the house to bed** button; the timer length is a single segmented row
-  (15 min, 30 min, 1 hour, 90 min) right under a smaller idle dial that grows
-  while a reminder runs, with a gradient progress ring. **Start reminder** is
-  now a quieter button so the one-tap action stays the main one. The "Finish
-  on time" alert card moved up and got shorter, the clock face choice
-  (Countdown, Analog, Hybrid, Clock Studio) moved to the foot of the timer
-  card, and the PC card puts its button beside the text. The top bar stays in
-  place while you scroll, the bottom bar marks the current tab with a pill,
-  and each tab opens at its top with a short fade. Quick lights and the Lights
-  tab hide light controls until a light is saved, instead of showing
-  disabled buttons. Cards, buttons, inputs and expanders share one radius,
-  border and press feedback. Motion turns off with Android's Remove
-  animations setting. No change to what any button does.
-
+- Android phone app: redesigned to match the desktop app. Same slate, teal
+  and violet colours, the real Lights Out wordmark (lamp and neon letters) in
+  the top bar with its teal lamp glow, and the desktop's dial: a knurled
+  bezel, dark glass face and glowing teal ring. The Timer tab is now one
+  screen, sized for a 360×780 dp phone with gesture navigation: the dial, the
+  lengths as one segmented row (violet when picked) with a small − / +
+  stepper, then one big **Put the house to bed** button within thumb reach;
+  **Start reminder** sits under it as a quiet text button. The dial grows
+  while a reminder runs. Clock face choice, the "Finish on time" alert, PC
+  and Quick lights follow below as slate cards with the desktop's teal
+  labels. The bottom bar marks the current tab with a raised tile like the
+  desktop sidebar, each tab opens at its top with a short fade, and Quick
+  lights and the Lights tab hide light controls until a light is saved
+  instead of showing disabled buttons. Motion turns off with Android's
+  Remove animations setting. No change to what any button does.
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
   "Countdown ring" choice), Analog is clock hands only, Hybrid is the hands

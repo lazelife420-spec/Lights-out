@@ -662,291 +662,307 @@ footer {
 .analog-time[hidden] { display: none; }
 
 /* ==========================================================================
-   Phone UI refresh (v11.8). One look with the desktop app: a calm dark
-   surface, one big primary action on the Timer page, clear type steps,
-   48dp+ touch targets and short, quiet motion. Sized for a 360x780 dp phone
-   with gesture navigation; the WebView is already inset by the native
-   system bars, so nothing here adds a second bottom inset.
+   Phone UI (v11.8), matched to the desktop app: the same slate, teal and
+   violet palette (electron/styles.css), the real wordmark in the top bar,
+   the knurled dial with its teal glow, and the violet one-tap button. The
+   Timer tab is one screen: the dial, the lengths under it and one
+   thumb-reach button; everything else sits below as quiet rows. Sized for a
+   360x780 dp phone with gesture navigation; the WebView is already inset by
+   the native system bars, so nothing here adds a second bottom inset.
+   Motion is short and stops under Android's Remove animations.
    ========================================================================== */
 :root {
-  --bg: #0d0e14; /* matches the WebView backdrop in HomeActivity */
-  --bg-elev: #13151e;
-  --bg-raised: #1a1d29;
-  --line: #ffffff12;
-  --line-strong: #ffffff1f;
-  --text: #f3f2f8;
-  --muted: #a9a7bc;
-  --faint: #8c8aa3;
-  --accent-ink: #1d1534;
-  --tint: #b8a6ff1a;
-  --tint-strong: #b8a6ff2e;
-  --radius-card: 20px;
-  --radius-control: 14px;
-  --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --shadow-card: 0 1px 0 #ffffff08 inset, 0 10px 30px #00000040;
+  --bg: #0b0f14; /* HomeActivity paints the same colour behind the WebView */
+  --bg-elev: #151f28;
+  --bg-raised: #1b2429;
+  --line: #263746;
+  --line-strong: #2f4356;
+  --text: #f4f7f8;
+  --muted: #91a0af;
+  --faint: #7f8e9c;
+  --accent: #9b93d6;
+  --accent-hi: #c9c3f5;
+  --accent-ink: #120f1f;
+  --teal: #00d1b2;
+  --neon: #00ffd1;
+  --amber: #f5b83d;
+  --tint: #9b93d61f;
+  --tint-strong: #9b93d633;
+  --radius: 18px;
+  --card: linear-gradient(180deg, #16222bf2, #111a22f2);
+  --ease: cubic-bezier(.2, .8, .2, 1);
 }
 body {
   background:
-    radial-gradient(120% 60% at 50% -10%, #1b1733 0%, transparent 60%),
-    var(--bg);
+    radial-gradient(80% 36% at 0% 0%, #00d1b23d 0%, #00d1b212 42%, transparent 75%),
+    radial-gradient(70% 40% at 50% 34%, #0f2a2c40, transparent 70%),
+    linear-gradient(180deg, #0c1519 0%, var(--bg) 55%);
   background-attachment: fixed;
-  font-feature-settings: "tnum" 0;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
+.stars { opacity: .3; }
 main { padding-top: 0; padding-inline: 18px; }
 
-/* Top bar stays put while the page scrolls, with a soft glass edge. */
+/* Top bar: the desktop wordmark, sticky, with a teal-dot scope pill. */
 .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 8;
-  margin: 0 -18px 6px;
-  padding: 6px 18px;
-  background: linear-gradient(#0d0e14f2 60%, #0d0e1400);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  position: sticky; top: 0; z-index: 8;
+  margin: 0 -18px 4px; padding: 8px 18px 6px;
   flex-wrap: nowrap;
+  background: linear-gradient(#0c1418eb 60%, #0c141800);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
-.brand { font-size: 1.125rem; font-weight: 750; letter-spacing: -0.03em; }
-.brand-star { color: var(--accent); filter: drop-shadow(0 0 6px #b8a6ff80); }
+.brand { min-height: 48px; padding: 0; margin-left: -4px; }
+.brand-wordmark { display: block; height: 38px; width: auto; filter: drop-shadow(0 0 10px #00ffd12e); }
 .scope-pill {
-  padding: 6px 10px;
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
-  background: #85ded00f;
-  border-color: #85ded033;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 11px; font-size: 0.6875rem; letter-spacing: .12em;
+  color: var(--text); background: #151f28cc; border-color: var(--line);
 }
+.scope-pill::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
 
-/* Page headers: one quiet label, one clear title, one short line. */
-.hero { margin: 4px 2px 16px; }
-.hero .eyebrow { color: var(--accent); opacity: .85; margin-bottom: 4px; letter-spacing: .16em; }
-.hero-title, .home-view h1 { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; }
-.truth { font-size: 0.875rem; line-height: 1.5; max-width: 34ch; }
-#view-timer .hero { margin-bottom: 14px; }
-#view-timer .hero .eyebrow { display: none; }
-#view-timer .hero-title { font-size: 1.375rem; }
-#view-timer .truth { font-size: 0.8125rem; }
+/* Page titles on the other tabs. */
+.hero { margin: 10px 2px 18px; }
+.hero .eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--teal); font-weight: 650; letter-spacing: .18em; margin-bottom: 8px; }
+.hero .eyebrow::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--teal)); }
+.hero-title, .home-view h1 { font-size: 1.75rem; font-weight: 650; letter-spacing: -0.03em; line-height: 1.12; margin-bottom: 8px; }
+.truth { font-size: 0.875rem; line-height: 1.5; color: var(--muted); max-width: 36ch; }
 
-/* Views fade up when you switch tabs. */
-.home-view:not([hidden]) { animation: lo-view-in .32s var(--ease-out) both; }
-@keyframes lo-view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.home-view:not([hidden]) { animation: lo-in .34s var(--ease) both; }
+@keyframes lo-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* The one big action. */
-.one-tap-card { margin: 0 0 18px; }
-.one-tap-btn {
-  min-height: 92px;
-  padding: 16px 18px;
-  gap: 16px;
-  border-radius: 24px;
-  background:
-    radial-gradient(120% 160% at 0% 0%, #ffffff66, transparent 50%),
-    linear-gradient(135deg, #d8ceff 0%, #b8a6ff 45%, #8d7be6 100%);
-  box-shadow: 0 1px 0 #ffffff66 inset, 0 16px 40px #7c6cdc4d, 0 2px 6px #00000059;
-  transition: transform .14s var(--ease-out), box-shadow .22s var(--ease-out), filter .14s;
-}
-.one-tap-btn:active { transform: scale(.98); filter: brightness(1.05); }
-.one-tap-moon { width: 48px; height: 48px; box-shadow: 0 0 22px #00d1b266, 0 0 0 4px #ffffff26; }
-.one-tap-moon svg { width: 24px; height: 24px; }
-.one-tap-text strong { font-size: 1.1875rem; letter-spacing: -0.02em; white-space: nowrap; }
-.one-tap-text span { font-size: 0.8125rem; line-height: 1.35; }
-.one-tap-scope { margin: 10px 6px 0; color: var(--faint); }
+/* ---- Timer: one screen ------------------------------------------------- */
+#view-timer:not([hidden]) { display: flex; flex-direction: column; }
+#view-timer .hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); margin: 0; }
+#view-timer .timer-panel,
+#view-timer #setup { display: contents; }
+#view-timer .dial { order: 1; }
+#view-timer .presets { order: 2; }
+#view-timer .duration-label { order: 3; }
+#view-timer .duration-row { order: 4; }
+#view-timer .one-tap-card { order: 5; }
+#view-timer #start { order: 6; }
+#view-timer #active { order: 7; }
+#view-timer #finished { order: 8; }
+#view-timer .scope { order: 9; }
+#view-timer .alert-card { order: 10; }
+#view-timer .clock-choice { order: 11; }
+#view-timer .pc-card { order: 12; }
+#view-timer .lights-strip { order: 13; }
 
-/* Cards: one surface, one border, one radius. */
-.control-card, .item, .r-card, .up-card, .rule-card, .lamp, .timer-panel {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: linear-gradient(180deg, #171a25, var(--bg-elev));
-  box-shadow: var(--shadow-card);
-}
-.control-card { padding: 18px; margin: 12px 0; }
-.card-eyebrow { font-size: 0.6875rem; letter-spacing: .14em; }
-.control-card h2, .item h2 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; }
-.pc-card { box-shadow: var(--shadow-card); }
-.lights-strip, .first-light-card { background: linear-gradient(180deg, #171a25, var(--bg-elev)); }
-
-/* Attention banner: only shown when alerts may be late. Kept short so
-   the dial still shows on the first screen. */
-.alert-card {
-  border-color: #e8b96f40;
-  background: linear-gradient(180deg, #221c17, #1a1613);
-  padding: 14px 16px;
-}
-.alert-card .card-eyebrow { color: var(--amber); }
-.alert-card .card-head { margin-bottom: 4px; }
-.alert-card .muted { color: #d8cbb6; font-size: 0.8125rem; line-height: 1.45; margin: 0; }
-.alert-card .permission-actions { margin-top: 10px; gap: 8px; }
-.alert-card .permission-actions button { min-height: 44px; padding: 10px 14px; font-size: 0.875rem; }
-.alert-card .secondary { background: #e8b96f24; border-color: #e8b96f55; color: #ffe3b3; }
-
-/* Timer panel and dial. */
-.timer-panel {
-  padding: 18px 16px 14px;
-  margin: 0 0 14px;
-  background:
-    radial-gradient(70% 55% at 50% 22%, #b8a6ff14, transparent 70%),
-    linear-gradient(180deg, #171a25, var(--bg-elev));
-}
+/* The desktop dial: knurled bezel, dark glass face, teal glow. */
 .dial {
-  width: min(64%, 216px);
-  margin: 2px auto 14px;
-  transition: width .35s var(--ease-out);
+  isolation: isolate;
+  border-radius: 50%;
+  width: min(74vw, 264px);
+  margin: 14px auto 26px;
+  transition: width .4s var(--ease), margin .4s var(--ease);
 }
-body:is([data-state="running"], [data-state="paused"], [data-state="finished"]) .dial { width: min(82%, 272px); margin-top: 8px; }
-.ring-track, #arc { stroke-width: 7; }
-.ring-track { stroke: #ffffff0f; }
-#arc { stroke: url(#arc-grad); filter: drop-shadow(0 0 6px #b8a6ff59); transition: stroke-dashoffset .6s linear; }
-body[data-state="paused"] #arc { stroke: var(--amber); filter: none; }
-.dial-inner { padding: 0 16%; gap: 6px; }
-.dial-phase { font-size: 0.6875rem; letter-spacing: .14em; line-height: 1.35; text-wrap: balance; }
-.outcome:empty { min-height: 0; margin: 0; }
-#time { font-size: min(3rem, 15vw); font-weight: 650; letter-spacing: -0.045em; }
-body:is([data-state="running"], [data-state="paused"]) #time { font-size: min(3.5rem, 17vw); }
-.end-label { font-size: 0.75rem; }
+body:is([data-state="running"], [data-state="paused"], [data-state="finished"]) .dial { width: min(84vw, 300px); margin: 30px auto 32px; }
+.dial::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%;
+  background: repeating-conic-gradient(#3b4b56 0deg 1.25deg, #161f25 1.25deg 2.5deg);
+  -webkit-mask: radial-gradient(circle, transparent 83%, #000 83.5%);
+          mask: radial-gradient(circle, transparent 83%, #000 83.5%);
+}
+.dial::after {
+  content: ""; position: absolute; inset: 0; z-index: -2; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 30%, #1f2d35 0%, #111a20 45%, #080c0f 84%, #000 86%, #0c1216 100%);
+  box-shadow: 0 0 0 1px #00d1b23d, 0 0 46px #00d1b247, 0 0 120px #00d1b224, inset 0 0 0 1px #ffffff14;
+}
+.ring-ticks { fill: none; stroke: #ffffff2e; stroke-width: 4; stroke-dasharray: .03 .97; }
+.ring-track, #arc { stroke-width: 5; }
+.ring-track { stroke: #ffffff0c; }
+#arc { stroke: url(#arc-grad); filter: drop-shadow(0 0 6px #00ffd1a6); transition: stroke-dashoffset .6s linear; }
+body[data-state="paused"] #arc { stroke: var(--amber); filter: drop-shadow(0 0 6px #f5b83d80); }
+body[data-state="finished"] #arc { stroke: var(--neon); }
+.dial svg circle.ring-ticks, .dial svg circle.ring-track, .dial svg #arc { transform-box: view-box; }
+.dial-inner { padding: 0 20%; gap: 4px; }
+.dial-phase {
+  font-size: 0.6875rem; font-weight: 650; letter-spacing: .2em; line-height: 1.35;
+  text-wrap: balance; color: var(--muted);
+}
+body[data-state="running"] .dial-phase { color: var(--neon); }
+#time {
+  font-size: min(3.875rem, 17.5vw);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 24px #00ffd126;
+}
+body:is([data-state="running"], [data-state="paused"]) #time { font-size: min(4.375rem, 19.5vw); }
+.end-label { font-size: 0.8125rem; color: var(--muted); }
 
-/* Presets: a single segmented row. */
+/* Lengths: the desktop segmented control (violet = selected). */
 .presets {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  margin: 0 0 12px;
-  border-radius: 16px;
-  background: #0c0e15;
-  border: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; margin: 0 0 10px;
+  border-radius: 14px; background: #151f28e6; border: 1px solid var(--line);
 }
 .presets button {
-  min-height: 44px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--muted);
-  font-size: 0.875rem;
-  transition: background-color .18s, color .18s;
+  min-height: 46px; border: 0; border-radius: 10px; background: none;
+  color: var(--muted); font-size: 0.9375rem; font-weight: 600;
 }
-.presets button.selected { background: var(--bg-raised); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong) inset, 0 2px 8px #0006; }
-.presets button::before { content: none; }
+.presets button.selected { background: linear-gradient(180deg, #c3bdf4, #a49ce0); color: var(--accent-ink); box-shadow: 0 1px 0 #ffffff66 inset, 0 6px 16px #7c6cdc40; }
 
-/* Custom length: a quiet stepper. */
-.duration-label { font-size: 0.75rem; margin: 0 2px; }
-.duration-row { margin: 6px 0 14px; gap: 8px; }
-.duration-row button, .duration-row input { border-radius: var(--radius-control); border-color: var(--line-strong); }
-.duration-row button { background: var(--bg-raised); color: var(--accent); }
-.duration-row input { background: #0c0e15; font-weight: 650; font-variant-numeric: tabular-nums; }
-
-/* Buttons. The reminder-only start is tonal so one tap stays the hero. */
-.primary, .secondary, .btn-secondary, .cancel, .chip, .clock-choice button, .duration-row button {
-  transition: transform .12s var(--ease-out), background-color .18s, filter .12s;
+/* Custom length: a small centred stepper. */
+#view-timer .duration-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); margin: 0; }
+.duration-row { justify-content: center; align-items: center; gap: 6px; margin: 0 0 20px; }
+.duration-row button {
+  width: 44px; min-width: 44px; min-height: 44px; border-radius: 50%;
+  background: #151f28; border: 1px solid var(--line); color: var(--text); font-size: 1.25rem;
 }
-.primary:active, .secondary:active, .btn-secondary:active, .cancel:active, .chip:active, .duration-row button:active { transform: scale(.97); }
-.primary { border-radius: var(--radius-control); min-height: 52px; background: linear-gradient(180deg, #c6b8ff, #a996f7); color: var(--accent-ink); box-shadow: 0 1px 0 #ffffff55 inset, 0 8px 20px #7c6cdc33; }
-.secondary, .btn-secondary { border-radius: var(--radius-control); border-color: var(--line-strong); background: var(--bg-raised); color: #e4dcff; }
+.duration-row input {
+  flex: 0 0 5.5rem; width: 5.5rem; min-height: 44px; border: 0; background: none;
+  font-size: 1.0625rem; font-weight: 600; color: var(--text);
+}
+
+/* The button: the desktop's violet one-tap card. */
+.one-tap-card { margin: 0; }
+.one-tap-btn {
+  min-height: 78px; padding: 14px 18px; gap: 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, #ffffff59, transparent 55%),
+    linear-gradient(135deg, #b9b2f0 0%, #9b93d6 48%, #7f76c4 100%);
+  box-shadow: 0 1px 0 #ffffff59 inset, 0 14px 34px #7c6cdc47, 0 2px 6px #00000059;
+  transition: transform .14s var(--ease), box-shadow .22s var(--ease), filter .14s;
+}
+.one-tap-btn:active { transform: scale(.98); filter: brightness(1.05); }
+.one-tap-moon { width: 50px; height: 50px; box-shadow: 0 0 18px #00d1b259; }
+.one-tap-moon svg { width: 24px; height: 24px; }
+.one-tap-text { gap: 3px; }
+.one-tap-text strong { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.one-tap-text span { font-size: 0.8125rem; font-weight: 550; color: #120f1fb8; }
+.one-tap-scope { margin: 12px 8px 0; text-align: center; font-size: 0.75rem; line-height: 1.45; color: var(--faint); }
+
+/* Reminder only: a quiet text button under the main one. */
 #setup #start {
-  background: var(--tint);
-  color: #ddd3ff;
-  box-shadow: 0 0 0 1px #b8a6ff40 inset;
+  width: auto; align-self: center; margin: 4px auto 0;
+  min-height: 48px; padding: 10px 18px;
+  background: none; box-shadow: none; border: 0; border-radius: 12px;
+  color: var(--accent-hi); font-size: 0.9375rem; font-weight: 650;
 }
-#setup #start .start-min { color: #b9aee6; opacity: 1; }
-.cancel { border-radius: var(--radius-control); border-color: var(--line-strong); }
-.scope { margin: 12px 0 2px; }
+#setup #start:active { background: var(--tint); }
+#setup #start .start-min { color: var(--muted); font-weight: 500; opacity: 1; }
 
-/* Idle clock face: compact segmented control at the foot of the panel. */
+/* Buttons. */
+.primary, .secondary, .btn-secondary, .cancel, .chip, .clock-choice button, .duration-row button, .presets button {
+  transition: transform .12s var(--ease), background-color .2s, filter .12s;
+}
+.primary:active, .secondary:active, .btn-secondary:active, .cancel:active, .chip:active, .duration-row button:active { transform: scale(.96); }
+.primary {
+  min-height: 54px; border-radius: 14px;
+  background: linear-gradient(180deg, #b9b2f0, #8f86cf); color: var(--accent-ink);
+  box-shadow: 0 1px 0 #ffffff55 inset, 0 10px 26px #7c6cdc40;
+}
+.secondary, .btn-secondary { min-height: 52px; border-radius: 14px; background: var(--bg-raised); border: 1px solid var(--line-strong); color: var(--text); }
+.active-buttons { gap: 10px; }
+.active-buttons .primary { flex: 1.6; }
+.active-buttons .secondary { flex: 1; min-height: 54px; }
+.cancel { border: 0; background: none; color: var(--muted); margin-top: 6px; }
+.finish-copy { font-size: 1.25rem; font-weight: 650; color: var(--neon); }
+#view-timer .scope { margin: 14px 0 0; text-align: center; font-size: 0.75rem; color: var(--faint); }
+body[data-state="idle"] #view-timer .scope { display: none; }
+
+/* ---- Cards and rows: desktop slate glass -------------------------------- */
+.control-card, .item, .r-card, .up-card, .rule-card, .lamp {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 1px 0 #ffffff0a inset, 0 10px 30px #00000040;
+}
+.control-card { padding: 18px; margin: 12px 0; }
+.card-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 0.6875rem; font-weight: 650; letter-spacing: .16em; color: var(--teal); }
+.card-eyebrow::before { content: ""; width: 16px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--teal)); }
+.control-card h2, .item h2 { font-size: 1.0625rem; font-weight: 650; }
+.lights-strip, .first-light-card, .pc-card { background: var(--card); }
+.state-pill.on, .badge.ok { background: #00d1b21f; color: var(--neon); }
+
+/* Face choice. */
 .clock-choice {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  margin: 12px 0 0;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; align-items: center;
+  margin: 32px 0 6px; padding: 4px; border-radius: 14px; background: #151f28e6; border: 1px solid var(--line);
 }
-.clock-choice button { min-height: 44px; padding: 8px 6px; border-radius: 12px; font-size: 0.8125rem; }
-.clock-choice button.selected { background: var(--tint-strong); border-color: transparent; color: #ece6ff; }
-.clock-choice .studio-link { grid-column: 1 / -1; color: var(--accent); min-height: 44px; }
+.clock-choice button { min-height: 44px; padding: 6px 4px; border: 0; border-radius: 10px; font-size: 0.8125rem; color: var(--muted); }
+.clock-choice button.selected { background: var(--bg-raised); border: 0; color: var(--text); box-shadow: 0 0 0 1px var(--line-strong) inset; }
+.clock-choice .studio-link { grid-column: 1 / -1; color: var(--accent-hi); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
 
-/* PC: title and its action share a row when they fit. */
-.pc-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+/* Alerts may be late: the desktop's amber notice style. */
+.alert-card { margin: 18px 0 0; padding: 14px 16px; border-color: #f5b83d40; background: linear-gradient(180deg, #2a2112f0, #1d1810f0); }
+.alert-card .card-head { margin-bottom: 4px; }
+.alert-card .card-eyebrow { color: var(--amber); }
+.alert-card .card-eyebrow::before { background: linear-gradient(90deg, transparent, var(--amber)); }
+.alert-card .muted { color: #dccfb8; font-size: 0.8125rem; line-height: 1.45; margin: 0; }
+.alert-card .permission-actions { margin-top: 10px; gap: 8px; }
+.alert-card .permission-actions button { min-height: 44px; padding: 10px 14px; font-size: 0.875rem; background: #f5b83d1f; border-color: #f5b83d55; color: #ffdf9e; }
+
+/* PC row. */
+.pc-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .pc-card .card-head { flex: 1 1 100%; margin-bottom: 0; }
 .pc-card .pc-body { flex: 1 1 150px; min-width: 0; }
 .pc-card .pc-body strong { font-size: 0.9375rem; }
 .pc-card .pc-body .muted { font-size: 0.8125rem; margin: 0; line-height: 1.45; }
-.pc-card #pc { flex: 1 0 auto; width: auto; margin: 0; padding: 12px 18px; min-height: 48px; white-space: nowrap; }
+.pc-card #pc { flex: 1 0 auto; width: auto; margin: 0; padding: 10px 18px; min-height: 46px; white-space: nowrap; }
 
 /* Quick lights: with no saved lights, offer setup instead of dead buttons. */
 .chip { border-radius: 12px; border-color: var(--line-strong); color: var(--text); background: var(--bg-raised); }
-.chip.link { color: var(--accent); background: var(--tint); border-color: transparent; }
+.chip.link { color: var(--accent-hi); background: var(--tint); border-color: transparent; }
 .lights-strip:has(#strip-warm:disabled) #strip-warm,
 .lights-strip:has(#strip-warm:disabled) #strip-off { display: none; }
 .lights-strip:has(#strip-warm:disabled) .card-head .muted::after { content: " · set up to use"; }
 
-/* Lights tab: room controls appear once a light is saved. */
+/* ---- Other tabs --------------------------------------------------------- */
 .phone-room-controls:has(#light-on:disabled) { display: none; }
-.lamp { padding: 16px; border-radius: 18px; }
+.lamp { padding: 16px; }
 .lamp .dot { width: 14px; height: 14px; box-shadow: 0 0 0 4px #e8b96f1f, 0 0 16px #e8b96f80; }
-.empty-copy {
-  padding: 18px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-card);
-  text-align: center;
-  color: var(--muted);
-}
+.empty-copy { padding: 22px 18px; border: 1px dashed var(--line-strong); border-radius: var(--radius); text-align: center; color: var(--muted); }
+.outcome:empty { min-height: 0; margin: 0; }
 
-/* Disclosures read as tappable rows with a chevron. */
 details > summary { list-style: none; position: relative; padding-right: 32px; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::after {
-  content: "";
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--faint);
-  border-bottom: 2px solid var(--faint);
-  transform: translateY(-70%) rotate(45deg);
-  transition: transform .2s var(--ease-out);
+  content: ""; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px;
+  border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint);
+  transform: translateY(-70%) rotate(45deg); transition: transform .2s var(--ease);
 }
 details[open] > summary::after { transform: translateY(-30%) rotate(-135deg); }
-details[open] > summary + * { animation: lo-view-in .26s var(--ease-out) both; }
+details[open] > summary + * { animation: lo-in .26s var(--ease) both; }
 
-/* Form controls. */
 .control-card input:not([type=checkbox]):not([type=radio]):not([type=range]),
 .control-card textarea,
-.control-card select {
-  background: #0c0e15;
-  border-color: var(--line-strong);
-  border-radius: 12px;
-  transition: border-color .15s, box-shadow .15s;
-}
-.control-card input:focus, .control-card textarea:focus, .control-card select:focus { border-color: #b8a6ff80; box-shadow: 0 0 0 3px #b8a6ff26; outline: none; }
-.control-card input[type=range] { accent-color: var(--amber); }
+.control-card select { background: #0b1116; border-color: var(--line-strong); border-radius: 12px; transition: border-color .15s, box-shadow .15s; }
+.control-card input:focus, .control-card textarea:focus, .control-card select:focus { border-color: #00d1b299; box-shadow: 0 0 0 3px #00d1b226; outline: none; }
 .step { border-left-color: var(--line-strong); }
-.step::before { background: var(--tint-strong); border-color: transparent; }
+.step::before { background: var(--bg-raised); border-color: var(--line-strong); color: var(--teal); }
+.check input[type=checkbox], .check input[type=radio] { accent-color: var(--accent); }
 
-/* Schedule. */
 .month-header h2 { font-size: 1.0625rem; }
-.day { border-radius: 12px; transition: background-color .15s; }
+.month-header button, .week-head button { color: var(--teal); }
+.day { border-radius: 10px; transition: background-color .15s; }
 .day:active { background: var(--tint); }
-.day.today { border-color: transparent; background: var(--tint-strong); color: #fff; font-weight: 700; }
-.cal-toggle { padding: 4px; gap: 4px; border-radius: 14px; background: #0c0e15; border: 1px solid var(--line); width: max-content; }
+.day.today { border-color: #00d1b266; background: #00d1b214; color: #fff; font-weight: 700; }
+.cal-toggle { padding: 4px; gap: 4px; border-radius: 14px; background: #151f28e6; border: 1px solid var(--line); width: max-content; }
 .cal-toggle button { border: 0; min-height: 40px; border-radius: 10px; }
-.cal-toggle button.selected { background: var(--bg-raised); border: 0; color: var(--text); }
-.fl-next { color: var(--amber); }
+.cal-toggle button.selected { background: linear-gradient(180deg, #c3bdf4, #a49ce0); border: 0; color: var(--accent-ink); }
+.up-card .tag, .r-card .r-next { color: var(--teal); }
 
-/* Status lines. */
-.phone-event { border-radius: 16px; }
+.phone-event { border-radius: 16px; background: #00d1b214; border-color: #00d1b240; color: #b9f5ea; }
 .error { border-radius: 16px; }
-footer { justify-content: center; gap: 12px; margin-top: 28px; opacity: .7; font-size: 0.6875rem; }
+footer { justify-content: center; gap: 12px; margin-top: 30px; opacity: .6; font-size: 0.6875rem; }
 
 @media (max-height: 740px) {
-  .dial { width: min(56%, 188px); }
-  .one-tap-btn { min-height: 80px; }
+  .dial { width: min(62vw, 224px); margin: 8px auto 18px; }
+  .one-tap-btn { min-height: 68px; }
 }
 @media (max-width: 340px) {
   main { padding-inline: 14px; }
   .topbar { margin-inline: -14px; padding-inline: 14px; }
+  .brand-wordmark { height: 32px; }
   .one-tap-text strong { font-size: 1.0625rem; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-view:not([hidden]), details[open] > summary + * { animation: none; }
-  .one-tap-btn:active, .primary:active, .secondary:active, .chip:active { transform: none; }
+  .dial { transition: none; }
 }

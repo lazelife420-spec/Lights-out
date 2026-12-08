@@ -131,3 +131,21 @@
 }
 .home-tabs button:active svg,
 .bottomnav button:active svg { background: #ffffff14; }
+
+/* v11.8 nav, matched to the desktop sidebar: the current tab is a raised
+   slate tile with a hairline, the rest are quiet. */
+.home-tabs,
+.bottomnav { background: #0b1015f2; border-top-color: #263746; }
+.home-tabs button svg,
+.bottomnav button svg { padding: 3px 0; background: none !important; }
+.home-tabs button,
+.bottomnav button { margin: 0 3px; border: 1px solid transparent; color: #91a0af; }
+.home-tabs [aria-current="page"],
+.bottomnav [aria-current="page"] {
+  background: linear-gradient(180deg, #1e2930, #172027);
+  border-color: #2f4356;
+  color: #f4f7f8;
+  box-shadow: 0 1px 0 #ffffff0d inset, 0 6px 16px #00000059;
+}
+.home-tabs [aria-current="page"] svg,
+.bottomnav [aria-current="page"] svg { color: #f4f7f8; }
