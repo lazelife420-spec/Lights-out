@@ -40,11 +40,18 @@ If your router is not supported, write its make and model here: ________
 
 ## Phone
 
-- [ ] **Pairing.** Phone Companion > pair a real phone by QR. Control the
-      timer from the phone. Then use a short code on a second try (works
-      once, fails if reused).
-- [ ] **Old pairing.** If a phone was paired on 11.6.0, open it: it keeps
-      working or asks to re-pair, nothing silent.
+**Release blockers: do not tag v11.7.0 until both pass.** Secure pairing
+changes how every phone logs in and has not met a real phone yet.
+
+- [ ] **Upgrade an already-paired phone (blocker).** Before installing the
+      11.7.0 build, check the phone still controls the PC on 11.6.0. Install
+      11.7.0 over it (same profile, do not re-pair). Open the phone: it must
+      keep working (start, pause, cancel the timer) or clearly ask to
+      re-pair. Silent failure or "Connecting..." forever is a fail.
+- [ ] **Pair a fresh phone (blocker).** On the 11.7.0 build, Phone Companion
+      > pair a phone that was never paired, by QR. Control the timer from it.
+      Then pair by short code: it works once, and the same code fails if
+      reused or after 10 minutes.
 - [ ] **Lock screen** (APK in the same run's `lights-out-android-debug-qa` artifact). Start a phone
       Timer, lock the phone: countdown, Pause, +5 min, Cancel all work, no
       sound.
