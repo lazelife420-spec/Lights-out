@@ -46,7 +46,9 @@ cancel.
 ### Free. Local. No account.
 
 - **No account.** Nothing to sign up for.
-- **No subscription.** The whole app is free.
+- **No subscription.** Everything in the current release is free, and nothing
+  that ships free becomes paid. Lights Out Pro, planned after v11.7.0, is a
+  one-time $19 key for new extras ([pricing](docs/PRICING.md)).
 - **No ads. No telemetry.** Your data stays on your machine.
 - **No cloud.** Receipts and settings live in `AppData`, never a server.
 
@@ -65,6 +67,9 @@ and told that the installed copy stays on its current version. Lights Out never
 opens or runs what it downloads. No personal data. No usage analytics.
 Smart-light, calendar, webhook and Wi-Fi Guard features only reach out when you
 configure them.
+
+Every connection the app can make and every power action it can take is listed
+in [What Lights Out does to your network and power](docs/TRUST.md).
 
 ### Standalone phone app
 
@@ -170,6 +175,15 @@ system calls from the Electron main process, not as a separate app.) See
   choice is remembered. Active timers always show time remaining, with a clear
   end time or paused label. Clock size, 12/24-hour format, analog styles, hand
   color, and an optional second hand remain customizable.
+- **Clock Studio** - design your own analog clock face (Settings > Appearance &
+  Sound > **Open Clock Studio**). **Use this face** switches the Timer to the
+  analog clock so the face shows, **Save changes** updates a saved face, and
+  closing with unsaved edits asks first. *(On `main`, coming in v11.7.0.)*
+- **Live Timer ring** - the ring shows the next Schedule or Autopilot start
+  within 12 hours and offers quick actions on hover or Tab. Drag the next
+  Schedule start around the ring to move it for **Tonight only** or **Every
+  time** (up to 6 hours, never into the past). Reduced motion turns the
+  animation off. *(On `main`, coming in v11.7.0.)*
 - **Wind-down phase** - ambient visuals (fireplace, rain, starfield, aurora),
   warm color shift, and optional Night Light / media pause.
 - **Stateful settings** - everything persists to `userData\settings.json` and is
@@ -239,6 +253,11 @@ system calls from the Electron main process, not as a separate app.) See
   is back.
 - **Imminent-action warning** - a grace-period dialog with Snooze / Cancel.
 - **Crash recovery** - an interrupted countdown offers Resume / Dismiss on restart.
+- **Report a problem without being tracked** - Settings > Advanced > **Copy
+  diagnostics** copies an allow-listed plain-text summary (versions, Test Mode,
+  which features are on, how the last run ended; no addresses, keys, names or
+  paths) and nothing is sent. **Open bug form on GitHub** opens the bug report
+  form. *(On `main`, coming in v11.7.0.)*
 
 <img src="docs/release/screenshots/v10.0.2/03_winddown_ambient.png" width="520" alt="Wind-down phase with fireplace ambient visuals">
 
