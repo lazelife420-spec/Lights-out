@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Engineering audit follow-up (see
+  [docs/audit/ENGINEERING_AUDIT_2026-12-08.md](docs/audit/ENGINEERING_AUDIT_2026-12-08.md)):
+  - Autopilot keeps its start on the wall clock. It used to set one timer
+    up to a day ahead, so sleep, a clock correction or a time zone change
+    could move the start. A one-minute check now re-arms it, re-plans it
+    for the new local time after a time zone change, and fires a start that
+    is due (more than 5 minutes late is still recorded as missed).
+  - Electron 43.9.1 (security fixes after 43.8.4). Build and lint tools no
+    longer pull in advisory versions of cross-spawn, ws or minimatch;
+    `npm audit` is clean, and the lockfile floors enforce the new versions.
+  - The daylight-saving clock test uses Los Angeles: tz data 2026e keeps
+    British Columbia on UTC-7 all year, so the Vancouver test failed on any
+    machine with current time zone data.
+  - Android (standalone app): version 11.6.0 (versionCode 5), so a new APK
+    installs as an update over 11.2.0.
+  - A proposal for separate phone, short-code and family pairing secrets:
+    [docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md](docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md).
+    Not implemented.
+
 - Desktop UI polish:
   - Timer: the plan's end time ("11:58 PM · today") stays on one line at every
     width, and the plan card is trimmed in 800-920px-tall windows so the
