@@ -388,7 +388,13 @@
       images: {},
       layers: []
     };
-    for (const key of Object.keys(input)) if (!has(DEFAULT_FACE, key)) skip(key, 'unknown field');
+    for (const key of Object.keys(input)) if (!has(DEFAULT_FACE, key) && key !== 'remixOf') skip(key, 'unknown field');
+    // Remix credit: "Name by Maker" of the face this one started from. Kept
+    // only when present, so faces without it stay byte-for-byte the same.
+    if (has(input, 'remixOf')) {
+      const t = cleanText(input.remixOf, MAX_TEXT * 2);
+      if (t) face.remixOf = t; else if (t === null) skip('remixOf', 'expected text');
+    }
     for (const key of ['name', 'author']) {
       if (!has(input, key)) continue;
       const t = cleanText(input[key], MAX_TEXT);

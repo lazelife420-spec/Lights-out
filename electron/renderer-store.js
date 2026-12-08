@@ -206,13 +206,14 @@ function storeSetTab(tab) {
     const el = document.querySelector(sel);
     if (el) el.hidden = !classic;
   }
-  for (const pane of ['custom', 'presets', 'store']) {
+  for (const pane of ['custom', 'looks', 'presets', 'store']) {
     const el = storeEl(`studio-pane-${pane}`);
     if (el) el.hidden = tab !== pane;
   }
   const modal = document.querySelector('.clock-studio');
   if (modal) modal.dataset.studioTab = tab;
   if (tab === 'custom') storeRenderCustomPane();
+  if (tab === 'looks' && typeof lookRenderPane === 'function') lookRenderPane();
   if (tab === 'presets') storeRenderPresetPane();
   if (tab === 'store') void storeLoadCatalog();
 }
@@ -731,6 +732,7 @@ function storeRenderInspector() {
       field('Shows as', target, 'sc-for'),
       field('Background', storePaintEditor('sc-bg', face.background, (v, rebuild) => { face.background = v; storeTouch(Boolean(rebuild)); }), 'sc-bg'),
       field('Made by', author, 'sc-author'),
+      ...(face.remixOf ? [storeNode('p', { class: 'set-hint', text: `Remix of ${face.remixOf}. The credit travels with anything you share.` })] : []),
       field('Licence when shared', license, 'sc-license')
     );
     const dimOn = storeNode('input', { type: 'checkbox', id: 'sc-dim', checked: face.dim.enabled });
@@ -1075,19 +1077,25 @@ function storeRenderPresetPane() {
   const timerOpts = [['', 'No timer face']].concat(mine.filter(e => e.face.for === 'timer').map(e => [e.id, e.face.name]));
   const setClock = storeNode('select', { id: 'sp-set-clock' }, clockOpts.map(([v, t]) => storeNode('option', { value: v, text: t })));
   const setTimer = storeNode('select', { id: 'sp-set-timer' }, timerOpts.map(([v, t]) => storeNode('option', { value: v, text: t })));
+  const looks = typeof lookStudio !== 'undefined' ? lookStudio.items : [];
+  const lookOpts = [['', 'No light look']].concat(looks.map(e => [e.id, e.look.name]));
+  const setLook = storeNode('select', { id: 'sp-set-look' }, lookOpts.map(([v, t]) => storeNode('option', { value: v, text: t })));
   const buildSet = () => {
     const item = { lightsOutSet: 1, name: p.name, author: p.author || '', license: p.license || 'CC0', preset: p };
     const clock = mine.find(e => e.id === setClock.value);
     const timer = mine.find(e => e.id === setTimer.value);
     if (clock) item.clock = clock.face;
     if (timer) item.timer = timer.face;
+    const look = looks.find(e => e.id === setLook.value);
+    if (look) item.light = look.look;
     return item;
   };
   const setBox = storeNode('details', { class: 'sp-set' }, [
-    storeNode('summary', { text: 'Make a set (this preset + matching faces)' }),
-    storeNode('p', { class: 'set-hint', text: 'A set installs a clock face, a timer face and this preset together. Save faces in My faces first.' }),
+    storeNode('summary', { text: 'Make a set (this timer + faces + a light look)' }),
+    storeNode('p', { class: 'set-hint', text: 'A set shares a clock face, a timer face, a light look and this timer setup together, like a whole "Movie night". Save faces and looks first.' }),
     field('Clock face', setClock, 'sp-set-clock'),
     field('Timer face', setTimer, 'sp-set-timer'),
+    field('Light look', setLook, 'sp-set-look'),
     storeNode('div', { class: 'sp-set-actions' }, [
       storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Publish set…', onclick: () => storePublish('set', buildSet(), {}) }),
       storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Copy set', onclick: () => storePublish('set', buildSet(), { copy: true }) })
@@ -1136,6 +1144,7 @@ function storeItemFilterKey(entry) {
   if (entry.kind === 'custom') return entry.item.for === 'timer' ? 'timer-faces' : 'clock-faces';
   if (entry.kind === 'face') return 'clock-faces';
   if (entry.kind === 'mode') return 'presets';
+  if (entry.kind === 'light') return 'looks';
   return 'sets';
 }
 function storeSignerLine(entry) {
@@ -1152,6 +1161,11 @@ function storePreviewFor(entry, size) {
     if (entry.item.clock) wrap.appendChild(storeThumb(entry.item.clock, size * 0.62));
     if (entry.item.timer) wrap.appendChild(storeThumb(entry.item.timer, size * 0.62));
     if (entry.item.preset) wrap.appendChild(storeNode('div', { class: 'st-preset-chip', style: `--sp-color:${entry.item.preset.color}`, text: entry.item.preset.icon || '◷' }));
+    if (entry.item.light && typeof lookDots === 'function') wrap.appendChild(lookDots(entry.item.light));
+  } else if (entry.kind === 'light' && typeof lookDots === 'function') {
+    const big = storeNode('div', { class: 'st-look' }, [lookDots(entry.item)]);
+    big.style.setProperty('--st-size', `${Math.round(size * 0.9)}px`);
+    wrap.appendChild(big);
   } else if (entry.kind === 'mode') {
     wrap.appendChild(storeNode('div', { class: 'st-preset-big', style: `--sp-color:${entry.item.color}` }, [
       storeNode('span', { class: 'sp-icon', text: entry.item.icon || '◷' }),
@@ -1173,7 +1187,7 @@ function storeRenderStore() {
   if (!pane) return;
   pane.textContent = '';
   const cat = studioStore.catalog;
-  const filters = [['all', 'All'], ['clock-faces', 'Clock faces'], ['timer-faces', 'Timer faces'], ['presets', 'Timer setups'], ['sets', 'Sets']];
+  const filters = [['all', 'All'], ['clock-faces', 'Clock faces'], ['timer-faces', 'Timer faces'], ['looks', 'Light looks'], ['presets', 'Timer setups'], ['sets', 'Sets']];
   const search = storeNode('input', { type: 'search', id: 'st-search', placeholder: 'Search', value: studioStore.query, 'aria-label': 'Search the store' });
   search.addEventListener('input', () => { studioStore.query = search.value; storeRenderGrid(); });
   const bar = storeNode('div', { class: 'st-bar' }, [
@@ -1273,7 +1287,9 @@ function storeShowDetail(entry) {
     entry.signedAt ? storeNode('p', { class: 'set-hint', text: `Signed ${new Date(entry.signedAt).toLocaleDateString()}` }) : null,
     item.license ? storeNode('p', { class: 'set-hint', text: `Licence: ${item.license}` }) : null,
     item.author ? storeNode('p', { class: 'set-hint', text: `Made by ${item.author}` }) : null,
+    item.remixOf ? storeNode('p', { class: 'set-hint', text: `Remix of ${item.remixOf}` }) : null,
     storeEndingWarning(entry),
+    storeSafetyLabel(entry),
     entry.ignored && entry.ignored.length ? storeNode('p', { class: 'set-hint', text: `Skipped fields this version does not use: ${entry.ignored.slice(0, 6).map(i => i.path).join(', ')}${entry.ignored.length > 6 ? ', …' : ''}` }) : null
   ];
   box.append(
@@ -1281,12 +1297,50 @@ function storeShowDetail(entry) {
     storeNode('div', { class: 'st-detail-text' }, rows.concat([
       storeNode('div', { class: 'sc-actions' }, [
         storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Close', onclick: () => { box.hidden = true; } }),
-        entry.kind === 'custom' ? storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Open in editor', onclick: () => { storeSetTab('custom'); storeOpenFace(item, '', `Opened a copy of ${item.name}. Change anything and save it as your own; the maker stays credited.`); } }) : null,
+        entry.kind === 'custom' ? storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Remix in editor', onclick: () => { storeSetTab('custom'); storeOpenFace(storeRemix(item), '', `Opened a copy of ${item.name}. Change anything and save it as your own; the original maker stays credited.`); } }) : null,
+        entry.kind === 'light' && typeof lookSetDraft === 'function' ? storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Remix in editor', onclick: () => { storeSetTab('looks'); lookGuard(() => { lookSetDraft(storeRemix(item), ''); lookRenderPane(); storeStatus(`Opened a copy of ${item.name}. The original maker stays credited.`); }); } }) : null,
         storeNode('button', { type: 'button', class: 'btn-primary', text: entry.installed ? 'Install again' : (entry.kind === 'mode' ? 'Install as a Mode' : 'Install'), onclick: () => storeInstall(entry) })
       ])
     ]))
   );
   box.scrollIntoView({ block: 'nearest' });
+}
+
+// Remix: your copy keeps a credit line to the original and its maker, and
+// the credit travels inside anything you share from it (it is signed with it).
+function storeRemix(item) {
+  const copy = storeClone(item);
+  const credit = `${item.name}${item.author ? ` by ${item.author}` : ''}`;
+  copy.remixOf = item.remixOf ? `${credit} (from ${item.remixOf})`.slice(0, 120) : credit;
+  copy.author = '';
+  copy.name = `${item.name} remix`.slice(0, 60);
+  return copy;
+}
+
+// A plain "what this will and will not do" label, worked out from the item
+// itself, on every store item.
+function storeSafetyLabel(entry) {
+  const will = [];
+  const kinds = entry.kind === 'set' ? ['clock', 'timer', 'preset', 'light'].filter(k => entry.item[k]) : [entry.kind];
+  for (const kind of kinds) {
+    const timerFace = kind === 'timer' || (kind === 'custom' && entry.item.for === 'timer');
+    if (timerFace) will.push('Adds a timer face. It shows while a timer runs, once you choose Use.');
+    else if (kind === 'custom' || kind === 'face' || kind === 'clock') will.push('Adds a clock face. It shows only after you choose Use.');
+    if (kind === 'mode' || kind === 'preset') {
+      const p = entry.kind === 'mode' ? entry.item : entry.item.preset;
+      const ending = (PRESET_ENDINGS.find(e => e[0] === p.ending) || PRESET_ENDINGS[0])[1].toLowerCase();
+      will.push(`Adds a Mode. When you start it, it runs ${p.length.mode === 'clock' ? `until ${p.length.at}` : storeMinutesLabel(p.length.minutes * 60)} and then: ${ending}.`);
+    }
+    if (kind === 'light') will.push('Adds a light look. It changes no light; you can make a scene from it later.');
+  }
+  const wont = ['Run code: items are data only, with no scripts, links or programs.', 'Start a timer or change lights, Wi-Fi or settings on its own.'];
+  if (kinds.some(k => k === 'mode' || k === 'preset')) wont.push('Use Force close or skip Test Mode.');
+  if (kinds.includes('light')) wont.push('Carry anyone\'s light addresses.');
+  const list = items => storeNode('ul', {}, [...new Set(items)].map(t => storeNode('li', { text: t })));
+  return storeNode('div', { class: 'st-safety' }, [
+    storeNode('div', {}, [storeNode('p', { class: 'st-safety-head', text: 'Will do' }), list(will)]),
+    storeNode('div', {}, [storeNode('p', { class: 'st-safety-head', text: 'Will not do' }), list(wont)])
+  ]);
 }
 
 async function storeInstall(entry) {
@@ -1295,8 +1349,9 @@ async function storeInstall(entry) {
   const result = await s.install(entry.share);
   if (!result || (!result.ok && !result.partial)) { storeStatus(storeError({ error: result && (result.error || (result.errors && result.errors[0])) }, 'Could not install.')); return; }
   if (result.custom) studioStore.custom = result.custom;
-  const names = result.installed.map(i => `${i.name} (${i.kind === 'mode' ? 'Mode' : i.kind === 'face' ? 'classic face' : (i.for === 'timer' ? 'timer face' : 'clock face')})`);
-  storeStatus(`Installed ${names.join(', ')}.${result.partial ? ' Some parts could not be installed.' : ''} Open My faces to use a face, or My Modes for a timer setup.`);
+  if (result.looks && typeof lookStudio !== 'undefined') lookStudio.items = result.looks.items;
+  const names = result.installed.map(i => `${i.name} (${i.kind === 'mode' ? 'Mode' : i.kind === 'face' ? 'classic face' : i.kind === 'light' ? 'light look' : (i.for === 'timer' ? 'timer face' : 'clock face')})`);
+  storeStatus(`Installed ${names.join(', ')}.${result.partial ? ' Some parts could not be installed.' : ''} Faces are in My faces, looks in Light looks, timers in My Modes.`);
   if (result.installed.some(i => i.kind === 'mode') && typeof loadProfiles === 'function') void loadProfiles();
   if (result.installed.some(i => i.kind === 'face') && typeof api !== 'undefined' && api.getAppSettings) {
     try { const app = await api.getAppSettings(); if (app && Array.isArray(app.clockFaceLibrary)) state.clockFaceLibrary = app.clockFaceLibrary; } catch { /* next open */ }

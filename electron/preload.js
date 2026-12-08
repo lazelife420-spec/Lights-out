@@ -72,7 +72,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     catalogGet: () => ipcRenderer.invoke('studio-catalog-get'),
     catalogRefresh: (url) => ipcRenderer.invoke('studio-catalog-refresh', url),
     catalogSetUrl: (url) => ipcRenderer.invoke('studio-catalog-set-url', url),
-    install: (input) => ipcRenderer.invoke('studio-install', input)
+    install: (input) => ipcRenderer.invoke('studio-install', input),
+    looksGet: () => ipcRenderer.invoke('studio-looks-get'),
+    lookSave: (look, id) => ipcRenderer.invoke('studio-look-save', look, id),
+    lookDelete: (id) => ipcRenderer.invoke('studio-look-delete', id),
+    lookToScene: (look, name) => ipcRenderer.invoke('studio-look-to-scene', look, name)
   },
   resumeRecoverableTimer: () => ipcRenderer.invoke('resume-recoverable-timer'),
   discardRecoverableTimer: () => ipcRenderer.invoke('discard-recoverable-timer'),

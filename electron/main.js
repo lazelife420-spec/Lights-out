@@ -4473,6 +4473,19 @@ ipcMain.handle('save-light-scene', async (event, request) => {
     return storeLightScenes(made.library, made.message, made.scene);
   });
 });
+// Studio light looks (lightLooks.js): save a portable look as a scene for the
+// lights set up here. Reads the configured light list only; it never sends a
+// command to a light. The scene is applied later from Lights or a Mode.
+ipcMain.handle('studio-look-to-scene', async (event, look, name) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  return writeLightScenes(async () => {
+    const known = await lightControl.knownLightIds();
+    if (!known.success) return known;
+    const made = require('./lightLooks').sceneFromLook({ look, name, provider: known.provider, ids: known.ids, library: savedLightScenes(), scenes: lightScenes });
+    if (!made.ok) return { success: false, code: made.error, message: made.message };
+    return storeLightScenes(made.library, `Saved ${made.scene.name} as a light scene for ${made.scene.lights.length} light${made.scene.lights.length === 1 ? '' : 's'}. Apply it from the Lights page or a Mode.`, made.scene);
+  });
+});
 ipcMain.handle('update-light-scene', async (event, request) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
   return writeLightScenes(async () => {

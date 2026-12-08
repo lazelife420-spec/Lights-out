@@ -2674,8 +2674,9 @@
       </div>
       <div class="studio-tabs" id="studio-tabs" role="tablist" aria-label="Studio">
         <button type="button" role="tab" data-studio-tab="custom" aria-selected="true">My faces</button>
-        <button type="button" role="tab" data-studio-tab="store" aria-selected="false" tabindex="-1">Store</button>
+        <button type="button" role="tab" data-studio-tab="looks" aria-selected="false" tabindex="-1">Light looks</button>
         <button type="button" role="tab" data-studio-tab="presets" aria-selected="false" tabindex="-1">Timer setups</button>
+        <button type="button" role="tab" data-studio-tab="store" aria-selected="false" tabindex="-1">Store</button>
         <button type="button" role="tab" data-studio-tab="classic" aria-selected="false" tabindex="-1">Quick style</button>
       </div>
       <div class="modal-body cs-body">
@@ -2841,6 +2842,7 @@
         <button type="button" class="btn-primary" id="cs-use">Use this face</button>
       </div>
       <div class="studio-pane sc-pane" id="studio-pane-custom" role="tabpanel" aria-label="My faces" hidden></div>
+      <div class="studio-pane ll-pane" id="studio-pane-looks" role="tabpanel" aria-label="Light looks" hidden></div>
       <div class="studio-pane sp-pane" id="studio-pane-presets" role="tabpanel" aria-label="Timer setups" hidden></div>
       <div class="studio-pane st-pane" id="studio-pane-store" role="tabpanel" aria-label="Store" hidden></div>
       <p class="studio-store-status" id="studio-store-status" role="status"></p>
@@ -3292,7 +3294,9 @@
   <script src="renderer-wifi-timers.js"></script>
   <script src="renderer-proof-timeline.js"></script>
   <script src="faceCanvas.js"></script>
+  <script src="lightLooks.js"></script>
   <script src="renderer-store.js"></script>
+  <script src="renderer-light-looks.js"></script>
   <script src="releaseGates.js"></script>
   <script src="handoff-ui.js"></script>
   <script src="renderer-handoff.js"></script>

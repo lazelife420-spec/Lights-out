@@ -9,6 +9,7 @@
 //
 // Files (userData/studio/):
 //   custom-faces.json   { v: 1, clockId, timerId, items: [{ id, face }] }
+//   light-looks.json    { v: 1, items: [{ id, look }] } (lightLooks.js)
 //   store-state.json    { v: 1, catalogUrl, fetchedAt, installed: [hash] }
 //   remote-catalog.json the last fetched catalog text, verified on every read
 //   maker-key.json      the maker's Ed25519 signing key (DPAPI-wrapped when
@@ -25,6 +26,7 @@ const faceCanvas = require('./faceCanvas');
 const clockFaces = require('./clockFaces');
 const timerPresets = require('./timerPresets');
 const share = require('./storeShare');
+const lightLooks = require('./lightLooks');
 
 const DEFAULT_CATALOG_URL = 'https://raw.githubusercontent.com/lazelife420-spec/Lights-out/main/store/catalog.json';
 const FETCH_TIMEOUT_MS = 10000;
@@ -324,6 +326,40 @@ function createStoreService(deps) {
     return { ok: true, catalogUrl: url };
   }
 
+  // -- light looks ----------------------------------------------------------------
+  // Portable light designs. Saving one never contacts a light; main.js turns a
+  // look into a saved scene for this home's lights only when asked.
+  function loadLooks() {
+    const { data } = safeLoadJson(file('light-looks.json'), v => v && typeof v === 'object' && !Array.isArray(v));
+    return { v: 1, items: lightLooks.validateLibrary((data || {}).items) };
+  }
+  function saveLook(look, id) {
+    const r = lightLooks.validateLook(look);
+    if (!r.ok) return { ok: false, error: r.error };
+    const state = loadLooks();
+    const existing = typeof id === 'string' ? state.items.findIndex(i => i.id === id) : -1;
+    if (existing >= 0) state.items[existing] = { id, look: r.look };
+    else {
+      if (state.items.length >= lightLooks.MAX_LIBRARY) return { ok: false, error: 'LIBRARY_FULL' };
+      id = slug(r.look.name, new Set(state.items.map(i => i.id)));
+      state.items.push({ id, look: r.look });
+    }
+    ensureDir();
+    if (!writeTmpVerifyRename(file('light-looks.json'), state)) return { ok: false, error: 'SAVE_FAILED' };
+    return { ok: true, id, look: r.look, state };
+  }
+  function deleteLook(id) {
+    const state = loadLooks();
+    state.items = state.items.filter(i => i.id !== id);
+    ensureDir();
+    if (!writeTmpVerifyRename(file('light-looks.json'), state)) return { ok: false, error: 'SAVE_FAILED' };
+    return { ok: true, state };
+  }
+  function installLook(look) {
+    const r = saveLook(look);
+    return r.ok ? { ok: true, kind: 'light', id: r.id, name: r.look.name } : r;
+  }
+
   // -- install --------------------------------------------------------------------
   function uniqueModeName(name) {
     const taken = new Set(profiles.getAll().map(p => String(p.name).toLowerCase()));
@@ -371,13 +407,14 @@ function createStoreService(deps) {
       if (parsed.item.clock) run(installCustom(parsed.item.clock));
       if (parsed.item.timer) run(installCustom(parsed.item.timer));
       if (parsed.item.preset) run(installMode(parsed.item.preset));
-    }
+      if (parsed.item.light) run(installLook(parsed.item.light));
+    } else if (parsed.kind === 'light') run(installLook(parsed.item));
     if (done.length) {
       const state = loadState();
       if (!state.installed.includes(parsed.hash)) state.installed.push(parsed.hash);
       saveState(state);
     }
-    return { ok: done.length > 0 && fail.length === 0, partial: done.length > 0 && fail.length > 0, installed: done, errors: fail, custom: loadCustom() };
+    return { ok: done.length > 0 && fail.length === 0, partial: done.length > 0 && fail.length > 0, installed: done, errors: fail, custom: loadCustom(), looks: loadLooks() };
   }
 
   // -- IPC --------------------------------------------------------------------------
@@ -387,6 +424,9 @@ function createStoreService(deps) {
     ipcMain.handle('studio-custom-save', (e, face, id) => saveCustomFace(face, id));
     ipcMain.handle('studio-custom-delete', (e, id) => deleteCustomFace(id));
     ipcMain.handle('studio-custom-use', (e, target, id) => useCustomFace(target, id));
+    ipcMain.handle('studio-looks-get', () => loadLooks());
+    ipcMain.handle('studio-look-save', (e, look, id) => saveLook(look, id));
+    ipcMain.handle('studio-look-delete', (e, id) => deleteLook(id));
     ipcMain.handle('studio-picture-pick', async () => {
       const result = await dialog.showOpenDialog(win(), { title: 'Add a picture', properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
       if (result.canceled || result.filePaths.length !== 1) return { ok: false, cancelled: true };
@@ -430,7 +470,7 @@ function createStoreService(deps) {
   }
 
   return {
-    loadCustom, saveCustomFace, deleteCustomFace, useCustomFace, publish, makerInfo,
+    loadCustom, saveCustomFace, deleteCustomFace, useCustomFace, publish, makerInfo, loadLooks, saveLook, deleteLook,
     getCatalog, refreshCatalog, setCatalogUrl, install, installMode, register, reencode, pickPicture, sanitizePictures
   };
 }
