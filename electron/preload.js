@@ -303,6 +303,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   exportReceipts: () => ipcRenderer.invoke('export-receipts'),
   clearReceipts: () => ipcRenderer.invoke('clear-receipts'),
   getReceiptStats: () => ipcRenderer.invoke('get-receipt-stats'),
+  // Nightly proof timeline (signed per night, checkable offline)
+  listProofTimeline: (limit) => ipcRenderer.invoke('proof-timeline-list', limit),
+  verifyProofTimeline: () => ipcRenderer.invoke('proof-timeline-verify'),
+  exportProofTimeline: () => ipcRenderer.invoke('proof-timeline-export'),
 
   // Night Modes
   getNightModesCatalogue: () => ipcRenderer.invoke('get-night-modes-catalogue'),

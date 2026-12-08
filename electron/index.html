@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="light-experience.css">
   <link rel="stylesheet" href="lights-panel.css">
   <link rel="stylesheet" href="light-rules.css">
+  <link rel="stylesheet" href="proof-timeline.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -1270,6 +1271,26 @@
           </div>
           <button type="button" class="btn-secondary proof-empty-cta" id="btn-proof-empty-plan">Plan a run</button>
         </div>
+
+        <!-- Nightly proof (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
+             signed, chained receipt per night, drawn by renderProofTimeline(). -->
+        <section class="proof-nights" id="proof-nights" aria-labelledby="proof-nights-title">
+          <div class="proof-nights-head">
+            <h3 class="proof-routine-title" id="proof-nights-title">Nightly proof</h3>
+            <span class="proof-nights-check" id="proof-nights-check" role="status" aria-live="polite"></span>
+          </div>
+          <p class="proof-nights-lede">Each night is sealed after noon and signed with a key made on this PC. An export can be checked offline, even with plain OpenSSH.</p>
+          <ol class="proof-nights-list" id="proof-nights-list" aria-label="Nights, newest first"></ol>
+          <p class="proof-nights-empty" id="proof-nights-empty" hidden></p>
+          <div class="proof-nights-foot">
+            <div class="proof-nights-key"><span class="proof-nights-key-label">Your key</span> <code id="proof-nights-fp">—</code></div>
+            <div class="proof-nights-actions">
+              <button type="button" class="btn-secondary" id="btn-proof-nights-verify" disabled>Check signatures</button>
+              <button type="button" class="btn-secondary" id="btn-proof-nights-export" disabled>Export proof</button>
+            </div>
+          </div>
+          <p class="proof-routine-note">Write your key down somewhere other than this PC, so you can tell an export is yours. The signature proves records were not changed after sealing. It does not prove Windows shut down or slept.</p>
+        </section>
 
         <section class="status-section">
           <div class="status-card">
@@ -3120,6 +3141,7 @@
   <script src="renderer.js"></script>
   <script src="renderer-lights.js"></script>
   <script src="renderer-light-rules.js"></script>
+  <script src="renderer-proof-timeline.js"></script>
   <script src="releaseGates.js"></script>
   <script src="handoff-ui.js"></script>
   <script src="renderer-handoff.js"></script>
