@@ -11,15 +11,24 @@ const { connectPhone, closePhone } = require('../test-support/companionPhone');
 // Node may schedule top-level tests concurrently, so explicitly serialize
 // ownership of that listener instead of allowing tests to stop each other.
 let integrationQueue = Promise.resolve();
+let phase = '';
 function serialTest(name, run) {
   test(name, async (t) => {
     const previous = integrationQueue;
     let release;
     integrationQueue = new Promise(resolve => { release = resolve; });
     await previous;
+    // A ref'd guard: if a step ever waits on something that holds no event
+    // loop handle, fail with the step name instead of a silent cancellation.
+    phase = 'start';
+    let guard;
+    const timeout = new Promise((_, reject) => {
+      guard = setTimeout(() => reject(new Error(`timed out during: ${phase}`)), 20000);
+    });
     try {
-      return await run(t);
+      return await Promise.race([run(t), timeout]);
     } finally {
+      clearTimeout(guard);
       release();
     }
   });
@@ -64,6 +73,8 @@ function rawUpgrade(port, path, headers = {}) {
       port,
       host: '127.0.0.1',
       path,
+      agent: false,
+      timeout: 5000,
       headers: {
         Connection: 'Upgrade',
         Upgrade: 'websocket',
@@ -74,6 +85,7 @@ function rawUpgrade(port, path, headers = {}) {
     });
     req.on('response', (res) => { res.resume(); resolve({ statusCode: res.statusCode }); });
     req.on('upgrade', (res, socket) => { socket.destroy(); resolve({ statusCode: res.statusCode }); });
+    req.on('timeout', () => { req.destroy(); resolve({ statusCode: -1 }); });
     req.on('error', () => resolve({ statusCode: 0 }));
     req.end();
   });
@@ -154,15 +166,20 @@ serialTest('Companion integration: wrong key, master token, replayed answer and 
 
 serialTest('Companion integration: a secret in the upgrade URL is refused and flags an old link', async () => {
   const token = remoteControl.generateToken();
+  phase = 'stop before';
   await companion.stop();
+  phase = 'free port';
   const port = await freePort();
   try {
+    phase = 'start companion';
     await companion.start({ token, host: '127.0.0.1', port });
     assert.equal(companion.getStatus().legacyLinkSeen, false);
+    phase = 'legacy upgrade';
     const legacy = await rawUpgrade(port, `/?t=${token}`);
     assert.equal(legacy.statusCode, 403, 'the old ?t= upgrade is refused even with the right token');
     assert.equal(companion.getStatus().legacyLinkSeen, true, 'the desktop can tell the owner a phone uses the old link');
 
+    phase = 'bare upgrade';
     const bare = await rawUpgrade(port, '/');
     assert.equal(bare.statusCode, 101, 'a bare upgrade proceeds to the challenge');
   } finally {
