@@ -56,6 +56,11 @@ test('Wi-Fi blocks only with a router or webhook, never in Test Mode or a QA lau
   assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true, dryRun: true }).wifi.run, false);
   assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true, qaLaunch: true }).wifi.run, false);
   assert.equal(H.planStart({ ...good, wifi: 'leave' }, { wifiConfig: router }).wifi.run, false);
+  // Test Mode promises no light or Wi-Fi change, so a house mode keeps the lights too.
+  const test = H.planStart({ ...good, lights: { kind: 'builtin', id: 'night' } }, { wifiConfig: router, lightsReady: true, dryRun: true });
+  assert.equal(test.lights.run, false);
+  assert.match(test.lights.reason, /Test Mode/);
+  assert.equal(H.planStart({ ...good, lights: { kind: 'builtin', id: 'night' } }, { wifiConfig: router, lightsReady: true }).lights.run, true);
 });
 
 test('the plan carries the timer and skips lights that are not set up', () => {

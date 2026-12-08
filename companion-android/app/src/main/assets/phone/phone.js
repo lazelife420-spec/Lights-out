@@ -4,7 +4,9 @@
   const text = (id, value) => { const node = $(id); if (node && node.textContent !== value) node.textContent = value; };
   let state = { phase: 'idle', remainingSeconds: 0, totalSeconds: 0 };
   let minutes = Math.max(1, Math.min(1440, Number(localStorage.getItem('phone_minutes')) || 30));
-  let analog = localStorage.getItem('phone_clock') === 'analog';
+  // Idle face: countdown, analog (hands only) or hybrid (hands + the time in numbers).
+  let face = ['analog', 'hybrid'].includes(localStorage.getItem('phone_clock')) ? localStorage.getItem('phone_clock') : 'countdown';
+  let analog = face !== 'countdown';
   let sending = false;
   let lastPhase = '';
   const send = (action, seconds) => {
@@ -68,15 +70,22 @@
     if ($('analog')) $('analog').hidden = !analog || active || finished;
     const dialInner = document.querySelector('.dial-inner');
     if (dialInner) dialInner.hidden = analog && !active && !finished;
-    if ($('clock')) {
-      $('clock').classList.toggle('selected', analog);
-      $('clock').setAttribute('aria-pressed', String(analog));
+    for (const [id, value] of [['countdown', 'countdown'], ['clock', 'analog'], ['hybrid', 'hybrid']]) {
+      if (!$(id)) continue;
+      $(id).classList.toggle('selected', face === value);
+      $(id).setAttribute('aria-pressed', String(face === value));
     }
-    if ($('countdown')) {
-      $('countdown').classList.toggle('selected', !analog);
-      $('countdown').setAttribute('aria-pressed', String(!analog));
+    const analogTime = $('analog-time');
+    if (analogTime) {
+      analogTime.hidden = face !== 'hybrid';
+      if (face === 'hybrid') text('analog-time', new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
     }
-    document.body.dataset.clockFace = analog ? 'analog' : 'countdown';
+    document.body.dataset.clockFace = face;
+    // One tap: lights warm and low (if this phone has lights) and the reminder.
+    if ($('one-tap-card')) $('one-tap-card').hidden = active || finished;
+    const hasLights = Boolean(window.phoneHome?.lightsCount?.() > 0);
+    const length = minutes === 60 ? '1 hour' : minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} min`;
+    text('one-tap-sub', hasLights ? `Lights to warm 30% now · reminder in ${length}` : `Reminder in ${length} · add lights in Lights`);
     // Clock Studio draws the analog face (clock-studio.js).
     window.clockStudioUI?.refresh();
     if (state.exact !== undefined) {
@@ -143,6 +152,14 @@
   if ($('more')) $('more').onclick = () => duration(minutes + 5);
   document.querySelectorAll('[data-minutes]').forEach(el => { el.onclick = () => duration(el.dataset.minutes); });
   if ($('start')) $('start').onclick = () => { duration($('minutes').value); send('start', minutes * 60); };
+  if ($('one-tap')) $('one-tap').onclick = () => {
+    const warm = $('strip-warm');
+    if (warm && window.phoneHome?.lightsCount?.() > 0) warm.click();
+    // Let the light command go first; Start has its own short send guard.
+    setTimeout(() => { if ($('start')) $('start').click(); }, 400);
+  };
+  // Quick lights become available once home.js reads the saved lights.
+  setInterval(() => { if (state.phase !== 'running') render(); }, 2000);
   if ($('pause')) $('pause').onclick = () => send(state.phase === 'paused' ? 'resume' : 'pause');
   if ($('add')) $('add').onclick = () => send('snooze', 300);
   if ($('cancel')) $('cancel').onclick = () => send('cancel');
@@ -151,14 +168,16 @@
   if ($('pc-top')) $('pc-top').onclick = () => send('pc');
   if ($('exact')) $('exact').onclick = () => send('exact');
   if ($('alerts')) $('alerts').onclick = () => send('alerts');
-  function clockChoice(face) {
-    analog = face === 'analog';
-    localStorage.setItem('phone_clock', analog ? 'analog' : 'countdown');
+  function clockChoice(next) {
+    face = ['analog', 'hybrid'].includes(next) ? next : 'countdown';
+    analog = face !== 'countdown';
+    localStorage.setItem('phone_clock', face);
     render();
   }
   window.phoneClockChoice = clockChoice; // Clock Studio's Use this face picks the analog clock
   if ($('clock')) $('clock').onclick = () => clockChoice('analog');
   if ($('countdown')) $('countdown').onclick = () => clockChoice('countdown');
+  if ($('hybrid')) $('hybrid').onclick = () => clockChoice('hybrid');
   let taps = 0, lastTap = 0;
   if ($('brand')) {
     $('brand').onclick = () => {

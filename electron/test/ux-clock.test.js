@@ -22,7 +22,7 @@ function fixture(overrides = {}, now = at('2026-10-19T23:50:00-07:00')) {
   class FakeDate extends Date { constructor(...args) { super(...(args.length ? args : [clock.now])); } static now() { return clock.now; } }
   const state = { running: false, paused: false, remainingSeconds: 1320, totalSeconds: 1320, clockMode: false, clockFace: 'digital', clockFormat: '12h', action: 'shutdown', dryRun: false, settingsLoaded: true, unit: 'min', bedtime: '22:00', ...overrides };
   const body = { classList: classes(), style: {} };
-  const els = { body, timerDisplay: element(), timerMain: element(), timerLabel: element(), timerSub: element(), timerInput: { value: '22' } };
+  const els = { body, timerDisplay: element(), timerMain: element(), timerLabel: element(), timerSub: element(), timerInput: { value: '22' }, analogClock: element(), analogDigital: element(), analogDate: element() };
   const context = vm.createContext({ state, els, document: { getElementById: id => elements[id] || null, querySelectorAll: () => [] }, Date: FakeDate, Intl,
     formatTime: seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
     clamp: (x, min, max) => Math.max(min, Math.min(max, x)), updateIdleBezel() {}, updateAnalogHands() {} });
@@ -67,10 +67,17 @@ test('24-hour and 12-hour formats are shared, with explicit AM/PM', () => {
   const t = fixture({ clockFormat: '24h' }); t.render(); assert.equal(t.els.timerMain.textContent, '23:50');
   t.state.clockFormat = '12h'; t.clock.now = at('2026-10-20T00:06:00-07:00'); t.render(); assert.equal(t.els.timerMain.textContent, '12:06 AM');
 });
-test('an explicit analog face survives legacy clock OFF and keeps a readable local-time line', () => {
+test('an explicit analog face survives legacy clock OFF and is hands only (v11.8)', () => {
   const t = fixture({ clockFace: 'analog' }); t.render();
   assert.equal(t.els.timerMain.textContent, ''); assert.equal(t.state.clockFace, 'analog');
-  assert.equal(t.elements['timer-wall-clock'].textContent, 'Now 11:50 PM'); assert.equal(t.elements['timer-wall-clock'].hidden, false);
+  assert.equal(t.elements['timer-wall-clock'].hidden, true, 'Analog idle draws no digital time');
+  assert.equal(t.els.analogDigital?.textContent || '', '');
+});
+test('v11.8: Hybrid draws the hands and the digital time inside the dial', () => {
+  const t = fixture({ clockFace: 'hybrid' }); t.render();
+  assert.equal(t.els.timerMain.textContent, '');
+  assert.equal(t.elements['timer-wall-clock'].hidden, true);
+  assert.equal(t.els.analogDigital.textContent, '11:50 PM');
 });
 test('idle prediction refreshes, including an armed mode, without changing its plan', () => {
   const t = fixture({ armedNightMode: { durationSeconds: 1320, action: 'sleep' } }); t.facts();

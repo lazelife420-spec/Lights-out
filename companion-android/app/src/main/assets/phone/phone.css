@@ -632,3 +632,39 @@ footer {
 .alarm-plan-row label { font-size: 0.85rem; opacity: 0.8; }
 .alarm-plan-row select { min-height: 40px; }
 .alarm-plan-row button { margin-left: auto; min-height: 40px; }
+
+/* One tap (v11.8): the first thing on the Timer page. */
+.one-tap-card { margin: 0 0 14px; }
+.one-tap-card[hidden] { display: none; }
+.one-tap-btn {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  min-height: 72px; padding: 12px 16px; border: 0; border-radius: 18px; text-align: left; cursor: pointer;
+  color: #120f1f;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.35), transparent 55%),
+    linear-gradient(135deg, #cfc4ff 0%, var(--accent) 50%, #8f7fe0 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 12px 30px rgba(124, 108, 220, 0.3);
+}
+.one-tap-btn:active { transform: scale(0.985); }
+.one-tap-btn:focus-visible { outline: 2px solid #3df5da; outline-offset: 3px; }
+.one-tap-moon {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #1d2a3a, #0b1118 70%);
+  box-shadow: 0 0 18px rgba(0, 209, 178, 0.35);
+}
+.one-tap-moon svg { width: 22px; height: 22px; fill: #64fff0; }
+.one-tap-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.one-tap-text strong { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; }
+.one-tap-text span { font-size: 0.8125rem; font-weight: 550; color: rgba(18, 15, 31, 0.72); }
+.one-tap-scope { margin: 8px 4px 0; font-size: 0.75rem; line-height: 1.45; color: var(--muted, #9aa3b5); }
+@media (prefers-reduced-motion: reduce) { .one-tap-btn:active { transform: none; } }
+
+/* Hybrid: the time in numbers in the lower dial, over the analog face. */
+.analog { position: relative; }
+.analog-time {
+  position: absolute; left: 50%; top: 68%; transform: translateX(-50%);
+  padding: 2px 10px; border-radius: 999px; background: rgba(8, 11, 16, 0.72);
+  color: var(--text); font-size: 1.125rem; font-weight: 500; letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap;
+}
+.analog-time[hidden] { display: none; }

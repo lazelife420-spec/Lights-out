@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install Lights Out on Windows, step by step | Proof Foundry</title>
+  <meta name="description" content="How to download Lights Out, check the file is genuine in 30 seconds, and get past the Windows SmartScreen warning safely. No paid certificate: proof you can check yourself.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06090D">
+  <link rel="canonical" href="https://theprooffoundry.com/lights-out/install.html">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/lights-out-icon.svg">
+  <style>
+    :root { --bg: #06090d; --panel: #0d1219; --panel-2: #111924; --line: #1d2733; --text: #e2ecf5; --muted: #9fb0c2; --accent: #3df5da; --violet: #9b93d6; --amber: #f5b83d; --ok: #23d18b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(ellipse 70% 40% at 15% 0%, rgba(0, 209, 178, 0.10), transparent 70%), var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 880px; margin: 0 auto; padding: 44px 22px 90px; }
+    a { color: var(--accent); }
+    .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+    .back:hover { color: var(--accent); }
+    .eyebrow { display: block; margin-top: 22px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); font-weight: 650; }
+    h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.12; margin: 10px 0 14px; letter-spacing: -.02em; }
+    .lead { font-size: 18px; color: var(--muted); max-width: 64ch; margin: 0 0 22px; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 26px 0 10px; padding: 0; list-style: none; counter-reset: s; }
+    .summary li { counter-increment: s; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: 14px; }
+    .summary li::before { content: counter(s); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: rgba(61, 245, 218, .12); color: var(--accent); font-weight: 700; font-size: 12px; }
+    .summary b { display: block; margin-top: 6px; }
+    .summary span { color: var(--muted); }
+    section.step { margin-top: 46px; padding-top: 22px; border-top: 1px solid var(--line); }
+    h2 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.01em; }
+    h2 .n { color: var(--accent); margin-right: 8px; }
+    .time { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+    h3 { font-size: 16px; margin: 22px 0 8px; }
+    p, li { color: var(--text); }
+    .muted { color: var(--muted); }
+    code { font: .9em ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--panel-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+    .cmd { position: relative; margin: 12px 0; }
+    .cmd pre { margin: 0; padding: 14px 92px 14px 16px; overflow-x: auto; background: #070b10; border: 1px solid var(--line); border-radius: 12px; font: 14px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; color: #c9f7ee; }
+    .cmd button { position: absolute; top: 9px; right: 9px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font: 600 12.5px system-ui, sans-serif; cursor: pointer; }
+    .cmd button:hover { border-color: var(--accent); color: var(--accent); }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 14px 0; }
+    .card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+    .card h3 { margin-top: 0; }
+    .card p { margin: 6px 0 0; font-size: 15px; }
+    .tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: rgba(61, 245, 218, .12); color: var(--accent); vertical-align: 2px; }
+    /* Illustrations: schematic, not screenshots. Labelled as such. */
+    figure { margin: 18px 0; }
+    figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
+    .illo { position: relative; max-width: 560px; border-radius: 6px; overflow: hidden; border: 1px solid #2a3442; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); font-family: "Segoe UI", system-ui, sans-serif; }
+    .illo::after { content: 'Illustration'; position: absolute; top: 8px; right: 10px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+    .ss { background: #1f4e8c; color: #fff; padding: 26px 28px 20px; }
+    .ss h4 { margin: 0 0 14px; font-size: 26px; font-weight: 300; }
+    .ss p { margin: 0 0 10px; color: #fff; font-size: 14.5px; }
+    .ss .link { text-decoration: underline; color: #fff; font-size: 14px; }
+    .ss .hl { outline: 2px dashed var(--amber); outline-offset: 4px; border-radius: 2px; }
+    .ss .rows { margin: 4px 0 12px; font-size: 14px; }
+    .ss .rows div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; }
+    .ss .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+    .ss .btns span { padding: 6px 22px; border: 1px solid rgba(255, 255, 255, .7); font-size: 14px; }
+    .ss .btns .hlb { outline: 2px dashed var(--amber); outline-offset: 3px; }
+    .dl { background: #202326; color: #e8e8e8; padding: 30px 16px 14px; font-size: 14px; }
+    .dl .row { display: flex; align-items: center; gap: 12px; }
+    .dl .warn { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--amber); color: #1a1406; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+    .dl .menu { margin: 10px 0 0 34px; display: inline-flex; flex-direction: column; border: 1px solid #3a3f44; background: #2b2f33; }
+    .dl .menu span { padding: 6px 14px; }
+    .dl .menu .hl { outline: 2px dashed var(--amber); outline-offset: -2px; }
+    .check { list-style: none; padding: 0; margin: 12px 0; }
+    .check li { position: relative; padding-left: 30px; margin: 8px 0; }
+    .check li::before { content: ''; position: absolute; left: 2px; top: 5px; width: 16px; height: 16px; border-radius: 50%; background: rgba(35, 209, 139, .16); box-shadow: inset 0 0 0 1.5px var(--ok); }
+    .check li::after { content: ''; position: absolute; left: 8px; top: 8px; width: 4px; height: 8px; border: solid var(--ok); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .stop { margin: 16px 0; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(255, 92, 122, .4); background: rgba(255, 92, 122, .06); }
+    .stop strong { color: #ff8aa0; }
+    .why { margin: 16px 0; padding: 16px 18px; border-radius: 14px; border: 1px solid rgba(155, 147, 214, .35); background: rgba(155, 147, 214, .06); }
+    .why h3 { margin-top: 0; color: var(--violet); }
+    table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 10px 0; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    details { margin: 10px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    summary { cursor: pointer; font-weight: 600; }
+    footer { margin-top: 60px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">&larr; Lights Out</a>
+    <span class="eyebrow" id="top">Install guide · Windows 10 and 11</span>
+    <h1>Install Lights Out in about two minutes</h1>
+    <p class="lead">Lights Out is free and open source, and it is not signed with a paid Microsoft certificate. So Windows will ask you to confirm once. This page shows exactly what you will see, and how to check the file is really ours before you click anything.</p>
+
+    <ol class="summary" aria-label="The steps">
+      <li><b>Download</b><span>Installer or portable ZIP</span></li>
+      <li><b>Check it is ours</b><span>One command, 30 seconds</span></li>
+      <li><b>Confirm once</b><span>More info, then Run anyway</span></li>
+      <li><b>Two quick choices</b><span>Test Mode is the safe start</span></li>
+    </ol>
+
+    <section class="step" id="download">
+      <h2><span class="n">1</span>Download</h2>
+      <p class="time">About 20 seconds</p>
+      <div class="two">
+        <div class="card">
+          <h3>Installer <span class="tag">Recommended</span></h3>
+          <p><code>Lights-Out-Setup-v&lt;version&gt;.exe</code>. Adds Lights Out to the Start menu and to Settings › Apps. Installs for your Windows account only, so it never asks for an administrator password.</p>
+        </div>
+        <div class="card">
+          <h3>Portable ZIP</h3>
+          <p><code>Lights-Out-Portable-v&lt;version&gt;-win-x64.zip</code>. Extract it to its own folder and run <code>Lights Out.exe</code>. Nothing is installed.</p>
+        </div>
+      </div>
+      <p>Get them from the <a href="./#download">Lights Out download section</a> or the <a href="https://github.com/lazelife420-spec/Lights-out/releases/latest">latest GitHub release</a>. Both list the same files and the same <code>SHA256SUMS.txt</code>.</p>
+    </section>
+
+    <section class="step" id="browser">
+      <h2><span class="n">2</span>If your browser asks to keep the file</h2>
+      <p class="time">Only some browsers, about 10 seconds</p>
+      <p>New files that few people have downloaded yet can get a "not commonly downloaded" note. That is a popularity check, not a virus finding. In Microsoft Edge: open the <strong>…</strong> menu on the download, choose <strong>Keep</strong>, then <strong>Show more</strong> › <strong>Keep anyway</strong>. Chrome has a similar <strong>Keep</strong> choice.</p>
+      <figure>
+        <div class="illo dl" role="img" aria-label="Illustration of a browser download row: a warning that the file is not commonly downloaded, and a menu with Keep highlighted">
+          <div class="row"><span class="warn" aria-hidden="true">!</span><span>Lights-Out-Setup-v&lt;version&gt;.exe isn't commonly downloaded. Make sure you trust it before you open it.</span></div>
+          <div class="menu"><span>Delete</span><span class="hl">Keep</span><span>Report this file as safe</span></div>
+        </div>
+        <figcaption>What to look for. Wording and layout vary by browser version.</figcaption>
+      </figure>
+    </section>
+
+    <section class="step" id="check">
+      <h2><span class="n">3</span>Check the file is ours</h2>
+      <p class="time">About 30 seconds. Do this before you run it.</p>
+      <p>Open <strong>PowerShell</strong> (Start › type "PowerShell"), go to your Downloads folder and print the file's fingerprint:</p>
+      <div class="cmd"><pre id="cmd-hash">cd $HOME\Downloads
+Get-FileHash .\Lights-Out-Setup-v*.exe -Algorithm SHA256</pre><button type="button" data-copy="cmd-hash">Copy</button></div>
+      <p>Compare the long <code>Hash</code> value with the line for the same file in <code>SHA256SUMS.txt</code> on the release page. Every character must match. If it does, your file is byte for byte the one we published.</p>
+      <details>
+        <summary>Go further: check our signature on the checksums</summary>
+        <p>Releases signed with the owner key also carry <code>SHA256SUMS.txt.sig</code>. With Windows 11 or Git for Windows (OpenSSH 8.1 or newer), download <code>allowed_signers</code> from this site, put the three files together and run:</p>
+        <div class="cmd"><pre id="cmd-sig">cmd /c "ssh-keygen -Y verify -f allowed_signers -I lights-out-releases -n file -s SHA256SUMS.txt.sig &lt; SHA256SUMS.txt"</pre><button type="button" data-copy="cmd-sig">Copy</button></div>
+        <p class="muted">"Good signature" means the checksums came from the holder of the Lights Out release key. The full method, including rebuilding from source and comparing, is in <a href="https://github.com/lazelife420-spec/Lights-out/blob/main/docs/VERIFYING_A_RELEASE.md">Verifying a release</a>.</p>
+      </details>
+    </section>
+
+    <section class="step" id="smartscreen">
+      <h2><span class="n">4</span>"Windows protected your PC"</h2>
+      <p class="time">About 15 seconds</p>
+      <p>When you open the installer, Microsoft Defender SmartScreen shows a blue window because the app is new to it and not signed with a paid certificate. Choose <strong>More info</strong>. The window then shows the file name and <strong>Run anyway</strong>.</p>
+      <div class="two">
+        <figure>
+          <div class="illo ss" role="img" aria-label="Illustration of the first SmartScreen window with the More info link highlighted">
+            <h4>Windows protected your PC</h4>
+            <p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p>
+            <span class="link hl">More info</span>
+            <div class="btns"><span>Don't run</span></div>
+          </div>
+          <figcaption>First: choose <strong>More info</strong>.</figcaption>
+        </figure>
+        <figure>
+          <div class="illo ss" role="img" aria-label="Illustration of the SmartScreen window after More info, showing the app file name, Unknown publisher, and Run anyway highlighted">
+            <h4>Windows protected your PC</h4>
+            <div class="rows"><div><span>App:</span><span>Lights-Out-Setup-v&lt;version&gt;.exe</span></div><div><span>Publisher:</span><span>Unknown publisher</span></div></div>
+            <div class="btns"><span class="hlb">Run anyway</span><span>Don't run</span></div>
+          </div>
+          <figcaption>Then check the two lines and choose <strong>Run anyway</strong>.</figcaption>
+        </figure>
+      </div>
+      <h3>Before you press Run anyway</h3>
+      <ul class="check">
+        <li><strong>App</strong> is exactly <code>Lights-Out-Setup-v&lt;version&gt;.exe</code> (or <code>Lights Out.exe</code> for the portable copy).</li>
+        <li><strong>Publisher</strong> says <em>Unknown publisher</em>. That is expected: we do not buy a certificate, so no company name appears.</li>
+        <li>Your fingerprint from step 3 matched <code>SHA256SUMS.txt</code>.</li>
+      </ul>
+      <div class="stop"><strong>Stop if anything else shows up</strong>: a different file name, a publisher name you were not expecting, or a fingerprint that does not match. Delete the file and <a href="https://github.com/lazelife420-spec/Lights-out/issues/new/choose">tell us</a>. We would rather hear about it than have you guess.</div>
+      <div class="why">
+        <h3>Why not just buy a certificate?</h3>
+        <p>A code-signing certificate proves someone paid a company to vouch for a name. It says nothing about what the program does. We chose proof you can check yourself: the fingerprint above, our own signature on the checksums, a build anyone can repeat from the public source, and a <a href="trust.html">trust page</a> that lists every connection and power action the app can make, tied to the code by tests. SmartScreen's warning tends to fade as more people download a release, but we make no promise about Microsoft's reputation system.</p>
+      </div>
+      <details>
+        <summary>Using the portable ZIP? You can skip the blue window</summary>
+        <p>After the fingerprint matches, right-click the ZIP › <strong>Properties</strong> › tick <strong>Unblock</strong> › OK, then extract it. Windows then treats the extracted files as ones you chose to trust, and usually does not show SmartScreen for <code>Lights Out.exe</code>.</p>
+      </details>
+    </section>
+
+    <section class="step" id="installer">
+      <h2><span class="n">5</span>The installer</h2>
+      <p class="time">About 20 seconds</p>
+      <table>
+        <tr><th>Where it goes</th><td><code>%LOCALAPPDATA%\Programs\Lights Out</code>, for your account only. No administrator prompt.</td></tr>
+        <tr><th>What it adds</th><td>A Start menu shortcut, an entry in Settings › Apps, and nothing that starts at login unless you turn on Run at login later.</td></tr>
+        <tr><th>Uninstall</th><td>Settings › Apps › Lights Out › Uninstall. It removes exactly what it installed. Your settings and receipts stay in your Windows profile, so a reinstall picks up where you left off.</td></tr>
+      </table>
+    </section>
+
+    <section class="step" id="first-run">
+      <h2><span class="n">6</span>First launch: two quick choices</h2>
+      <p class="time">Under a minute</p>
+      <p>Lights Out opens idle. Nothing starts and nothing powers off until you say so. It asks two things:</p>
+      <ol>
+        <li><strong>What "Put the house to bed" does</strong>: whether this PC sleeps, shuts down or locks, and after how long.</li>
+        <li><strong>Test Mode or Real</strong>. Pick Test Mode for the first night: the whole run plays out and leaves a receipt, but nothing powers off and no lights or Wi-Fi change.</li>
+      </ol>
+      <p>Then the <strong>Your first night</strong> guide on the Timer screen walks you through a 1-minute rehearsal, connecting lights and Wi-Fi if you want them, and checking the receipt in the morning.</p>
+    </section>
+
+    <section class="step" id="help">
+      <h2>If something is different</h2>
+      <details>
+        <summary>There is no Run anyway button</summary>
+        <p>Your PC is probably managed by work or school, or SmartScreen is set to block unrecognized apps. Ask whoever manages the PC, or use a personal PC. Please don't turn SmartScreen off for this.</p>
+      </details>
+      <details>
+        <summary>My antivirus flagged the file</summary>
+        <p>First check the fingerprint (step 3). If it matches and your antivirus still objects, <a href="https://github.com/lazelife420-spec/Lights-out/issues/new/choose">open an issue</a> with the antivirus name and the fingerprint. Lights Out can shut down your PC by design, and some tools react to that.</p>
+      </details>
+      <details>
+        <summary>The fingerprint does not match</summary>
+        <p>Do not run the file. Download it again from the release page. If it still does not match, tell us at once.</p>
+      </details>
+    </section>
+
+    <footer>Lights Out by The Proof Foundry · MIT licensed · <a href="trust.html">What Lights Out does to your network and power</a> · <a href="https://github.com/lazelife420-spec/Lights-out">Source</a></footer>
+  </main>
+  <script>
+    document.querySelectorAll('button[data-copy]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var text = document.getElementById(btn.getAttribute('data-copy')).textContent;
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
