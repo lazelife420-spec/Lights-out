@@ -225,6 +225,7 @@ function isLoopbackWebhook(config) {
 function setupProblem(wifiGuard) {
   const config = wifiGuard || {};
   if (config.provider === 'adapter') return 'Wi-Fi timers need a router or webhook in Wi-Fi Guard, not this PC\u2019s Wi-Fi adapter';
+  if (config.provider === 'tplink') return 'TP-Link routers cannot confirm a block; use the Custom webhook in Wi-Fi Guard';
   if (!TIMER_PROVIDERS.includes(config.provider)) return 'Wi-Fi Guard has no router or webhook set up';
   if (config.configured === false) return 'Wi-Fi Guard is not set up';
   return null;

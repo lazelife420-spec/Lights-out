@@ -234,7 +234,7 @@ windowReady.then(async mainWindow => {
     await armMode('quick-sleep');
     const unavailable = await evaluate(\`(async () => {
       document.querySelector('[data-ns-tab="modes"]').click();
-      document.querySelector('.nm-card[data-mode-id="quiet-house"]').click();
+      document.querySelector('.nm-card[data-mode-id="school-night"]').click();
       await new Promise(resolve => setTimeout(resolve, 50));
       return {
         armed: state.armedNightMode,
@@ -244,7 +244,7 @@ windowReady.then(async mainWindow => {
     })()\`);
     assert(unavailable.armed === null, 'prior ready mode stayed armed');
     assert(unavailable.disabled === true, 'unavailable action is enabled');
-    assert(unavailable.status.includes('Whole house'), 'honest reason missing');
+    assert(unavailable.status.includes('Wi-Fi timers'), 'honest reason missing');
   });
 
   await cancelEverything();

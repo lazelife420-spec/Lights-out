@@ -2857,7 +2857,7 @@ check('P08 Devices: host strip, honest family control, live signals', () => {
   assert(liveSets.length === 1 && /function noteWifiGuardLive\(blocked\) \{\s*window\.wifiGuardLive = \{ blocked: Boolean\(blocked\), at: Date\.now\(\) \};/.test(rendererOnly), 'wifiGuardLive is written only by noteWifiGuardLive');
   const noteCalls = [...rendererSrc.matchAll(/^.*noteWifiGuardLive\((?!blocked\)).*$/gm)].map(m => m[0].trim());
   for (const line of noteCalls) {
-    assert(/^noteWifiGuardLive\(data\.blocked\);$|^if \(result\?\.success\) noteWifiGuardLive\((true|false)\);$|^if \(restored\) noteWifiGuardLive\(false\);$/.test(line), `noteWifiGuardLive only from the event or a real success: ${line}`);
+    assert(/^noteWifiGuardLive\(data\.blocked\);$|^if \(result\?\.success\) noteWifiGuardLive\((true|false)\);$|^if \(result\?\.success && result\.confirmed !== false\) noteWifiGuardLive\(true\);$|^if \(restored\) noteWifiGuardLive\(false\);$/.test(line), `noteWifiGuardLive only from the event or a real success: ${line}`);
   }
   assertMatch(rendererOnly, /api\.onWifiGuardStatus\?\.\(data => \{[\s\S]*?noteWifiGuardLive\(data\.blocked\);/, 'the wifi-guard-status event feeds the live row');
   assertMatch(rendererOnly, /if \(r\?\.success\) \{\s*restored = true;/, 'Restore succeeds only on a real success');
@@ -3920,7 +3920,7 @@ const nightModesSrc = fs.readFileSync(path.join(root, 'nightModes.js'), 'utf8');
 
 check('night-modes: module exists and exports catalogue', () => {
   assert(mainSrc.includes("require('./nightModes')"), 'nightModes not required in main');
-  assertMatch(nightModesSrc, /function getCatalogue\(\)/, 'getCatalogue missing');
+  assertMatch(nightModesSrc, /function getCatalogue\(/, 'getCatalogue missing');
   assertMatch(nightModesSrc, /function resolveForExecution\(/, 'resolveForExecution missing');
   assertMatch(nightModesSrc, /function validateMode\(/, 'validateMode missing');
 });
@@ -3935,15 +3935,17 @@ check('night-modes: six built-in modes with unique IDs', () => {
 });
 
 check('night-modes: disabled modes have honest unavailability reasons', () => {
-  assertMatch(nightModesSrc, /quiet-house[\s\S]*?status: 'coming_soon'/s, 'quiet-house not marked coming_soon');
-  assertMatch(nightModesSrc, /school-night[\s\S]*?status: 'needs_router_setup'/s, 'school-night not marked needs_router_setup');
-  assertMatch(nightModesSrc, /Use Whole house at the top of Modes/, 'quiet-house reason must point to Whole house');
-  assertMatch(nightModesSrc, /router-level Wi-Fi control/, 'school-night reason missing');
+  // Quiet House is ready; School Night is ready only once Wi-Fi timers are
+  // (availabilityFor), and says what to set up.
+  assertMatch(nightModesSrc, /id: 'quiet-house'[\s\S]*?status: 'ready'/s, 'quiet-house not ready');
+  assertMatch(nightModesSrc, /wifiRequired: true/, 'school-night must require Wi-Fi timers');
+  assertMatch(nightModesSrc, /status: 'needs_router_setup'/, 'school-night has no setup status');
+  assertMatch(nightModesSrc, /Needs Wi-Fi timers: set up Wi-Fi Guard/, 'school-night reason missing');
   // UI-R3 Fire 08: the browser-preview fallback catalogue carries the same
   // reasons word for word (the two catalogues cannot drift apart).
   const catalogueReasons = [...nightModesSrc.matchAll(/reason: '([^']+)'/g)].map(m => m[1]);
   const fallbackReasons = [...rendererSrc.matchAll(/availability: \{ supported: false, reason: '([^']+)' \}/g)].map(m => m[1]);
-  assert(catalogueReasons.length === 2 && JSON.stringify(fallbackReasons) === JSON.stringify(catalogueReasons), `fallback reasons match nightModes.js (${fallbackReasons.join(' | ')})`);
+  assert(catalogueReasons.length === 1 && JSON.stringify(fallbackReasons) === JSON.stringify(catalogueReasons), `fallback reasons match nightModes.js (${fallbackReasons.join(' | ')})`);
   assert(!/not yet supported|Multi-device control/.test(nightModesSrc + rendererSrc), 'no shelf reason denies multi-device control');
 });
 

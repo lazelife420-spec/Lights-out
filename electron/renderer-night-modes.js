@@ -750,6 +750,23 @@ async function loadNightModes() {
   }
 }
 
+// One line from main's step report: "Quiet House: lights done · Wi-Fi blocked
+// from 21:31 until 07:00 by a Wi-Fi timer · websites left as they are".
+function describeHouseSteps(data) {
+  if (!data || typeof data !== 'object' || !data.steps || typeof data.steps !== 'object') return '';
+  const label = { lights: 'Lights', wifi: 'Wi-Fi', sites: 'Websites' };
+  const parts = [];
+  for (const key of ['lights', 'wifi', 'sites']) {
+    const step = data.steps[key];
+    if (!step || typeof step.status !== 'string') continue;
+    const reason = typeof step.reason === 'string' && step.reason ? step.reason : '';
+    if (step.status === 'skipped' && /^left as/.test(reason)) continue;
+    const verb = { done: 'set', scheduled: '', skipped: 'skipped', failed: 'failed' }[step.status] ?? step.status;
+    parts.push(`${label[key]}${verb ? ` ${verb}` : ''}${reason ? `: ${reason}` : ''}`);
+  }
+  return parts.length ? `${String(data.title || 'Mode')}: ${parts.join(' · ')}` : '';
+}
+
 async function initNightModes() {
   // Once-guard: set before the first await so a second call never re-binds.
   if (!nmWired) {
@@ -763,6 +780,13 @@ async function initNightModes() {
     });
     const useBtn = document.getElementById('nm-btn-use-tonight');
     if (useBtn) useBtn.addEventListener('click', useTonight);
+    // Quiet House and School Night: what their house settings really did.
+    if (typeof window !== 'undefined' && window.api && typeof window.api.onNightModeHouse === 'function') {
+      window.api.onNightModeHouse(data => {
+        const text = describeHouseSteps(data);
+        if (text && typeof window.notify === 'function') window.notify(text, data.steps && Object.values(data.steps).some(step => step.status === 'failed') ? 'warning' : 'info', 10000);
+      });
+    }
   }
   await loadNightModes();
 }
@@ -773,4 +797,5 @@ if (typeof window !== 'undefined') {
   window.initNightModes = initNightModes;
   window.renderDetailTruth = renderDetailTruth;
   window.formatDuration = formatDuration;
+  window.describeHouseSteps = describeHouseSteps;
 }

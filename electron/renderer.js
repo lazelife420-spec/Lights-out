@@ -17,8 +17,8 @@ const fallbackApi = (() => {
     { id: 'lights-down', version: 1, title: 'Lights Down', subtitle: 'A guided ritual, then sleep this PC.', artworkId: 'lights-down', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 2700, action: 'sleep', ritualId: 'standard' } },
     { id: 'movie-wind-down', version: 1, title: 'Movie Wind-Down', subtitle: 'Finish watching, then let this PC sleep.', artworkId: 'movie-wind-down', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 5400, action: 'sleep', ritualId: 'standard' } },
     { id: 'full-shutdown', version: 1, title: 'Full Shutdown', subtitle: 'A guided ritual, then shut down this PC.', artworkId: 'full-shutdown', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 3600, action: 'shutdown', ritualId: 'standard' } },
-    { id: 'quiet-house', version: 1, title: 'Quiet House', subtitle: 'Silence networked devices and settle the house.', artworkId: 'quiet-house', status: 'coming_soon', availability: { supported: false, reason: 'Use Whole house at the top of Modes: one tap sets the lights, Wi-Fi Guard and the timer.' }, timer: { durationSeconds: 1800, action: 'sleep', ritualId: 'none' } },
-    { id: 'school-night', version: 1, title: 'School Night', subtitle: 'Scheduled shutdown with content blocking.', artworkId: 'school-night', status: 'needs_router_setup', availability: { supported: false, reason: 'Needs router-level Wi-Fi control that is qualified for whole-house use. Today Wi-Fi Guard is experimental.' }, timer: { durationSeconds: 1800, action: 'shutdown', ritualId: 'standard' } }
+    { id: 'quiet-house', version: 2, title: 'Quiet House', subtitle: 'Night lights, Wi-Fi off for the house until 7:00, then sleep this PC.', artworkId: 'quiet-house', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 1800, action: 'sleep', ritualId: 'none' } },
+    { id: 'school-night', version: 2, title: 'School Night', subtitle: 'Guided wind-down, distracting sites blocked, the kids\' Wi-Fi off until 7:00, then shut down.', artworkId: 'school-night', status: 'needs_router_setup', availability: { supported: false, reason: 'Needs Wi-Fi timers: set up Wi-Fi Guard with a Netgear or ASUS router or a webhook, add the devices, and turn on Run Wi-Fi timers in Schedule.' }, timer: { durationSeconds: 1800, action: 'shutdown', ritualId: 'standard' } }
   ];
 
   function emit(type, extra = {}) {
@@ -5171,8 +5171,10 @@ if (els.btnWifiBlockTest) {
         return;
       }
       const result = await api.wifiGuardBlock?.();
-      if (result?.success) noteWifiGuardLive(true);
-      els.wifiTestResult.textContent = result.success ? 'Blocked!' : `Failed: ${result.error}`;
+      const confirmed = result?.success && result.confirmed !== false;
+      if (result?.success && result.confirmed !== false) noteWifiGuardLive(true);
+      els.wifiTestResult.textContent = confirmed ? `Blocked, confirmed by the router${result.note ? ` · ${result.note}` : ''}`
+        : result?.success ? `Accepted, not confirmed${result.note ? ` · ${result.note}` : ''}` : `Failed: ${result.error}`;
       els.wifiTestResult.style.color = result.success ? '#4caf50' : '#ff4d4d';
     } catch { els.wifiTestResult.textContent = 'Error'; }
   });
@@ -5196,6 +5198,12 @@ api.onWifiGuardStatus?.(data => {
   // A failed provider result must never be presented as restored internet.
   if (data.success === false || data.recoveryRequired) {
     notify(data.error || 'Wi-Fi Guard restoration is unconfirmed. Use Restore internet before a power action.', 'error');
+    return;
+  }
+  // The router took the block but could not show it for every device (or a
+  // webhook did not say so): never presented as blocked.
+  if (data.unconfirmed) {
+    notify(data.note || 'Wi-Fi Guard: the block was accepted but not confirmed for every device.', 'warning');
     return;
   }
   // A real event from main: the only push source for the Devices 'Right now' row.

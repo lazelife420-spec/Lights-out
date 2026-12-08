@@ -133,6 +133,7 @@
       "idempotencyRegistry.js",
       "watchdog.js",
       "wifiGuard.js",
+      "routerDrivers.js",
       "wifiGuardLifecycle.js",
       "contentBlocker.js",
       "accountability.js",

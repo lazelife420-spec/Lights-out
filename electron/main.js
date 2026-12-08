@@ -1105,7 +1105,104 @@ function resolveTimerProfileIdentity(profileId, source, origin) {
 }
 
 // Delegate to nightModes module (single source of truth for canonical resolution).
-const resolveNightModeStart = nightModes.resolveNightModeStart;
+// Mode availability can depend on this PC's Wi-Fi timers (School Night).
+const resolveNightModeStart = options => nightModes.resolveNightModeStart(options, nightModeContext());
+
+// What Modes with house settings can use on this PC now (nightModes.js).
+// Wi-Fi timers are ready when Run Wi-Fi timers is on, Wi-Fi Guard uses a
+// router or webhook that can confirm a block, and it has devices.
+function nightModeContext() {
+  const config = settingsStore.getSection('wifiGuard') || {};
+  let problem = null;
+  if (config.enabled !== true) problem = 'Wi-Fi Guard is off';
+  else if (!houseModes.wifiReady(config)) problem = wifiTimers.setupProblem(config) || 'Wi-Fi Guard needs a Netgear or ASUS router or a webhook';
+  else if (!(config.deviceMacs || []).some(mac => wifiTimers.macKey(mac))) problem = 'Wi-Fi Guard has no devices';
+  else if (config.runTimers !== true) problem = 'Run Wi-Fi timers is off';
+  return { wifiTimersReady: problem === null, wifiProblem: problem };
+}
+
+// A Mode's house settings (nightModes.js `house`), applied only after its run
+// really started: lights through applyScene with the QA rule, Wi-Fi as a
+// one-time Wi-Fi timer until the mode's morning time (it stays on the router
+// with the PC off and ends by itself), sites through the content blocker for
+// this run. Test Mode and QA launches never change the network or the hosts
+// file. Every step is reported, never assumed.
+// A Mode with house settings (Quiet House, School Night) applies them only
+// once its run really started (startTimer's two success paths).
+function afterModeStart(options, nmIdentity) {
+  if (!nmIdentity || !nmIdentity.nightModeId) return;
+  const dryRun = typeof options.dryRun === 'boolean' ? options.dryRun : undefined;
+  const remote = ['phone', 'family', 'remote'].includes(options.origin) || options.source === 'remote';
+  applyNightModeHouse(nmIdentity.nightModeId, { dryRun, remote })
+    .catch(error => writeStartupLog('Mode house settings failed', { message: error && error.message }));
+}
+
+async function applyNightModeHouse(modeId, { dryRun: requestedDryRun, remote = false } = {}) {
+  const ctx = nightModeContext();
+  const mode = nightModes.getById(modeId, ctx);
+  if (!mode || !mode.house || !nightModes.isAvailable(mode)) return null;
+  const dryRun = typeof requestedDryRun === 'boolean' ? requestedDryRun : Boolean((settingsStore.getSection('app') || {}).dryRun);
+  const qaLaunch = Boolean(QA_POWER_LOCK || INSTALLER_QA_MODE);
+  const steps = { lights: { status: 'skipped', reason: 'left as they are' }, wifi: { status: 'skipped', reason: 'left as it is' }, sites: { status: 'skipped', reason: 'left as they are' } };
+  if (mode.house.wifiUntil) {
+    const config = settingsStore.getSection('wifiGuard') || {};
+    if (!ctx.wifiTimersReady) steps.wifi = { status: 'skipped', reason: ctx.wifiProblem };
+    else if (qaLaunch) steps.wifi = { status: 'skipped', reason: 'a QA launch never changes the network' };
+    else if (dryRun) steps.wifi = { status: 'skipped', reason: 'Test Mode keeps Wi-Fi on' };
+    else {
+      const planned = nightModes.houseWifiTimer(mode, new Date(), config.deviceMacs || []);
+      if (!planned.ok) steps.wifi = { status: 'skipped', reason: planned.reason };
+      else {
+        const others = wifiTimers.validateTimers(config.timers).timers.filter(timer => timer.id !== planned.timer.id);
+        // Never push out one of the owner's own timers to make room.
+        const checked = others.length >= wifiTimers.MAX_TIMERS
+          ? { ok: false, error: `there are already ${wifiTimers.MAX_TIMERS} Wi-Fi timers` }
+          : wifiTimers.checkTimersForSave([...others, planned.timer]);
+        if (!checked.ok) steps.wifi = { status: 'failed', reason: checked.error };
+        else {
+          try {
+            settingsStore.updateSection('wifiGuard', { timers: checked.timers }, { requireSave: true });
+            steps.wifi = { status: 'scheduled', reason: `blocked from ${planned.timer.start} until ${planned.timer.end} by a Wi-Fi timer` };
+            if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-timer-outcome');
+          } catch {
+            steps.wifi = { status: 'failed', reason: 'Lights Out could not save the Wi-Fi timer' };
+          }
+        }
+      }
+    }
+  }
+  if (mode.house.contentBlock) {
+    if (qaLaunch || dryRun || remote) {
+      // The hosts file change can ask for administrator rights on this PC;
+      // never pop that up on an unattended PC from the phone.
+      steps.sites = { status: 'skipped', reason: qaLaunch ? 'a QA launch never changes the hosts file' : dryRun ? 'Test Mode leaves websites alone' : 'website blocking starts only from this PC' };
+    }
+    else {
+      const cbConfig = settingsStore.getSection('contentBlocker') || {};
+      const sites = (cbConfig.useDefault !== false) ? contentBlocker.DEFAULT_BLOCKLIST : (cbConfig.blocklist || []);
+      try {
+        const result = await contentBlocker.blockSites(sites);
+        if (result && result.success) { windDownChanges.modeContentBlock = true; steps.sites = { status: 'done', reason: `${result.sites} sites blocked` }; }
+        else steps.sites = { status: 'failed', reason: 'Windows did not let Lights Out change the hosts file' };
+      } catch { steps.sites = { status: 'failed', reason: 'the website block failed' }; }
+    }
+  }
+  if (mode.house.lights) {
+    const lights = smartLights.getConfig();
+    if (!(lights.enabled && lights.provider && lights.provider !== 'none')) steps.lights = { status: 'skipped', reason: 'smart lights are not set up' };
+    else {
+      try {
+        const result = await lightControl.applyScene(mode.house.lights, savedLightScenes(), { realLightsAllowed: !qaLaunch });
+        steps.lights = result && (result.success || result.code === 'NOTHING_TO_CHANGE')
+          ? { status: 'done', reason: result.message || null }
+          : { status: 'failed', reason: (result && result.message) || 'the lights did not confirm' };
+      } catch { steps.lights = { status: 'failed', reason: 'the light command failed' }; }
+    }
+  }
+  writeStartupLog('Mode house settings', { mode: mode.id, lights: steps.lights.status, wifi: steps.wifi.status, sites: steps.sites.status });
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('night-mode-house', { id: mode.id, title: mode.title, steps });
+  return steps;
+}
 
 // A guided ritual counts as an active run only until its timer step hands off
 // to a countdown. From then on the countdown itself (timerState) is the run.
@@ -1224,6 +1321,7 @@ function startTimer(input, legacyAction, routineOccurrenceKey = null) {
         error: 'The guided ritual could not start its countdown. Nothing is running.'
       };
     }
+    afterModeStart(options, nmIdentity);
     return { success: true, ritualStarted: true };
   }
 
@@ -1239,7 +1337,9 @@ function startTimer(input, legacyAction, routineOccurrenceKey = null) {
   }
 
   // Direct countdown: canonical Night Mode (ritualId: none) or no mode at all.
-  return beginValidatedCountdown(options, identity, nmIdentity);
+  const begun = beginValidatedCountdown(options, identity, nmIdentity);
+  if (begun && begun.success) afterModeStart(options, nmIdentity);
+  return begun;
 }
 
 // Quick starts with nobody looking at the main window (tray items, global
@@ -1895,7 +1995,7 @@ function playLastLightRitual(dryRun, runLastLight = null) {
 // it paused whatever the user was playing. Removing the Night Light value when
 // this app never set it could likewise switch off the user's own Night Light.
 // mediaPause holds this run's pause attempt (resolves to { count }).
-const windDownChanges = { mediaPause: null, nightLightAttempt: null, wifiSession: null, lockoutApplied: false };
+const windDownChanges = { mediaPause: null, nightLightAttempt: null, wifiSession: null, lockoutApplied: false, modeContentBlock: false };
 
 // Appearance > Opacity (customization.opacity), the value a run's end and
 // First Light return the window to, instead of a hard-coded 1.
@@ -2049,8 +2149,10 @@ function restoreAfterTimer({ reason = 'cancel' } = {}) {
   // Unblock distracting websites -- but not if a recurring schedule
   // (independent of this timer) still wants them blocked right now.
   const cbConfig = settingsStore.getSection('contentBlocker');
-  if (!(typeof timerState !== 'undefined' && timerState.dryRun) && cbConfig && cbConfig.enabled && cbConfig.unblockOnComplete !== false) {
-    if (!contentBlocker.isAnyScheduleActive(cbConfig.schedules, new Date())) {
+  const modeBlocked = windDownChanges.modeContentBlock === true;
+  windDownChanges.modeContentBlock = false;
+  if (!(typeof timerState !== 'undefined' && timerState.dryRun) && ((cbConfig && cbConfig.enabled && cbConfig.unblockOnComplete !== false) || modeBlocked)) {
+    if (!contentBlocker.isAnyScheduleActive((cbConfig && cbConfig.schedules) || [], new Date())) {
       contentBlocker.unblockSites().catch(() => {});
     }
   }
@@ -2579,7 +2681,7 @@ function handleCompanionMessage(msg, client, v3Context = null) {
           resolveV3Rejected(ritualActive ? REASON.RITUAL_ACTIVE : REASON.NOT_IDLE);
           break;
         }
-        const resolution = nightModes.resolveForExecution(msg.nightModeId);
+        const resolution = nightModes.resolveForExecution(msg.nightModeId, nightModeContext());
         if (!resolution.success) {
           const exists = Boolean(nightModes.getById(msg.nightModeId));
           resolveV3Rejected(exists ? REASON.MODE_UNAVAILABLE : REASON.MODE_UNKNOWN);
@@ -2646,7 +2748,7 @@ function handleCompanionMessage(msg, client, v3Context = null) {
       }
       case 'getNightModes':
         if (client) {
-          const nmCatalogue = nightModes.getCatalogue();
+          const nmCatalogue = nightModes.getCatalogue(nightModeContext());
           if (msg.correlationId) {
             companion.sendToClient(client, { type: 'nightModes', modes: nmCatalogue, correlationId: msg.correlationId });
           } else {
@@ -4146,18 +4248,18 @@ ipcMain.handle('proof-timeline-export', async () => {
 });
 // Night Modes IPC.
 ipcMain.handle('get-night-modes-catalogue', async () => {
-  return nightModes.getCatalogue();
+  return nightModes.getCatalogue(nightModeContext());
 });
 ipcMain.handle('get-night-mode', async (e, id) => {
-  return nightModes.getById(id);
+  return nightModes.getById(id, nightModeContext());
 });
 ipcMain.handle('resolve-night-mode', async (e, nightModeId) => {
-  return nightModes.resolveForExecution(nightModeId);
+  return nightModes.resolveForExecution(nightModeId, nightModeContext());
 });
 // "Use Tonight" — resolves the mode and returns canonical timer options
 // without starting anything. The renderer loads these into the lobby.
 ipcMain.handle('use-night-mode-tonight', async (e, nightModeId) => {
-  const resolution = nightModes.resolveForExecution(nightModeId);
+  const resolution = nightModes.resolveForExecution(nightModeId, nightModeContext());
   if (!resolution.success) return resolution;
   // Return resolved options for the renderer to display in lobby.
   // The timer is NOT started here — selection remains inert.

@@ -2002,13 +2002,13 @@
               <select id="sel-wifi-provider">
                 <option value="firewall" disabled>Windows Firewall — unavailable for other devices</option>
                 <option value="adapter">WiFi Adapter (disable entirely)</option>
-                <option value="tplink">TP-Link Router</option>
-                <option value="asus">ASUS Router</option>
                 <option value="netgear">Netgear Router</option>
+                <option value="asus">ASUS Router</option>
+                <option value="tplink">TP-Link Router (not supported: use Custom Webhook)</option>
                 <option value="webhook">Custom Webhook</option>
               </select>
               <small class="help-text">
-                Router integrations are model-dependent and experimental. Webhook is the most explicit integration. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.
+                Netgear and ASUS use the router's own local API, and Lights Out says "blocked" only when the router confirms it. TP-Link has no single API Lights Out can confirm, so use the Custom Webhook (for example Home Assistant) for it. Webhook says "blocked" only when it answers {"blocked": true}. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.
               </small>
             </div>
 
