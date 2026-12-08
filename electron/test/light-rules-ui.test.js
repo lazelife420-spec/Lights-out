@@ -155,7 +155,7 @@ test('the page writes user text with textContent, markup only from loGlyph, and 
   for (const line of markup) assert.match(line, /\.innerHTML\s*=\s*loGlyph\('(?:edit|trash)'\);/);
   assert.ok(!/insertAdjacentHTML|outerHTML|document\.write/.test(src));
   const calls = new Set([...src.matchAll(/\bapi\.([a-zA-Z]+)/g)].map(m => m[1]));
-  assert.deepEqual([...calls].sort(), ['getCalendarSettings', 'getLightRules', 'listLightScenes', 'listLights', 'onLightRuleOutcome', 'saveLightRules', 'saveSunLocation', 'setRunLightRules']);
+  assert.deepEqual([...calls].sort(), ['getCalendarSettings', 'getHueBridgeRules', 'getLightRules', 'listLightScenes', 'listLights', 'onHueBridgeRulesStatus', 'onLightRuleOutcome', 'saveLightRules', 'saveSunLocation', 'setHueBridgeRules', 'setRunLightRules']);
 });
 
 test('queued rule saves build their list from the rules the previous save left', () => {

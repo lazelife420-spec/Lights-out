@@ -263,3 +263,13 @@ body[data-theme="dawn"] .lr-section .lr-delete.is-confirming {
 .lr-card-time--sun { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .lr-card-time--sun .lr-card-hm { font-size: 14px; }
 .lr-card-time--sun .lr-card-ampm { margin: 0; white-space: nowrap; }
+
+/* Also on the Hue Bridge: what the bridge confirmed. */
+.lr-bridge-status {
+  margin: 4px 0 10px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-secondary, #a8b3c7);
+}
+.lr-bridge-status[data-tone="warn"] { color: var(--accent-amber); }
+.lr-bridge-status[hidden] { display: none; }

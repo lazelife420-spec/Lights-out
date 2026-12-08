@@ -64,9 +64,9 @@ check('resolveForExecution returns canonical timer options for quick-sleep', () 
 check('resolveForExecution rejects disabled modes', () => {
   const nm = require(path.join(electronRoot, 'nightModes.js'));
   const r1 = nm.resolveForExecution('quiet-house');
-  assert(!r1.success, 'quiet-house should not resolve');
+  assert(r1.success, 'quiet-house should resolve');
   const r2 = nm.resolveForExecution('school-night');
-  assert(!r2.success, 'school-night should not resolve');
+  assert(!r2.success, 'school-night should not resolve without Wi-Fi timers');
 });
 
 check('resolveForExecution rejects unknown mode IDs', () => {

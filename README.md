@@ -48,9 +48,11 @@ cancel.
 ### Free. Local. No account.
 
 - **No account.** Nothing to sign up for.
-- **No subscription.** Everything in the current release is free, and nothing
-  that ships free becomes paid. Lights Out Pro, planned after v11.7.0, is a
-  one-time $19 key for new extras ([pricing](docs/PRICING.md)).
+- **No subscription.** Everything in v11.7.0 is free. After it, whole-house
+  Modes, the nightly proof timeline, Wi-Fi off-times by device and sunset light
+  rules become Lights Out Pro, a one-time $19 key, for new users; if you use
+  v11.7.0 before Pro opens, you keep them with a free founder key. The core
+  stays free for everyone ([pricing](docs/PRICING.md)).
 - **No ads. No telemetry.** Your data stays on your machine.
 - **No cloud.** Receipts and settings live in `AppData`, never a server.
 
@@ -188,6 +190,33 @@ system calls from the Electron main process, not as a separate app.) See
   Schedule start around the ring to move it for **Tonight only** or **Every
   time** (up to 6 hours, never into the past). Reduced motion turns the
   animation off. *(On `main`, coming in v11.7.0.)*
+- **Whole-house Modes** - one tap sets lights, Wi-Fi Guard and the timer
+  together. **Quiet House** (night lights, the house's Wi-Fi Guard devices off
+  until 07:00, then this PC sleeps) and **School Night** (guided wind-down,
+  distracting sites blocked, the kids' Wi-Fi off until 07:00, then shut down)
+  are built in. Test Mode never changes Wi-Fi or the hosts file.
+  *(v11.7.0.)*
+- **Wi-Fi timers** (off by default, not yet qualified on a real router) - block
+  chosen devices for a window through your router or webhook and give Wi-Fi back
+  at the end, even with this PC off. **By device** lists each device's off-times
+  under a name you choose. Wi-Fi Guard says "blocked" only when the router
+  confirms it (Netgear, ASUS, Hitron, or a webhook that answers
+  `{"blocked": true}`). See [docs/WIFI_TIMERS_V1.md](docs/WIFI_TIMERS_V1.md) and
+  [docs/WIFI_GUARD_ROUTERS.md](docs/WIFI_GUARD_ROUTERS.md). *(v11.7.0.)*
+- **Nightly proof** - one signed, chained receipt per night (timer runs, lights
+  off, Wi-Fi blocked and restored, rules run or missed) that anyone can check
+  offline. It states its limits: Windows power outcomes stay unverified. See
+  [docs/NIGHTLY_PROOF_V1.md](docs/NIGHTLY_PROOF_V1.md). *(v11.7.0.)*
+- **Still here? and weekly recap** - an optional pause when you are still using
+  the PC as a run enters its last minute, and a weekly recap of nights, missed
+  runs and streak. On Android the running Timer shows on the lock screen.
+  *(v11.7.0.)*
+- **Hue Bridge rules and calendar sign-in** - **Also on the Hue Bridge** keeps
+  weekly and one-time light rules on the bridge so Hue lights go out with the PC
+  off. **Sign in with Google / Microsoft** reads your own calendar read-only once
+  the owner registers the app IDs
+  ([docs/CALENDAR_SIGN_IN_SETUP.md](docs/CALENDAR_SIGN_IN_SETUP.md)).
+  *(v11.7.0.)*
 - **Wind-down phase** - ambient visuals (fireplace, rain, starfield, aurora),
   warm color shift, and optional Night Light / media pause.
 - **Stateful settings** - everything persists to `userData\settings.json` and is
