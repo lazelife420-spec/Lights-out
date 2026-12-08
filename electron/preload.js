@@ -309,6 +309,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   exportReceipts: () => ipcRenderer.invoke('export-receipts'),
   clearReceipts: () => ipcRenderer.invoke('clear-receipts'),
   eraseHistory: (options) => ipcRenderer.invoke('erase-history', options),
+  armAfterMedia: (request) => ipcRenderer.invoke('arm-after-media', request),
+  cancelAfterMedia: () => ipcRenderer.invoke('cancel-after-media'),
+  getAfterMedia: () => ipcRenderer.invoke('get-after-media'),
+  onAfterMedia: (callback) => { ipcRenderer.on('after-media', (_event, status) => callback(status)); },
   getReceiptStats: () => ipcRenderer.invoke('get-receipt-stats'),
   // Nightly proof timeline (signed per night, checkable offline)
   listProofTimeline: (limit) => ipcRenderer.invoke('proof-timeline-list', limit),

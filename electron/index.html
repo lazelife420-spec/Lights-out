@@ -467,6 +467,22 @@
             </div>
             <p class="plan-help" id="plan-quick-note">Uses the ending above; replaces the selected mode.</p>
           </div>
+          <!-- After this video (renderer-after-video.js, afterMedia.js): wait for
+               the media playing now to stop, then start a short timer. -->
+          <div class="plan-field plan-after-video" id="plan-after-video">
+            <span class="plan-field-label" id="plan-after-video-label">After this video <span class="plan-field-hint">Starts when what is playing stops</span></span>
+            <div class="after-video-row">
+              <button type="button" class="btn-secondary" id="btn-after-video" aria-describedby="plan-after-video-note">After this video</button>
+              <select id="sel-after-video-grace" class="sch-select" aria-label="Timer after the video">
+                <option value="60">then 1 min</option>
+                <option value="120" selected>then 2 min</option>
+                <option value="300">then 5 min</option>
+                <option value="600">then 10 min</option>
+              </select>
+            </div>
+            <p class="plan-help" id="after-video-status" role="status" hidden><span id="after-video-text"></span> <button type="button" class="link-btn" id="btn-after-video-cancel">Cancel</button></p>
+            <p class="plan-help" id="plan-after-video-note">Press while a video or song plays. When it stops for about 30 seconds, a short timer starts with the ending above. Gives up after 4 hours.</p>
+          </div>
           <div class="plan-ritual-entry">
             <button class="btn-secondary btn-ritual" id="btn-ritual" aria-describedby="plan-ritual-note"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5c.6 2.4 2.1 3.9 4.5 4.5-2.4.6-3.9 2.1-4.5 4.5-.6-2.4-2.1-3.9-4.5-4.5 2.4-.6 3.9-2.1 4.5-4.5z"/><path d="M14 11.5c.3 1 .9 1.6 1.9 1.9-1 .3-1.6.9-1.9 1.9-.3-1-.9-1.6-1.9-1.9 1-.3 1.6-.9 1.9-1.9z"/></svg>Start ritual</button>
             <p class="plan-help" id="plan-ritual-note">A guided countdown that steps through your ritual.</p>
@@ -3274,5 +3290,6 @@
   <script src="lightExperience.js"></script>
   <script src="renderer-light-experience.js"></script>
   <script src="renderer-hero.js"></script>
+  <script src="renderer-after-video.js"></script>
 </body>
 </html>

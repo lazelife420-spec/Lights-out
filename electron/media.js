@@ -146,6 +146,17 @@ function mediaReplyFields(raw, tag, count) {
   return [...head, parts.slice(count - 1).join('|').trim()];
 }
 
+// Read-only: what Windows says the current media session is doing.
+// -> { status: 'Playing' | 'Paused' | 'Stopped' | ... | 'none' | 'unknown', appId }
+async function readMediaSessionState() {
+  let raw = '';
+  try {
+    raw = await executePS(MEDIA_SESSION_STATE_COMMAND);
+  } catch { /* unreadable */ }
+  const [status = 'unknown', appId = ''] = mediaReplyFields(raw, 'LO_MEDIA_STATE', 2);
+  return { status: status || 'unknown', appId };
+}
+
 function parsePauseResult(raw) {
   const [state, appId = ''] = mediaReplyFields(raw, 'LO_MEDIA', 2);
   return { state: state || 'unknown', appId };
@@ -284,6 +295,7 @@ module.exports = {
   pauseAppByName,
   pauseAllDetectedMedia,
   resumeAllMedia,
+  readMediaSessionState,
   muteSystemVolume,
   unmuteSystemVolume,
   setSystemVolume,
