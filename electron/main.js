@@ -1118,7 +1118,7 @@ function nightModeContext() {
   const config = settingsStore.getSection('wifiGuard') || {};
   let problem = null;
   if (config.enabled !== true) problem = 'Wi-Fi Guard is off';
-  else if (!houseModes.wifiReady(config)) problem = wifiTimers.setupProblem(config) || 'Wi-Fi Guard needs a Netgear or ASUS router or a webhook';
+  else if (!houseModes.wifiReady(config)) problem = wifiTimers.setupProblem(config) || 'Wi-Fi Guard needs a Netgear, ASUS or Hitron router or a webhook';
   else if (!(config.deviceMacs || []).some(mac => wifiTimers.macKey(mac))) problem = 'Wi-Fi Guard has no devices';
   else if (config.runTimers !== true) problem = 'Run Wi-Fi timers is off';
   return { wifiTimersReady: problem === null, wifiProblem: problem };
@@ -4185,6 +4185,14 @@ ipcMain.handle('wifi-guard-unblock', async () => {
   }
   if (!timers.success) return { success: false, error: 'A Wi-Fi timer could not give Wi-Fi back. Lights Out tries again every minute.' };
   return wifiGuard.unblockInternet(config);
+});
+// Check router: signs in to the router and reads its settings, changes
+// nothing. A QA launch never sends the router password anywhere.
+ipcMain.handle('wifi-guard-check-router', async () => {
+  if (QA_POWER_LOCK || INSTALLER_QA_MODE) return { success: false, error: 'A QA launch never contacts the router.' };
+  const config = settingsStore.getSection('wifiGuard');
+  if (!config) return { success: false, error: 'Set up Wi-Fi Guard first.' };
+  try { return await wifiGuard.probeRouter(config); } catch { return { success: false, error: 'Check router failed. Nothing was changed.' }; }
 });
 ipcMain.handle('save-wifi-guard-settings', async (e, wifiSettings) => {
   // Wi-Fi timers and their switch change only through their own checked calls.

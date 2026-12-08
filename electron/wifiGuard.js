@@ -92,7 +92,7 @@ function safeRouterTarget(routerIp) {
   return (net.isIP(ip) !== 0 && isPrivateOrLocal(ip)) ? ip : null;
 }
 
-const ROUTER_PROVIDERS = new Set(['tplink', 'asus', 'netgear']);
+const ROUTER_PROVIDERS = new Set(['tplink', 'asus', 'netgear', 'hitron']);
 
 function extractCookieHeader(setCookie) {
   if (!setCookie) return '';
@@ -111,7 +111,8 @@ const routerPost = (url, body, headers, options) => httpPostWithMeta(url, body, 
 const DRIVERS = {
   tplink: routerDrivers.createTplink(),
   asus: routerDrivers.createAsus({ post: routerPost }),
-  netgear: routerDrivers.createNetgear({ post: routerPost })
+  netgear: routerDrivers.createNetgear({ post: routerPost }),
+  hitron: routerDrivers.createHitron({ post: routerPost })
 };
 
 // Generic HTTP webhook (for any router with a REST API or automation hook).
@@ -283,6 +284,17 @@ async function blockInternet(config, hooks = {}) {
   }
 }
 
+// Check router (Hitron): sign in and read, never change anything.
+async function probeRouter(config) {
+  const { provider, routerIp, routerUser, routerPass } = config || {};
+  if (!DRIVERS[provider] || typeof DRIVERS[provider].probe !== 'function') {
+    return { success: false, provider, error: 'Check router is available for Hitron gateways.' };
+  }
+  const target = safeRouterTarget(routerIp);
+  if (!target) return { success: false, provider, error: 'Router address refused: must be a private/local IP (e.g. 192.168.x.x). Credentials are never sent to other hosts.' };
+  return DRIVERS[provider].probe({ ip: target }, routerUser, routerPass);
+}
+
 async function unblockInternet(config) {
   const { provider, routerIp, routerUser, routerPass, deviceMacs, webhookUrl, webhookHeaders } = config;
   if (ROUTER_PROVIDERS.has(provider)) {
@@ -329,7 +341,7 @@ async function scanDevices() {
 // reserved for LAN router endpoints (which commonly ship self-signed certs) and
 // is NOT applied to user-supplied webhook URLs, where a forged cert would let a
 // MITM capture router credentials.
-function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = false } = {}) {
+function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = false, method = 'POST', acceptRedirect = false } = {}) {
   return new Promise((resolve, reject) => {
     let urlObj;
     try { urlObj = new URL(url); } catch { reject(new Error('Invalid URL')); return; }
@@ -339,7 +351,9 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
     }
     const isHttps = urlObj.protocol === 'https:';
     const mod = isHttps ? https : http;
-    const data = typeof body === 'string' ? body : JSON.stringify(body);
+    // GET (Hitron's read pages) sends no body.
+    const verb = method === 'GET' ? 'GET' : 'POST';
+    const data = verb === 'GET' ? '' : (typeof body === 'string' ? body : JSON.stringify(body));
     const safeExtra = {};
     if (extraHeaders && typeof extraHeaders === 'object') {
       for (const [k, v] of Object.entries(extraHeaders)) {
@@ -352,8 +366,8 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
       hostname: urlObj.hostname.replace(/^\[|\]$/g, ''),
       port: urlObj.port || (isHttps ? 443 : 80),
       path: urlObj.pathname + urlObj.search,
-      method: 'POST',
-      headers: {
+      method: verb,
+      headers: verb === 'GET' ? { ...safeExtra } : {
         'Content-Type': typeof body === 'string' ? 'text/xml' : 'application/json',
         ...safeExtra,
         'Content-Length': Buffer.byteLength(data)
@@ -382,7 +396,13 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
       res.on('end', () => {
         const result = Buffer.concat(chunks).toString('utf8');
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          done(null, { body: result, cookieHeader: extractCookieHeader(res.headers['set-cookie']) });
+          done(null, { body: result, status: res.statusCode, cookieHeader: extractCookieHeader(res.headers['set-cookie']) });
+        } else if (acceptRedirect && res.statusCode >= 300 && res.statusCode < 400) {
+          // Hitron's web login answers with a redirect; the caller reads the
+          // target path (never followed here) and the session cookie.
+          let location = '';
+          try { location = new URL(String(res.headers.location || ''), url).pathname; } catch { location = ''; }
+          done(null, { body: result, status: res.statusCode, location, cookieHeader: extractCookieHeader(res.headers['set-cookie']) });
         } else {
           done(new Error(`HTTP ${res.statusCode || 'error'}`));
         }
@@ -394,7 +414,7 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
     req.on('close', () => clearTimeout(deadline));
     req.on('error', err => done(err));
     req.setTimeout(8000, () => { req.destroy(); done(new Error('Timeout')); });
-    req.write(data);
+    if (data) req.write(data);
     req.end();
   });
 }
@@ -413,6 +433,7 @@ function executePS(command) {
 module.exports = {
   blockInternet,
   unblockInternet,
+  probeRouter,
   firewallCleanup,
   scanDevices,
   disableWiFiAdapter,

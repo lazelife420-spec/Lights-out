@@ -419,7 +419,7 @@ window.familyRemote = async function(ip, action, duration) {
 // ─── Settings › Protection › Wi-Fi Guard device list ───────────────────────
 // A click only SELECTS a device for a future bedtime block: nothing is blocked
 // here, so the row says 'Selected' or 'Select' and never claims a block.
-const WIFI_ROUTER_PROVIDERS = ['tplink', 'asus', 'netgear'];
+const WIFI_ROUTER_PROVIDERS = ['tplink', 'asus', 'netgear', 'hitron'];
 
 function wifiSelectedCount() {
   return Math.max(wifiSelectedDevices.macs.length, wifiSelectedDevices.ips.length);

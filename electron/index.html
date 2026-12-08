@@ -2041,15 +2041,16 @@
                 <option value="adapter">WiFi Adapter (disable entirely)</option>
                 <option value="netgear">Netgear Router</option>
                 <option value="asus">ASUS Router</option>
+                <option value="hitron">Hitron Gateway (Shaw, Rogers and other ISPs)</option>
                 <option value="tplink">TP-Link Router (not supported: use Custom Webhook)</option>
                 <option value="webhook">Custom Webhook</option>
               </select>
               <small class="help-text">
-                Netgear and ASUS use the router's own local API, and Lights Out says "blocked" only when the router confirms it. TP-Link has no single API Lights Out can confirm, so use the Custom Webhook (for example Home Assistant) for it. Webhook says "blocked" only when it answers {"blocked": true}. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.
+                Netgear and ASUS use the router's own local API, and Lights Out says "blocked" only when the router confirms it. Hitron uses the gateway's Device Filter (user name usually cusadmin); press Check router first, which signs in and changes nothing. TP-Link has no single API Lights Out can confirm, so use the Custom Webhook (for example Home Assistant) for it. Webhook says "blocked" only when it answers {"blocked": true}. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.
               </small>
             </div>
 
-            <!-- Router config (shown for tplink/asus/netgear) -->
+            <!-- Router config (shown for tplink/asus/netgear/hitron) -->
             <div id="wifi-router-cfg" style="display:none">
               <div class="option-group">
                 <label for="wifi-router-ip">Router IP</label>
@@ -2062,6 +2063,10 @@
               <div class="option-group">
                 <label for="wifi-router-pass">Password</label>
                 <input type="password" id="wifi-router-pass" placeholder="Router admin password">
+              </div>
+              <div class="option-group" id="wifi-hitron-check" hidden>
+                <button type="button" id="btn-wifi-check-router" class="btn-secondary">Check router</button>
+                <small class="help-text" id="wifi-check-router-result" aria-live="polite">Signs in and reads Device Filter. Changes nothing. Also saves this setup.</small>
               </div>
             </div>
 

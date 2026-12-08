@@ -265,6 +265,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   wifiGuardScan: () => ipcRenderer.invoke('wifi-guard-scan'),
   wifiGuardBlock: () => ipcRenderer.invoke('wifi-guard-block'),
   wifiGuardUnblock: () => ipcRenderer.invoke('wifi-guard-unblock'),
+  wifiGuardCheckRouter: () => ipcRenderer.invoke('wifi-guard-check-router'),
   saveWifiGuardSettings: (s) => ipcRenderer.invoke('save-wifi-guard-settings', s),
   getWifiGuardSettings: () => ipcRenderer.invoke('get-wifi-guard-settings'),
 

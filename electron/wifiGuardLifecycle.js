@@ -1,7 +1,7 @@
 'use strict';
 
 const RECOVERY_SCHEMA = 'lights-out.wifi-guard-recovery/v1';
-const RECOVERY_PROVIDERS = new Set(['adapter', 'tplink', 'asus', 'netgear', 'webhook']);
+const RECOVERY_PROVIDERS = new Set(['adapter', 'tplink', 'asus', 'netgear', 'hitron', 'webhook']);
 const GUID = /^\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}?$/i;
 
 // Durable record of a timer-owned Wi-Fi block, so a crash, forced quit or power

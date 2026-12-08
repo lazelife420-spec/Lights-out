@@ -2,6 +2,15 @@
 
 ## Unreleased (after v11.7.0)
 
+- Wi-Fi Guard: **Hitron gateways** (Shaw, Rogers and other ISPs: CGNM,
+  CGN3, CGNV4, CODA). Uses the gateway's Device Filter in Block Listed mode
+  with Lights Out's own rules only, reads it back before saying blocked, and
+  writes back the previous settings if a change does not take. It never
+  touches a Device Filter the owner already uses. Finds the web admin's
+  Device Filter pages after sign-in (they vary by ISP build), or uses the CODA
+  app API where it is on. New **Check router** button signs in and reads,
+  changes nothing. Wi-Fi timers and Modes accept Hitron. See
+  docs/WIFI_GUARD_ROUTERS.md.
 - Fix: the calendar sign-in box no longer stops the app window from
   loading (the import choices looked for the panel's Check button and found
   the sign-in button inside the new box). Night Modes proof now expects

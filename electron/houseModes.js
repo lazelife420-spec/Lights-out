@@ -127,7 +127,7 @@ function newModeId(modes, random = Math.random) {
 // TP-Link is left out as well: its driver refuses, it cannot confirm a block.
 function wifiReady(wifiConfig) {
   return Boolean(isPlainObject(wifiConfig) && wifiConfig.enabled === true
-    && ['asus', 'netgear', 'webhook'].includes(wifiConfig.provider));
+    && ['asus', 'netgear', 'hitron', 'webhook'].includes(wifiConfig.provider));
 }
 
 // The plan for one start, before anything happens. ctx:

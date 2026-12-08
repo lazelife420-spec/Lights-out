@@ -4,10 +4,10 @@ Wi-Fi Guard pauses internet for chosen devices (by MAC address) through the
 home router, or through a webhook the owner controls. Lights Out says
 **blocked** only when the router itself confirms it. Code:
 `electron/routerDrivers.js`, `electron/wifiGuard.js`. Tests against fake
-routers: `electron/test/router-drivers.test.js`.
+routers: `electron/test/router-drivers.test.js`, `electron/test/router-hitron.test.js`.
 
 Status: built against each maker's real local API as the widely used
-open-source clients speak it (pynetgear, asusrouter; checked 2026-12-08).
+open-source clients speak it (pynetgear, asusrouter, Hitron CODA clients; checked 2026-12-08).
 **Not yet tried on a real router.** The owner hardware check should block and
 restore one phone on the real router before this is called qualified.
 
@@ -41,6 +41,45 @@ restore one phone on the real router before this is called qualified.
 - A device that already has a rule the owner made in the ASUS app is left
   alone and reported; Lights Out never overwrites it. Restore removes only
   the rules named Lights Out.
+
+## Hitron gateways (Shaw, Rogers and other ISPs: CGNM, CGN3, CGNV4, CODA)
+
+Hitron's per-device control is **Security > Device Filter**: a list of
+managed devices (name, MAC, managed YES/NO, all day or set days and times)
+and one switch for the whole list, **Allow All**, **Allow Listed** or
+**Block Listed**. Block Listed cuts listed devices off at all times.
+
+- **CODA app API** (CODA-4582/4680, some CGNM): `POST /1/Device/Users/Login`
+  with `model={"username","password"}`, `GET /1/Device/Users/CSRF`, then
+  `GET` and `PUT` (`_method=PUT`, `csrf`) on `/1/Device/Firewall/DeviceFilter`
+  (`{Type, Rules_List: [{hostName, macAddr, managed, blockAllTime, ...}]}`).
+  Many ISP builds switch it off and answer `errCode 998, "App feature is not
+  enabled!"`; then Lights Out uses the web admin.
+- **Web admin** (GoAhead): `GET /login.htm` sets `preSession`;
+  `POST /goform/login` (`usr`, `pwd`, `forcelogoff`, `preSession`) sets the
+  `userid` cookie. Reads are `data/*.asp`, writes `goform/*`, and the names
+  vary by ISP build and are not public. After signing in, Lights Out reads
+  `index.htm` and the admin pages and scripts it loads (this router only, at
+  most 24) and takes the Device Filter read and write names from them.
+- Lights Out adds only its own rules, named **LightsOut** plus the last four
+  MAC digits, and switches the list to Block Listed only when every rule on
+  the gateway is its own. If you already use Device Filter, or it is set to
+  Allow Listed, it changes nothing and says so (use the webhook instead).
+- Confirm: reads Device Filter back. **Blocked** only when the list is on
+  Block Listed with the device's rule in it. If the read-back does not match,
+  Lights Out writes back the settings it read before. Restore removes only
+  its own rules and sets Allow All again when none are left.
+- It signs out of the admin page after each change (Hitron allows one admin
+  at a time; if your browser is signed in, it is signed out).
+- **Check router** (shown for Hitron) signs in and reads, and changes
+  nothing. It reports which Device Filter pages it found and whether Lights
+  Out can block on this gateway. Press it before the first block.
+
+Status: the owner's gateway is a **CGNM-2250-SHW** (Shaw/Rogers build), app
+API off. The web admin's Device Filter page names were not visible without a
+login, so they are found at sign-in; the write format follows the CODA API.
+**Not yet tried on the real gateway**: run Check router, then block and
+restore one phone.
 
 ## TP-Link: not supported (use the webhook)
 

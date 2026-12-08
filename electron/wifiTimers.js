@@ -52,7 +52,7 @@ const DAY_NAMES = Object.freeze(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const MAC = /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/;
 // Providers a Wi-Fi timer may use. Not 'adapter' (decision 2).
-const TIMER_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'webhook']);
+const TIMER_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'hitron', 'webhook']);
 const JOURNAL_SCHEMA = 'lights-out.wifi-timer-recovery/v1';
 
 function isPlainObject(value) {

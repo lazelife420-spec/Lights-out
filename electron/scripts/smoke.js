@@ -610,7 +610,7 @@ check('wifi-timers: the Schedule section ships, and a timer never uses the adapt
   const pageHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert(pageHtml.includes('id="sch-wifi-timers"') && pageHtml.includes('<script src="renderer-wifi-timers.js"></script>'), 'the Wi-Fi timers section must be on the Schedule page');
   const engineSrc = fs.readFileSync(path.join(root, 'wifiTimers.js'), 'utf8');
-  assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
+  assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'hitron', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
   assert(!/startTimer|powerAction|setLights/.test(engineSrc), 'Wi-Fi timers must never start a countdown or touch power or lights');
 });
 

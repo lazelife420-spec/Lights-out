@@ -36,7 +36,7 @@ const HOUSE_SCENES = Object.freeze(['night', 'dim', 'off']);
 const HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 // School Night without Wi-Fi timers set up. The browser-preview fallback in
 // renderer.js carries the same words (smoke.js keeps them in step).
-const WIFI_SETUP_AVAILABILITY = Object.freeze({ supported: false, reason: 'Needs Wi-Fi timers: set up Wi-Fi Guard with a Netgear or ASUS router or a webhook, add the devices, and turn on Run Wi-Fi timers in Schedule.' });
+const WIFI_SETUP_AVAILABILITY = Object.freeze({ supported: false, reason: 'Needs Wi-Fi timers: set up Wi-Fi Guard with a Netgear, ASUS or Hitron router or a webhook, add the devices, and turn on Run Wi-Fi timers in Schedule.' });
 const LEAVES_WIFI = 'this mode leaves Wi-Fi alone';
 const NO_DEVICES = 'Wi-Fi Guard has no devices to block';
 const MIN_WIFI_MINUTES = 5;

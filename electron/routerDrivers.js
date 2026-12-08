@@ -354,6 +354,361 @@ function createAsus({ post }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Hitron (ISP gateways: CGNM, CGN3, CGNV4, CODA)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// Hitron gateways have one per-device control: Security > Device Filter. Each
+// managed device is a rule (host name, MAC, managed YES/NO, all day or days and
+// times), and one switch for the whole list: "Allow All", "Allow Listed" or
+// "Block Listed". "Block Listed" blocks every listed device at all times.
+//
+// Two firmware families speak to it differently:
+// - The CODA app API (CODA-4582/4680, some CGNM): POST /1/Device/Users/Login
+//   with model={"username","password"}, GET /1/Device/Users/CSRF, then
+//   /1/Device/Hosts and /1/Device/Firewall/DeviceFilter
+//   ({Type, Rules_List:[{hostName, macAddr, managed, blockAllTime, ...}]},
+//   written with model=<json>, csrf and _method=PUT). Replies carry errCode
+//   "000" on success. ISP builds often switch it off ({"errCode":"998",
+//   "errMsg":"App feature is not enabled!"}), as on the owner's CGNM-2250-SHW.
+// - The web admin (GoAhead server): GET /login.htm sets a preSession cookie,
+//   POST /goform/login with usr, pwd, forcelogoff and preSession sets the
+//   userid cookie. Its read pages are data/*.asp (JSON), its writes goform/*.
+//   The page names differ by ISP build and are not public, so after signing
+//   in Lights Out finds them itself: it reads index.htm and the scripts and
+//   pages it loads (same router only, at most HITRON_MAX_PAGES) and picks the
+//   Device Filter read and write names from them.
+//
+// Safety: Lights Out only adds its own rules, named "LightsOut" + the last four
+// MAC digits, and switches the list to "Block Listed" only when every rule on
+// the router is its own. If the owner already uses Device Filter, or the list
+// is set to "Allow Listed", it changes nothing and says so. Every write is
+// read back; a block is "blocked" only when the router shows the list on
+// "Block Listed" with the device's rule in it. If the read-back does not
+// match, Lights Out writes the router's previous settings back. Restoring
+// removes only Lights Out's rules and puts the list back to "Allow All" when
+// none are left. `probe` signs in and reads without changing anything, and
+// reports what it found (page names, field names, counts; never a MAC or a
+// password) so the owner can check support before the first block.
+
+const HITRON_PREFIX = 'LightsOut';
+const HITRON_MAX_PAGES = 24;
+const HITRON_TYPES = Object.freeze({ allowAll: 'Allow All', allowListed: 'Allow Listed', blockListed: 'Block Listed' });
+const HITRON_TYPE_VALUES = new Set(Object.values(HITRON_TYPES));
+const HITRON_FILTER_WORDS = /device_?filter|devfilter|devicefilt|mac_?filter|managed_?dev|parental/i;
+const HITRON_FORM = { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' };
+
+function hitronRuleName(mac) {
+  return HITRON_PREFIX + String(mac || '').replace(/[^0-9A-F]/gi, '').slice(-4).toUpperCase();
+}
+
+function hitronYes(value) {
+  return value === true || value === 1 || /^(yes|1|true|on|enable(d)?)$/i.test(String(value ?? '').trim());
+}
+
+function formBody(fields) {
+  return Object.entries(fields).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`).join('&');
+}
+
+function mergeCookies(...headers) {
+  const jar = new Map();
+  for (const header of headers) {
+    for (const part of String(header || '').split(';')) {
+      const index = part.indexOf('=');
+      if (index > 0) jar.set(part.slice(0, index).trim(), part.slice(index + 1).trim());
+    }
+  }
+  return [...jar].map(([key, value]) => `${key}=${value}`).join('; ');
+}
+
+function cookieValue(header, name) {
+  for (const part of String(header || '').split(';')) {
+    const index = part.indexOf('=');
+    if (index > 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return '';
+}
+
+// Finds the Device Filter settings in a reply whose exact shape varies by
+// firmware: an object whose list of rules carries MAC addresses, plus one
+// key holding "Allow All" / "Allow Listed" / "Block Listed".
+function parseHitronFilter(text) {
+  const data = parseLooseJson(text);
+  if (!data || typeof data !== 'object') return null;
+  const roots = Array.isArray(data) ? data.filter(item => item && typeof item === 'object') : [data];
+  for (const root of roots) {
+    const typeKey = Object.keys(root).find(key => typeof root[key] === 'string' && HITRON_TYPE_VALUES.has(root[key].trim()));
+    const rulesKey = Object.keys(root).find(key => Array.isArray(root[key]) && root[key].every(item => item && typeof item === 'object'));
+    if (!typeKey || !rulesKey) continue;
+    const sample = root[rulesKey][0] || {};
+    const macKey = Object.keys(sample).find(key => /^mac(addr(ess)?)?$/i.test(key)) || 'macAddr';
+    const nameKey = Object.keys(sample).find(key => /^host_?name$|^name$|^devname$/i.test(key)) || 'hostName';
+    const managedKey = Object.keys(sample).find(key => /^managed$|^enable(d)?$/i.test(key)) || 'managed';
+    const rules = root[rulesKey].map(raw => ({
+      raw,
+      mac: normalizeMac(raw[macKey]),
+      name: String(raw[nameKey] ?? ''),
+      managed: !(managedKey in raw) || hitronYes(raw[managedKey])
+    }));
+    return { root, typeKey, rulesKey, macKey, nameKey, managedKey, type: root[typeKey].trim(), rules, ruleKeys: Object.keys(sample) };
+  }
+  return null;
+}
+
+function hitronIsOurs(rule) {
+  return rule.name.startsWith(HITRON_PREFIX) && rule.name === hitronRuleName(rule.mac);
+}
+
+// A new rule copies the field names (and string/YES-NO style) of the rules
+// the router already returns, and falls back to the CODA field names.
+function hitronNewRule(filter, mac) {
+  const rule = {
+    hostName: hitronRuleName(mac), macAddr: mac, managed: 'YES', blockAllTime: 'YES', blockedWeekdays: '1111111',
+    tacStartHour: '00', tacStartMin: '00', tacEndHour: '23', tacEndMin: '59', allowChange: true
+  };
+  if (filter.rules.length) {
+    const sample = filter.rules[0].raw;
+    const shaped = {};
+    for (const key of Object.keys(sample)) {
+      if (key === filter.macKey) shaped[key] = mac;
+      else if (key === filter.nameKey) shaped[key] = hitronRuleName(mac);
+      else if (key === filter.managedKey) shaped[key] = typeof sample[key] === 'string' ? (/^(yes|no)$/i.test(sample[key]) ? 'YES' : '1') : true;
+      else if (/alltime|allday/i.test(key)) shaped[key] = typeof sample[key] === 'string' ? (/^(yes|no)$/i.test(sample[key]) ? 'YES' : '1') : true;
+      else if (/^id$|index/i.test(key)) continue;
+      else shaped[key] = sample[key];
+    }
+    return shaped;
+  }
+  return rule;
+}
+
+// Picks Device Filter page names out of the web admin's own pages.
+function findHitronEndpoints(texts) {
+  const found = { read: [], write: [], csrf: [], devices: [], logout: [] };
+  const seen = new Set();
+  for (const text of texts) {
+    for (const match of String(text || '').matchAll(/['"(]\/?((?:data|goform)\/[A-Za-z0-9_]+(?:\.asp)?)/g)) {
+      const name = `/${match[1]}`;
+      if (seen.has(name)) continue;
+      seen.add(name);
+      if (/^\/data\//.test(name) && HITRON_FILTER_WORDS.test(name)) found.read.push(name);
+      else if (/^\/goform\//.test(name) && HITRON_FILTER_WORDS.test(name)) found.write.push(name);
+      else if (/csrf/i.test(name)) found.csrf.push(name);
+      else if (/^\/data\/.*(connectinfo|hosts|lanuser|attached)/i.test(name)) found.devices.push(name);
+      else if (/^\/goform\/log_?out/i.test(name)) found.logout.push(name);
+    }
+  }
+  return found;
+}
+
+function findHitronPages(text) {
+  const pages = [];
+  for (const match of String(text || '').matchAll(/(?:src|href)\s*=\s*['"]([A-Za-z0-9_./-]+\.(?:js|htm|html))['"]|['"]([A-Za-z0-9_/-]+\.htm)['"]/g)) {
+    const raw = match[1] || match[2];
+    if (!raw || /^\/\//.test(raw) || /thirdparty|jquery-|bootstrap|html5shim/i.test(raw)) continue;
+    pages.push(raw.startsWith('/') ? raw : `/${raw.replace(/^\.\//, '')}`);
+  }
+  // Device Filter and Security pages first.
+  return [...new Set(pages)].sort((a, b) => Number(/filter|secur|parent|firewall/i.test(b)) - Number(/filter|secur|parent|firewall/i.test(a)));
+}
+
+function createHitron({ post }) {
+  const get = (url, headers) => post(url, '', headers, { method: 'GET', acceptRedirect: true });
+
+  async function loginApp(base, user, pass) {
+    let reply;
+    try { reply = await post(`${base}/1/Device/Users/Login`, formBody({ model: JSON.stringify({ username: user, password: pass }) }), HITRON_FORM, { acceptRedirect: true }); } catch { return null; }
+    const data = parseLooseJson(reply.body);
+    if (!data || typeof data !== 'object') return null;
+    if (data.errCode === '998') return null; // app API switched off on this build
+    if (data.result !== 'success' && data.errCode !== '000') return 'denied';
+    const cookie = reply.cookieHeader;
+    let csrf = '';
+    try { csrf = String(parseLooseJson((await get(`${base}/1/Device/Users/CSRF`, { Cookie: cookie })).body)?.CSRF || ''); } catch { csrf = ''; }
+    return {
+      api: 'app', base, cookie, csrf,
+      endpoints: { read: '/1/Device/Firewall/DeviceFilter', write: '/1/Device/Firewall/DeviceFilter', devices: '/1/Device/Hosts', logout: '/1/Device/Users/Logout' }
+    };
+  }
+
+  async function loginWeb(base, user, pass) {
+    let pre;
+    try { pre = await get(`${base}/login.htm`, {}); } catch { return null; }
+    const preSession = cookieValue(pre.cookieHeader, 'preSession');
+    const tryLogin = async forcelogoff => {
+      const reply = await post(`${base}/goform/login`, formBody({ usr: user, pwd: pass, forcelogoff, preSession }),
+        { ...HITRON_FORM, Cookie: pre.cookieHeader }, { acceptRedirect: true });
+      return { reply, cookie: mergeCookies(pre.cookieHeader, reply.cookieHeader) };
+    };
+    let attempt;
+    try { attempt = await tryLogin(0); } catch { return null; }
+    // One admin at a time: another browser session is signed out (only the
+    // admin page, never anyone's internet).
+    if (!cookieValue(attempt.cookie, 'userid') && /log(ged)?\s*(in|on)|another|forcelogoff|already/i.test(attempt.reply.body)) {
+      try { attempt = await tryLogin(1); } catch { return null; }
+    }
+    if (!cookieValue(attempt.cookie, 'userid')) return 'denied';
+    const session = { api: 'web', base, cookie: attempt.cookie, csrf: '', endpoints: { read: null, write: null, devices: null, logout: null } };
+    // Discover the Device Filter page names from the admin's own pages.
+    const texts = [];
+    const queue = ['/index.htm'];
+    const visited = new Set();
+    while (queue.length && visited.size < HITRON_MAX_PAGES) {
+      const page = queue.shift();
+      if (visited.has(page)) continue;
+      visited.add(page);
+      let text = '';
+      try {
+        const reply = await get(`${base}${page}`, { Cookie: session.cookie });
+        if (reply.status >= 300) { if (page === '/index.htm') return 'denied'; continue; }
+        text = reply.body;
+      } catch { continue; }
+      texts.push(text);
+      for (const next of findHitronPages(text)) if (!visited.has(next)) queue.push(next);
+      const found = findHitronEndpoints(texts);
+      if (found.read.length && found.write.length && visited.size >= 4) break;
+    }
+    const found = findHitronEndpoints(texts);
+    const pick = list => list.find(name => /device_?filter/i.test(name)) || list[0] || null;
+    session.endpoints = { read: pick(found.read), write: pick(found.write), devices: found.devices[0] || null, logout: found.logout[0] || null, pagesRead: visited.size };
+    if (found.csrf[0]) {
+      try { session.csrf = String(parseLooseJson((await get(`${base}${found.csrf[0]}`, { Cookie: session.cookie })).body)?.CSRF || ''); } catch { session.csrf = ''; }
+    }
+    return session;
+  }
+
+  async function login(target, user, pass) {
+    const base = `http://${hostFor(target.ip)}${target.port ? `:${target.port}` : ''}`;
+    const app = await loginApp(base, user, pass);
+    if (app && app !== 'denied') return app;
+    const web = await loginWeb(base, user, pass);
+    if (web === null && app === 'denied') return 'denied';
+    return web;
+  }
+
+  async function logout(session) {
+    if (!session?.endpoints?.logout) return;
+    try {
+      if (session.api === 'app') await post(`${session.base}${session.endpoints.logout}`, formBody({ csrf: session.csrf }), { ...HITRON_FORM, Cookie: session.cookie }, { acceptRedirect: true });
+      else await get(`${session.base}${session.endpoints.logout}`, { Cookie: session.cookie });
+    } catch { /* best effort */ }
+  }
+
+  async function read(session) {
+    if (!session.endpoints.read) return null;
+    const reply = await get(`${session.base}${session.endpoints.read}`, { Cookie: session.cookie });
+    if (reply.status >= 300) return null;
+    return parseHitronFilter(reply.body);
+  }
+
+  async function write(session, filter, rules, type) {
+    const root = { ...filter.root, [filter.typeKey]: type, [filter.rulesKey]: rules };
+    delete root.errCode; delete root.errMsg;
+    const fields = { model: JSON.stringify(root) };
+    if (session.csrf) fields.csrf = session.csrf;
+    if (session.api === 'app') fields._method = 'PUT';
+    const reply = await post(`${session.base}${session.endpoints.write}`, formBody(fields), { ...HITRON_FORM, Cookie: session.cookie }, { acceptRedirect: true });
+    const data = parseLooseJson(reply.body);
+    // A JSON reply must say OK; the web admin may answer with a page instead.
+    if (data && typeof data === 'object' && 'errCode' in data && data.errCode !== '000') return false;
+    return reply.status < 300 || !/login\.htm/i.test(reply.location || '');
+  }
+
+  const unreachable = () => failure('hitron', 'ROUTER_UNREACHABLE', 'Lights Out could not reach the Hitron gateway. Nothing was changed.', { mutationAttempted: false });
+  const denied = () => failure('hitron', 'ROUTER_LOGIN_FAILED', 'The Hitron gateway did not accept the admin user name (usually cusadmin) or password. Nothing was changed.', { mutationAttempted: false });
+  const unsupported = why => failure('hitron', 'ROUTER_UNSUPPORTED', `${why} Nothing was changed. Use Check router to see what Lights Out found, or use the Custom webhook.`, { mutationAttempted: false });
+
+  async function setDevices(target, user, pass, rawMacs, block) {
+    const macs = cleanMacs(rawMacs);
+    if (!macs.length) return failure('hitron', 'NO_DEVICES', 'Choose at least one device for Wi-Fi Guard.', { mutationAttempted: false });
+    const session = await login(target, user, pass);
+    if (session === null) return unreachable();
+    if (session === 'denied') return denied();
+    try {
+      if (!session.endpoints.read || !session.endpoints.write) return unsupported('Lights Out could not find this Hitron gateway\'s Device Filter settings.');
+      let before;
+      try { before = await read(session); } catch { before = null; }
+      if (!before) return unsupported('This Hitron gateway\'s Device Filter settings were not in a form Lights Out knows.');
+      const foreign = before.rules.filter(rule => !hitronIsOurs(rule));
+      const devices = [];
+      let rules = before.rules.map(rule => rule.raw);
+      let type = before.type;
+      if (block) {
+        if (before.type === HITRON_TYPES.allowListed) return unsupported('Device Filter on this gateway is set to Allow Listed, which Lights Out leaves alone.');
+        if (foreign.length) return unsupported('Device Filter on this gateway already has your own managed devices; Lights Out will not change how they are filtered.');
+        for (const mac of macs) {
+          if (!before.rules.some(rule => rule.mac === mac)) rules.push(hitronNewRule(before, mac));
+          devices.push({ mac, state: 'pending' });
+        }
+        type = HITRON_TYPES.blockListed;
+      } else {
+        for (const mac of macs) {
+          const rule = before.rules.find(item => item.mac === mac);
+          devices.push({ mac, state: rule && !hitronIsOurs(rule) ? 'skipped' : 'pending' });
+        }
+        const drop = new Set(macs);
+        rules = before.rules.filter(rule => !(hitronIsOurs(rule) && drop.has(rule.mac))).map(rule => rule.raw);
+        const left = before.rules.filter(rule => !(hitronIsOurs(rule) && drop.has(rule.mac)));
+        if (!left.length && before.type === HITRON_TYPES.blockListed) type = HITRON_TYPES.allowAll;
+        if (!devices.some(device => device.state === 'pending')) return summarize('hitron', devices, block);
+      }
+      let written = false;
+      try { written = await write(session, before, rules, type); } catch { written = false; }
+      let after = null;
+      try { after = await read(session); } catch { after = null; }
+      for (const device of devices) {
+        if (device.state !== 'pending') continue;
+        if (!after) { device.state = written ? 'unconfirmed' : 'failed'; continue; }
+        const rule = after.rules.find(item => item.mac === device.mac);
+        if (block) device.state = after.type === HITRON_TYPES.blockListed && rule && rule.managed ? 'blocked' : 'failed';
+        else device.state = !rule || after.type !== HITRON_TYPES.blockListed ? 'allowed' : 'failed';
+      }
+      // A block the router did not take is undone at once: the router's
+      // previous Device Filter settings go back exactly as they were read.
+      if (block && devices.some(device => device.state === 'failed')) {
+        try { await write(session, before, before.rules.map(rule => rule.raw), before.type); } catch { /* the lifecycle retries the restore */ }
+      }
+      if (!written && devices.every(device => device.state !== 'blocked' && device.state !== 'allowed')) {
+        return failure('hitron', 'ROUTER_REFUSED', 'The Hitron gateway did not take the Device Filter change.', { mutationAttempted: true, devices });
+      }
+      return summarize('hitron', devices, block);
+    } finally {
+      await logout(session);
+    }
+  }
+
+  // Signs in and reads, changes nothing. No MAC address or password in the reply.
+  async function probe(target, user, pass) {
+    const session = await login(target, user, pass);
+    if (session === null) return unreachable();
+    if (session === 'denied') return denied();
+    try {
+      let filter = null;
+      try { filter = await read(session); } catch { filter = null; }
+      const ready = Boolean(filter && session.endpoints.write);
+      const report = {
+        success: true, provider: 'hitron', changed: false, api: session.api, ready,
+        endpoints: { read: session.endpoints.read, write: session.endpoints.write, devices: session.endpoints.devices, pagesRead: session.endpoints.pagesRead || 0 },
+        filter: filter ? { type: filter.type, typeKey: filter.typeKey, rulesKey: filter.rulesKey, ruleKeys: filter.ruleKeys, rules: filter.rules.length, yours: filter.rules.filter(rule => !hitronIsOurs(rule)).length } : null
+      };
+      if (!session.endpoints.read || !session.endpoints.write) report.note = 'Signed in, but Lights Out could not find the Device Filter settings on this gateway. Use the Custom webhook, and send this report with Copy diagnostics.';
+      else if (!filter) report.note = 'Signed in and found Device Filter, but its settings were not in a form Lights Out knows. Use the Custom webhook, and send this report with Copy diagnostics.';
+      else if (filter.type === HITRON_TYPES.allowListed || report.filter.yours) report.note = 'Signed in and read Device Filter. It already has your own settings, so Lights Out will not block devices here; use the Custom webhook.';
+      else report.note = 'Signed in and read Device Filter. Lights Out can block and give back Wi-Fi on this gateway. Nothing was changed.';
+      if (filter && (filter.type === HITRON_TYPES.allowListed || report.filter.yours)) report.ready = false;
+      return report;
+    } finally {
+      await logout(session);
+    }
+  }
+
+  return {
+    block: (target, user, pass, macs) => setDevices(target, user, pass, macs, true),
+    unblock: (target, user, pass, macs) => setDevices(target, user, pass, macs, false),
+    probe
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // TP-Link: refused before anything is sent
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -395,6 +750,7 @@ module.exports = {
   createNetgear,
   createAsus,
   createTplink,
+  createHitron,
   summarize,
   normalizeMac,
   cleanMacs,
@@ -407,5 +763,10 @@ module.exports = {
   splitAsus,
   LIGHTS_OUT_RULE_NAME,
   TPLINK_UNSUPPORTED,
+  parseHitronFilter,
+  findHitronEndpoints,
+  findHitronPages,
+  hitronRuleName,
+  HITRON_TYPES,
   NETGEAR_PORTS
 };
