@@ -2426,6 +2426,12 @@ async function checkLightRules() {
   try { await lightRuleRunner.check(); }
   catch (error) { writeStartupLog('Light rules check failed', { message: error && error.message }); }
 }
+// Slow fades step every 15 seconds while one is in progress (lightRules.js).
+async function tickLightFades() {
+  if (!lightRuleRunner.activeFades()) return;
+  try { await lightRuleRunner.tickFades(); }
+  catch (error) { writeStartupLog('Light fade step failed', { message: error && error.message }); }
+}
 
 // Wi-Fi timers (wifiTimers.js, docs/WIFI_TIMERS_V1.md): block chosen devices
 // for a window, then give Wi-Fi back. They run only while Run Wi-Fi timers is
@@ -3814,6 +3820,7 @@ ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   delete patch.runLightRules;
   delete patch.lightRuleSun;
   delete patch.sunLocation;
+  delete patch.lightRuleFade;
   // An imported calendar's choice: known calendars and values only.
   if (Object.prototype.hasOwnProperty.call(patch, 'importedEvents')) patch.importedEvents = calProviders.sanitizeImportedEvents(patch.importedEvents);
   if (Array.isArray(calSettings?.builtin?.rules)) {
@@ -4478,9 +4485,16 @@ ipcMain.handle('get-light-rules', async (event) => {
   const calendar = settingsStore.getSection('calendar') || {};
   const { rules, dropped } = lightRules.validateRules(calendar.lightRules);
   const sun = lightRules.validateSunMap(calendar.lightRuleSun, rules);
-  return { success: true, code: 'OK', rules: rules.map(rule => (sun[rule.id] ? { ...rule, sun: sun[rule.id] } : rule)), dropped,
+  const fade = lightRules.validateFadeMap(calendar.lightRuleFade, rules);
+  return { success: true, code: 'OK', rules: rules.map(rule => withSunAndFade(rule, sun, fade)), dropped,
     runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES, ...sunLocationFacts(calendar) };
 });
+// A rule as the editor sees it: its sunset timing and fade travel with it.
+function withSunAndFade(rule, sun, fade) {
+  const out = sun[rule.id] ? { ...rule, sun: sun[rule.id] } : { ...rule };
+  if (fade[rule.id]) out.fade = fade[rule.id];
+  return out;
+}
 // Where sunset is computed, and today's times there, for the Schedule page.
 function sunLocationFacts(calendar) {
   const location = lightRules.effectiveLocation(calendar);
@@ -4509,11 +4523,12 @@ ipcMain.handle('save-light-rules', async (event, rules) => {
   try {
     // The whole map is replaced: deepMerge would keep a removed rule's entry.
     // settings.js replaces lightRuleSun whole, so a removed rule's entry goes.
-    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun }, { requireSave: true });
+    // lightRuleFade (slow fades) is replaced whole the same way.
+    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun, lightRuleFade: checked.fade }, { requireSave: true });
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your light rules. Nothing was changed.' };
   }
-  return { success: true, code: 'OK', rules: checked.rules.map(rule => (checked.sun[rule.id] ? { ...rule, sun: checked.sun[rule.id] } : rule)) };
+  return { success: true, code: 'OK', rules: checked.rules.map(rule => withSunAndFade(rule, checked.sun, checked.fade)) };
 });
 ipcMain.handle('set-run-light-rules', async (event, enabled) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
@@ -5373,6 +5388,7 @@ app.whenReady().then(async () => {
 
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);
+  setInterval(tickLightFades, 15 * 1000); // lightRules.FADE_STEP_MS
 
   // Wi-Fi timers: the same one-minute check. Ends run even while Run Wi-Fi
   // timers is off; starts only while it is on.

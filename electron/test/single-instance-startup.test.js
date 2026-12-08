@@ -64,7 +64,7 @@ function startup(acquired) {
     'createTray', 'setupJumpList', 'watchTaskbarPresenceInputs', 'registerGlobalShortcuts', 'createWidgetWindow',
     'writeStartupLog', 'refreshTrayMenu', 'createLightCueEngine', 'broadcastCompanionState', 'queueRemoteControlRestart',
     'startCompanionNetworkMonitor', 'checkCalendarAutoStart', 'runScheduleCheck', 'checkLightRules', 'checkWifiTimers', 'checkContentBlockerSchedules',
-    'startWeeklyRecapChecks', 'applyAutoUpdateCheck']) {
+    'startWeeklyRecapChecks', 'applyAutoUpdateCheck', 'tickLightFades']) {
     context[name] = record(name);
   }
   vm.runInNewContext(lock + '\n' + ready, context, { filename: 'main-startup.js' });

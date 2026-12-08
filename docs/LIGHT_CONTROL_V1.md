@@ -333,9 +333,15 @@ schedule behaviour.
 
 ## Out of scope for v1
 
-- Slow fades in a light rule (for example over 30 minutes). WiZ has no
-  transition time, so a fade needs a stepped engine of its own; Hue's
-  `transitiontime` could do one. This is the first v1.1 candidate.
+- ~~Slow fades in a light rule~~ Built after v11.7.0: a brightness-and-warmth
+  or Turn off rule can fade over 5 to 60 minutes (editor: **Fade**). Stored
+  beside the rules in `calendar.lightRuleFade` (`{ [ruleId]: minutes }`), so
+  an older build keeps the rule and changes the lights at once. The runner
+  steps every light from its own level every 15 seconds (`tickFades` in
+  `lightRules.js`), for WiZ, Hue and the webhook alike; a light changed by
+  hand is left alone, a run taking the lights ends the fade, and Turn off dims
+  to 10% then switches off. Scenes do not fade. Checked against fake lights
+  only; not yet on a real bulb.
 - Sunrise and sunset times.
 - Rules that run while the PC is off. That needs schedules written into the
   Hue Bridge; the WiZ equivalent goes through WiZ's cloud.

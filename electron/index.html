@@ -854,6 +854,7 @@
               <label class="lr-field"><span class="lr-label">When</span><select id="lr-timing"><option value="time">At a set time</option><option value="sunset">At sunset</option><option value="sunrise">At sunrise</option></select></label>
               <label class="lr-field" id="lr-offset-field" hidden><span class="lr-label">Offset</span><select id="lr-offset"></select></label>
               <label class="lr-field"><span class="lr-label" id="lr-time-label">Time</span><input type="time" id="lr-time" value="07:00"></label>
+              <label class="lr-field" id="lr-fade-field"><span class="lr-label">Fade</span><select id="lr-fade" aria-describedby="lr-fade-help"><option value="0">At once</option></select></label>
               <label class="lr-field"><span class="lr-label">Repeat</span><select id="lr-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
               <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="lr-date" min="2000-01-01" max="2199-12-31"></label>
             </div>
@@ -895,6 +896,7 @@
               <div class="lr-light-list" id="lr-light-list" role="group" aria-label="Chosen lights" hidden></div>
               <p class="help-text lr-help" id="lr-lights-note" aria-live="polite"></p>
             </fieldset>
+            <p class="help-text lr-help" id="lr-fade-help">A fade moves each light from its own level a little every 15 seconds. Changing a light by hand, or a timer run taking the lights, stops it for that light.</p>
             <p class="lr-preview" id="lr-preview" aria-live="polite"></p>
             <p class="lr-error" id="lr-error" role="alert" hidden></p>
             <div class="lr-actions">
