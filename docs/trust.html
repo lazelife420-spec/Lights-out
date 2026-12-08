@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Lights Out does to your network and power | Proof Foundry</title>
+  <meta name="description" content="Every connection Lights Out can make and every power action it can take, checked against the source. No account, no telemetry.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06090D">
+  <link rel="canonical" href="https://theprooffoundry.com/lights-out/trust.html">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/lights-out-icon.svg">
+  <style>
+    :root { --bg: #06090d; --panel: #0d1219; --line: #1d2733; --text: #e2ecf5; --muted: #9fb0c2; --accent: #3df5da; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 48px 22px 80px; }
+    .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+    .back:hover { color: var(--accent); }
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 18px 0 18px; }
+    h2 { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 22px; }
+    h3 { margin-top: 28px; font-size: 17px; color: var(--accent); }
+    p, li { color: var(--text); }
+    a { color: var(--accent); }
+    code { font: 0.88em ui-monospace, "Cascadia Code", Consolas, monospace; background: #111924; border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+    .table { overflow-x: auto; margin: 14px 0; border: 1px solid var(--line); border-radius: 12px; }
+    table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+    th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    th { background: var(--panel); color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    li { margin: 6px 0; }
+    footer { margin-top: 56px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">&larr; Lights Out</a>
+    <h1 id="what-lights-out-does-to-your-network-and-power">What Lights Out does to your network and power</h1>
+    <p>Plain answers, checked against the source. Lights Out is MIT licensed, so every line below can be verified in <code>electron/</code>. Where something is not proven on real hardware, this page says so.</p>
+    <p><strong>Short version.</strong> Lights Out has no account, no ads, no analytics and no telemetry. Out of the box it makes one kind of outbound request: an update check. Everything else (lights, Wi-Fi, phone, calendars, partner messages) is off until you turn it on, and talks only to the device or service you name. Your PC only powers off when a timer you started, in Real mode, reaches zero, and you can cancel until that moment.</p>
+    <h2 id="power-what-can-happen-to-your-pc">Power: what can happen to your PC</h2>
+    <div class="table"><table><thead><tr><th>What</th><th>When</th><th>How</th></tr></thead><tbody><tr><td>Shut down, restart, log out</td><td>A Real-mode timer reaches zero with that ending</td><td><code>shutdown.exe /s</code>, <code>/r</code> or <code>/l</code></td></tr><tr><td>Sleep, hibernate</td><td>A Real-mode timer reaches zero with that ending</td><td>A small helper asks Windows first; if Sleep or Hibernate is not available, nothing runs</td></tr><tr><td>Lock</td><td>A timer reaches zero with that ending</td><td><code>rundll32 user32.dll,LockWorkStation</code></td></tr><tr><td>Force shutdown</td><td>Only if you turned <strong>Force</strong> on in Settings</td><td>Adds <code>/f</code>, which closes apps without asking them to save</td></tr></tbody></table></div>
+    <p>What protects you:</p>
+    <ul><li><strong>Test Mode</strong> runs the whole countdown and finale but sends no power request and runs no automatic effect: no lights, Wi-Fi, app closing, media pause, Night Light, content blocking or partner messages. New users are asked to choose Test Mode or Real on first run; skipping setup picks Test Mode.</li><li><strong>Opening the app never starts a countdown.</strong> "Run at login" means start minimized and idle.</li><li><strong>You can cancel until the last second</strong>: window, tray, <code>Ctrl+Shift+X</code>, or the phone, right up to the moment the request is handed to Windows.</li><li><strong>Unsaved work blocks the ending.</strong> Before a real power request Lights Out looks for open "Save changes?" dialogs and waits. If that check fails or stalls, the action is blocked and written on the run's receipt.</li><li><strong>A slept-through deadline never fires late.</strong> If the PC slept through the end of a countdown by more than 5 minutes, the run ends as <em>missed</em> and nothing powers off on wake.</li><li><strong>The phone can never force a shutdown, log out or hibernate.</strong></li><li><strong>Every run leaves a receipt</strong> on this PC saying what was asked of Windows and what was observed. A receipt never claims Windows powered off when it could not check.</li></ul>
+    <p>Autopilot (scheduled timers) can register one Windows Scheduled Task, <code>LightsOut-AutopilotWatchdog</code>, that relaunches Lights Out minimized before an armed time. The task never powers anything off itself; disarming removes it.</p>
+    <h2 id="network-every-connection-lights-out-can-make">Network: every connection Lights Out can make</h2>
+    <h3 id="on-by-default">On by default</h3>
+    <div class="table"><table><thead><tr><th>Connection</th><th>To</th><th>What is sent</th></tr></thead><tbody><tr><td>Update check, at launch and every 4 hours</td><td><code>https://theprooffoundry.com/truth/products/lights-out.json</code></td><td>A plain GET with the user agent <code>LightsOut-UpdateCheck</code>. No ID, no version string, no cookies</td></tr><tr><td>Update download, only when you press Download</td><td><code>downloads.theprooffoundry.com</code></td><td>A plain GET. The file is checked against the published SHA-256 and saved to Downloads. Lights Out never runs it</td></tr></tbody></table></div>
+    <h3 id="only-when-you-turn-the-feature-on">Only when you turn the feature on</h3>
+    <div class="table"><table><thead><tr><th>Feature</th><th>Talks to</th><th>Notes</th></tr></thead><tbody><tr><td>WiZ lights</td><td>Your bulbs on your own network, UDP port 38899</td><td>Local only. Discovery and Verify only read state</td></tr><tr><td>Philips Hue</td><td>Your Hue Bridge on your own network; <code>discovery.meethue.com</code> if you press Find bridge</td><td>The bridge key is stored with Windows' credential protection</td></tr><tr><td>HTTP webhook lights</td><td>The URL you enter</td><td>Sent exactly as you configure it</td></tr><tr><td>Wi-Fi Guard (experimental)</td><td>Your router's admin page over HTTP, your webhook, or this PC's own Wi-Fi adapter</td><td>Saves a credential-free recovery record before any change and tries to undo the block when the run ends, on cancel, on quit and on the next launch. <strong>Not yet qualified on real routers</strong>; a router saying OK does not prove the internet is back</td></tr><tr><td>Content blocker</td><td>Nothing on the network</td><td>Adds lines to the Windows <code>hosts</code> file during the times you choose, and removes them after</td></tr><tr><td>Phone companion</td><td>Your phone on the same Wi-Fi, port 58732</td><td>Off by default. "This PC only" binds to this PC alone. Wi-Fi mode adds Windows Firewall rules that Lights Out names and removes. Every command needs the pairing secret</td></tr><tr><td>Family mode</td><td>Other Lights Out PCs on your network, UDP 58733 and TCP 58734</td><td>Off by default. A beacon every 10 seconds on your local network; commands need the pairing secret</td></tr><tr><td>Calendars</td><td>The calendar you connect: an iCal URL, Google Calendar, Microsoft Graph (Outlook) or Calendly</td><td>Reads events only</td></tr><tr><td>Accountability partner</td><td>Discord, Slack, your webhook, or email</td><td>Short messages such as "timer started" or "override used", only to the partner you add</td></tr></tbody></table></div>
+    <p>There is no other network code. Searching <code>electron/*.js</code> for <code>https://</code> finds exactly these hosts.</p>
+    <h2 id="what-stays-on-your-pc">What stays on your PC</h2>
+    <p>Settings, receipts, streaks, light names and rooms, Modes and Clock Studio faces live in Lights Out's folder under your Windows profile. Passwords and keys (Hue key, router login, webhook URL, pairing secret) are stored with Windows' own credential protection. <strong>Export all data</strong> never includes them.</p>
+    <h2 id="reporting-a-bug-without-being-tracked">Reporting a bug without being tracked</h2>
+    <p>Lights Out has no crash reporter and no analytics. To report a problem:</p>
+    <ol><li>Settings › Advanced › <strong>Copy diagnostics</strong>. It puts a short plain-text summary on your clipboard: app and Windows version, whether Test Mode is on, which features are on, and how the last run ended. No addresses, keys, logins, names or file paths. Nothing is sent.</li><li><strong>Open bug form on GitHub</strong>, paste it in, read it, and submit. You decide what leaves your PC.</li></ol>
+    <h2 id="what-is-not-proven-yet">What is not proven yet</h2>
+    <ul><li>Windows builds are <strong>not code-signed by Microsoft's paid scheme</strong>. We publish SHA-256 checksums and source instead: proof over rented trust. Windows SmartScreen may warn on first run.</li><li>Wi-Fi Guard's router drivers (TP-Link, ASUS, Netgear) are best-effort and not tested on real routers.</li><li>Sleep and hibernate outcomes depend on Windows and your hardware; a receipt says "unverified" when Lights Out could not observe the result.</li></ul>
+    <p>Found something on this page that does not match the code? That is a bug: please report it.</p>
+    <footer>Source of this page: <a href="https://github.com/lazelife420-spec/Lights-out/blob/main/docs/TRUST.md">docs/TRUST.md</a>. MIT licensed. Generated from the Markdown so the two never drift.</footer>
+  </main>
+</body>
+</html>

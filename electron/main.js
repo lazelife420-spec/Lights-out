@@ -28,6 +28,7 @@ const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
 const calendar = require('./calendar');
 const settingsStore = require('./settings');
+const diagnostics = require('./diagnostics');
 const lastLight = require('./lastLight');
 const streaks = require('./streaks');
 const alarm = require('./alarm');
@@ -3567,6 +3568,42 @@ ipcMain.handle('download-verified-update', async () => {
 // App version. Single source of truth is electron/package.json (via updater.currentVersion)
 // so the UI never carries a second, driftable copy of the version string.
 ipcMain.handle('get-app-version', async () => updater.currentVersion);
+
+// Bug reports without tracking: build an allow-listed diagnostics block and put
+// it on the clipboard. Nothing is sent; the user pastes it into an issue.
+ipcMain.handle('copy-diagnostics', async () => {
+  try {
+    const receipt = runReceipts.getLatestReceipt();
+    const text = diagnostics.buildDiagnostics({
+      appVersion: updater.currentVersion,
+      versions: process.versions,
+      platform: process.platform,
+      osRelease: os.release(),
+      arch: process.arch,
+      locale: app.getLocale(),
+      packaged: app.isPackaged,
+      settings: {
+        app: settingsStore.getSection('app'),
+        smartLights: settingsStore.getSection('smartLights'),
+        wifiGuard: settingsStore.getSection('wifiGuard'),
+        remoteControl: settingsStore.getSection('remoteControl'),
+        contentBlocker: settingsStore.getSection('contentBlocker'),
+        accountability: settingsStore.getSection('accountability'),
+        lastLight: settingsStore.getSection('lastLight')
+      },
+      lastRun: receipt ? { outcome: receipt.result, action: receipt.action, testMode: receipt.dryRun === true, code: receipt.errorCode || receipt.code, endedAt: receipt.endedAt } : null
+    });
+    clipboard.writeText(text);
+    return { success: true, text };
+  } catch (error) {
+    return { success: false, code: 'DIAGNOSTICS_FAILED', message: error?.message || String(error) };
+  }
+});
+
+// Opens the fixed bug-report form on GitHub; no data rides in the URL.
+ipcMain.on('open-bug-report', () => {
+  shell.openExternal(diagnostics.NEW_ISSUE_URL);
+});
 
 // Data export/import
 ipcMain.handle('export-all-data', async () => {

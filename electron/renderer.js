@@ -5071,6 +5071,7 @@ function wireEvents() {
     btn.addEventListener('click', () => switchSettingsCategory(btn.dataset.settingsCategory));
   });
   setupSettingsSearch();
+  setupReportProblem();
   setupBrandSignature();
   els.btnWidget?.addEventListener('click', async () => {
     try {
