@@ -1,0 +1,56 @@
+name: Join the v11.7.0 beta (first 10 users)
+description: Ask to be one of the first 10 people to try Lights Out v11.7.0. Free, no account beyond this GitHub issue.
+title: "Beta: "
+labels: ["beta-signup"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lights Out v11.7.0 puts the whole house to bed with one tap (this PC, your lights and your Wi-Fi) and leaves a receipt you can check.
+        Beta testers get every feature free and a **free founder key** when Pro opens later.
+
+        **This issue is public.** Do not post your email, address or anything about your kids. We reply here.
+  - type: dropdown
+    id: who
+    attributes:
+      label: Which sounds most like you?
+      options:
+        - A parent who wants screens and lights off at a set time
+        - I leave my PC on all night and want it to shut down or sleep on its own
+        - I have smart lights and want them on a schedule with my PC
+        - Something else
+    validations:
+      required: true
+  - type: checkboxes
+    id: setup
+    attributes:
+      label: What do you have? (tick any)
+      options:
+        - label: Windows 10 or 11 PC
+        - label: Android phone
+        - label: WiZ bulbs
+        - label: Philips Hue
+        - label: A router I can log in to
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would "the house is in bed" mean for you?
+      placeholder: "PC asleep by 11, living room lights off, kids' tablets offline..."
+    validations:
+      required: true
+  - type: dropdown
+    id: call
+    attributes:
+      label: Would you do a 20-minute screen-share while you set it up the first time?
+      description: Watching a first setup is the most useful thing a tester can do. Totally optional.
+      options:
+        - Yes
+        - Maybe
+        - No, I will just try it
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Beta terms
+      options:
+        - label: I will start in Test Mode first, and I understand Real mode really shuts down or sleeps my PC.
+          required: true

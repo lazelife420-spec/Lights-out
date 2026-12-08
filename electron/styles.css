@@ -13677,3 +13677,18 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
 .cal-sign-in-text { margin: 0; font-size: 0.86rem; line-height: 1.45; }
 .cal-sign-in-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .cal-sign-in-actions [hidden] { display: none; }
+
+/* Settings › Advanced › Report a problem (launch prep, 11.7.0). */
+#report-problem-group .set-row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+#diagnostics-status:empty { display: none; }
+
+/* First run for new users (launch prep, 11.7.0): welcome line, step count,
+   skip link and the Test Mode recommendation. */
+.onboarding-eyebrow { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #3df5da; text-align: center; }
+.onboarding-story { margin: 0 auto 14px; max-width: 46ch; font-size: 13px; line-height: 1.5; color: rgba(226, 236, 245, 0.78); text-align: center; }
+.onboarding-nav { align-items: center; gap: 12px; }
+.onboarding-step-count { margin-left: auto; font-size: 12px; color: rgba(226, 236, 245, 0.6); white-space: nowrap; }
+.onboarding-skip[hidden] { display: none; }
+.onboarding-skip { white-space: nowrap; background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 12px; color: rgba(226, 236, 245, 0.72); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.onboarding-skip:hover, .onboarding-skip:focus-visible { color: #fff; }
+.onboard-mode-badge { align-self: flex-start; display: inline-block; margin: 6px 0 2px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; color: #04241f; background: #3df5da; }
