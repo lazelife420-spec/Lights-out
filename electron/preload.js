@@ -288,6 +288,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getMediaSessions: () => ipcRenderer.invoke('get-media-sessions'),
   onMediaPaused: (cb) => ipcRenderer.on('media-paused', (e, data) => cb(data)),
   onUnsavedWorkWarning: (cb) => ipcRenderer.on('unsaved-work-warning', (e, data) => cb(data)),
+  onBusyWait: (cb) => ipcRenderer.on('busy-wait', (e, data) => cb(data)),
   onWifiGuardStatus: (cb) => ipcRenderer.on('wifi-guard-status', (e, data) => cb(data)),
 
   // WiFi Guard

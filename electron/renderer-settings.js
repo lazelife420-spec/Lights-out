@@ -273,6 +273,9 @@ function collectAppSettings() {
     focusBlocklist,
     nightLightOnDim: els.chkNightlightDim?.checked || false,
     pauseMediaOnDim: els.chkPauseMediaDim?.checked || false,
+    busyGuard: els.chkBusyGuard?.checked || false,
+    busyGuardMaxMinutes: [15, 30, 60, 120].includes(Number(els.selBusyGuardMax?.value)) ? Number(els.selBusyGuardMax.value) : 60,
+    fadeVolumeOnDim: els.chkFadeVolumeDim?.checked || false,
     lockoutOnDim: els.chkLockoutDim?.checked || false,
     // Clock prefs come from applied state (the source of truth), not raw control
     // values, so a save can never clobber restored prefs with stale UI defaults.
@@ -355,6 +358,9 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   // renderer-calendar.js (loadCalendarConfig / setScheduleAutoStart).
   if (els.chkNightlightDim) els.chkNightlightDim.checked = !!app.nightLightOnDim;
   if (els.chkPauseMediaDim) els.chkPauseMediaDim.checked = !!app.pauseMediaOnDim;
+  if (els.chkBusyGuard) els.chkBusyGuard.checked = app.busyGuard === true;
+  if (els.selBusyGuardMax) els.selBusyGuardMax.value = String([15, 30, 60, 120].includes(Number(app.busyGuardMaxMinutes)) ? Number(app.busyGuardMaxMinutes) : 60);
+  if (els.chkFadeVolumeDim) els.chkFadeVolumeDim.checked = !!app.fadeVolumeOnDim;
   if (els.chkLockoutDim) els.chkLockoutDim.checked = !!app.lockoutOnDim;
   // Autopilot override bedtime (persisted live as app.autopilotBedtime): show
   // the saved value, blank meaning "use the learned bedtime".

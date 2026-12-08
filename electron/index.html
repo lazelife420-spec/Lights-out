@@ -1747,6 +1747,24 @@
           </div>
           <div class="option-group">
             <label class="checkbox-label">
+              <input type="checkbox" id="chk-busy-guard">
+              Wait while this PC is busy (a download, upload or heavy job) before the PC action, checking every 5 minutes, for up to
+            </label>
+            <select id="sel-busy-guard-max" aria-label="Longest wait while busy">
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60" selected>1 hour</option>
+              <option value="120">2 hours</option>
+            </select>
+          </div>
+          <div class="option-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chk-fadevolume-dim">
+              Turn the PC volume down slowly during wind-down (to 30%; given back if you cancel)
+            </label>
+          </div>
+          <div class="option-group">
+            <label class="checkbox-label">
               <input type="checkbox" id="chk-lockout-dim">
               Keep the window on top and hide the menu while a timer runs
             </label>
@@ -3358,6 +3376,7 @@
   <script src="routine-transfer-ui.js"></script>
   <script src="renderer-calendar.js"></script>
   <script src="renderer-receipts.js"></script>
+  <script src="privateWifiAddress.js"></script>
   <script src="renderer-family-remote.js"></script>
   <script src="renderer-ritual-focus.js"></script>
   <script src="renderer-settings.js"></script>
