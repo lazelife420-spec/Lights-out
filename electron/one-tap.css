@@ -142,12 +142,23 @@
    room it has, it scrolls itself. With the custom timer open, the one-tap
    block keeps only its button. */
 @media (min-width: 761px) {
-  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(> .one-tap:not([hidden])) {
+  body.ns-lobby.one-tap-home:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(> .one-tap:not([hidden])) {
+    max-height: calc(100vh - 290px); overflow-y: auto; scroll-padding-block: 12px;
+  }
+}
+@media (min-width: 761px) and (min-height: 761px) {
+  body.ns-lobby:not(.one-tap-home):not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(> .one-tap:not([hidden])) {
     max-height: calc(100vh - 290px); overflow-y: auto; scroll-padding-block: 12px;
   }
 }
 body:not(.one-tap-home) #ns-hero-card .one-tap .one-tap-parts { display: none; }
 body:not(.one-tap-home) #ns-hero-card .custom-timer > .ns-hero-label { display: none; }
+/* Short windows (down to the 900x640 minimum): an open custom timer gets the
+   whole card, as before v11.8. Folding it brings the button back. */
+@media (max-height: 760px) {
+  body:not(.one-tap-home) #ns-hero-card > .one-tap { display: none; }
+  body:not(.one-tap-home) #ns-hero-card > .custom-timer-toggle { padding-top: 0; border-top: 0; }
+}
 
 /* -- First run (step 1 plan) --------------------------------------------- */
 .onboard-plan { display: flex; flex-direction: column; gap: 12px; margin: 18px auto 0; width: min(520px, 100%); text-align: left; }
