@@ -69,6 +69,33 @@ test('the notice after a tap is short and repeats only real failures', () => {
   assert.equal(M.startToast({ success: false, message: 'A Lights Out run is already active.' }), 'A Lights Out run is already active.');
 });
 
+test('the goodnight pre-check names only what the card could not know', () => {
+  const real = M.parts(mode(), { sceneName: 'Night' });
+  const wiz = (...reach) => ({ success: true, ready: true, provider: 'wiz', lights: reach.map((r, i) => ({ id: String(i), reachable: r })) });
+  assert.deepEqual(M.preCheck(real, wiz(true, true)), { ok: true, heads: [], line: null });
+  assert.equal(M.preCheck(real, null).ok, true, 'a slow or failed read says nothing');
+  assert.equal(M.preCheck(real, wiz(true, false, false)).line, 'Heads up: 2 of 3 lights did not answer just now.');
+  assert.equal(M.preCheck(real, wiz(false)).line, 'Heads up: your light did not answer just now.');
+  assert.equal(M.preCheck(real, wiz(false, false)).line, 'Heads up: none of your 2 lights answered just now.');
+  assert.equal(M.preCheck(real, { success: false, ready: true, provider: 'hue' }).line, 'Heads up: your Hue Bridge did not answer just now.');
+  assert.equal(M.preCheck(real, { success: true, ready: true, provider: 'http', lights: [{ reachable: false }] }).ok, true, 'a webhook cannot report, so it is not flagged');
+  const test = M.parts(mode({ plan: { lights: { run: false, reason: 'Test Mode' }, wifi: { run: false, reason: 'Test Mode' } } }), { dryRun: true });
+  assert.equal(M.preCheck(test, wiz(false)).ok, true, 'Test Mode never flags lights');
+  const unset = M.parts(mode({ plan: { lights: { run: false, reason: 'not set up' }, wifi: { run: false, reason: 'off' } } }));
+  assert.equal(M.preCheck(unset, null).ok, true, 'steps the card shows as not set up are not repeated');
+});
+
+test('the pre-check reads lights only on a real run, never changes them, and never blocks long', () => {
+  const fn = source.slice(source.indexOf('async function goodnightCheck'), source.indexOf('function chime'));
+  assert.match(fn, /lightsOn && !dryRun\(\) && typeof api\.listLights === 'function'/);
+  assert.match(fn, /Promise\.race/);
+  assert.match(source, /const PRECHECK_MS = 2500;/);
+  assert.doesNotMatch(fn, /setLights|applyLightScene|startHouseMode/);
+  const start = source.slice(source.indexOf('async function start()'), source.indexOf('async function pickPrimary'));
+  assert.ok(start.indexOf('goodnightCheck(') < start.indexOf('api.startHouseMode('), 'the check runs before the start');
+  assert.match(source, /if \(ok\) SoundSystem\.playStart\(\); else SoundSystem\.playWarning\(\);/);
+});
+
 test('the first-night guide ticks from real state; optional steps never block', () => {
   const none = M.firstNightSteps({ dryRun: true });
   assert.deepEqual(none.map(s => s.id), ['rehearse', 'lights', 'wifi', 'tonight', 'proof']);
@@ -86,7 +113,7 @@ test('the rehearsal only ever starts in Test Mode', () => {
 
 test('it starts only through main\'s house-mode path and writes no markup from data', () => {
   const calls = [...source.matchAll(/\bapi\.(\w+)\(/g)].map(m => m[1]);
-  assert.deepEqual([...new Set(calls)].sort(), ['listHouseModes', 'listLightScenes', 'listReceipts', 'saveHouseModes', 'startHouseMode']);
+  assert.deepEqual([...new Set(calls)].sort(), ['listHouseModes', 'listLightScenes', 'listLights', 'listReceipts', 'saveHouseModes', 'startHouseMode']);
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|outerHTML/);
 });
 

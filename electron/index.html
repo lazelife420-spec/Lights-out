@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="lights-panel.css">
   <link rel="stylesheet" href="light-rules.css">
   <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="store.css">
   <link rel="stylesheet" href="proof-timeline.css">
   <link rel="stylesheet" href="house-modes.css">
   <link rel="stylesheet" href="one-tap.css">
@@ -538,6 +539,8 @@
       <!-- Timer Ring Section: the instrument -->
       <section class="timer-section">
         <div class="ring-container">
+          <!-- Studio Store: a custom clock or timer face, drawn by faceCanvas.js (renderer-store.js). -->
+          <svg class="custom-face" id="custom-face" viewBox="0 0 100 100" hidden aria-hidden="true"></svg>
           <!-- UI-R3 Fire 04: the instrument. Decorative (#timer-main carries
                role=timer). The mask holds three 7-unit cuts at the centres of
                the logo O's gaps (pattern sums to 565.49 = 2*pi*90); a paused
@@ -1042,7 +1045,7 @@
         </section>
 
         <section class="sch-section month-planner" aria-labelledby="month-planner-title">
-          <div class="sch-section-head"><div><h3 class="sch-eyebrow" id="month-planner-title">Plan by date</h3><p class="planner-hint">Choose any date to add a routine and countdown. Saved rules and light rules appear on the calendar.</p></div></div>
+          <div class="sch-section-head"><div><h3 class="sch-eyebrow" id="month-planner-title">Plan by date</h3><p class="planner-hint">Choose any date to plan a timer, a light change or a Wi-Fi timer for that day. Everything you save shows on the calendar.</p></div></div>
           <div class="planner-toolbar">
             <button type="button" class="btn-secondary" id="planner-prev" aria-label="Previous month">‹</button>
             <label class="sr-only" for="planner-month">Month</label><select id="planner-month"></select>
@@ -1052,6 +1055,20 @@
           </div>
           <div class="planner-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
           <div class="planner-grid" id="planner-grid" aria-label="Calendar dates"></div>
+          <section class="planner-day-sheet" id="planner-day-sheet" hidden aria-labelledby="planner-day-title">
+            <div class="pds-head">
+              <h4 class="pds-title" id="planner-day-title">Day</h4>
+              <button type="button" class="btn-quiet btn-compact" id="planner-day-close">Close</button>
+            </div>
+            <ul class="pds-list" id="planner-day-list" aria-label="Planned on this day"></ul>
+            <p class="pds-empty" id="planner-day-empty" hidden>Nothing planned on this day yet.</p>
+            <div class="pds-add" role="group" aria-label="Add to this day">
+              <button type="button" class="btn-secondary btn-compact pds-add-btn" id="planner-add-timer" data-kind="timer"><span class="pds-dot pds-dot-timer" aria-hidden="true"></span>Add timer</button>
+              <button type="button" class="btn-secondary btn-compact pds-add-btn" id="planner-add-light" data-kind="light"><span class="pds-dot pds-dot-light" aria-hidden="true"></span>Add light change</button>
+              <button type="button" class="btn-secondary btn-compact pds-add-btn" id="planner-add-wifi" data-kind="wifi"><span class="pds-dot pds-dot-wifi" aria-hidden="true"></span>Add Wi-Fi timer</button>
+            </div>
+            <p class="planner-hint" id="planner-day-hint">New items start on this date only. Change Repeat in the editor to run them every week or month.</p>
+          </section>
           <p class="planner-hint">Planning does not start a timer. Auto-start above must be on for scheduled runs.</p>
         </section>
 
@@ -2780,6 +2797,12 @@
         <h2 id="clock-studio-title" tabindex="-1">Clock Studio</h2>
         <button class="modal-close" id="clock-studio-close" aria-label="Close Clock Studio">&times;</button>
       </div>
+      <div class="studio-tabs" id="studio-tabs" role="tablist" aria-label="Studio">
+        <button type="button" role="tab" data-studio-tab="classic" aria-selected="true">Classic face</button>
+        <button type="button" role="tab" data-studio-tab="custom" aria-selected="false" tabindex="-1">Custom faces</button>
+        <button type="button" role="tab" data-studio-tab="presets" aria-selected="false" tabindex="-1">Timer presets</button>
+        <button type="button" role="tab" data-studio-tab="store" aria-selected="false" tabindex="-1">Store</button>
+      </div>
       <div class="modal-body cs-body">
         <div class="cs-stage">
           <div class="cs-preview-wrap">
@@ -2942,6 +2965,10 @@
         <button type="button" class="btn-secondary" id="cs-save-as">Save as new</button>
         <button type="button" class="btn-primary" id="cs-use">Use this face</button>
       </div>
+      <div class="studio-pane sc-pane" id="studio-pane-custom" role="tabpanel" aria-label="Custom faces" hidden></div>
+      <div class="studio-pane sp-pane" id="studio-pane-presets" role="tabpanel" aria-label="Timer presets" hidden></div>
+      <div class="studio-pane st-pane" id="studio-pane-store" role="tabpanel" aria-label="Store" hidden></div>
+      <p class="studio-store-status" id="studio-store-status" role="status"></p>
     </div>
   </div>
 
@@ -3391,6 +3418,8 @@
   <script src="renderer-logo.js"></script>
   <script src="renderer-wifi-timers.js"></script>
   <script src="renderer-proof-timeline.js"></script>
+  <script src="faceCanvas.js"></script>
+  <script src="renderer-store.js"></script>
   <script src="releaseGates.js"></script>
   <script src="handoff-ui.js"></script>
   <script src="renderer-handoff.js"></script>

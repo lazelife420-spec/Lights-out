@@ -971,26 +971,140 @@ function renderMonthPlanner() {
   grid.replaceChildren();
   const first=new Date(plannerMonth);first.setDate(1-first.getDay());
   const today=CalendarRecurrence.dateKey(new Date());
-  // Light rules (renderer-light-rules.js) show too, as outline chips with a
-  // lamp dot, so a light rule never reads as a countdown. A day lists its
-  // rules in time order.
-  const lightRules=typeof window.plannerLightRules==='function'?window.plannerLightRules():[];
+  // Light rules show as outline chips with a lamp dot, so a light rule never
+  // reads as a countdown; Wi-Fi timers as outline chips with a signal dot. A
+  // day lists everything in time order.
+  const kindWords={light:'light rule ',wifi:'Wi-Fi timer ',timer:''};
   for(let i=0;i<42;i++) {
     const date=new Date(first);date.setDate(first.getDate()+i);
     const key=CalendarRecurrence.dateKey(date);
-    const items=[...scheduleRules.filter(rule=>CalendarRecurrence.matchesDate(rule,date)).map(rule=>({label:rule.label || 'Routine',time:String(rule.time||''),light:false})),
-      ...lightRules.filter(rule=>CalendarRecurrence.matchesDate(rule,date)).map(rule=>({label:rule.label || 'Light rule',time:String(rule.time||''),light:true}))]
-      .sort((a,b)=>a.time.localeCompare(b.time));
+    const items=plannerItemsFor(date);
     const button=document.createElement('button');button.type='button';button.className='planner-day';button.dataset.date=key;
     button.classList.toggle('outside-month',date.getMonth()!==plannerMonth.getMonth());
+    button.classList.toggle('is-selected',key===plannerSelectedDate);
     if(key===today)button.setAttribute('aria-current','date');
-    button.setAttribute('aria-label',`${date.toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'})}${items.length?': '+items.map(item=>item.light?`light rule ${item.label}`:item.label).join(', '):': Add routine'}`);
+    button.setAttribute('aria-label',`${date.toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'})}${items.length?': '+items.map(item=>`${kindWords[item.kind]}${item.label}`).join(', '):': Plan this day'}`);
     const day=document.createElement('span');day.className='planner-day-number';day.textContent=String(date.getDate());button.append(day);
-    for(const item of items.slice(0,2)) { const badge=document.createElement('span');badge.className=item.light?'planner-rule planner-light-rule':'planner-rule';badge.textContent=item.label;if(item.light)badge.title=`Light rule · ${item.label}`;button.append(badge); }
+    for(const item of items.slice(0,2)) {
+      const badge=document.createElement('span');
+      badge.className=item.kind==='light'?'planner-rule planner-light-rule':item.kind==='wifi'?'planner-rule planner-wifi-rule':'planner-rule';
+      badge.textContent=item.label;
+      if(item.kind==='light')badge.title=`Light rule · ${item.label}`;
+      if(item.kind==='wifi')badge.title=`Wi-Fi timer · ${item.label}`;
+      button.append(badge);
+    }
     if(items.length>2) { const more=document.createElement('small');more.textContent=`+${items.length-2} more`;button.append(more); }
-    button.addEventListener('click',()=>{openRuleForm(null,key);document.getElementById('schedule-rule-form')?.scrollIntoView({block:'end'});});
+    button.addEventListener('click',()=>openPlannerDay(key));
     grid.append(button);
   }
+  if(plannerSelectedDate&&typeof renderPlannerDay==='function') renderPlannerDay();
+}
+
+// Everything planned on one date, in time order: timer rules, light rules
+// (renderer-light-rules.js) and Wi-Fi timers (renderer-wifi-timers.js). Each
+// item carries its kind and id, so the day sheet can open its own editor.
+function plannerItemsFor(date) {
+  const lightRules=typeof window.plannerLightRules==='function'?window.plannerLightRules():[];
+  const wifiTimers=typeof window.plannerWifiTimers==='function'?window.plannerWifiTimers():[];
+  return [...scheduleRules.filter(rule=>CalendarRecurrence.matchesDate(rule,date)).map(rule=>({kind:'timer',id:rule.id,label:rule.label || 'Routine',time:String(rule.time||''),light:false,rule})),
+    ...lightRules.filter(rule=>CalendarRecurrence.matchesDate(rule,date)).map(rule=>({kind:'light',id:rule.id,label:rule.label || 'Light rule',time:String(rule.time||''),light:true,rule})),
+    ...wifiTimers.filter(timer=>CalendarRecurrence.matchesDate(timer,date)).map(timer=>({kind:'wifi',id:timer.id,label:timer.label || 'Wi-Fi timer',time:String(timer.start||''),light:false,rule:timer}))]
+    .sort((a,b)=>a.time.localeCompare(b.time));
+}
+
+// The date the day sheet is showing ("YYYY-MM-DD"), or null while it is shut.
+let plannerSelectedDate=null;
+
+// -- Day sheet: what is planned on one date, and a way to add any kind -------
+function plannerDateFromKey(key) {
+  const [y,m,d]=String(key).split('-').map(Number);
+  return new Date(y,m-1,d);
+}
+
+// One line for an item on the day sheet: its time and what it does.
+function plannerItemWhat(item) {
+  if(item.kind==='timer') {
+    const c=ruleClock(item.rule);
+    return `${c.start} · ${c.minutes} min timer, then ${c.action.toLowerCase()}${item.rule.testMode?' (Test Mode)':''}`;
+  }
+  if(item.kind==='light') {
+    const sun=typeof window.plannerLightRuleWhen==='function'?window.plannerLightRuleWhen(item.rule):null;
+    return `${sun || schClockFromHHMM(item.time)} · light change`;
+  }
+  return typeof window.plannerWifiText==='function'?window.plannerWifiText(item.rule):`${schClockFromHHMM(item.time)} · Wi-Fi off`;
+}
+
+function renderPlannerDay() {
+  const sheet=document.getElementById('planner-day-sheet');
+  if(!sheet||!plannerSelectedDate) return;
+  const date=plannerDateFromKey(plannerSelectedDate);
+  const title=document.getElementById('planner-day-title');
+  if(title) title.textContent=date.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const items=plannerItemsFor(date);
+  const list=document.getElementById('planner-day-list');
+  if(list) {
+    list.replaceChildren(...items.map(item=>{
+      const li=document.createElement('li');li.className=`pds-item pds-${item.kind}`;
+      const dot=document.createElement('span');dot.className=`pds-dot pds-dot-${item.kind}`;dot.setAttribute('aria-hidden','true');
+      const text=document.createElement('span');text.className='pds-text';
+      const name=document.createElement('strong');name.textContent=item.label;
+      const what=document.createElement('small');what.textContent=plannerItemWhat(item);
+      text.append(name,what);
+      const edit=document.createElement('button');edit.type='button';edit.className='btn-quiet btn-compact pds-edit';edit.textContent='Edit';
+      edit.setAttribute('aria-label',`Edit ${item.label}`);
+      edit.addEventListener('click',()=>openPlannerEditor(item.kind,item.id,edit));
+      li.append(dot,text,edit);
+      return li;
+    }));
+    list.hidden=!items.length;
+  }
+  const empty=document.getElementById('planner-day-empty'); if(empty) empty.hidden=items.length>0;
+  const past=CalendarRecurrence.isPastDate(plannerSelectedDate,CalendarRecurrence.dateKey(new Date()));
+  const wifiReady=typeof window.plannerWifiReady==='function'&&window.plannerWifiReady();
+  for(const button of sheet.querySelectorAll('.pds-add-btn')) {
+    const blocked=past||(button.dataset.kind==='wifi'&&!wifiReady);
+    button.disabled=blocked;
+    button.title=past?'This day has passed.':button.dataset.kind==='wifi'&&!wifiReady?'Set up Wi-Fi Guard to add Wi-Fi timers.':'';
+  }
+  const hint=document.getElementById('planner-day-hint');
+  if(hint) hint.textContent=past?'This day has passed. Pick today or a later date to plan something new.':'New items start on this date only. Change Repeat in the editor to run them every week or month.';
+}
+
+function openPlannerDay(key) {
+  if(!CalendarRecurrence.validDate(key)) return;
+  plannerSelectedDate=key;
+  const sheet=document.getElementById('planner-day-sheet');
+  if(!sheet) { openRuleForm(null,key); return; }
+  sheet.hidden=false;
+  document.querySelectorAll('#planner-grid .planner-day').forEach(day=>day.classList.toggle('is-selected',day.dataset.date===key));
+  renderPlannerDay();
+  sheet.scrollIntoView?.({block:'nearest'});
+}
+
+function closePlannerDay() {
+  const sheet=document.getElementById('planner-day-sheet');
+  if(sheet) sheet.hidden=true;
+  const key=plannerSelectedDate;plannerSelectedDate=null;
+  document.querySelectorAll('#planner-grid .planner-day.is-selected').forEach(day=>day.classList.remove('is-selected'));
+  if(key) document.querySelector(`#planner-grid .planner-day[data-date="${key}"]`)?.focus();
+}
+
+// Opens the right editor: id set edits that item, else adds one on the
+// selected date. Each editor scrolls itself into view.
+function openPlannerEditor(kind,id,opener) {
+  const date=plannerSelectedDate;
+  if(kind==='timer') {
+    openRuleForm(id||null,id?undefined:date);
+    document.getElementById('schedule-rule-form')?.scrollIntoView({block:'nearest'});
+    return true;
+  }
+  if(kind==='light'&&typeof window.plannerOpenLightRule==='function') return window.plannerOpenLightRule(id||null,date,opener);
+  if(kind==='wifi'&&typeof window.plannerOpenWifiTimer==='function') {
+    const opened=window.plannerOpenWifiTimer(id||null,date);
+    if(!opened) notify('Set up Wi-Fi Guard on the Devices page to add Wi-Fi timers.','warning');
+    return opened;
+  }
+  return false;
 }
 
 function updateRuleRepeatFields() {
@@ -1017,6 +1131,9 @@ function setupMonthPlanner() {
   document.getElementById('planner-year')?.addEventListener('change',event=>{plannerMonth.setFullYear(Math.max(2000,Math.min(2199,Number(event.target.value)||new Date().getFullYear())));renderMonthPlanner();});
   for(const [id,delta] of [['planner-prev',-1],['planner-next',1]]) document.getElementById(id)?.addEventListener('click',()=>{const next=new Date(plannerMonth);next.setMonth(next.getMonth()+delta);if(next.getFullYear()<2000||next.getFullYear()>2199)return;plannerMonth=next;renderMonthPlanner();});
   document.getElementById('planner-today')?.addEventListener('click',()=>{plannerMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);renderMonthPlanner();});
+  document.getElementById('planner-day-close')?.addEventListener('click',closePlannerDay);
+  document.getElementById('planner-day-sheet')?.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closePlannerDay();}});
+  document.querySelectorAll('#planner-day-sheet .pds-add-btn').forEach(button=>button.addEventListener('click',()=>openPlannerEditor(button.dataset.kind,null,button)));
   function toggles(id,values,label) {
     const container=document.getElementById(id);if(!container)return;
     for(const value of values) { const button=document.createElement('button');button.type='button';button.className='day-toggle';button.dataset.value=String(value);button.textContent=label(value);button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>button.setAttribute('aria-pressed',String(button.classList.toggle('active'))));container.append(button); }

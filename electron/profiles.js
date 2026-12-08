@@ -22,6 +22,9 @@ const PROFILE_ACCENT_PALETTE = Object.freeze([
   '#fb7185'
 ]);
 
+const PROFILE_RING_STYLES = Object.freeze(['glow', 'neon', 'midnight', 'solid', 'minimal']);
+const PROFILE_SOUNDSCAPES = Object.freeze(['off', 'rain', 'whitenoise', 'brownnoise', 'crickets', 'ocean']);
+
 // In-memory cache
 let profilesCache = [];
 let configPath = null;
@@ -136,6 +139,10 @@ function normalizeProfile(raw) {
     lastLightSequence: raw.lastLightSequence || 'ClassicFade',
     lastLightSound: raw.lastLightSound || 'Off',
     ritualId: raw.ritualId === 'standard' ? 'standard' : 'none',
+    // Studio Store timer presets (timerPresets.js): a ring look and sound used
+    // while this Mode is loaded. '' = whatever Appearance is set to.
+    ringStyle: PROFILE_RING_STYLES.includes(raw.ringStyle) ? raw.ringStyle : '',
+    soundscape: PROFILE_SOUNDSCAPES.includes(raw.soundscape) ? raw.soundscape : '',
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || raw.createdAt || new Date().toISOString(),
     // When this profile was last loaded via apply() -- distinct from

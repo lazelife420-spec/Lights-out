@@ -270,6 +270,8 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     empty.hidden = view.timers.length !== 0 || !loaded;
     btnAdd.disabled = !loaded || view.timers.length >= view.max || Boolean(view.setupProblem);
     btnAdd.title = view.setupProblem ? `${view.setupProblem}.` : '';
+    // The month planner shows Wi-Fi timers too.
+    if (typeof renderMonthPlanner === 'function') renderMonthPlanner();
   }
 
   // ── By device: each Wi-Fi Guard device and the times it is off ───────────
@@ -436,6 +438,8 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     if (!timer && preset) {
       if (Array.isArray(preset.devices)) values.devices = preset.devices.slice();
       if (preset.label) values.label = preset.label;
+      // The month planner's day sheet: one date, ready to switch to a repeat.
+      if (M.validDate(preset.date)) { values.repeat = 'once'; values.date = preset.date; }
     }
     nameInput.value = values.label;
     repeatSelect.value = values.repeat;
@@ -498,5 +502,16 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     });
   }
   window.refreshWifiTimers = () => { if (form.hidden) void load(); };
+  // For the month planner (renderer-calendar.js): a copy of the saved timers,
+  // whether a new one can be added yet, and a door into this editor.
+  window.plannerWifiTimers = () => (view.timers || []).map(timer => ({ ...timer }));
+  window.plannerWifiReady = () => !btnAdd.disabled;
+  window.plannerWifiText = timer => `${M.spanText(timer, clock)} · ${M.devicesText(timer)}`;
+  window.plannerOpenWifiTimer = (id, onDate) => {
+    if (id && !(view.timers || []).some(t => t.id === id)) return false;
+    if (!id && btnAdd.disabled) return false;
+    openForm(id || null, id ? null : { date: onDate });
+    return true;
+  };
   void load();
 })();

@@ -13,6 +13,13 @@
   every page in the real app (QA power lock, Test Mode) and fails on a page
   error or a control that does nothing.
 
+- Schedule › Plan by date: tap any day to open a **day sheet** that lists
+  everything planned that day in time order (timers, light changes and Wi-Fi
+  timers, each with its time and what it does, and an Edit button) and adds a
+  new **timer**, **light change** or **Wi-Fi timer** on that date. A new item
+  starts as a one-date rule; switch Repeat to make it weekly or monthly. Wi-Fi
+  timers now show on the calendar too (green outline chips). A past day can't
+  get new items, and Add Wi-Fi timer waits until Wi-Fi Guard is set up.
 - Android phone app: redesigned to look like the desktop app, ported from
   its own styles. The top bar carries the desktop wordmark (the lamp,
   LIGHTS and the broken O) with the lamp's teal beam across the page, over
@@ -109,6 +116,14 @@
   way). Hovering shows MIN and HR beside the ring, and the readout names the
   side while you drag, with the live length and end time. Arrow keys and Page
   Up/Down are unchanged. The duration box now fits three digits.
+- Goodnight pre-check: when you tap **Put the house to bed** on a real run,
+  Lights Out first refreshes the Mode's plan and asks your WiZ or Hue lights
+  whether they answer (a read only; nothing changes). If any are offline, you
+  hear a low two-note heads-up and the notice says so ("Heads up: 2 of 3
+  lights did not answer just now."). Otherwise you hear the usual start notes.
+  Sounds follow the Sound setting. Test Mode reads nothing from the lights. The
+  check never holds the tap for more than 2.5 seconds; a slow read says
+  nothing. Steps the card already shows as not set up are not repeated.
 - One tap: the Timer screen now leads with one big **Put the house to bed**
   button. It runs your first whole-house Mode through the same path as Modes ›
   Whole house › Start, and the card says line by line what will happen (this
@@ -189,6 +204,34 @@
 - The v11.7.0 release commit is pinned:
   [docs/release/RELEASE_COMMIT_11.7.0.md](docs/release/RELEASE_COMMIT_11.7.0.md)
   (`1abb054`). Tag that commit, not the tip of `main`.
+
+- **Studio Store: make, share and install clock faces and timers.** Clock
+  Studio now has four tabs:
+  - **Custom faces** is a layer editor for two separate faces. A clock face
+    shows while no timer runs. A timer face replaces the countdown ring while
+    a timer runs. Layers are shapes, rings and progress arcs, tick marks,
+    numbers, hands, text with live data (time, date, time left, ends at, what
+    happens at the end, next schedule, timer name) and your own pictures. You
+    get 14 fonts, gradients, and free position, size, turn and opacity.
+    Drag layers on the preview, or nudge them with the arrow keys.
+  - **Timer presets**: name, icon, colour, length or end time, ending,
+    warning, ring look and sound. **Save as Mode** adds it to My Modes. A
+    **set** bundles a preset with a matching clock face and timer face.
+  - **Store**: 40 original built-in faces, timer faces, presets and sets.
+    **Check for new items** loads the community catalog (`store/catalog.json`
+    in this repository); the app goes online only when you press it. You can
+    also open or paste a share someone sent you.
+  - **Publish** signs what you made with a maker key created on your PC
+    (wrapped by Windows when it can be). The store shows the maker's key
+    fingerprint. A share changed after signing is refused, and
+    `node electron/scripts/verify-share.js` checks one without the app.
+  - Safety: shares hold no links, scripts or SVG. Pictures are embedded PNG,
+    JPEG or WebP (64 KB each, 4 per face, at most 4096 x 4096 pixels, read
+    from the picture's header before anything decodes it) that Electron
+    re-encodes before saving. A picture that fails a check is dropped, never
+    saved as it came. An installed preset becomes a Mode that never starts on its own
+    and never uses Force or Mute. Its ending is shown before you install.
+    Plan: [docs/STORE_V1.md](docs/STORE_V1.md).
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
