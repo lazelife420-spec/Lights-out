@@ -131,7 +131,13 @@ async function main() {
     if (off === null) console.log('  NOTE  idle analog clock not visible; centring checked in Studio only');
     else { assert.ok(off < 1.5, `second hand ${off}px off centre`); pass(`idle second hand on centre (${off.toFixed(2)} px)`); }
 
-    // 3. Studio: starter -> Use writes the face and the clock keys to disk.
+    // 3. Studio: reachable with the countdown ring as the clock face; a
+    // starter -> Use writes the face and the clock keys to disk and switches
+    // the Timer page to the analog clock.
+    await evaluate(`(async () => { state.clockFace = 'digital'; els.czClockFace.value = 'digital'; updateClockStyleVisibility(); await api.saveAppSettings({ app: { clockFace: 'digital' } }); })()`);
+    await until(() => file().clockFace === 'digital', 'the countdown ring did not reach the settings file');
+    assert.equal(await evaluate(`document.getElementById('btn-open-clock-studio').closest('#clock-style-group') === null`), true, 'the Studio button is outside the analog-only group');
+    pass('Open Clock Studio is not hidden with the countdown ring');
     await evaluate(`openClockStudio()`);
     await until(() => evaluate(`isClockStudioOpen()`), 'Studio did not open');
     await evaluate(`[...document.querySelectorAll('#cs-starters button')].find(b => b.textContent === 'Classic Roman').click()`);
@@ -141,8 +147,10 @@ async function main() {
     assert.equal(used.clockStyle, 'classic');
     assert.equal(used.clockDial, 'roman');
     assert.equal(used.clockStudioFace.name, 'Classic Roman');
+    assert.equal(used.clockFace, 'analog', 'Use this face switched the clock face to analog');
+    assert.equal(await evaluate(`state.clockFace`), 'analog');
     assert.equal(await evaluate(`document.getElementById('analog-clock').dataset.dial`), 'roman');
-    pass('Use this face saves the face and its clock keys, and the Tonight clock follows');
+    pass('Use this face saves the face and its clock keys, switches to the analog clock, and the Timer clock follows');
 
     // 4. Save as new -> library in the file.
     await evaluate(`document.getElementById('cs-save-as').click()`);
@@ -150,6 +158,14 @@ async function main() {
     const libId = file().clockFaceLibrary[0].id;
     assert.match(libId, /^[a-z0-9][a-z0-9-]{0,39}$/);
     pass('Save as new adds a validated face to the library');
+
+    // 4b. Save changes renames that saved face in place (no copy).
+    assert.equal(await evaluate(`document.getElementById('cs-save').hidden`), false, 'Save changes shows for a saved face');
+    await evaluate(`(() => { const n = document.getElementById('cs-name'); n.value = 'Roman Night'; n.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('cs-save').click(); })()`);
+    await until(() => (file().clockFaceLibrary || [])[0]?.face?.name === 'Roman Night', 'Save changes did not reach the settings file');
+    assert.equal(file().clockFaceLibrary.length, 1);
+    assert.equal(file().clockFaceLibrary[0].id, libId);
+    pass('Save changes updates and renames the saved face in place');
 
     // 5. Main's validation behind Paste / Open file.
     const junk = await evaluate(`api.clockFaceParse('not a face')`);
@@ -174,7 +190,18 @@ async function main() {
       const { data } = await send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(path.join(outDir, `clock-studio-${source ? 'source' : 'packaged'}.png`), Buffer.from(data, 'base64'));
     }
-    await evaluate(`closeClockStudio()`);
+    // 7. Closing with unsaved edits asks first.
+    await evaluate(`(() => { const s = document.getElementById('cs-style'); s.value = 'neon'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    assert.equal(await evaluate(`closeClockStudio()`), false);
+    assert.equal(await evaluate(`isClockStudioOpen() && !document.getElementById('cs-discard').hidden`), true);
+    if (outDir) {
+      const { data } = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(outDir, `clock-studio-discard-${source ? 'source' : 'packaged'}.png`), Buffer.from(data, 'base64'));
+    }
+    await evaluate(`document.getElementById('cs-discard-close').click()`);
+    assert.equal(await evaluate(`isClockStudioOpen()`), false);
+    assert.equal(file().clockStudioFace.style, 'classic', 'the discarded edit was not saved');
+    pass('closing with unsaved edits asks, and Close without saving keeps the saved face');
     results.ok = true;
   } finally {
     try { if (send) await Promise.race([send('Browser.close'), wait(2000)]); } catch {}
