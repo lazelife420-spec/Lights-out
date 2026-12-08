@@ -3324,7 +3324,7 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
   const order = ['id="sch-title"', 'id="sch-next"', 'id="sch-rules"', 'id="sch-calendars"'].map(t => sch.indexOf(t));
   assert(order.every(p => p > 0) && order.every((p, i) => i === 0 || p > order[i - 1]), 'Schedule order: head, sch-next, sch-rules, sch-calendars');
   // Screen map (2026-12-08): One time only moved to the Timer's Custom timer.
-  assert(!sch.includes('id="sch-once"') && htmlSrc.indexOf('id="sch-once"') > htmlSrc.indexOf('id="custom-timer"') && htmlSrc.indexOf('id="sch-once"') < htmlSrc.indexOf('id="ns-play-btn"'), '#sch-once lives in the Custom timer, before Start');
+  assert(!sch.includes('id="sch-once"') && htmlSrc.indexOf('id="sch-once"') > htmlSrc.indexOf('id="custom-timer"') && htmlSrc.indexOf('id="sch-once"') > htmlSrc.indexOf('id="ns-play-btn"') && htmlSrc.indexOf('id="sch-once"') < htmlSrc.indexOf('id="plan-quick-start"'), '#sch-once lives in the Custom timer, under Start and above Quick start');
   assert(!emoji.test(sch), 'no emoji in the Schedule markup');
 
   // Exactly one Auto-start switch, in the #sch-next hero (Fire 09), outside

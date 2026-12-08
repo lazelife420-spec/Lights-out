@@ -452,27 +452,10 @@
                 <button class="unit-btn" data-unit="sec">sec</button>
               </div>
             </div>
-            <!-- End at a set time (below) overrides the duration above; render()
+            <!-- End at a set time (under Start) overrides the duration above; render()
                  says so here (violet: you set it), with a one-tap Clear. -->
-            <p class="tonight-target-note" id="tonight-target-note" hidden><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="6.5"/><path d="M9 5.5V9l2.5 1.6"/></svg><span>Ends at <strong id="tonight-target-when"></strong> (set time below)</span><button type="button" class="link-btn tonight-target-clear" id="btn-tonight-target-clear">Clear</button></p>
+            <p class="tonight-target-note" id="tonight-target-note" hidden><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="6.5"/><path d="M9 5.5V9l2.5 1.6"/></svg><span>Ends at <strong id="tonight-target-when"></strong> (set time under Start)</span><button type="button" class="link-btn tonight-target-clear" id="btn-tonight-target-clear">Clear</button></p>
           </div>
-          <!-- End at a set time (screen map 2026-12-08: moved here from
-               Schedule › One time only, because it only changes this plan).
-               Same ids and behaviour: it overrides the duration above for the
-               next Start; it is not saved and starts nothing by itself. -->
-          <div class="plan-field plan-once" id="sch-once">
-            <div class="schedule-controls">
-              <label class="checkbox-label sch-arm" for="chk-schedule">
-                <span class="sch-arm-text">
-                  <strong><span id="sch-once-action">Shutdown</span> at a set time</strong>
-                  <small>Sets the timer to end at this time instead of the duration above. Not saved. Starts nothing by itself.</small>
-                </span>
-                <input type="checkbox" id="chk-schedule">
-              </label>
-              <input type="datetime-local" id="schedule-time" aria-label="End at a set time: date and time">
-              <small class="schedule-hint" id="schedule-hint"></small>
-            </div>
-          </div><!-- /sch-once -->
           <div class="plan-field">
             <span class="plan-field-label">Ending</span>
             <!-- v11.2 Tonight's Plan: explicit manual action selection. Writes
@@ -495,6 +478,24 @@
             <svg class="glyph-solid" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M5.6 3.6v10.8L14.4 9z"/></svg>
             <span class="ns-play-label" id="ns-play-label">Start timer</span>
           </button>
+          <!-- End at a set time (screen map 2026-12-08: moved here from
+               Schedule › One time only, because it only changes this plan).
+               It sits under Start so Start keeps its place on small windows.
+               Same ids and behaviour: it overrides the duration above for the
+               next Start; it is not saved and starts nothing by itself. -->
+          <div class="plan-field plan-once" id="sch-once">
+            <div class="schedule-controls">
+              <label class="checkbox-label sch-arm" for="chk-schedule">
+                <span class="sch-arm-text">
+                  <strong><span id="sch-once-action">Shutdown</span> at a set time</strong>
+                  <small>Sets the timer to end at this time instead of the duration above. Not saved. Starts nothing by itself.</small>
+                </span>
+                <input type="checkbox" id="chk-schedule">
+              </label>
+              <input type="datetime-local" id="schedule-time" aria-label="End at a set time: date and time">
+              <small class="schedule-hint" id="schedule-hint"></small>
+            </div>
+          </div><!-- /sch-once -->
           <!-- Quick start: each chip starts that many minutes at once (one tap). -->
           <div class="plan-field" id="plan-quick-start">
             <span class="plan-field-label" id="plan-quick-label">Quick start <span class="plan-field-hint">Starts at once, with the ending above</span></span>
