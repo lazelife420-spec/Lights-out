@@ -36,7 +36,7 @@ if (require.main === module) {
   const { text, errors, count } = build();
   if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
   if (process.argv.includes('--check')) {
-    const current = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
+    const current = fs.existsSync(out) ? fs.readFileSync(out, 'utf8').replace(/\r\n/g, '\n') : '';
     if (current !== text) { console.error('store/catalog.json is stale: run node electron/scripts/build-store-catalog.js'); process.exit(1); }
     console.log(`store/catalog.json is current (${count} items).`);
   } else {

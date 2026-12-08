@@ -205,7 +205,8 @@ test('catalog: online catalogs keep only signed items; duplicates and junk are s
 test('catalog: the built-in catalog is current, valid and has at least 20 items', () => {
   const starters = require('../scripts/build-store-starters');
   const file = path.join(__dirname, '..', 'store', 'catalog.json');
-  const text = fs.readFileSync(file, 'utf8');
+  // A Windows checkout may turn LF into CRLF; the content is what counts.
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   assert.equal(text, starters.build(), 'run node scripts/build-store-starters.js');
   const parsed = S.parseCatalogText(text);
   assert.equal(parsed.skipped, 0);
@@ -218,7 +219,7 @@ test('catalog: every community item is signed and the catalog is current', () =>
   const { build } = require('../scripts/build-store-catalog');
   const result = build();
   assert.deepEqual(result.errors, []);
-  assert.equal(fs.readFileSync(path.join(__dirname, '..', '..', 'store', 'catalog.json'), 'utf8'), result.text);
+  assert.equal(fs.readFileSync(path.join(__dirname, '..', '..', 'store', 'catalog.json'), 'utf8').replace(/\r\n/g, '\n'), result.text);
 });
 
 // -- service (main process) ---------------------------------------------------------

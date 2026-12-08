@@ -209,7 +209,7 @@ if (require.main === module) {
   const out = path.join(__dirname, '..', 'store', 'catalog.json');
   const text = build();
   if (process.argv.includes('--check')) {
-    const current = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
+    const current = fs.existsSync(out) ? fs.readFileSync(out, 'utf8').replace(/\r\n/g, '\n') : '';
     if (current !== text) { console.error('store/catalog.json is stale: run node scripts/build-store-starters.js'); process.exit(1); }
     console.log('store/catalog.json is current.');
   } else {
