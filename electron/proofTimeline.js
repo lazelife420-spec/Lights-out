@@ -336,7 +336,30 @@ function createProofTimeline({
     return verify.verifyRecords(data.receipts, { publicKey: info.available ? info.publicKey : null });
   }
 
-  return { record, seal, list, tonight, exportBundle, verifyAll };
+  // Settings › Your data › Erase history (historyEraser.js), when the user
+  // also ticks the nightly proof. Every sealed night and the event journal go;
+  // the signing key stays. The chain starts again at seq 0 from the current
+  // night, so erased nights are never sealed again as quiet ones.
+  function erase() {
+    const data = loadTimeline();
+    const journalData = loadJournal();
+    const before = { receipts: data.receipts.slice(), journal: journalData.receipts.slice(), extra: { nextNight: data.nextNight, prevHash: data.prevHash, nextSeq: data.nextSeq, prunedThroughSeq: data.prunedThroughSeq } };
+    data.receipts = [];
+    data.nextNight = nightKeyFor(now());
+    data.prevHash = null;
+    data.nextSeq = 0;
+    delete data.prunedThroughSeq;
+    journalData.receipts = [];
+    const ok = timelineStore.save(data) && journalStore.save(journalData);
+    if (!ok) {
+      data.receipts = before.receipts;
+      Object.assign(data, before.extra);
+      journalData.receipts = before.journal;
+    }
+    return ok;
+  }
+
+  return { record, seal, list, tonight, exportBundle, verifyAll, erase };
 }
 
 module.exports = {

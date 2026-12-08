@@ -22,6 +22,9 @@
      (heroMoveSchedule in renderer-calendar.js, scheduleMove.js)
    - quick actions under the ring: idle Start / Lights, running Pause or
      Resume / +5 min, each mirroring the real button's disabled state
+   - when the next start is a built-in Schedule rule: "Skip next" and
+     "30 min later", one tap each, with an Undo right after
+     (heroQuickSchedule in renderer-calendar.js)
    prefers-reduced-motion turns every animation off (hero.css). */
 /* global state */
 (function (root) {
@@ -99,8 +102,14 @@
       actions.push({ id: 'snooze', label: '+5 min', target: 'btn-snooze' });
     }
 
+    // One-tap changes to the next built-in Schedule start (idle only).
+    const plan = mode === 'idle' && marker && marker.movable && !snap.miniMode
+      ? [{ id: 'skip', label: 'Skip next' }, { id: 'delay', label: '30 min later' }]
+      : [];
+
     return {
       mode,
+      plan,
       tone: toneFor(action),
       test,
       urgent,
@@ -140,6 +149,8 @@
 
     const quick = make('div', 'hero-quick', { role: 'group', 'aria-label': 'Quick actions' });
     container.appendChild(quick);
+    const planRow = make('div', 'hero-plan', { role: 'group', 'aria-label': 'Change the next Schedule start', hidden: '' });
+    container.appendChild(planRow);
 
     const byId = id => doc.getElementById(id);
     const clickThrough = id => {
@@ -165,6 +176,56 @@
     quick.addEventListener('click', event => {
       const btn = event.target?.closest?.('button[data-hero-target]');
       if (btn && !btn.disabled) clickThrough(btn.dataset.heroTarget);
+    });
+
+    // -- Skip next / 30 min later (one tap, then Undo) -----------------------
+    let undoTimer = null;
+    function showUndo(message, undo) {
+      panelText.textContent = message;
+      const b = make('button', 'hero-move-btn hero-move-undo', { type: 'button' });
+      b.dataset.undo = '1';
+      b.textContent = 'Undo';
+      panelBtns.replaceChildren(b);
+      panel.hidden = false;
+      planRow.hidden = true;
+      container.classList.add('hero-undoing');
+      const close = () => {
+        win.clearTimeout(undoTimer);
+        undoTimer = null;
+        panel.hidden = true;
+        container.classList.remove('hero-undoing');
+        lastKey = '';
+        sync();
+      };
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        let ok = false;
+        try { ok = await undo(); } catch { ok = false; }
+        win.notify?.(ok ? 'Put back as it was' : 'Could not undo. Check the Schedule page.', ok ? 'success' : 'warning');
+        close();
+      }, { once: true });
+      win.clearTimeout(undoTimer);
+      undoTimer = win.setTimeout(close, 10000);
+      b.focus();
+    }
+    planRow.addEventListener('click', async event => {
+      const btn = event.target?.closest?.('button[data-plan]');
+      if (!btn || btn.disabled || move || typeof win.heroQuickSchedule !== 'function') return;
+      const kind = btn.dataset.plan;
+      for (const b of planRow.querySelectorAll('button')) b.disabled = true;
+      let result = { ok: false };
+      try { result = await win.heroQuickSchedule(kind); } catch { result = { ok: false }; }
+      if (result.ok) {
+        const name = result.label || 'Schedule';
+        const msg = kind === 'skip'
+          ? (result.plan.kind === 'disabled' ? `"${name}" is switched off` : `Skipped "${name}" at ${formatTime(result.start)}`)
+          : `"${name}" now starts at ${formatTime(SM().shiftMinutes(result.start, SM().DELAY_MINUTES))}, just this once`;
+        showUndo(msg, result.undo);
+      } else {
+        if (result.reason && result.reason !== 'save') win.notify?.('The next Schedule start could not be changed. Nothing was changed.', 'warning');
+        lastKey = '';
+        sync();
+      }
     });
 
     // -- Moving the next Schedule start -------------------------------------
@@ -409,6 +470,16 @@
         return b;
       }));
       quick.hidden = m.actions.length === 0 || Boolean(move);
+      if (!undoTimer) {
+        planRow.replaceChildren(...m.plan.map(p => {
+          const b = make('button', `hero-plan-btn hero-plan-${p.id}`, { type: 'button' });
+          b.dataset.plan = p.id;
+          b.textContent = p.label;
+          b.title = p.id === 'skip' ? 'Skip the next Schedule start (it runs again next time)' : 'Start the next Schedule run 30 minutes later, just this once';
+          return b;
+        }));
+        planRow.hidden = m.plan.length === 0 || Boolean(move);
+      }
     }
 
     sync();

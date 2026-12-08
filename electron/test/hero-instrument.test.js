@@ -98,3 +98,13 @@ test('it ships: loaded after renderer.js, packaged, motion respects reduced-moti
   assert.ok(pkg.build.files.includes('hero.css'));
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none/);
 });
+
+test('Skip next and 30 min later show only when idle with a movable Schedule start', () => {
+  const now = new Date(2026, 11, 8, 20, 0);
+  const snap = { settingsLoaded: true, now, nextRun: { kind: 'schedule', startAt: new Date(2026, 11, 8, 22, 30) }, movable: true };
+  assert.deepEqual(Hero.heroModel(snap).plan.map(p => p.id), ['skip', 'delay']);
+  assert.deepEqual(Hero.heroModel({ ...snap, movable: false }).plan, []);
+  assert.deepEqual(Hero.heroModel({ ...snap, running: true }).plan, []);
+  assert.deepEqual(Hero.heroModel({ ...snap, miniMode: true }).plan, []);
+  assert.deepEqual(Hero.heroModel({ ...snap, nextRun: { kind: 'autopilot', startAt: new Date(2026, 11, 8, 22, 30) } }).plan, []);
+});

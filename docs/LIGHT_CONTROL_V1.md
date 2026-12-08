@@ -333,13 +333,27 @@ schedule behaviour.
 
 ## Out of scope for v1
 
-- Slow fades in a light rule (for example over 30 minutes). WiZ has no
-  transition time, so a fade needs a stepped engine of its own; Hue's
-  `transitiontime` could do one. This is the first v1.1 candidate.
+- ~~Slow fades in a light rule~~ Built after v11.7.0: a brightness-and-warmth
+  or Turn off rule can fade over 5 to 60 minutes (editor: **Fade**). Stored
+  beside the rules in `calendar.lightRuleFade` (`{ [ruleId]: minutes }`), so
+  an older build keeps the rule and changes the lights at once. The runner
+  steps every light from its own level every 15 seconds (`tickFades` in
+  `lightRules.js`), for WiZ, Hue and the webhook alike; a light changed by
+  hand is left alone, a run taking the lights ends the fade, and Turn off dims
+  to 10% then switches off. Scenes do not fade. Checked against fake lights
+  only; not yet on a real bulb.
 - Sunrise and sunset times.
 - Rules that run while the PC is off. That needs schedules written into the
   Hue Bridge; the WiZ equivalent goes through WiZ's cloud.
-- More than one provider at once, and LIFX, Govee, Nanoleaf or Matter.
+- More than one provider at once, and Nanoleaf or Matter. (LIFX and Govee
+  were added after v11.7.0 as brands inside the Wi-Fi lights provider: each
+  light in the WiZ list carries `brand`, and `wizLights.request` hands LIFX to
+  `lifxLan.js` (LAN protocol, port 56700, every write acknowledged) and Govee
+  to `goveeLan.js` (LAN API, ports 4001-4003, every write read back). Both
+  answer in WiZ's shapes, so the Lights page, rules, scenes, fades and a run's
+  dim and off work unchanged. No accounts or cloud keys. WiZ presets are WiZ
+  only. Checked against loopback simulators; not yet on real LIFX or Govee
+  lights.)
 - Wi-Fi rules. They are the same idea for Wi-Fi Guard, with a separate plan
   because unattended network changes need their own safety review.
 - Light control from the phone companion or family LAN.

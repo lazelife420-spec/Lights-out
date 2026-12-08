@@ -71,6 +71,19 @@ function createLedger({ read, write }) {
       }
       if (changed) persist(data);
     },
+    // Settings › Your data › Erase history. Entries scheduled in the last
+    // `keepMs` (or still claimed / accepted / running) stay: they are what stops
+    // a Schedule start, light rule or Wi-Fi timer from running twice.
+    eraseBefore(cutoffMs) {
+      const data = load();
+      const keep = data.entries.filter(e => {
+        const t = Date.parse(e.scheduledFor || e.at);
+        return !Number.isFinite(t) || t >= cutoffMs || ['claimed', 'accepted', 'running'].includes(e.status);
+      });
+      const removed = data.entries.length - keep.length;
+      if (removed) { data.entries = keep; persist(data); }
+      return { removed, kept: keep.length };
+    },
     list(receiptById = () => null, receiptByOccurrence = () => null) {
       return load().entries.slice().reverse().map(entry => {
         const receipt = (entry.timerReceiptId ? receiptById(entry.timerReceiptId) : null) || receiptByOccurrence(entry.occurrenceKey);

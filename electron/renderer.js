@@ -555,6 +555,7 @@ const els = {
   czAmbient: document.getElementById('cz-ambient'),
   chkIdleDetect: document.getElementById('chk-idle-detect'),
   chkStillHere: document.getElementById('chk-still-here'),
+  chkAutoUpdateCheck: document.getElementById('chk-auto-update-check'),
   chkWeeklyRecap: document.getElementById('chk-weekly-recap'),
   chkBedtimeReminder: document.getElementById('chk-bedtime-reminder'),
   chkCalendarAutostart: document.getElementById('chk-calendar-autostart'),
@@ -3960,7 +3961,7 @@ function nextAutoRun(now = new Date()) {
     if (startAt > now) runs.push({ kind: 'autopilot', startAt, endAt: new Date(startAt.getTime() + seconds * 1000), action: ap.action || 'shutdown', dryRun: Boolean(ap.dryRun) });
   }
   if (typeof calNextEvent !== 'undefined' && calNextEvent && typeof calendarArmed === 'function' && calendarArmed()) {
-    const startAt = new Date(calNextEvent.start);
+    const startAt = typeof eventFireAt === 'function' ? eventFireAt(calNextEvent) : new Date(calNextEvent.start);
     const builtin = typeof calBuiltinAction !== 'undefined' ? calBuiltinAction : null;
     if (startAt > now) runs.push({ kind: 'schedule', startAt, endAt: typeof eventEnd === 'function' ? eventEnd(calNextEvent) : null, action: calNextEvent.action || builtin || 'shutdown', dryRun: Boolean(state.dryRun) });
   }
@@ -7126,6 +7127,7 @@ wireEvents();
 setupCustomizeHandlers();
 setupLastLightHandlers();
 setupWarningHandlers();
+setupEraseHistory();
 setupAlarmHandlers();
 setupCalendarHandlers();
 setupRemoteControlHandlers();

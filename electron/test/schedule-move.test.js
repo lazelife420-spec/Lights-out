@@ -109,3 +109,48 @@ test('the move only saves through the Schedule page path and ships', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.ok(pkg.build.files.includes('scheduleMove.js'));
 });
+
+test('Skip next: a repeating rule skips that date and runs again the next day', () => {
+  const rules = nightly();
+  const evt = firstEvent(rules);
+  const plan = SM.planSkip(rules, { evt, now: NOW });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.kind, 'skipped');
+  assert.deepEqual(rules, nightly(), 'input is not mutated');
+  assert.equal(plan.rules.length, 1);
+  assert.deepEqual(plan.rules[0].skipDates, ['2026-12-08']);
+  const next = providers.getDefaultCalendarEvents({ rules: plan.rules }, NOW, 1)[0];
+  assert.equal(next.uid, 'lo-default-default-2026-12-09');
+});
+
+test('Skip next: a one-time rule is switched off, not deleted; refused once started or imported', () => {
+  const rules = [{ ...nightly()[0], repeat: 'once', date: '2026-12-08' }];
+  const evt = firstEvent(rules);
+  const plan = SM.planSkip(rules, { evt, now: NOW });
+  assert.deepEqual([plan.ok, plan.kind, plan.rules.length, plan.rules[0].enabled], [true, 'disabled', 1, false]);
+  assert.equal(providers.getDefaultCalendarEvents({ rules: plan.rules }, NOW, 3).length, 0);
+  assert.equal(SM.planSkip(rules, { evt, now: new Date(2026, 11, 8, 22, 31) }).reason, 'past');
+  assert.equal(SM.planSkip(rules, { evt: { ...evt, source: 'ical' }, now: NOW }).reason, 'not-builtin');
+});
+
+test('30 min later: just this once, the same as a ring move', () => {
+  const rules = nightly();
+  const evt = firstEvent(rules);
+  const plan = SM.planDelay(rules, { evt, now: NOW, newId: 'later' });
+  assert.equal(plan.ok, true);
+  assert.deepEqual(plan.rules[0].skipDates, ['2026-12-08']);
+  assert.deepEqual([plan.added.id, plan.added.time, plan.added.date, plan.added.repeat], ['later', '23:00', '2026-12-08', 'once']);
+  assert.equal(SM.planDelay(rules, { evt, minutes: 0, now: NOW }).reason, 'invalid');
+  assert.equal(SM.planDelay(rules, { evt, minutes: 999, now: NOW }).reason, 'invalid');
+  assert.equal(SM.planDelay(rules, { evt: null, now: NOW }).reason, 'not-builtin');
+});
+
+test('Skip next / 30 min later save through the Schedule page path and can be undone', () => {
+  const cal = fs.readFileSync(path.join(root, 'renderer-calendar.js'), 'utf8');
+  const body = cal.slice(cal.indexOf('async function heroQuickSchedule'), cal.indexOf('/* exported heroScheduleMoveInfo'));
+  assert.match(body, /ScheduleMove\.planSkip/);
+  assert.match(body, /ScheduleMove\.planDelay/);
+  assert.match(body, /persistScheduleRules\(\)/);
+  assert.match(body, /const undo = /);
+  assert.doesNotMatch(body, /api\./);
+});

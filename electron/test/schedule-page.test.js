@@ -47,7 +47,7 @@ function localInput(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const CAL_HELPERS = ['renderRoutineOutcomes', 'calendarArmed', 'isAutoStartEligible', 'eventEnd', 'schClockParts', 'schClock', 'addMinutes', 'ruleEventMinutes', 'ruleCountdownMinutes', 'schClockFromHHMM', 'schDayLabel', 'schDuration', 'setCalText', 'scheduleSpanAction', 'renderScheduleNext', 'renderArmState', 'autoStartRuns', 'calImportPolicy', 'calConfiguredProviders', 'ruleTruthLine', 'ruleClock', 'ruleDeleteClick', 'calStatusLine', 'calEmptyCopy', 'initialProviderPanel', 'showProviderPanel', 'loadCalendarConfig', 'renderSchedulePage', 'renderCalendarEvents'];
+const CAL_HELPERS = ['renderRoutineOutcomes', 'calendarArmed', 'isAutoStartEligible', 'eventEnd', 'schClockParts', 'schClock', 'addMinutes', 'ruleEventMinutes', 'ruleCountdownMinutes', 'schClockFromHHMM', 'schDayLabel', 'schDuration', 'setCalText', 'scheduleSpanAction', 'renderScheduleNext', 'renderArmState', 'autoStartRuns', 'calImportPolicy', 'eventFireAt', 'offsetPhrase', 'calConfiguredProviders', 'ruleTruthLine', 'ruleClock', 'ruleDeleteClick', 'calStatusLine', 'calEmptyCopy', 'initialProviderPanel', 'showProviderPanel', 'loadCalendarConfig', 'renderSchedulePage', 'renderCalendarEvents'];
 
 function calendarSandbox({ events = [], armed = false, dryRun = true, running = false, paused = false, settingsLoaded = true } = {}) {
   const ids = ['sch-next', 'sch-next-eyebrow', 'sch-next-when', 'sch-next-ampm', 'sch-next-day', 'sch-next-span', 'sch-next-detail', 'sch-next-consequence', 'sch-next-in', 'sch-next-arc', 'sch-arm-hint', 'sch-arm-mode',
@@ -81,7 +81,8 @@ function calendarSandbox({ events = [], armed = false, dryRun = true, running = 
     renderImportPolicies() {},
     calImportChoices: {},
     CAL_IMPORT_MODES: [['test', 'Start a Test Mode countdown'], ['real', 'Start a real countdown'], ['list', 'Only list them']],
-    CAL_IMPORT_ENDINGS: [['shutdown', 'Shutdown'], ['sleep', 'Sleep'], ['hibernate', 'Hibernate'], ['none', 'No PC action']]
+    CAL_IMPORT_ENDINGS: [['shutdown', 'Shutdown'], ['sleep', 'Sleep'], ['hibernate', 'Hibernate'], ['none', 'No PC action']],
+    CAL_IMPORT_OFFSETS: [['-60', ''], ['-30', ''], ['-15', ''], ['0', ''], ['15', ''], ['30', '']]
   };
   vm.createContext(sandbox);
   // Fire 09: ruleDeleteClick delegates to the shared twoStepNext (renderer-utils.js).
@@ -635,4 +636,13 @@ test('individual-date recurrence labels distinguish past, today, future, and inv
   assert.match(future, /^Individual date · .*2027/);
   assert.doesNotMatch(future, /Past$/);
   assert.equal(invalid, 'Individual date · Invalid date');
+});
+
+test('hero: an imported calendar with a start offset shows the countdown start, not the event start', () => {
+  const { sandbox } = calendarSandbox({ events: [] });
+  const evt = { start: '2026-12-08T22:00:00.000Z', startOffsetMinutes: -30 };
+  assert.equal(sandbox.eventFireAt(evt).toISOString(), '2026-12-08T21:30:00.000Z');
+  assert.equal(sandbox.eventFireAt({ start: '2026-12-08T22:00:00.000Z' }).toISOString(), '2026-12-08T22:00:00.000Z');
+  assert.equal(sandbox.offsetPhrase(-60), '1 hour before the event');
+  assert.equal(sandbox.offsetPhrase(15), '15 min after the event starts');
 });

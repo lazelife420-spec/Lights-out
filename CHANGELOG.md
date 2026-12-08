@@ -88,6 +88,50 @@
   profile with the QA power lock: first run, the one-tap card, the rehearsal,
   one tap in Test Mode and the receipts. `scripts/demo-capture.js` follows the
   new first run.
+- Phone: the finished-timer notification now reads "Timer finished" and the
+  finished screen says "Timer finished." instead of "Lights out. Stars up.";
+  the foreground-service description says "phone timers", not "bedtime timers".
+- Timer ring: when the next start is a Schedule rule, **Skip next** and
+  **30 min later** sit under the ring (on hover or focus). One tap each; an
+  **Undo** shows for 10 seconds. Skip puts that date in the rule's skip list
+  (a one-time rule is switched off instead); 30 min later is the same
+  "just this one" move as dragging the marker. Both save through the
+  Schedule page's own path.
+- Settings › About & updates: **Check for updates automatically** (on by
+  default). Off, Lights Out never goes online by itself to look for a new
+  version; **Check for updates** still works when pressed. Applies at once
+  (stops or starts the 4-hour check).
+- Settings › Your data: **Erase history…** removes run receipts, streaks and
+  stats, snooze history and Schedule history older than two days (newer
+  entries stay so nothing runs twice). Tick **Also erase the signed nightly
+  proof** to clear it too; its chain starts again and the signing key stays.
+  Asks first (Keep is focused) and is refused while a timer runs.
+- Schedule, imported calendars: **Countdown starts** picks when a matching
+  event's countdown begins: 1 hour, 30 or 15 min before the event, when it
+  starts (default), or 15 or 30 min after. It still runs to the event's end.
+  The Schedule list and the Timer ring show the countdown start.
+- Light rules: **Fade** (5 to 60 minutes). A brightness-and-warmth rule
+  moves each light from its own level to the rule's look a little every 15
+  seconds; Turn off dims to 10% and then switches off. A light you change by
+  hand is left alone, and a timer run taking the lights ends the fade.
+  Scenes still change at once. Not yet tried on a real bulb.
+- Timer: **After this video**. Press it while something plays; when Windows
+  reports the media stopped for about 30 seconds, a short timer (1, 2, 5 or
+  10 min) starts with the ending and Test Mode above, so there is still a
+  countdown to cancel. It refuses when nothing is playing or Windows will not
+  say, never presses a media key, gives up after 4 hours, and starts nothing
+  if a run is already active. QA launches never read real media. Not yet
+  tried on a real PC.
+- Lights: **LIFX and Govee** over your local network, no account or cloud
+  key. Settings › Lighting › Wi-Fi lights now finds WiZ, LIFX and Govee
+  lights together, and each light has a brand. LIFX writes count only when
+  the bulb acknowledges them; Govee writes are read back. The Lights page,
+  light rules, fades and a run's dim and off work the same for every brand.
+  WiZ presets stay WiZ only. Govee needs LAN Control on in the Govee Home
+  app. Tested against simulated lights only, not real LIFX or Govee bulbs.
+- The v11.7.0 release commit is pinned:
+  [docs/release/RELEASE_COMMIT_11.7.0.md](docs/release/RELEASE_COMMIT_11.7.0.md)
+  (`1abb054`). Tag that commit, not the tip of `main`.
 
 - **Studio Store: make, share and install clock faces and timers.** Clock
   Studio now has four tabs:
