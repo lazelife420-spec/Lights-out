@@ -381,7 +381,7 @@ async function main() {
     const categories = [
       ['general', 'General'],
       ['power-safety', 'Power & Safety'],
-      ['wind-down', 'Wind-Down'],
+      ['wind-down', 'Ambience'],
       ['phone', 'Phone Companion'],
       ['protection', 'Protection'],
       ['accountability', 'Accountability'],

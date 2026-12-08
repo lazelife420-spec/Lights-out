@@ -317,7 +317,7 @@ test('markup: Lights follows Tonight in the navigation; the page, script and sty
 });
 
 test('Devices links to the page once lights are verified', () => {
-  assert.match(html, /<button type="button" class="device-link" id="btn-device-lights-open" hidden>Open Lights/);
+  assert.match(html, /<button type="button" class="device-link" id="btn-device-lights-open" hidden>Open lights/);
   assert.match(rendererSource, /lightsOpen\.hidden = !\(lights\?\.enabled && lights\.verifiedConfigKey && \['wiz', 'hue', 'http'\]\.includes\(lights\.provider\)\)/);
   assert.match(pageSource, /\$\('btn-device-lights-open'\)\?\.addEventListener\('click', \(\) => \{\s*if \(typeof handleSidebarNavigation === 'function'\) void handleSidebarNavigation\('lights'\);/);
 });
