@@ -2,6 +2,17 @@
 
 ## Unreleased (after v11.7.0)
 
+- Wind-down: **Wait while this PC is busy** (Settings › Wind-down, off by
+  default). When a real timer ends and a download, upload, full-screen game,
+  presentation or heavy job is still running (network above about 500 KB/s,
+  or CPU above 60%), the PC action waits, checking every 5 minutes, up to a
+  limit you choose (15 min to 2 h; 1 h by default), then goes ahead. It only
+  delays an ending you set; it never starts or cancels a run, and Cancel
+  works throughout the wait. A reading Lights Out cannot make counts as not
+  busy. The run's deadline moves by the wait, so a PC that sleeps during it
+  still ends as missed. The run receipt and the nightly proof say how long it
+  waited and why. Test Mode, No PC action and QA launches skip it. Read-only
+  (busyGuard.js); not yet tried on a real download.
 - Phone: the finished-timer notification now reads "Timer finished" and the
   finished screen says "Timer finished." instead of "Lights out. Stars up.";
   the foreground-service description says "phone timers", not "bedtime timers".
