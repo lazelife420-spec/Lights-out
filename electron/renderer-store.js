@@ -17,11 +17,16 @@
 // validated there again (storeService.js); nothing here starts a timer.
 
 const studioStore = {
-  tab: 'classic',
+  tab: 'custom',
   custom: { items: [], clockId: '', timerId: '' },
   draft: null,          // custom face being edited
   editingId: '',        // saved custom face the draft came from
   baseline: '',
+  history: { stack: [], index: -1, at: 0, layer: '' }, // undo and redo
+  pending: null,        // action waiting on the discard question
+  deleteArmed: '',      // saved face waiting for a second Delete press
+  deleteTimer: null,
+  publishArmed: 0,      // first Share press without a maker key explains, second signs
   selected: '',         // selected layer id
   previewLeft: 0.62,    // timer preview: fraction left
   drag: null,
@@ -33,7 +38,7 @@ const studioStore = {
   maker: null
 };
 
-const STORE_KIND_LABELS = { face: 'Classic face', custom: 'Custom face', mode: 'Timer preset', set: 'Set' };
+const STORE_KIND_LABELS = { face: 'Classic face', custom: 'Custom face', mode: 'Timer setup', set: 'Set' };
 const STORE_ERRORS = {
   TOO_LARGE: 'That is too large to be a Lights Out share.',
   NOT_JSON: 'That is not a Lights Out share.',
@@ -231,14 +236,65 @@ function storeSetDraft(face, id) {
   studioStore.draft = FaceCanvas.validateFace(storeClone(face)).face;
   studioStore.editingId = id || '';
   studioStore.selected = '';
-  studioStore.baseline = id ? storeDraftKey() : '';
+  // A face just opened (saved, preset or template) has no edits yet. A new
+  // face that was never saved still counts as unsaved once it is changed.
+  studioStore.baseline = storeDraftKey();
+  studioStore.history = { stack: [studioStore.baseline], index: 0, at: 0, layer: '' };
+  studioStore.pending = null;
+}
+
+// -- undo and redo ---------------------------------------------------------------
+// One step per gesture: changes to the same layer within 600 ms (a slider
+// drag, typing) fold into one step.
+function storeRecord() {
+  const h = studioStore.history;
+  const key = storeDraftKey();
+  if (h.stack[h.index] === key) return;
+  const now = Date.now();
+  const fold = h.index > 0 && now - h.at < 600 && h.layer === studioStore.selected && !studioStore.drag;
+  h.stack.length = h.index + 1;
+  if (fold) h.stack[h.index] = key;
+  else { h.stack.push(key); h.index++; }
+  if (h.stack.length > 200) { h.stack.shift(); h.index--; }
+  h.at = now;
+  h.layer = studioStore.selected;
+}
+function storeSyncUndo() {
+  const h = studioStore.history;
+  const undo = storeEl('sc-undo');
+  const redo = storeEl('sc-redo');
+  if (undo) undo.disabled = h.index <= 0;
+  if (redo) redo.disabled = h.index >= h.stack.length - 1;
+}
+function storeUndoRedo(delta) {
+  const h = studioStore.history;
+  const to = h.index + delta;
+  if (!studioStore.draft || to < 0 || to >= h.stack.length) return;
+  h.index = to;
+  h.at = 0;
+  studioStore.draft = JSON.parse(h.stack[to]);
+  if (!storeLayer()) studioStore.selected = '';
+  storeTouch(true, true);
+  storeRenderPreviewTools();
+  storeRenderTitle();
+  storeStatus(delta < 0 ? 'Undone.' : 'Redone.');
+}
+
+// -- the discard question, inside Studio instead of a system dialog -------------
+function storeGuard(action, what) {
+  if (!storeDirty()) { action(); return; }
+  studioStore.pending = { action, what };
+  storeRenderCustomActions();
+  storeEl('sc-discard-keep')?.focus();
 }
 function storeLayer() { return studioStore.draft && studioStore.draft.layers.find(l => l.id === studioStore.selected); }
-function storeTouch(redrawControls) {
+function storeTouch(redrawControls, fromHistory) {
   // Keep the draft valid at every step: the validator clamps what a control sent.
   const checked = FaceCanvas.validateFace(studioStore.draft);
   if (checked.ok) studioStore.draft = checked.face;
+  if (!fromHistory) storeRecord();
   storeDrawPreview();
+  storeSyncUndo();
   storeRenderLayerList();
   if (redrawControls) storeRenderInspector();
   storeRenderCustomActions();
@@ -247,12 +303,13 @@ function storeTouch(redrawControls) {
 function storeRenderCustomPane() {
   const pane = storeEl('studio-pane-custom');
   if (!pane) return;
-  if (!studioStore.draft) storeSetDraft(FaceCanvas.STARTERS[0].face, '');
+  if (!studioStore.draft) storeSetDraft(FaceCanvas.TEMPLATES[0].face, '');
   if (!pane.dataset.built) {
     pane.dataset.built = '1';
     pane.append(
       storeNode('div', { class: 'sc-library', id: 'sc-library' }),
       storeNode('div', { class: 'sc-stage' }, [
+        storeNode('div', { class: 'sc-title', id: 'sc-title' }),
         storeNode('div', { class: 'sc-preview-wrap', id: 'sc-preview-wrap' }),
         storeNode('div', { class: 'sc-preview-tools', id: 'sc-preview-tools' })
       ]),
@@ -264,18 +321,48 @@ function storeRenderCustomPane() {
     );
     const svg = storeSvg('sc-preview');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Preview of this face. Drag a layer to move it; arrow keys nudge the selected layer.');
+    svg.setAttribute('aria-label', 'Preview of this face. Click a part to select it, drag to move it, drag the corner handle to resize and the round handle to turn. Arrow keys nudge, Delete removes.');
     svg.tabIndex = 0;
     storeEl('sc-preview-wrap').appendChild(svg);
     storeBindDrag(svg);
+    pane.addEventListener('keydown', storeEditorKeys);
   }
   void storeLoadCustom().then(() => { storeRenderLibrary(); storeRenderCustomActions(); });
   storeRenderLibrary();
+  storeRenderTitle();
   storeDrawPreview();
   storeRenderPreviewTools();
   storeRenderLayerList();
   storeRenderInspector();
   storeRenderCustomActions();
+}
+
+// Ctrl+Z / Ctrl+Y anywhere in the editor except while typing in a text box.
+function storeEditorKeys(event) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const typing = event.target && event.target.matches && event.target.matches('input[type="text"], input[type="number"], textarea');
+  if (typing) return;
+  const key = event.key.toLowerCase();
+  if (key === 'z' && !event.shiftKey) { storeUndoRedo(-1); event.preventDefault(); }
+  else if (key === 'y' || (key === 'z' && event.shiftKey)) { storeUndoRedo(1); event.preventDefault(); }
+  else if (key === 'd' && storeLayer()) { storeDuplicateLayer(studioStore.draft.layers.indexOf(storeLayer())); event.preventDefault(); }
+}
+
+// The face's name, editable right above the preview (rename in place).
+function storeRenderTitle() {
+  const host = storeEl('sc-title');
+  if (!host || !studioStore.draft) return;
+  const face = studioStore.draft;
+  let input = storeEl('sc-name');
+  if (!input) {
+    host.textContent = '';
+    input = storeNode('input', { type: 'text', id: 'sc-name', class: 'sc-name-input', maxlength: 60, spellcheck: 'false', 'aria-label': 'Face name', placeholder: 'Name this face' });
+    input.addEventListener('input', () => { studioStore.draft.name = input.value.trim() || 'Untitled'; storeTouch(false); storeRenderLibrary(); });
+    host.append(input, storeNode('span', { class: 'sc-kind', id: 'sc-kind' }));
+  }
+  if (document.activeElement !== input) input.value = face.name;
+  const kind = storeEl('sc-kind');
+  if (kind) kind.textContent = face.for === 'timer' ? 'Timer face' : 'Clock face';
 }
 
 function storeThumb(face, size = 56) {
@@ -285,71 +372,117 @@ function storeThumb(face, size = 56) {
   return svg;
 }
 
+function storeOpenFace(face, id, message) {
+  storeGuard(() => {
+    storeSetDraft(face, id || '');
+    storeStatus(message);
+    storeRenderCustomPane();
+  }, 'open another face');
+}
+
 function storeRenderLibrary() {
   const host = storeEl('sc-library');
   if (!host) return;
+  const scroll = host.scrollTop;
   host.textContent = '';
-  const section = (title, items, emptyText) => {
+  const tile = (face, opts) => storeNode('button', {
+    type: 'button', class: `sc-thumb${opts.cls ? ` ${opts.cls}` : ''}`, role: 'listitem', title: opts.title || face.name,
+    'aria-current': opts.current ? 'true' : null,
+    onclick: opts.onclick
+  }, [storeThumb(face), storeNode('span', { class: 'sc-thumb-name', text: opts.label || face.name }), opts.sub ? storeNode('span', { class: 'sc-thumb-sub', text: opts.sub }) : null, opts.badge ? storeNode('span', { class: 'sc-badge', text: opts.badge }) : null]);
+  const section = (title, tiles, emptyText) => {
     host.appendChild(storeNode('h3', { class: 'cs-heading', text: title }));
-    const list = storeNode('div', { class: 'sc-thumbs', role: 'list' });
-    if (!items.length) list.appendChild(storeNode('p', { class: 'set-hint', text: emptyText }));
-    for (const entry of items) {
-      const inUse = entry.id && (studioStore.custom.clockId === entry.id || studioStore.custom.timerId === entry.id);
-      const current = entry.id && entry.id === studioStore.editingId;
-      const button = storeNode('button', {
-        type: 'button', class: 'sc-thumb', role: 'listitem', title: entry.face.name,
-        'aria-current': current ? 'true' : null,
-        onclick: () => {
-          if (storeDirty() && !window.confirm('Discard the changes to this face?')) return;
-          storeSetDraft(entry.face, entry.id || '');
-          storeStatus(entry.id ? `Editing ${entry.face.name}.` : `Started from ${entry.face.name}. Save it to keep it.`);
-          storeRenderCustomPane();
-        }
-      }, [storeThumb(entry.face), storeNode('span', { text: entry.face.name }), inUse ? storeNode('span', { class: 'sc-badge', text: 'In use' }) : null]);
-      list.appendChild(button);
-    }
+    const list = storeNode('div', { class: 'sc-thumbs', role: 'list', 'aria-label': title });
+    if (!tiles.length && emptyText) list.appendChild(storeNode('p', { class: 'set-hint sc-empty', text: emptyText }));
+    tiles.forEach(t => list.appendChild(t));
     host.appendChild(list);
   };
+  section('New face', FaceCanvas.TEMPLATES.map(t => tile(t.face, {
+    cls: `sc-template${t.key === 'blank' ? ' sc-template-blank' : ''}`, label: t.name, sub: t.hint, title: `New face: ${t.name}. ${t.hint}.`,
+    onclick: () => storeOpenFace(t.face, '', t.key === 'blank' ? 'Blank face. Add layers from the right, then drag them into place.' : `New ${t.name} face. Change anything: click a part on the preview, or pick a layer on the right.`)
+  })));
   const mine = studioStore.custom.items || [];
-  section('My clock faces', mine.filter(e => e.face.for === 'clock'), 'Clock faces you save appear here.');
-  section('My timer faces', mine.filter(e => e.face.for === 'timer'), 'Timer faces you save appear here.');
-  section('Start from', FaceCanvas.STARTERS.map(s => ({ id: '', face: s.face })), '');
-  host.appendChild(storeNode('div', { class: 'sc-new' }, [
-    storeNode('button', { type: 'button', class: 'btn-secondary btn-sm', text: 'Blank clock face', onclick: () => storeNewBlank('clock') }),
-    storeNode('button', { type: 'button', class: 'btn-secondary btn-sm', text: 'Blank timer face', onclick: () => storeNewBlank('timer') })
-  ]));
-}
-
-function storeNewBlank(target) {
-  if (storeDirty() && !window.confirm('Discard the changes to this face?')) return;
-  const L = (type, p) => Object.assign(FaceCanvas.defaultLayer(type), p);
-  const layers = target === 'timer'
-    ? [L('arc', { id: 'left', bind: 'left' }), L('text', { id: 'time-left', text: '{left}', size: 16 })]
-    : [L('ticks', { id: 'ticks' }), L('hand', { id: 'hour', hand: 'hour', length: 24, width: 3.4 }), L('hand', { id: 'minute', hand: 'minute' })];
-  storeSetDraft({ lightsOutCustomFace: 1, for: target, name: target === 'timer' ? 'My timer face' : 'My clock face', layers }, '');
-  storeStatus('New face. Add layers on the right.');
-  storeRenderCustomPane();
+  section('My faces', mine.map(entry => {
+    const inUse = (studioStore.custom.clockId === entry.id && 'Clock') || (studioStore.custom.timerId === entry.id && 'Timer') || '';
+    const current = entry.id === studioStore.editingId;
+    const face = current && studioStore.draft ? studioStore.draft : entry.face;
+    return tile(face, {
+      current, sub: entry.face.for === 'timer' ? 'Timer face' : 'Clock face', badge: inUse ? 'In use' : '',
+      onclick: () => { if (!current) storeOpenFace(entry.face, entry.id, `Editing ${entry.face.name}. Changes are kept when you press Save.`); }
+    });
+  }), 'Nothing saved yet. Make a face and press Save: it lands here.');
+  section('Presets', FaceCanvas.STARTERS.map(st => tile(st.face, {
+    sub: st.face.for === 'timer' ? 'Timer face' : 'Clock face',
+    onclick: () => storeOpenFace(st.face, '', `Opened ${st.face.name}. Use it as it is, or change anything and save it as your own.`)
+  })));
+  host.appendChild(storeNode('button', { type: 'button', class: 'link-btn sc-more', text: 'More presets in the Store', onclick: () => storeSetTab('store') }));
+  host.scrollTop = scroll;
 }
 
 function storeDrawPreview() {
   const svg = storeEl('sc-preview');
   if (!svg || !studioStore.draft) return;
   storeRender(svg, studioStore.draft, { preview: true, selectedId: studioStore.selected });
+  storeDrawHandles(svg);
   const wrap = storeEl('sc-preview-wrap');
   if (wrap) wrap.dataset.for = studioStore.draft.for;
 }
 
 function storeRenderPreviewTools() {
   const host = storeEl('sc-preview-tools');
-  if (!host) return;
+  if (!host || !studioStore.draft) return;
   host.textContent = '';
+  const h = studioStore.history;
+  host.append(
+    storeNode('button', { type: 'button', class: 'sc-tool', id: 'sc-undo', title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', text: '↶', disabled: h.index <= 0, onclick: () => storeUndoRedo(-1) }),
+    storeNode('button', { type: 'button', class: 'sc-tool', id: 'sc-redo', title: 'Redo (Ctrl+Y)', 'aria-label': 'Redo', text: '↷', disabled: h.index >= h.stack.length - 1, onclick: () => storeUndoRedo(1) })
+  );
   if (studioStore.draft.for === 'timer') {
     const range = storeNode('input', { type: 'range', id: 'sc-preview-left', min: 0, max: 100, step: 1, value: Math.round(studioStore.previewLeft * 100) });
     range.addEventListener('input', () => { studioStore.previewLeft = Number(range.value) / 100; storeDrawPreview(); });
-    host.append(storeNode('label', { for: 'sc-preview-left', text: 'Preview: time left' }), range);
+    host.append(storeNode('label', { for: 'sc-preview-left', text: 'Preview time left' }), range);
   } else {
     host.appendChild(storeNode('p', { class: 'set-hint', text: 'Shows on the Timer page while no timer runs.' }));
   }
+}
+
+// -- direct editing on the preview: selection box, resize and turn handles ------
+// Which numbers grow when a layer is resized from its corner handle.
+const STORE_SIZE_KEYS = {
+  circle: ['r', 'strokeWidth'], rect: ['w', 'h', 'rx', 'strokeWidth'], arc: ['r', 'width'], ticks: ['r', 'length', 'width', 'majorLength', 'majorWidth'],
+  numerals: ['r', 'size'], hand: ['length', 'tail', 'width'], text: ['size', 'spacing'], image: ['w', 'h']
+};
+function storeScaleLayer(layer, base, factor) {
+  const fields = FaceCanvas.LAYER_TYPES[layer.type].fields;
+  for (const key of STORE_SIZE_KEYS[layer.type] || []) {
+    const spec = fields.find(f => f[0] === key);
+    if (!spec || typeof base[key] !== 'number') continue;
+    const { min, max, step } = spec[2];
+    const v = Math.min(max, Math.max(min, base[key] * factor));
+    layer[key] = Math.round(v / step) * step;
+    layer[key] = Number(layer[key].toFixed(2));
+  }
+}
+function storeDrawHandles(svg) {
+  const layer = storeLayer();
+  const g = layer && svg.querySelector(`[data-layer="${CSS.escape(layer.id)}"]`);
+  if (!g || layer.hidden) return;
+  let box;
+  try { box = g.getBBox(); } catch { return; }
+  if (!box || (!box.width && !box.height)) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v)); return e; };
+  const pad = 1.2;
+  const x1 = box.x - pad, y1 = box.y - pad, x2 = box.x + box.width + pad, y2 = box.y + box.height + pad;
+  const overlay = make('g', { class: 'sc-handles' });
+  const transform = g.getAttribute('transform');
+  if (transform) overlay.setAttribute('transform', transform);
+  overlay.appendChild(make('rect', { class: 'sc-box', x: x1, y: y1, width: x2 - x1, height: y2 - y1, rx: 1 }));
+  const midX = (x1 + x2) / 2;
+  overlay.appendChild(make('line', { class: 'sc-box-stem', x1: midX, y1, x2: midX, y2: y1 - 5 }));
+  overlay.appendChild(make('circle', { class: 'sc-handle sc-handle-turn', 'data-handle': 'turn', cx: midX, cy: y1 - 5, r: 1.9 }));
+  overlay.appendChild(make('rect', { class: 'sc-handle sc-handle-size', 'data-handle': 'size', x: x2 - 1.8, y: y2 - 1.8, width: 3.6, height: 3.6, rx: 0.6 }));
+  svg.appendChild(overlay);
 }
 
 const STORE_LAYER_ICONS = { circle: '●', rect: '▬', arc: '◠', ticks: '┊', numerals: '12', hand: '╱', text: 'Aa', image: '▣' };
@@ -588,16 +721,13 @@ function storeRenderInspector() {
   const field = (label, control, forId) => storeNode('div', { class: 'sc-field' }, [storeNode('label', { for: forId, text: label }), control]);
   if (!layer) {
     host.appendChild(storeNode('h3', { class: 'cs-heading', text: 'Face' }));
-    const name = storeNode('input', { type: 'text', id: 'sc-name', value: face.name, maxlength: 60, spellcheck: 'false' });
-    name.addEventListener('input', () => { face.name = name.value || 'Untitled'; storeTouch(false); });
     const author = storeNode('input', { type: 'text', id: 'sc-author', value: face.author, maxlength: 60, spellcheck: 'false', placeholder: 'Shown when you share' });
     author.addEventListener('input', () => { face.author = author.value; storeTouch(false); });
     const target = storeNode('select', { id: 'sc-for' }, [storeNode('option', { value: 'clock', text: 'Clock face (no timer running)', selected: face.for === 'clock' }), storeNode('option', { value: 'timer', text: 'Timer face (while a timer runs)', selected: face.for === 'timer' })]);
-    target.addEventListener('change', () => { face.for = target.value; storeTouch(true); storeRenderPreviewTools(); });
+    target.addEventListener('change', () => { face.for = target.value; storeTouch(true); storeRenderPreviewTools(); storeRenderTitle(); storeRenderCustomActions(); });
     const license = storeNode('select', { id: 'sc-license' }, FaceCanvas.LICENSES.map(v => storeNode('option', { value: v, text: v || 'No licence', selected: v === face.license })));
     license.addEventListener('change', () => { face.license = license.value; storeTouch(false); });
     host.append(
-      field('Name', name, 'sc-name'),
       field('Shows as', target, 'sc-for'),
       field('Background', storePaintEditor('sc-bg', face.background, (v, rebuild) => { face.background = v; storeTouch(Boolean(rebuild)); }), 'sc-bg'),
       field('Made by', author, 'sc-author'),
@@ -607,10 +737,21 @@ function storeRenderInspector() {
     dimOn.addEventListener('change', () => { face.dim.enabled = dimOn.checked; storeTouch(false); });
     const after = storeNode('input', { type: 'time', id: 'sc-dim-after', value: face.dim.after, step: 300 });
     after.addEventListener('change', () => { if (/^\d{2}:\d{2}$/.test(after.value)) { face.dim.after = after.value; storeTouch(false); } });
+    const until = storeNode('input', { type: 'time', id: 'sc-dim-until', value: face.dim.until || '06:00', step: 300 });
+    until.addEventListener('change', () => { if (/^\d{2}:\d{2}$/.test(until.value)) { face.dim.until = until.value; storeTouch(false); } });
     const level = storeNode('input', { type: 'range', id: 'sc-dim-level', min: 0.2, max: 1, step: 0.05, value: face.dim.level });
     level.addEventListener('input', () => { face.dim.level = Number(level.value); storeTouch(false); });
-    host.append(storeNode('label', { class: 'checkbox-label' }, [dimOn, ' Dim at night (until 6:00 AM)']), field('From', after, 'sc-dim-after'), field('Brightness while dimmed', level, 'sc-dim-level'));
-    host.appendChild(storeNode('p', { class: 'set-hint', text: 'Select a layer to style it, or drag it on the preview.' }));
+    for (const input of [after, until, level]) input.disabled = !face.dim.enabled;
+    dimOn.addEventListener('change', () => { for (const input of [after, until, level]) input.disabled = !dimOn.checked; });
+    const dimBox = storeNode('fieldset', { class: 'sc-dim' }, [
+      storeNode('legend', { text: 'Night dim' }),
+      storeNode('label', { class: 'checkbox-label' }, [dimOn, ' Dim this face at night']),
+      storeNode('div', { class: 'sc-dim-times' }, [field('From', after, 'sc-dim-after'), field('Until', until, 'sc-dim-until')]),
+      field('Brightness while dimmed', level, 'sc-dim-level'),
+      storeNode('p', { class: 'set-hint', text: 'Only the face dims. Screen brightness and Windows settings stay as they are.' })
+    ]);
+    host.appendChild(dimBox);
+    host.appendChild(storeNode('p', { class: 'set-hint', text: 'Tip: click any part of the face to select it. Drag to move, use the corner handle to resize, the round handle to turn. Ctrl+Z undoes.' }));
     return;
   }
   const spec = FaceCanvas.LAYER_TYPES[layer.type];
@@ -639,15 +780,27 @@ function storeSvgPoint(svg, event) {
 }
 function storeBindDrag(svg) {
   svg.addEventListener('pointerdown', event => {
+    if (!studioStore.draft) return;
+    const handle = event.target.closest && event.target.closest('[data-handle]');
+    const current = storeLayer();
+    if (handle && current) {
+      // Resize or turn around the layer's own centre (x, y).
+      const start = storeSvgPoint(svg, event);
+      const dist = Math.hypot(start.x - current.x, start.y - current.y) || 1;
+      studioStore.drag = { id: current.id, mode: handle.getAttribute('data-handle'), dist, base: storeClone(current),
+        angle: Math.atan2(start.y - current.y, start.x - current.x) * 180 / Math.PI };
+      svg.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
     const g = event.target.closest && event.target.closest('[data-layer]');
     const id = g ? g.getAttribute('data-layer') : '';
-    if (!studioStore.draft) return;
     studioStore.selected = id || '';
     const layer = storeLayer();
     storeTouch(true);
     if (!layer) return;
     const start = storeSvgPoint(svg, event);
-    studioStore.drag = { id: layer.id, dx: layer.x - start.x, dy: layer.y - start.y };
+    studioStore.drag = { id: layer.id, mode: 'move', dx: layer.x - start.x, dy: layer.y - start.y };
     svg.setPointerCapture(event.pointerId);
     event.preventDefault();
   });
@@ -657,18 +810,42 @@ function storeBindDrag(svg) {
     const layer = storeLayer();
     if (!layer || layer.id !== drag.id) return;
     const p = storeSvgPoint(svg, event);
-    const snap = event.shiftKey ? 5 : 0.5;
-    layer.x = Math.round((p.x + drag.dx) / snap) * snap;
-    layer.y = Math.round((p.y + drag.dy) / snap) * snap;
+    if (drag.mode === 'size') {
+      const factor = Math.max(0.05, Math.hypot(p.x - layer.x, p.y - layer.y) / drag.dist);
+      storeScaleLayer(layer, drag.base, factor);
+    } else if (drag.mode === 'turn') {
+      const angle = Math.atan2(p.y - layer.y, p.x - layer.x) * 180 / Math.PI;
+      let turn = drag.base.rotate + angle - drag.angle;
+      turn = ((turn + 540) % 360) - 180;
+      layer.rotate = Math.round(turn / (event.shiftKey ? 15 : 1)) * (event.shiftKey ? 15 : 1);
+    } else {
+      const snap = event.shiftKey ? 5 : 0.5;
+      layer.x = Math.round((p.x + drag.dx) / snap) * snap;
+      layer.y = Math.round((p.y + drag.dy) / snap) * snap;
+      // Snap to the centre lines: a face is mostly laid out around them.
+      if (Math.abs(layer.x - 50) < 1.2) layer.x = 50;
+      if (Math.abs(layer.y - 50) < 1.2) layer.y = 50;
+    }
     storeDrawPreview();
   });
   const end = () => {
     if (!studioStore.drag) return;
     studioStore.drag = null;
+    studioStore.history.at = 0; // a gesture is always its own undo step
     storeTouch(true);
+    storeRenderPreviewTools();
   };
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
+  // The mouse wheel over the preview resizes the selected layer.
+  svg.addEventListener('wheel', event => {
+    const layer = storeLayer();
+    if (!layer) return;
+    event.preventDefault();
+    storeScaleLayer(layer, storeClone(layer), event.deltaY < 0 ? 1.05 : 1 / 1.05);
+    storeTouch(true);
+    storeRenderPreviewTools();
+  }, { passive: false });
   svg.addEventListener('keydown', event => {
     const layer = storeLayer();
     if (!layer) return;
@@ -679,8 +856,16 @@ function storeBindDrag(svg) {
       layer.y += moves[event.key][1];
       event.preventDefault();
       storeTouch(true);
-    } else if (event.key === 'Delete') {
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
       storeDeleteLayer(studioStore.draft.layers.indexOf(layer));
+      event.preventDefault();
+    } else if (event.key === '+' || event.key === '=' || event.key === '-') {
+      storeScaleLayer(layer, storeClone(layer), event.key === '-' ? 1 / 1.05 : 1.05);
+      storeTouch(true);
+    } else if (event.key === 'Escape' && studioStore.selected) {
+      studioStore.selected = '';
+      storeTouch(true);
+      event.stopPropagation();
     }
   });
 }
@@ -691,19 +876,45 @@ function storeRenderCustomActions() {
   if (!host || !studioStore.draft) return;
   host.textContent = '';
   const face = studioStore.draft;
+  if (studioStore.pending) {
+    const name = studioStore.editingId ? face.name : 'This new face';
+    host.append(
+      storeNode('p', { class: 'sc-discard-text', role: 'alert', text: `${name} has changes that are not saved.` }),
+      storeNode('button', { type: 'button', class: 'btn-secondary', id: 'sc-discard-keep', text: 'Keep editing', onclick: () => { studioStore.pending = null; storeRenderCustomActions(); } }),
+      storeNode('button', { type: 'button', class: 'btn-secondary', id: 'sc-discard-save', text: 'Save, then continue', onclick: async () => {
+        const next = studioStore.pending;
+        studioStore.pending = null;
+        const id = await storeSaveCustom(studioStore.editingId);
+        if (id && next) next.action();
+      } }),
+      storeNode('button', { type: 'button', class: 'btn-secondary sc-danger', id: 'sc-discard-go', text: 'Discard changes', onclick: () => { const next = studioStore.pending; studioStore.pending = null; studioStore.baseline = storeDraftKey(); if (next) next.action(); } })
+    );
+    return;
+  }
   const target = face.for;
   const inUseId = target === 'clock' ? studioStore.custom.clockId : studioStore.custom.timerId;
   const editing = studioStore.editingId;
+  const dirty = storeDirty();
+  const deleteArmed = studioStore.deleteArmed === editing && editing;
   host.append(...[
-    storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Save changes', hidden: !editing, disabled: !storeDirty(), onclick: () => storeSaveCustom(editing) }),
-    storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Save as new', onclick: () => storeSaveCustom('') }),
-    storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Publish…', title: 'Sign it with your maker key and save a share file', onclick: () => storePublish('custom', face, {}) }),
-    storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Copy share', onclick: () => storePublish('custom', face, { copy: true }) }),
-    editing ? storeNode('button', { type: 'button', class: 'btn-secondary sc-danger', text: 'Delete', onclick: () => storeDeleteCustom(editing) }) : null,
-    inUseId && inUseId === editing
-      ? storeNode('button', { type: 'button', class: 'btn-secondary', text: target === 'clock' ? 'Stop using (back to classic clock)' : 'Stop using (back to the ring)', onclick: () => storeUseCustom(target, '') })
-      : storeNode('button', { type: 'button', class: 'btn-primary', text: target === 'clock' ? 'Use as my clock' : 'Use as my timer', onclick: () => storeUseCustom(target, null) })
+    storeNode('span', { class: 'sc-save-state', text: editing ? (dirty ? 'Unsaved changes' : 'Saved') : (dirty ? 'New face, not saved yet' : 'Not in My faces yet') }),
+    editing ? storeNode('button', { type: 'button', class: deleteArmed ? 'btn-secondary sc-danger is-armed' : 'btn-secondary sc-danger', text: deleteArmed ? 'Press again to delete' : 'Delete', onclick: () => storeDeleteCustom(editing) }) : null,
+    storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Share…', title: 'Sign it with your maker key and save a share file anyone can open', onclick: () => storePublish('custom', face, {}) }),
+    storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Copy share', title: 'Copy a signed share to paste in a message', onclick: () => storePublish('custom', face, { copy: true }) }),
+    editing ? storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Duplicate', title: 'Save a copy in My faces and edit the copy', onclick: () => storeDuplicateCustom() }) : null,
+    storeNode('button', { type: 'button', class: 'btn-secondary', id: 'sc-save', text: editing ? 'Save' : 'Save to My faces', disabled: Boolean(editing) && !dirty, onclick: () => storeSaveCustom(editing) }),
+    inUseId && inUseId === editing && !dirty
+      ? storeNode('button', { type: 'button', class: 'btn-secondary', text: target === 'clock' ? 'Stop using (back to the standard clock)' : 'Stop using (back to the ring)', onclick: () => storeUseCustom(target, '') })
+      : storeNode('button', { type: 'button', class: 'btn-primary', id: 'sc-use', text: target === 'clock' ? 'Save and use as my clock' : 'Save and use as my timer', onclick: () => storeUseCustom(target, null) })
   ].filter(Boolean));
+}
+
+async function storeDuplicateCustom() {
+  const copy = storeClone(studioStore.draft);
+  copy.name = `${copy.name} copy`.slice(0, 60);
+  studioStore.draft = copy;
+  const id = await storeSaveCustom('');
+  if (id) storeStatus(`Saved ${copy.name}. You are editing the copy now.`);
 }
 
 async function storeSaveCustom(id) {
@@ -712,20 +923,36 @@ async function storeSaveCustom(id) {
   const result = await s.customSave(studioStore.draft, id || undefined);
   if (!result || !result.ok) { storeStatus(storeError(result, 'Could not save this face.')); return null; }
   studioStore.custom = result.state;
-  storeSetDraft(result.face, result.id);
-  storeStatus(`Saved ${result.face.name}.`);
+  // Keep the undo history and the selection: saving is not a new start.
+  const selected = studioStore.selected;
+  studioStore.draft = FaceCanvas.validateFace(storeClone(result.face)).face;
+  studioStore.editingId = result.id;
+  studioStore.baseline = storeDraftKey();
+  const h = studioStore.history;
+  h.stack[h.index] = studioStore.baseline;
+  studioStore.selected = storeLayer() ? selected : '';
+  storeStatus(`Saved ${result.face.name} to My faces.`);
   storeRenderCustomPane();
   storeRefreshTimerPage();
   return result.id;
 }
 async function storeDeleteCustom(id) {
   const s = storeApi();
-  if (!s || !window.confirm('Delete this face from your library?')) return;
+  if (!s) return;
+  if (studioStore.deleteArmed !== id) {
+    studioStore.deleteArmed = id;
+    clearTimeout(studioStore.deleteTimer);
+    studioStore.deleteTimer = setTimeout(() => { studioStore.deleteArmed = ''; storeRenderCustomActions(); }, 4000);
+    storeRenderCustomActions();
+    return;
+  }
+  studioStore.deleteArmed = '';
+  clearTimeout(studioStore.deleteTimer);
   const result = await s.customDelete(id);
   if (result && result.ok) {
     studioStore.custom = result.state;
     storeSetDraft(studioStore.draft, '');
-    storeStatus('Deleted. The face stays open here until you leave it.');
+    storeStatus('Deleted from My faces. It stays open here, so you can still save it again.');
     storeRenderCustomPane();
     storeRefreshTimerPage();
   }
@@ -754,7 +981,12 @@ async function storePublish(kind, item, options) {
   const s = storeApi();
   if (!s) { storeStatus(STORE_ERRORS.PREVIEW_ONLY); return; }
   const maker = await s.maker();
-  if (!maker.exists && !window.confirm('Publishing signs this with a maker key made on this PC. People who install it see the key\'s short fingerprint, so they can recognise your work. Continue?')) return;
+  if (!maker.exists && Date.now() - studioStore.publishArmed > 8000) {
+    studioStore.publishArmed = Date.now();
+    storeStatus('Sharing signs your work with a maker key made on this PC. People who open it see the key\'s short fingerprint, so they know it is yours. Press again to make the key and share.');
+    return;
+  }
+  studioStore.publishArmed = 0;
   const result = await s.publish(kind, item, { copy: Boolean(options.copy), name: item.author || '' });
   if (!result || result.cancelled) return;
   if (!result.ok) { storeStatus(storeError(result, 'Could not publish.')); return; }
@@ -853,7 +1085,7 @@ function storeRenderPresetPane() {
   };
   const setBox = storeNode('details', { class: 'sp-set' }, [
     storeNode('summary', { text: 'Make a set (this preset + matching faces)' }),
-    storeNode('p', { class: 'set-hint', text: 'A set installs a clock face, a timer face and this preset together. Save faces in Custom faces first.' }),
+    storeNode('p', { class: 'set-hint', text: 'A set installs a clock face, a timer face and this preset together. Save faces in My faces first.' }),
     field('Clock face', setClock, 'sp-set-clock'),
     field('Timer face', setTimer, 'sp-set-timer'),
     storeNode('div', { class: 'sp-set-actions' }, [
@@ -941,7 +1173,7 @@ function storeRenderStore() {
   if (!pane) return;
   pane.textContent = '';
   const cat = studioStore.catalog;
-  const filters = [['all', 'All'], ['clock-faces', 'Clock faces'], ['timer-faces', 'Timer faces'], ['presets', 'Timer presets'], ['sets', 'Sets']];
+  const filters = [['all', 'All'], ['clock-faces', 'Clock faces'], ['timer-faces', 'Timer faces'], ['presets', 'Timer setups'], ['sets', 'Sets']];
   const search = storeNode('input', { type: 'search', id: 'st-search', placeholder: 'Search', value: studioStore.query, 'aria-label': 'Search the store' });
   search.addEventListener('input', () => { studioStore.query = search.value; storeRenderGrid(); });
   const bar = storeNode('div', { class: 'st-bar' }, [
@@ -1049,7 +1281,7 @@ function storeShowDetail(entry) {
     storeNode('div', { class: 'st-detail-text' }, rows.concat([
       storeNode('div', { class: 'sc-actions' }, [
         storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Close', onclick: () => { box.hidden = true; } }),
-        entry.kind === 'custom' ? storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Open in editor', onclick: () => { storeSetDraft(item, ''); storeSetTab('custom'); storeStatus('Opened a copy in the editor. Save it to keep it.'); } }) : null,
+        entry.kind === 'custom' ? storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Open in editor', onclick: () => { storeSetTab('custom'); storeOpenFace(item, '', `Opened a copy of ${item.name}. Change anything and save it as your own; the maker stays credited.`); } }) : null,
         storeNode('button', { type: 'button', class: 'btn-primary', text: entry.installed ? 'Install again' : (entry.kind === 'mode' ? 'Install as a Mode' : 'Install'), onclick: () => storeInstall(entry) })
       ])
     ]))
@@ -1064,7 +1296,7 @@ async function storeInstall(entry) {
   if (!result || (!result.ok && !result.partial)) { storeStatus(storeError({ error: result && (result.error || (result.errors && result.errors[0])) }, 'Could not install.')); return; }
   if (result.custom) studioStore.custom = result.custom;
   const names = result.installed.map(i => `${i.name} (${i.kind === 'mode' ? 'Mode' : i.kind === 'face' ? 'classic face' : (i.for === 'timer' ? 'timer face' : 'clock face')})`);
-  storeStatus(`Installed ${names.join(', ')}.${result.partial ? ' Some parts could not be installed.' : ''} Open Custom faces to use a face, or My Modes for a preset.`);
+  storeStatus(`Installed ${names.join(', ')}.${result.partial ? ' Some parts could not be installed.' : ''} Open My faces to use a face, or My Modes for a timer setup.`);
   if (result.installed.some(i => i.kind === 'mode') && typeof loadProfiles === 'function') void loadProfiles();
   if (result.installed.some(i => i.kind === 'face') && typeof api !== 'undefined' && api.getAppSettings) {
     try { const app = await api.getAppSettings(); if (app && Array.isArray(app.clockFaceLibrary)) state.clockFaceLibrary = app.clockFaceLibrary; } catch { /* next open */ }
@@ -1146,6 +1378,52 @@ function storeDrawTimerPage() {
 
 function storeRefreshTimerPage() {
   storeDrawTimerPage();
+  storeSyncFaceChoice();
+}
+
+// The Timer page's Digital / Analog / Hybrid switch gains "My face": it puts
+// your latest clock face back in use, or opens Studio when there is none yet.
+// Picking Digital, Analog or Hybrid while your face shows stops using it.
+function storeSyncFaceChoice() {
+  const mine = storeEl('clock-face-mine');
+  if (!mine) return;
+  const on = Boolean(studioStore.custom.clockId);
+  mine.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const entry = on && (studioStore.custom.items || []).find(e => e.id === studioStore.custom.clockId);
+  mine.title = entry ? `Showing ${entry.face.name}. Press again to edit it in Clock Studio.` : 'A face you made in Clock Studio';
+  document.body.classList.toggle('custom-clock-chosen', on);
+}
+function storeBindFaceChoice() {
+  const mine = storeEl('clock-face-mine');
+  if (mine && !mine.dataset.bound) {
+    mine.dataset.bound = '1';
+    mine.addEventListener('click', async () => {
+      const items = (studioStore.custom.items || []).filter(e => e.face.for === 'clock');
+      const s = storeApi();
+      if (studioStore.custom.clockId || !items.length || !s) {
+        const entry = items.find(e => e.id === studioStore.custom.clockId);
+        if (typeof openClockStudio === 'function') openClockStudio();
+        storeSetTab('custom');
+        if (entry && entry.id !== studioStore.editingId) storeOpenFace(entry.face, entry.id, `Editing ${entry.face.name}.`);
+        return;
+      }
+      const result = await s.customUse('clock', items[items.length - 1].id);
+      if (result && result.ok) studioStore.custom = result.state;
+      storeRefreshTimerPage();
+    });
+  }
+  document.querySelectorAll('[data-clock-choice]').forEach(button => {
+    if (button.dataset.mineBound) return;
+    button.dataset.mineBound = '1';
+    button.addEventListener('click', async () => {
+      const s = storeApi();
+      if (!studioStore.custom.clockId || !s) return;
+      const result = await s.customUse('clock', '');
+      if (result && result.ok) studioStore.custom = result.state;
+      storeRefreshTimerPage();
+    });
+  });
+  storeSyncFaceChoice();
 }
 
 async function setupStudioStore() {
@@ -1164,11 +1442,12 @@ async function setupStudioStore() {
       storeSetTab(next.dataset.studioTab);
     });
   }
-  storeEl('btn-open-clock-studio')?.addEventListener('click', () => storeSetTab('classic'));
+  storeEl('btn-open-clock-studio')?.addEventListener('click', () => storeSetTab('custom'));
   await storeLoadCustom();
   storeDisplay.period = 500;
   storeDisplay.timer = setInterval(() => { if (!document.hidden) storeDrawTimerPage(); }, 500);
   storeDrawTimerPage();
+  storeBindFaceChoice();
 }
 
 if (typeof document !== 'undefined' && typeof FaceCanvas !== 'undefined') {

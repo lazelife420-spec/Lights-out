@@ -415,3 +415,46 @@ test('pictures: without a decoder no picture is saved; with one, an oversized pi
   assert.equal(service.pickPicture(okFile).ok, true);
   assert.equal(nativeImage.calls.at(-1)[0], 'buffer');
 });
+
+// -- Face maker (v11.8): new-face templates and the night dim end time ---------
+test('face maker: Digital, Analog, Hybrid, Timer ring and Blank templates are valid faces', () => {
+  const keys = F.TEMPLATES.map(t => t.key);
+  assert.deepEqual(keys, ['digital', 'analog', 'hybrid', 'ring', 'blank']);
+  for (const t of F.TEMPLATES) {
+    const again = F.validateFace(JSON.parse(JSON.stringify(t.face)));
+    assert.ok(again.ok, t.key);
+    assert.deepEqual(again.ignored, [], t.key);
+  }
+  assert.equal(F.TEMPLATES.find(t => t.key === 'ring').face.for, 'timer');
+  assert.ok(F.TEMPLATES.find(t => t.key === 'ring').face.layers.some(l => l.type === 'arc' && l.bind === 'left'));
+  assert.equal(F.TEMPLATES.find(t => t.key === 'blank').face.layers.length, 0);
+  const hybrid = F.TEMPLATES.find(t => t.key === 'hybrid').face.layers;
+  assert.ok(hybrid.some(l => l.type === 'hand') && hybrid.some(l => l.type === 'text' && l.text.includes('{hh}')));
+});
+
+test('face maker: night dim runs from after until the chosen end, 06:00 for older faces', () => {
+  const at = (h, m) => new Date(2026, 11, 8, h, m);
+  const old = F.validateFace({ lightsOutCustomFace: 1, name: 'Old', dim: { enabled: true, after: '22:00', level: 0.4 } }).face;
+  assert.equal(old.dim.until, undefined);
+  assert.equal(F.dimLevel(old, at(5, 59)), 0.4);
+  assert.equal(F.dimLevel(old, at(6, 0)), 1);
+  const late = F.validateFace({ lightsOutCustomFace: 1, name: 'Late', dim: { enabled: true, after: '23:30', until: '08:15', level: 0.3 } }).face;
+  assert.equal(late.dim.until, '08:15');
+  assert.equal(F.dimLevel(late, at(8, 0)), 0.3);
+  assert.equal(F.dimLevel(late, at(8, 15)), 1);
+  assert.equal(F.dimLevel(late, at(23, 0)), 1);
+  const day = F.validateFace({ lightsOutCustomFace: 1, name: 'Nap', dim: { enabled: true, after: '13:00', until: '15:00', level: 0.5 } }).face;
+  assert.equal(F.dimLevel(day, at(14, 0)), 0.5);
+  assert.equal(F.dimLevel(day, at(16, 0)), 1);
+  const bad = F.validateFace({ lightsOutCustomFace: 1, name: 'Bad', dim: { enabled: true, after: '22:00', until: '25:00' } }).face;
+  assert.equal(bad.dim.until, undefined);
+});
+
+test('face maker: Studio opens on My faces with no system dialogs in the editor', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-store.js'), 'utf8');
+  assert.equal(/window\.confirm|window\.alert|window\.prompt/.test(src), false);
+  assert.match(src, /tab: 'custom'/);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /data-studio-tab="custom" aria-selected="true">My faces</);
+  assert.match(html, /id="clock-face-mine"/);
+});
