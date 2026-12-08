@@ -2,6 +2,15 @@
 
 ## Unreleased (after v11.7.0)
 
+- Goodnight pre-check: when you tap **Put the house to bed** on a real run,
+  Lights Out first refreshes the Mode's plan and asks your WiZ or Hue lights
+  whether they answer (a read only; nothing changes). If any are offline, you
+  hear a low two-note heads-up and the notice says so ("Heads up: 2 of 3
+  lights did not answer just now."). Otherwise you hear the usual start notes.
+  Sounds follow the Sound setting. Test Mode reads nothing from the lights. The
+  check never holds the tap for more than 2.5 seconds; a slow read says
+  nothing. Steps the card already shows as not set up are not repeated.
+
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
   "Countdown ring" choice), Analog is clock hands only, Hybrid is the hands

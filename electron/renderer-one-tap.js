@@ -1,4 +1,4 @@
-/* global api, state, showToast, notify, startTimer, handleSidebarNavigation, openSettingsCategory, formatClock */
+/* global api, state, showToast, notify, startTimer, handleSidebarNavigation, openSettingsCategory, formatClock, SoundSystem */
 // One tap (v11.8): the Timer screen leads with one big "Put the house to bed"
 // button, a guided first night follows the first run, and the detailed timer
 // sits behind "Custom timer".
@@ -123,11 +123,32 @@ const OneTapModel = (() => {
     return bits.join(' ');
   }
 
+  // The goodnight pre-check: just before a tap starts the run, say what the
+  // card could not know. rows: parts() for the fresh plan. lights: the
+  // list-lights read (reachability only, never a change), or null when it
+  // was not read. Steps the card shows as not set up are not repeated every
+  // night. Returns { ok, heads, line }; line is null when all is set.
+  function preCheck(rows, lights) {
+    const heads = [];
+    const lightsOn = (Array.isArray(rows) ? rows : []).some(r => r.key === 'lights' && r.state === 'on');
+    if (lightsOn && lights && lights.ready !== false && lights.provider !== 'http') {
+      const list = Array.isArray(lights.lights) ? lights.lights : [];
+      if (lights.success === false) heads.push(lights.provider === 'hue' ? 'your Hue Bridge did not answer just now' : 'your lights did not answer just now');
+      else if (list.length) {
+        const quiet = list.filter(l => !l.reachable).length;
+        if (quiet === list.length) heads.push(list.length === 1 ? 'your light did not answer just now' : `none of your ${list.length} lights answered just now`);
+        else if (quiet) heads.push(`${quiet} of ${list.length} lights did not answer just now`);
+      }
+    }
+    const line = heads.length ? `Heads up: ${heads.join('; ')}.` : null;
+    return { ok: !heads.length, heads, line };
+  }
+
   function guideDone(steps) {
     return steps.filter(s => !s.optional).every(s => s.done);
   }
 
-  return { VERBS, primary, lengthText, parts, buttonSub, proofLine, startToast, firstNightSteps, guideDone };
+  return { VERBS, primary, lengthText, parts, buttonSub, proofLine, startToast, preCheck, firstNightSteps, guideDone };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = OneTapModel;
@@ -377,9 +398,13 @@ function startFirstNightGuide() {
     busy = true;
     render();
     try {
+      const check = await goodnightCheck(mode.id);
+      if (!check) { toast('That Mode just changed. Check the card and tap again.', 'error'); return; }
+      chime(check.ok);
       const res = await api.startHouseMode(mode.id);
-      const msg = OneTapModel.startToast(res, mode);
-      toast(msg, res && res.success ? 'success' : 'error');
+      const msg = OneTapModel.startToast(res, check.mode);
+      const head = res && res.success && check.line ? `${check.line} ` : '';
+      toast(head + msg, res && res.success ? (check.ok ? 'success' : 'warning') : 'error');
       if (res && res.success) writeFirstNight({ oneTapAt: new Date().toISOString() });
     } catch {
       toast('The house did not start winding down. Nothing was changed.', 'error');
@@ -387,6 +412,40 @@ function startFirstNightGuide() {
       busy = false;
       render();
     }
+  }
+
+  // Goodnight pre-check. Refreshes main's plan for the mode, and on a real
+  // run with lights reads whether they answer (a read; never a change).
+  // Test Mode reads nothing from the lights. Never blocks the tap for longer
+  // than PRECHECK_MS; a slow or failed read just says nothing.
+  const PRECHECK_MS = 2500;
+  async function goodnightCheck(id) {
+    await load();
+    const fresh = modes.find(m => m.id === id);
+    if (!fresh) return null;
+    const sceneName = fresh.lights ? (sceneNames[fresh.lights.id] || 'your scene') : '';
+    const rows = OneTapModel.parts(fresh, { dryRun: dryRun(), sceneName });
+    let lights = null;
+    const lightsOn = rows.some(r => r.key === 'lights' && r.state === 'on');
+    if (lightsOn && !dryRun() && typeof api.listLights === 'function') {
+      let timer = null;
+      try {
+        lights = await Promise.race([
+          api.listLights(),
+          new Promise(resolve => { timer = setTimeout(() => resolve(null), PRECHECK_MS); })
+        ]);
+      } catch { lights = null; } finally { clearTimeout(timer); }
+    }
+    return { ...OneTapModel.preCheck(rows, lights), mode: fresh };
+  }
+
+  // The chime follows the app's Sound setting (SoundSystem.enabled):
+  // the usual start notes when all is set, a low two-note heads-up when not.
+  function chime(ok) {
+    try {
+      if (typeof SoundSystem === 'undefined') return;
+      if (ok) SoundSystem.playStart(); else SoundSystem.playWarning();
+    } catch { /* sound is optional */ }
   }
 
   async function pickPrimary(id) {
