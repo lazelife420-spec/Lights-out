@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (after v11.7.0)
+
+- Schedule, imported calendars: **Countdown starts** picks when a matching
+  event's countdown begins: 1 hour, 30 or 15 min before the event, when it
+  starts (default), or 15 or 30 min after. It still runs to the event's end.
+  The Schedule list and the Timer ring show the countdown start.
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
