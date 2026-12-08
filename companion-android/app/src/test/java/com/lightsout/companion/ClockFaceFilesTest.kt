@@ -11,7 +11,7 @@ import java.io.File
 class ClockFaceFilesTest {
     @Test
     fun readsSmallUtf8AndDropsBom() {
-        val text = "﻿{\"lightsOutFace\":1,\"name\":\"Nuit é\"}"
+        val text = "\uFEFF{\"lightsOutFace\":1,\"name\":\"Nuit é\"}"
         assertEquals("{\"lightsOutFace\":1,\"name\":\"Nuit é\"}", ClockFaceFiles.read(ByteArrayInputStream(text.toByteArray())))
     }
 

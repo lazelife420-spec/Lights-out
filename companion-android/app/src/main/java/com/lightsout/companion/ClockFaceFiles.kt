@@ -14,6 +14,7 @@ import java.nio.charset.CodingErrorAction
 object ClockFaceFiles {
     /** Same limit as clockFaces.MAX_IMPORT_BYTES on the desktop. */
     const val MAX_BYTES = 8 * 1024
+    private const val BOM = 0xFEFF // a leading byte-order mark, dropped as the desktop does
     private val NAME = Regex("[a-z0-9-]{1,40}\\.lightsout-face\\.json")
 
     /** Reads at most [MAX_BYTES]; anything longer is refused, not truncated. */
@@ -39,7 +40,7 @@ object ClockFaceFiles {
         } catch (_: Exception) {
             throw IllegalArgumentException("That is not a text face file.")
         }
-        return text.removePrefix("﻿")
+        return if (text.isNotEmpty() && text[0].code == BOM) text.substring(1) else text
     }
 
     /** Text the page asks to copy, share or save: bounded, never empty. */
