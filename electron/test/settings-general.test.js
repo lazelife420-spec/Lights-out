@@ -50,6 +50,16 @@ test('countdown ring replaces the former hybrid default while an explicit analog
   for (const value of [undefined, null, '', 'hybrid', 'digital', 'unknown']) assert.equal(normalize(value), 'digital');
 });
 
+test('v11.8: Hybrid counts only when picked in v11.8 (clockHybrid), so the retired hybrid default stays Digital', () => {
+  const normalize = vm.runInNewContext('(' + extractFunction(settingsJs, 'normalizeClockFace') + ')');
+  assert.equal(normalize('hybrid', true), 'hybrid');
+  assert.equal(normalize('hybrid', false), 'digital');
+  assert.equal(normalize('hybrid', 'true'), 'digital');
+  assert.equal(normalize('analog', true), 'analog');
+  assert.match(settingsJs, /clockHybrid: \(state\.clockFace \|\| els\.czClockFace\?\.value\) === 'hybrid',/);
+  assert.match(settingsJs, /state\.clockFace = normalizeClockFace\(app\.clockFace, app\.clockHybrid\);/);
+});
+
 function settingsSection(category) {
   const sections = [];
   const re = /<div class="option-section[^"]*" data-settings-category="([^"]+)">/g;

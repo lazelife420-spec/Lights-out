@@ -340,11 +340,13 @@ test('Open Clock Studio is reachable while the countdown ring is the clock face'
   const button = htmlSrc.indexOf('id="btn-open-clock-studio"');
   assert.ok(group > 0 && button > 0);
   assert.ok(button < group, 'the Studio button sits outside the analog-only group, which is hidden for the ring');
-  // Using a face while the ring is on switches the Timer page to the analog clock.
+  // Using a face switches the Timer page to the style picked under Show as
+  // (v11.8: Analog or Hybrid), so the face always shows.
   const use = extract(studioSrc, 'studioUse');
-  assert.match(use, /const switchToAnalog = state\.clockFace !== 'analog';/);
-  assert.match(use, /switchToAnalog \? \{ clockFace: 'analog' \} : \{\}/);
-  assert.match(use, /state\.clockFace = 'analog';/);
+  assert.match(use, /const target = clockStudio\.showAs === 'hybrid' \? 'hybrid' : 'analog';/);
+  assert.match(use, /const switchToAnalog = state\.clockFace !== target;/);
+  assert.match(use, /switchToAnalog \? \{ clockFace: target, clockHybrid: target === 'hybrid' \} : \{\}/);
+  assert.match(use, /state\.clockFace = target;/);
 });
 
 test('the preview stays in view: the two columns scroll on their own', () => {

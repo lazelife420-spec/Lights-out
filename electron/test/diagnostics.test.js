@@ -73,7 +73,8 @@ test('first run explains the story, counts steps, recommends Test Mode and lets 
   const js = fs.readFileSync(path.join(root, 'renderer-onboarding-updater.js'), 'utf8');
   assert.match(html, /id="onboard-step-count"/);
   assert.match(html, /id="onboard-skip"[^>]*>Skip, start in Test Mode</);
-  assert.match(html, /Recommended for a first run/);
+  assert.match(html, /Recommended for the first night/);
+  assert.match(js, /const ONBOARD_STEPS = 2;/);
   // Skip never chooses Real: it falls back to Test Mode.
   assert.match(js, /if \(!onboardData\.runMode\) onboardData\.runMode = 'test';/);
 });

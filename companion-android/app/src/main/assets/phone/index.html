@@ -36,6 +36,17 @@
         <p class="truth" id="reminder-truth">Alerts when time is up. Does not switch off this phone.</p>
       </div>
 
+      <!-- One tap (v11.8): warm the lights this phone controls and start the
+           reminder, together. phone.js wires it to the same Quick lights and
+           Start buttons below; it never switches off this phone or a PC. -->
+      <section class="one-tap-card" id="one-tap-card" aria-label="One tap">
+        <button class="one-tap-btn" id="one-tap" type="button">
+          <span class="one-tap-moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg></span>
+          <span class="one-tap-text"><strong>Put the house to bed</strong><span id="one-tap-sub">Reminder in 30 min</span></span>
+        </button>
+        <p class="one-tap-scope" id="one-tap-scope">Your lights go warm and low, and a reminder starts. It never switches off this phone or a PC.</p>
+      </section>
+
       <section class="timer-panel" aria-label="Phone reminder">
         <div class="dial" id="dial">
           <svg viewBox="0 0 240 240" aria-hidden="true">
@@ -47,12 +58,13 @@
             <strong id="time" role="timer" aria-live="off">30:00</strong>
             <span class="end-label" id="end">Ends with a reminder</span>
           </div>
-          <div class="analog" id="analog" hidden><svg class="face-clock" id="analog-face" viewBox="0 0 100 100" role="img" aria-label="Current time"></svg></div>
+          <div class="analog" id="analog" hidden><svg class="face-clock" id="analog-face" viewBox="0 0 100 100" role="img" aria-label="Current time"></svg><span class="analog-time" id="analog-time" hidden></span></div>
         </div>
 
         <div class="clock-choice" role="group" aria-label="Idle clock face">
           <button id="countdown" type="button" class="selected" aria-pressed="true">Countdown</button>
-          <button id="clock" type="button" aria-pressed="false">Analog clock</button>
+          <button id="clock" type="button" aria-pressed="false">Analog</button>
+          <button id="hybrid" type="button" aria-pressed="false">Hybrid</button>
           <button id="btn-clock-studio" class="studio-link" type="button" aria-haspopup="dialog">Clock Studio</button>
         </div>
 

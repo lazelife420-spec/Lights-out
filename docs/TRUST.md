@@ -95,7 +95,8 @@ Lights Out has no crash reporter and no analytics. To report a problem:
 
 - Windows builds are **not code-signed by Microsoft's paid scheme**. We publish
   SHA-256 checksums and source instead: proof over rented trust. Windows
-  SmartScreen may warn on first run.
+  SmartScreen may warn on first run; the [install guide](install.html) shows
+  what you will see and how to check the file first.
 - Wi-Fi Guard's router drivers (TP-Link, ASUS, Netgear) are best-effort and not
   tested on real routers.
 - Sleep and hibernate outcomes depend on Windows and your hardware; a receipt

@@ -243,7 +243,7 @@
     const entry = editingEntry();
     if ($('cs-save')) { $('cs-save').hidden = !entry; }
     if ($('cs-save-as')) $('cs-save-as').textContent = entry ? 'Save as new' : 'Save to My faces';
-    if ($('cs-use')) $('cs-use').disabled = key(face) === key(inUse) && document.body.dataset.clockFace === 'analog';
+    if ($('cs-use')) $('cs-use').disabled = key(face) === key(inUse) && ['analog', 'hybrid'].includes(document.body.dataset.clockFace);
     if (!dirty()) hideDiscard();
     renderLibrary();
   }
@@ -356,7 +356,8 @@
     showInUse();
     // A face is an analog clock; using one while the countdown ring shows
     // switches the Timer page to the analog clock, or it would never show.
-    const switched = document.body.dataset.clockFace !== 'analog';
+    // Hybrid also draws the face, so it stays Hybrid.
+    const switched = !['analog', 'hybrid'].includes(document.body.dataset.clockFace);
     if (switched) window.phoneClockChoice?.('analog');
     markClean();
     status(switched ? `${face.name} is now the Timer clock. The Timer page now shows the analog clock.` : `${face.name} is now the Timer clock.`);
@@ -415,7 +416,7 @@
     markClean();
     hideDiscard();
     renderStarters();
-    status(document.body.dataset.clockFace === 'analog' ? '' : 'Use this face also switches the Timer page from the countdown ring to the analog clock.');
+    status(['analog', 'hybrid'].includes(document.body.dataset.clockFace) ? '' : 'Use this face also switches the Timer page from the countdown ring to the analog clock.');
     sheet.hidden = false;
     document.body.classList.add('studio-open');
     studio.open = true;
