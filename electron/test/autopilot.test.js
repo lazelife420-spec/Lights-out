@@ -221,3 +221,99 @@ test('a future persisted arm is not treated as missed', () => {
   assert.equal(receipts.filter(r => r.result === 'missed').length, 0);
   autopilot.cancel();
 });
+
+// Wake, clock and time zone changes. Node timers run on their own clock, so a
+// start armed hours ahead could land at the wrong wall-clock time after sleep
+// or a clock change; resync() puts it back on the wall clock.
+function armed(autopilot, timers) {
+  const targetMs = Date.parse(autopilot.getStatus().nextFireAt);
+  return { targetMs, fire: timers[timers.length - 1] };
+}
+
+test('a wake re-arms the start against the wall clock, warning included', () => {
+  const autopilot = loadAutopilot({ autopilotBedtime: '23:15' });
+  withFakeTimers((timers) => {
+    autopilot.schedule(() => ({ success: true }), fakeWindow());
+    const { targetMs } = armed(autopilot, timers);
+    const result = autopilot.resync('resume', targetMs - 10 * 60 * 1000);
+    assert.equal(result.action, 'rearmed');
+    assert.equal(timers.length, 2, 'the old timers are replaced, not added to');
+    assert.equal(timers[0].ms, 5 * 60 * 1000, 'warning 5 min before');
+    assert.equal(timers[1].ms, 10 * 60 * 1000, 'start at the armed wall-clock time');
+  });
+  autopilot.cancel();
+});
+
+test('an overdue start found on wake fires now, and only once', () => {
+  const autopilot = loadAutopilot({ autopilotBedtime: '23:15' });
+  withFakeTimers((timers) => {
+    const starts = [];
+    autopilot.schedule((opts) => { starts.push(opts); return { success: true }; }, fakeWindow());
+    const { targetMs } = armed(autopilot, timers);
+    autopilot.resync('resume', targetMs + 60 * 1000);
+    assert.equal(timers.length, 1, 'no 5-minute warning for a start that is already due');
+    assert.equal(timers[0].ms, 0);
+    timers[0].cb();
+    assert.equal(starts.length, 1);
+    assert.equal(starts[0].origin, 'autopilot');
+    // The fire re-armed the next occurrence; a later wake re-arms that one
+    // with a real delay and starts nothing.
+    autopilot.resync('resume');
+    assert.ok(timers[timers.length - 1].ms > 0);
+    assert.equal(starts.length, 1);
+  });
+  autopilot.cancel();
+});
+
+test('the minute check leaves an on-time arm alone and re-arms after a clock jump', () => {
+  const autopilot = loadAutopilot({ autopilotBedtime: '23:15' });
+  withFakeTimers((timers) => {
+    autopilot.schedule(() => ({ success: true }), fakeWindow());
+    const before = timers.slice();
+    assert.equal(autopilot.resync('tick').action, 'none');
+    assert.deepEqual(timers, before, 'no drift, no change');
+    const { targetMs } = armed(autopilot, timers);
+    const jumped = Math.min(targetMs - 60 * 1000, Date.now() + 2 * 60 * 60 * 1000);
+    const result = autopilot.resync('tick', jumped);
+    assert.equal(result.action, 'rearmed');
+    assert.equal(timers[timers.length - 1].ms, targetMs - jumped);
+    assert.equal(autopilot.resync('tick', targetMs + 2 * 60 * 1000).action, 'rearmed', 'a start overdue by a minute or more is fired');
+  });
+  autopilot.cancel();
+});
+
+test('a time zone change re-plans the start for the new local time', () => {
+  const saved = process.env.TZ;
+  try {
+    process.env.TZ = 'America/Los_Angeles';
+    const autopilot = loadAutopilot({ autopilotBedtime: '23:15' });
+    withFakeTimers(() => {
+      autopilot.schedule(() => ({ success: true }), fakeWindow());
+      const first = new Date(autopilot.getStatus().nextFireAt);
+      process.env.TZ = 'America/New_York';
+      const result = autopilot.resync('tick');
+      assert.equal(result.action, 'rescheduled');
+      const next = new Date(autopilot.getStatus().nextFireAt);
+      assert.notEqual(next.getTime(), first.getTime());
+      assert.equal(`${next.getHours()}:${next.getMinutes()}`, '23:15', 'still 23:15, now in the new zone');
+    });
+    autopilot.cancel();
+  } finally {
+    if (saved === undefined) delete process.env.TZ; else process.env.TZ = saved;
+  }
+});
+
+test('resync does nothing once autopilot is cancelled', () => {
+  const autopilot = loadAutopilot({ autopilotBedtime: '23:15' });
+  withFakeTimers((timers) => {
+    autopilot.schedule(() => ({ success: true }), fakeWindow());
+    autopilot.cancel();
+    assert.equal(autopilot.resync('resume').action, 'none');
+    assert.equal(timers.length, 0);
+  });
+});
+
+test('main checks the Autopilot arm against the wall clock every minute', () => {
+  const mainSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'main.js'), 'utf8');
+  assert.match(mainSource, /autopilot\.schedule\(startTimer, mainWindow\);[\s\S]{0,400}setInterval\(\(\) => autopilot\.resync\('tick'\), 60000\);/);
+});
