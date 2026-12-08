@@ -19,6 +19,8 @@
   older usr/preSession form only when the router says the fields were empty,
   so a password is never tried twice. A refused sign-in now shows what the
   router said (for example "Wrong Password").
+- Hitron: an empty router user name or password is refused in the app
+  ("Enter the router password") instead of being sent to the gateway.
 - Fix: the calendar sign-in box no longer stops the app window from
   loading (the import choices looked for the panel's Check button and found
   the sign-in button inside the new box). Night Modes proof now expects

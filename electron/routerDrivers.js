@@ -625,11 +625,17 @@ function createHitron({ post: rawPost }) {
 
   const unreachable = () => failure('hitron', 'ROUTER_UNREACHABLE', 'Lights Out could not reach the Hitron gateway. Nothing was changed.', { mutationAttempted: false });
   const denied = said => failure('hitron', 'ROUTER_LOGIN_FAILED', `The Hitron gateway did not accept the admin user name (usually cusadmin) or password${said ? ` (it said: "${said}")` : ''}. Nothing was changed.`, { mutationAttempted: false, routerSaid: said || null });
+  // An empty user name or password is refused here, before anything is sent.
+  const missing = (user, pass) => (!String(user || '').trim() || !String(pass || '')
+    ? failure('hitron', 'ROUTER_LOGIN_MISSING', `Enter the router ${!String(user || '').trim() ? 'user name (usually cusadmin)' : 'password'} in Wi-Fi Guard. Nothing was sent to the router.`, { mutationAttempted: false })
+    : null);
   const unsupported = why => failure('hitron', 'ROUTER_UNSUPPORTED', `${why} Nothing was changed. Use Check router to see what Lights Out found, or use the Custom webhook.`, { mutationAttempted: false });
 
   async function setDevices(target, user, pass, rawMacs, block) {
     const macs = cleanMacs(rawMacs);
     if (!macs.length) return failure('hitron', 'NO_DEVICES', 'Choose at least one device for Wi-Fi Guard.', { mutationAttempted: false });
+    const absent = missing(user, pass);
+    if (absent) return absent;
     const session = await login(target, user, pass);
     if (session === null) return unreachable();
     if (session.denied) return denied(session.routerSaid);
@@ -688,6 +694,8 @@ function createHitron({ post: rawPost }) {
 
   // Signs in and reads, changes nothing. No MAC address or password in the reply.
   async function probe(target, user, pass) {
+    const absent = missing(user, pass);
+    if (absent) return absent;
     const session = await login(target, user, pass);
     if (session === null) return unreachable();
     if (session.denied) return denied(session.routerSaid);

@@ -278,3 +278,17 @@ test('a GoAhead reply with bare-LF header lines and a dropped connection still r
     assert.equal(reply.cookieHeader, 'userid=u42');
   } finally { server.close(); }
 });
+
+test('an empty user name or password is refused before anything reaches the gateway', async () => {
+  const fake = fakeWebGateway();
+  await withGateway(fake, async target => {
+    const hitron = drivers.createHitron({ post });
+    const noPass = await hitron.probe(target, 'cusadmin', '');
+    assert.equal(noPass.code, 'ROUTER_LOGIN_MISSING');
+    assert.match(noPass.error, /Enter the router password/);
+    const noUser = await hitron.block(target, ' ', 'pw', [PHONE]);
+    assert.match(noUser.error, /user name \(usually cusadmin\)/);
+    assert.equal(noUser.mutationAttempted, false);
+    assert.equal(fake.state.bodies.length, 0, 'no request at all');
+  });
+});
