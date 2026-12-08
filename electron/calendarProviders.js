@@ -500,6 +500,10 @@ function eventTimeIsTrusted(event) {
 const IMPORTED_SOURCES = Object.freeze(['ical', 'google', 'outlook', 'calendly']);
 const IMPORTED_MODES = Object.freeze(['test', 'real', 'list']);
 const IMPORTED_ENDINGS = Object.freeze(['shutdown', 'sleep', 'hibernate', 'none']);
+// When the countdown starts, in minutes from the event's start: negative is
+// before it, positive after it. 0 (at the start) is the default.
+const IMPORTED_OFFSETS = Object.freeze([-60, -30, -15, 0, 15, 30]);
+const MAX_IMPORTED_OFFSET_MINUTES = 60;
 const ownValue = (object, key) => (object && typeof object === 'object' && !Array.isArray(object)
   && Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined);
 
@@ -508,9 +512,11 @@ function importedEventPolicy(calendar, source) {
   const mode = ownValue(entry, 'mode');
   const action = ownValue(entry, 'action');
   const legacy = ownValue(ownValue(calendar, 'builtin'), 'action');
+  const offset = ownValue(entry, 'offsetMinutes');
   return {
     mode: IMPORTED_MODES.includes(mode) ? mode : 'test',
-    action: IMPORTED_ENDINGS.includes(action) ? action : (IMPORTED_ENDINGS.includes(legacy) ? legacy : 'shutdown')
+    action: IMPORTED_ENDINGS.includes(action) ? action : (IMPORTED_ENDINGS.includes(legacy) ? legacy : 'shutdown'),
+    offsetMinutes: IMPORTED_OFFSETS.includes(offset) ? offset : 0
   };
 }
 
@@ -525,6 +531,8 @@ function sanitizeImportedEvents(value) {
     const clean = {};
     if (IMPORTED_MODES.includes(mode)) clean.mode = mode;
     if (IMPORTED_ENDINGS.includes(action)) clean.action = action;
+    const offset = ownValue(entry, 'offsetMinutes');
+    if (IMPORTED_OFFSETS.includes(offset)) clean.offsetMinutes = offset;
     if (Object.keys(clean).length) out[source] = clean;
   }
   return out;
@@ -534,6 +542,8 @@ module.exports = {
   IMPORTED_SOURCES,
   IMPORTED_MODES,
   IMPORTED_ENDINGS,
+  IMPORTED_OFFSETS,
+  MAX_IMPORTED_OFFSET_MINUTES,
   importedEventPolicy,
   sanitizeImportedEvents,
   getProviders,

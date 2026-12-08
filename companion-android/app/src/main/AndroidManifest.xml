@@ -51,7 +51,7 @@
         <service android:name=".PhoneTimerService" android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started and scheduled bedtime timers with ongoing pause and cancel controls" />
+                android:value="User-started and scheduled phone timers with ongoing pause and cancel controls" />
         </service>
         <receiver android:name=".PhoneTimerReceiver" android:exported="false">
             <intent-filter>
