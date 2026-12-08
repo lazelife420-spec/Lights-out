@@ -22,3 +22,10 @@ and the release key is pinned. The key is pinned by a commit after this
 one, so `release-signature.js` verification on the tagged tree needs the
 pinned `allowed_signers` from `main` (or the copy on the Proof Foundry
 site).
+
+**When to push the tag.** At this commit, three School Night tests read the
+real clock and fail between about 06:59 and 15:00 in the CI runner's time
+zone (UTC), that is about 23:59 to 08:00 Mountain time. The app is fine; the
+tests were fixed after this commit. Push the tag outside that window, or if
+the tag build fails on those tests, re-run it later. A failed build publishes
+nothing.

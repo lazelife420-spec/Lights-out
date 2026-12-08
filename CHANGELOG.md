@@ -2,6 +2,12 @@
 
 ## Unreleased (after v11.7.0)
 
+- Tests: the Quiet House / School Night house-settings tests ran on the wall
+  clock, and School Night (correctly) will not plan a Wi-Fi block from a
+  daytime start, so they failed on every machine from about 06:59 to 15:00
+  local time (red CI on main). The harness now fixes the clock at 21:30. The
+  daytime refusal stays covered by the `houseWifiTimer` unit tests.
+
 - Phone: the finished-timer notification now reads "Timer finished" and the
   finished screen says "Timer finished." instead of "Lights out. Stars up.";
   the foreground-service description says "phone timers", not "bedtime timers".

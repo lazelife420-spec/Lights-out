@@ -29,6 +29,16 @@ function extractFunction(source, name) {
   return source.slice(header.index, i);
 }
 
+// The harness clock reads 21:30 local, an evening start. Modes plan the Wi-Fi
+// block from the real time, and School Night refuses to block from a daytime
+// start (07:00 is under a minute or over 16 hours away), so a test on the
+// wall clock failed on any machine between about 06:59 and 15:00.
+const EVENING = new Date(2026, 11, 8, 21, 30, 0).getTime();
+class EveningDate extends Date {
+  constructor(...args) { if (args.length) super(...args); else super(EVENING); }
+  static now() { return EVENING; }
+}
+
 const READY_WIFI = { enabled: true, provider: 'netgear', deviceMacs: ['AA:BB:CC:DD:EE:01'], runTimers: true, timers: [] };
 
 function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provider: 'wiz' }, qa = false, blockSites = { success: true, sites: 40 } } = {}) {
@@ -36,6 +46,7 @@ function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provid
   const calls = { scenes: [], sites: 0, saves: [], sent: [] };
   const sandbox = {
     console,
+    Date: EveningDate,
     nightModes: require('../nightModes'),
     houseModes: require('../houseModes'),
     wifiTimers: require('../wifiTimers'),
