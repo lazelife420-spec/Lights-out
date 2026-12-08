@@ -430,3 +430,10 @@ body.custom-clock-chosen .clock-face-choice[data-clock-choice][aria-pressed="tru
 .st-safety { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08)); }
 .st-safety ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
 .st-safety-head { margin: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-primary); }
+:root body:is([data-theme="midnight"], :not([data-theme])).custom-clock-chosen .clock-face-choice[data-clock-choice][aria-pressed="true"],
+body.custom-clock-chosen .clock-face-choice[data-clock-choice][aria-pressed="true"] { color: var(--text-secondary); background: transparent; box-shadow: none; }
+:root body:is([data-theme="midnight"], :not([data-theme])) .clock-face-mine[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(var(--accent-rgb), 0.45); }
+.st-preview { flex-wrap: wrap; overflow: hidden; }
+.st-detail-text p:not(.st-safety-head) { font-size: 12.5px; color: var(--text-secondary); }
+.st-detail-text .st-kind { font-size: 10.5px; }
+.sc-thumbs > .sc-empty, .ll-library > .sc-empty { font-size: 11.5px; color: var(--text-secondary); }

@@ -1158,8 +1158,8 @@ function storePreviewFor(entry, size) {
   if (entry.kind === 'custom') wrap.appendChild(storeThumb(entry.item, size));
   else if (entry.kind === 'face') wrap.appendChild(storeThumb(storeClassicAsCustom(entry.item), size));
   else if (entry.kind === 'set') {
-    if (entry.item.clock) wrap.appendChild(storeThumb(entry.item.clock, size * 0.62));
-    if (entry.item.timer) wrap.appendChild(storeThumb(entry.item.timer, size * 0.62));
+    if (entry.item.clock) wrap.appendChild(storeThumb(entry.item.clock, size * (size > 160 ? 0.62 : 0.48)));
+    if (entry.item.timer) wrap.appendChild(storeThumb(entry.item.timer, size * (size > 160 ? 0.62 : 0.48)));
     if (entry.item.preset) wrap.appendChild(storeNode('div', { class: 'st-preset-chip', style: `--sp-color:${entry.item.preset.color}`, text: entry.item.preset.icon || '◷' }));
     if (entry.item.light && typeof lookDots === 'function') wrap.appendChild(lookDots(entry.item.light));
   } else if (entry.kind === 'light' && typeof lookDots === 'function') {
