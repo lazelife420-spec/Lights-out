@@ -124,9 +124,10 @@ function newModeId(modes, random = Math.random) {
 // Wi-Fi Guard set up well enough for a house mode to block: on, with a
 // router or webhook provider. The Wi-Fi adapter (this PC's own Wi-Fi) is left
 // out, as for Wi-Fi timers: it would cut this PC's lights and phone link too.
+// TP-Link is left out as well: its driver refuses, it cannot confirm a block.
 function wifiReady(wifiConfig) {
   return Boolean(isPlainObject(wifiConfig) && wifiConfig.enabled === true
-    && ['tplink', 'asus', 'netgear', 'webhook'].includes(wifiConfig.provider));
+    && ['asus', 'netgear', 'hitron', 'webhook'].includes(wifiConfig.provider));
 }
 
 // The plan for one start, before anything happens. ctx:

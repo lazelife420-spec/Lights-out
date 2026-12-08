@@ -8,7 +8,7 @@ const H = require('../houseModes');
 const M = require('../renderer-house-modes.js');
 
 const good = { id: 'house-a', name: 'Quiet', lights: { kind: 'builtin', id: 'night' }, wifi: 'block', minutes: 30, action: 'sleep' };
-const router = { enabled: true, provider: 'tplink' };
+const router = { enabled: true, provider: 'netgear' };
 
 test('a valid mode round-trips; unknown keys, bad scenes, endings and lengths are refused', () => {
   assert.deepEqual(H.validateMode(good), { ok: true, mode: good });
@@ -50,7 +50,8 @@ test('Wi-Fi blocks only with a router or webhook, never in Test Mode or a QA lau
   assert.equal(H.wifiReady(router), true);
   assert.equal(H.wifiReady({ enabled: true, provider: 'webhook' }), true);
   assert.equal(H.wifiReady({ enabled: true, provider: 'adapter' }), false, 'this PC\'s own Wi-Fi is left out');
-  assert.equal(H.wifiReady({ enabled: false, provider: 'tplink' }), false);
+  assert.equal(H.wifiReady({ enabled: false, provider: 'netgear' }), false);
+  assert.equal(H.wifiReady({ enabled: true, provider: 'tplink' }), false, 'TP-Link cannot confirm a block');
   assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true }).wifi.run, true);
   assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true, dryRun: true }).wifi.run, false);
   assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true, qaLaunch: true }).wifi.run, false);

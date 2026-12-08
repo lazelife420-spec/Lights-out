@@ -81,8 +81,9 @@ test('unknown fields, bad identities, no devices and bad MACs are refused', () =
 
 test('the Wi-Fi adapter provider is never used by a timer (decision 2)', () => {
   assert.match(wt.setupProblem({ provider: 'adapter', configured: true }), /not this PC/);
-  assert.equal(wt.setupProblem({ provider: 'tplink', configured: true }), null);
-  assert.match(wt.setupProblem({ provider: 'tplink', configured: false }), /not set up/);
+  assert.equal(wt.setupProblem({ provider: 'asus', configured: true }), null);
+  assert.match(wt.setupProblem({ provider: 'netgear', configured: false }), /not set up/);
+  assert.match(wt.setupProblem({ provider: 'tplink', configured: true }), /TP-Link/, 'TP-Link cannot confirm a block');
 });
 
 test('a window that ends at or before its start ends the next day', () => {

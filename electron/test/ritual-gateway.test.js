@@ -69,6 +69,7 @@ function sandboxFor(opts = {}) {
     resolveTimerProfileIdentity: () => ({ profileId: null, profileName: null }),
     profiles: { getById: () => null },
     resolveNightModeStart: () => ({ nightModeId: 'lights-down', nightModeTitle: 'Lights Down', nightModeVersion: 1 }),
+    afterModeStart: () => {},
     startDecision: { resolveStartDecision: () => ({ useRitualGateway }) },
     beginValidatedCountdown: options => { calls.begin.push(options); return { success: true, state: { dryRun: options.dryRun } }; }
   };
@@ -217,6 +218,8 @@ function integrated({ ritualEnabled }) {
     startDecision,
     nightModes,
     resolveNightModeStart: nightModes.resolveNightModeStart,
+    afterModeStart: () => {},
+    nightModeContext: () => ({ wifiTimersReady: false, wifiProblem: null }),
     resolveTimerProfileIdentity: () => ({ profileId: null, profileName: null }),
     profiles: { getById: () => null },
     beginValidatedCountdown: (options, identity, nm) => {

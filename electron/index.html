@@ -836,6 +836,13 @@
             <span class="sch-arm-text"><strong>Run light rules</strong><small id="lr-arm-hint">Off: light rules are listed but never change a light.</small></span>
             <input type="checkbox" id="chk-run-light-rules" aria-describedby="lr-arm-hint">
           </label>
+          <!-- Hue Bridge rules (hueBridgeRules.js): the rules also live on the
+               Hue Bridge as its own schedules, so they run with this PC off. -->
+          <label class="checkbox-label sch-arm lr-arm" for="chk-hue-bridge-rules" id="lr-bridge-arm">
+            <span class="sch-arm-text"><strong>Also on the Hue Bridge</strong><small id="lr-bridge-hint">Keeps these rules on your Hue Bridge too, so Hue lights change even with this PC off.</small></span>
+            <input type="checkbox" id="chk-hue-bridge-rules" aria-describedby="lr-bridge-hint">
+          </label>
+          <p class="lr-bridge-status" id="lr-bridge-status" role="status" hidden></p>
           <div class="lr-sun" id="lr-sun">
             <p class="lr-sun-text" id="lr-sun-text"></p>
             <button class="btn-quiet btn-compact" id="btn-lr-sun-change" type="button" aria-controls="lr-sun-form">Set location</button>
@@ -1024,6 +1031,15 @@
 
           <!-- Google Calendar config -->
           <div class="cal-provider-config" id="cal-cfg-google" style="display:none">
+            <!-- Sign in (calendarSignIn.js): the person's own calendar, private
+                 events included; the key below is only for public calendars. -->
+            <div class="cal-sign-in" data-sign-in="google">
+              <p class="cal-sign-in-text" data-sign-in-text>Sign in to read your own Google Calendar, private events included. Lights Out only reads it.</p>
+              <div class="cal-sign-in-actions">
+                <button class="btn-primary btn-compact" data-sign-in-start type="button">Sign in with Google</button>
+                <button class="btn-quiet btn-compact" data-sign-in-out type="button" hidden>Sign out</button>
+              </div>
+            </div>
             <div class="option-group">
               <label for="cal-google-apikey">Google API Key</label>
               <input type="password" id="cal-google-apikey" placeholder="AIza...">
@@ -1031,7 +1047,7 @@
             <div class="option-group">
               <label for="cal-google-calid">Calendar ID</label>
               <input type="text" id="cal-google-calid" placeholder="your@gmail.com">
-              <small>An API key reads only a calendar that is shared publicly. For a private Google calendar, choose iCal Feed and paste its "Secret address in iCal format".</small>
+              <small>Signed in, this is optional: leave it empty for your main calendar. Without signing in, an API key reads only a calendar that is shared publicly.</small>
             </div>
             <button class="btn-secondary btn-compact" id="btn-cal-google-fetch" type="button">Check calendar</button>
             <p class="sch-cal-status" id="sch-cal-status-google" role="status" hidden></p>
@@ -1039,10 +1055,17 @@
 
           <!-- Outlook config -->
           <div class="cal-provider-config" id="cal-cfg-outlook" style="display:none">
+            <div class="cal-sign-in" data-sign-in="outlook">
+              <p class="cal-sign-in-text" data-sign-in-text>Sign in to read your Outlook or Microsoft 365 calendar. Lights Out only reads it, and stays signed in.</p>
+              <div class="cal-sign-in-actions">
+                <button class="btn-primary btn-compact" data-sign-in-start type="button">Sign in with Microsoft</button>
+                <button class="btn-quiet btn-compact" data-sign-in-out type="button" hidden>Sign out</button>
+              </div>
+            </div>
             <div class="option-group">
               <label for="cal-outlook-token">Microsoft Graph access Token</label>
               <input type="password" id="cal-outlook-token" placeholder="eyJ...">
-              <small>A Graph access token stops working after about an hour. For a link that keeps working, publish the calendar in Outlook (Settings, Calendar, Shared calendars), then choose iCal Feed and paste its ICS link.</small>
+              <small>Without signing in: a Graph access token stops working after about an hour. For a link that keeps working, publish the calendar in Outlook (Settings, Calendar, Shared calendars), then choose iCal Feed and paste its ICS link.</small>
             </div>
             <button class="btn-secondary btn-compact" id="btn-cal-outlook-fetch" type="button">Check calendar</button>
             <p class="sch-cal-status" id="sch-cal-status-outlook" role="status" hidden></p>
@@ -2016,17 +2039,18 @@
               <select id="sel-wifi-provider">
                 <option value="firewall" disabled>Windows Firewall — unavailable for other devices</option>
                 <option value="adapter">WiFi Adapter (disable entirely)</option>
-                <option value="tplink">TP-Link Router</option>
-                <option value="asus">ASUS Router</option>
                 <option value="netgear">Netgear Router</option>
+                <option value="asus">ASUS Router</option>
+                <option value="hitron">Hitron Gateway (Shaw, Rogers and other ISPs)</option>
+                <option value="tplink">TP-Link Router (not supported: use Custom Webhook)</option>
                 <option value="webhook">Custom Webhook</option>
               </select>
               <small class="help-text">
-                Router integrations are model-dependent and experimental. Webhook is the most explicit integration. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.
+                Netgear and ASUS use the router's own local API, and Lights Out says "blocked" only when the router confirms it. Hitron uses the gateway's Device Filter (user name usually cusadmin); press Check router first, which signs in and changes nothing. TP-Link has no single API Lights Out can confirm, so use the Custom Webhook (for example Home Assistant) for it. Webhook says "blocked" only when it answers {"blocked": true}. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.
               </small>
             </div>
 
-            <!-- Router config (shown for tplink/asus/netgear) -->
+            <!-- Router config (shown for tplink/asus/netgear/hitron) -->
             <div id="wifi-router-cfg" style="display:none">
               <div class="option-group">
                 <label for="wifi-router-ip">Router IP</label>
@@ -2039,6 +2063,10 @@
               <div class="option-group">
                 <label for="wifi-router-pass">Password</label>
                 <input type="password" id="wifi-router-pass" placeholder="Router admin password">
+              </div>
+              <div class="option-group" id="wifi-hitron-check" hidden>
+                <button type="button" id="btn-wifi-check-router" class="btn-secondary">Check router</button>
+                <small class="help-text" id="wifi-check-router-result" aria-live="polite">Signs in and reads Device Filter. Changes nothing. Also saves this setup.</small>
               </div>
             </div>
 
