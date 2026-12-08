@@ -105,6 +105,14 @@
   way). Hovering shows MIN and HR beside the ring, and the readout names the
   side while you drag, with the live length and end time. Arrow keys and Page
   Up/Down are unchanged. The duration box now fits three digits.
+- Android Timer page: **plan from your next alarm.** When another app (usually
+  the Clock app) has an alarm set within 24 hours, the Timer page shows
+  "Your alarm is at 07:00. For 8 h of sleep, lights out at 23:00, in 2 h"
+  with a sleep goal (7, 7.5, 8 or 9 h, kept on the phone) and **Use** to set
+  that duration. Too late for the goal, it says how much sleep going now
+  gives. It only suggests; nothing starts until Start. Lights Out's own
+  alarms (First Light, calendar starts) are ignored. Not yet tried on a
+  phone.
 - Goodnight pre-check: when you tap **Put the house to bed** on a real run,
   Lights Out first refreshes the Mode's plan and asks your WiZ or Hue lights
   whether they answer (a read only; nothing changes). If any are offline, you
