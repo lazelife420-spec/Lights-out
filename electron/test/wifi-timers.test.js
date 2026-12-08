@@ -320,3 +320,36 @@ test('main.js: a run never restores a timer device, and settings saves never cha
   const quit = src.slice(src.indexOf("app.on('before-quit'"));
   assert.doesNotMatch(quit.slice(0, 3000), /wifiTimerEngine/);
 });
+
+// ── By device (per-device off-times) ────────────────────────────────────────
+test('device names: display only, cleaned, kept only for Wi-Fi Guard devices', () => {
+  const W = require('../wifiTimers');
+  const names = W.validateDeviceNames({ 'AA-BB-CC-DD-EE-01': '  Sam’s   tablet ', 'aa:bb:cc:dd:ee:02': 'Gone', 'nonsense': 'x', 'aa:bb:cc:dd:ee:03': 42 },
+    ['aa:bb:cc:dd:ee:01', 'AA:BB:CC:DD:EE:03']);
+  assert.deepEqual(names, { 'aa:bb:cc:dd:ee:01': 'Sam’s tablet' });
+  assert.equal(W.validateDeviceNames({ 'aa:bb:cc:dd:ee:01': 'x'.repeat(80) }, ['aa:bb:cc:dd:ee:01'])['aa:bb:cc:dd:ee:01'].length, W.MAX_DEVICE_NAME_LENGTH);
+  assert.deepEqual(W.validateDeviceNames(null, ['aa:bb:cc:dd:ee:01']), {});
+});
+
+test('by device: each device lists the timers that block it', () => {
+  const M = require('../renderer-wifi-timers.js');
+  const timers = [
+    { id: 'wifi-a', label: 'School nights', devices: ['aa:bb:cc:dd:ee:01', 'aa:bb:cc:dd:ee:02'] },
+    { id: 'wifi-b', label: 'Tablet', devices: ['aa:bb:cc:dd:ee:01'] }
+  ];
+  const rows = M.byDevice(['aa:bb:cc:dd:ee:01', 'aa:bb:cc:dd:ee:02', 'aa:bb:cc:dd:ee:03'], timers, { 'aa:bb:cc:dd:ee:01': 'Sam' });
+  assert.deepEqual(rows.map(r => [r.mac.slice(-2), r.name, r.timers.map(t => t.id)]),
+    [['01', 'Sam', ['wifi-a', 'wifi-b']], ['02', '', ['wifi-a']], ['03', '', []]]);
+  assert.equal(M.deviceTimerLabel('Sam', 'aa:bb:cc:dd:ee:01'), 'Sam off-times');
+  assert.equal(M.deviceTimerLabel('', 'aa:bb:cc:dd:ee:01'), 'AA:BB:CC:DD:EE:01 off-times');
+});
+
+test('device names save through a primary-window handler that never touches the network', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'main.js'), 'utf8');
+  const at = src.indexOf("ipcMain.handle('save-wifi-device-names'");
+  assert.ok(at > 0);
+  const body = src.slice(at, src.indexOf('\n});', at));
+  assert.match(body, /fromPrimaryWindow\(event\)/);
+  assert.match(body, /wifiTimers\.validateDeviceNames\(names, config\.deviceMacs/);
+  assert.doesNotMatch(body, /block|unblock|wifiGuard\.|wifiTimerEngine/);
+});

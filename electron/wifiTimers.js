@@ -126,6 +126,24 @@ function validateTimer(input) {
   return { ok: true, timer };
 }
 
+// Names for Wi-Fi Guard devices (wifiGuard.deviceNames: { mac: name }), so
+// the By device list reads "Sam's tablet" instead of a MAC. Names are
+// display text only: blocking always goes by MAC. Kept only for devices
+// Wi-Fi Guard has now.
+const MAX_DEVICE_NAME_LENGTH = 32;
+function validateDeviceNames(input, knownMacs) {
+  const out = {};
+  if (!isPlainObject(input)) return out;
+  const known = new Set((knownMacs || []).map(macKey).filter(Boolean));
+  for (const [raw, value] of Object.entries(input)) {
+    const key = macKey(raw);
+    if (!key || !known.has(key) || typeof value !== 'string') continue;
+    const name = value.replace(/[\x00-\x1f\x7f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_DEVICE_NAME_LENGTH);
+    if (name) out[key] = name;
+  }
+  return out;
+}
+
 function validateTimers(input) {
   const timers = [];
   let dropped = 0;
@@ -450,7 +468,9 @@ module.exports = {
   MAX_LATENESS_MS,
   TIMER_PROVIDERS,
   JOURNAL_SCHEMA,
+  MAX_DEVICE_NAME_LENGTH,
   macKey,
+  validateDeviceNames,
   windowMinutes,
   validateTimer,
   validateTimers,

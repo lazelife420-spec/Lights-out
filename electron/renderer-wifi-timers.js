@@ -117,12 +117,25 @@ const WifiTimersModel = (() => {
     const nextDay = minutesOf(timer.end) <= minutesOf(timer.start);
     return `${clock(timer.start)} to ${clock(timer.end)}${nextDay ? ' the next day' : ''}`;
   }
+  // Per device: the timers that block it, so each device's off-times read on
+  // one line. -> [{ mac, name, timers: [timer] }] in Wi-Fi Guard's order.
+  function byDevice(devices, timers, names = {}) {
+    return (devices || []).map(mac => ({
+      mac,
+      name: (names && names[mac]) || '',
+      timers: (timers || []).filter(timer => (timer.devices || []).includes(mac))
+    }));
+  }
+  // "Sam's tablet off-times", trimmed to the label limit.
+  function deviceTimerLabel(name, mac) {
+    return cleanLabel(`${name || mac.toUpperCase()} off-times`);
+  }
   function devicesText(timer) {
     const n = (timer.devices || []).length;
     return n === 1 ? 'Blocks 1 device' : `Blocks ${n} devices`;
   }
   return { DAYS, DAY_SHORT, MONTH_SHORT, ALL_MONTHS, cleanLabel, windowMinutes, dateKey, validDate, newTimerId,
-    blankForm, formFromTimer, timerFromForm, whenText, spanText, devicesText };
+    blankForm, formFromTimer, timerFromForm, whenText, spanText, devicesText, byDevice, deviceTimerLabel };
 })();
 if (typeof module === 'object' && module.exports) module.exports = WifiTimersModel;
 
@@ -154,7 +167,11 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
   const btnSave = $('btn-wt-save');
   const btnCancel = $('btn-wt-cancel');
 
-  let view = { timers: [], runTimers: false, max: 16, devices: [], held: [], setupProblem: null };
+  let view = { timers: [], runTimers: false, max: 16, devices: [], deviceNames: {}, held: [], setupProblem: null };
+  const byDeviceList = $('wt-by-device');
+  const byDeviceSection = $('wt-by-device-section');
+  const deviceName = mac => (view.deviceNames && view.deviceNames[mac]) || '';
+  let renaming = null;
   let loaded = false;
   let editingId = null;
   let saveChain = Promise.resolve();
@@ -248,10 +265,68 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
       : 'Off: Wi-Fi timers are listed but never block a device.';
     section.dataset.run = view.runTimers ? 'on' : 'off';
     list.replaceChildren(...view.timers.map(card));
+    renderByDevice();
     list.hidden = view.timers.length === 0;
     empty.hidden = view.timers.length !== 0 || !loaded;
     btnAdd.disabled = !loaded || view.timers.length >= view.max || Boolean(view.setupProblem);
     btnAdd.title = view.setupProblem ? `${view.setupProblem}.` : '';
+  }
+
+  // ── By device: each Wi-Fi Guard device and the times it is off ───────────
+  function renderByDevice() {
+    if (!byDeviceList) return;
+    const rows = M.byDevice(view.devices, view.timers, view.deviceNames);
+    byDeviceSection.hidden = !loaded || rows.length === 0 || Boolean(view.setupProblem);
+    byDeviceList.replaceChildren(...rows.map(row => {
+      const item = el('li', 'wt-device');
+      item.dataset.mac = row.mac;
+      const info = el('div', 'wt-device-info');
+      if (renaming === row.mac) {
+        const input = el('input', 'wt-device-name-input');
+        input.type = 'text';
+        input.maxLength = 32;
+        input.value = row.name;
+        input.placeholder = 'e.g. Sam\u2019s tablet';
+        input.setAttribute('aria-label', `Name for ${row.mac.toUpperCase()}`);
+        const save = () => { void saveName(row.mac, input.value); };
+        input.addEventListener('keydown', event => {
+          if (event.key === 'Enter') { event.preventDefault(); save(); }
+          if (event.key === 'Escape') { event.preventDefault(); renaming = null; render(); }
+        });
+        input.addEventListener('blur', save);
+        info.append(input);
+        setTimeout(() => input.focus(), 0);
+      } else {
+        info.append(el('div', 'lr-card-name', row.name || row.mac.toUpperCase()));
+      }
+      if (row.name) info.append(el('div', 'wt-device-mac', row.mac.toUpperCase()));
+      const times = row.timers.filter(t => t.enabled !== false);
+      info.append(el('div', 'lr-card-what', times.length
+        ? times.map(t => `${M.whenText(t)}, ${M.spanText(t, clock)}`).join(' · ')
+        : 'Wi-Fi on all the time. No timer blocks this device.'));
+      const actions = el('div', 'lr-card-actions');
+      const rename = el('button', 'btn-quiet btn-compact', row.name ? 'Rename' : 'Name');
+      rename.type = 'button';
+      rename.addEventListener('click', () => { renaming = row.mac; render(); });
+      const add = el('button', 'btn-quiet btn-compact', 'Add off-time');
+      add.type = 'button';
+      add.disabled = view.timers.length >= view.max;
+      add.addEventListener('click', () => openForm(null, { devices: [row.mac], label: M.deviceTimerLabel(row.name, row.mac) }));
+      actions.append(rename, add);
+      item.append(info, actions);
+      return item;
+    }));
+  }
+  async function saveName(mac, value) {
+    if (renaming !== mac) return;
+    renaming = null;
+    const names = { ...(view.deviceNames || {}) };
+    const clean = M.cleanLabel(value).slice(0, 32);
+    if (clean) names[mac] = clean; else delete names[mac];
+    let result;
+    try { result = await api.saveWifiDeviceNames(names); } catch { result = null; }
+    if (!apply(result)) showStatus((result && result.message) || 'Lights Out could not save the device name. Nothing was changed.', 'warn');
+    render();
   }
 
   async function load() {
@@ -311,6 +386,11 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
   const pressed = id => [...$(id).querySelectorAll('.lr-toggle')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.value);
   function press(id, values) { const set = new Set(values.map(String)); $(id).querySelectorAll('.lr-toggle').forEach(b => setPressed(b, set.has(b.dataset.value))); }
 
+  function deviceText(mac, known) {
+    const name = deviceName(mac);
+    const base = name ? `${name} (${mac.toUpperCase()})` : mac.toUpperCase();
+    return known ? base : `${base} (not in Wi-Fi Guard now)`;
+  }
   function fillDevices(chosen) {
     deviceList.replaceChildren();
     const known = view.devices || [];
@@ -320,7 +400,7 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
       input.type = 'checkbox';
       input.value = mac;
       input.checked = chosen.includes(mac);
-      label.append(input, el('span', '', known.includes(mac) ? mac.toUpperCase() : `${mac.toUpperCase()} (not in Wi-Fi Guard now)`));
+      label.append(input, el('span', '', deviceText(mac, known.includes(mac))));
       deviceList.append(label);
     }
     devicesNote.textContent = known.length ? 'Devices come from Settings › Protection › Wi-Fi Guard.'
@@ -341,12 +421,17 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
       : '';
   }
   function clearError() { formError.hidden = true; formError.textContent = ''; }
-  function openForm(id) {
+  // preset (By device): { devices, label } for a new timer.
+  function openForm(id, preset = null) {
     editingId = id || null;
     const timer = id ? view.timers.find(t => t.id === id) : null;
     formTitle.textContent = timer ? `Edit “${timer.label}”` : 'New Wi-Fi timer';
     btnSave.textContent = timer ? 'Save changes' : 'Save Wi-Fi timer';
     const values = M.formFromTimer(timer, today());
+    if (!timer && preset) {
+      if (Array.isArray(preset.devices)) values.devices = preset.devices.slice();
+      if (preset.label) values.label = preset.label;
+    }
     nameInput.value = values.label;
     repeatSelect.value = values.repeat;
     startInput.value = values.start;
@@ -362,6 +447,7 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     btnAdd.setAttribute('aria-expanded', 'true');
     syncForm();
     nameInput.focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'nearest' });
   }
   function closeForm() {
     form.hidden = true;

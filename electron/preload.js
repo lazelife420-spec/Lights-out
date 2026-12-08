@@ -125,6 +125,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onLightRuleOutcome: (cb) => ipcRenderer.on('light-rule-outcome', () => cb()),
   getWifiTimers: () => ipcRenderer.invoke('get-wifi-timers'),
   saveWifiTimers: (timers) => ipcRenderer.invoke('save-wifi-timers', timers),
+  saveWifiDeviceNames: (names) => ipcRenderer.invoke('save-wifi-device-names', names),
   setRunWifiTimers: (enabled) => ipcRenderer.invoke('set-run-wifi-timers', enabled),
   onWifiTimerOutcome: (cb) => ipcRenderer.on('wifi-timer-outcome', () => cb()),
   // A timer rule's outcome was recorded (started, skipped or missed).
