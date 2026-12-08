@@ -67,6 +67,7 @@ armed time. The task never powers anything off itself; disarming removes it.
 | Family mode | Other Lights Out PCs on your network, UDP 58733 and TCP 58734 | Off by default. A beacon every 10 seconds on your local network; commands need the pairing secret |
 | Calendars | The calendar you connect: an iCal URL, Google Calendar, Microsoft Graph (Outlook) or Calendly | Reads events only |
 | Accountability partner | Discord, Slack, your webhook, or email | Short messages such as "timer started" or "override used", only to the partner you add |
+| Studio Store, only when you press **Check for new items** | `raw.githubusercontent.com` (the community catalog file in the Lights Out GitHub repository), or the catalog URL you set | A plain GET of one JSON file, https only, 8 MB cap, 10 second timeout. Nothing about you or your faces is sent. Publishing a face never uploads it; you share the file yourself |
 
 There is no other network code. Searching `electron/*.js` for `https://`
 finds exactly these hosts.

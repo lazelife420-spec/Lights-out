@@ -56,6 +56,24 @@ contextBridge.exposeInMainWorld('electronAPI', {
   clockFaceParse: (text) => ipcRenderer.invoke('clock-face-parse', text),
   clockFaceOpen: () => ipcRenderer.invoke('clock-face-open'),
   clockFaceExport: (face) => ipcRenderer.invoke('clock-face-export', face),
+  // Studio Store (storeService.js): every value is validated again in main.
+  studio: {
+    customGet: () => ipcRenderer.invoke('studio-custom-get'),
+    customSave: (face, id) => ipcRenderer.invoke('studio-custom-save', face, id),
+    customDelete: (id) => ipcRenderer.invoke('studio-custom-delete', id),
+    customUse: (target, id) => ipcRenderer.invoke('studio-custom-use', target, id),
+    pickPicture: () => ipcRenderer.invoke('studio-picture-pick'),
+    presetFromMode: (id) => ipcRenderer.invoke('studio-timer-preset-from-mode', id),
+    saveMode: (preset) => ipcRenderer.invoke('studio-mode-save', preset),
+    shareParse: (text) => ipcRenderer.invoke('studio-share-parse', text),
+    shareOpen: () => ipcRenderer.invoke('studio-share-open'),
+    maker: () => ipcRenderer.invoke('studio-maker'),
+    publish: (kind, item, options) => ipcRenderer.invoke('studio-publish', kind, item, options),
+    catalogGet: () => ipcRenderer.invoke('studio-catalog-get'),
+    catalogRefresh: (url) => ipcRenderer.invoke('studio-catalog-refresh', url),
+    catalogSetUrl: (url) => ipcRenderer.invoke('studio-catalog-set-url', url),
+    install: (input) => ipcRenderer.invoke('studio-install', input)
+  },
   resumeRecoverableTimer: () => ipcRenderer.invoke('resume-recoverable-timer'),
   discardRecoverableTimer: () => ipcRenderer.invoke('discard-recoverable-timer'),
   

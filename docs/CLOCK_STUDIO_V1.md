@@ -180,7 +180,8 @@ tests on hostile imports: oversized files, deep nesting, prototype keys
 
 - Layer editor, free positioning, custom shapes or images.
 - Formulas, scripts or live data on the face (weather, battery, steps).
-- A hosted gallery or online sharing service.
+- A hosted gallery or online sharing service. (Built later as the Studio
+  Store, without a hosted service: see `docs/STORE_V1.md`.)
 - Faces on the countdown ring while a run is active. Runs keep showing time
   remaining.
 - The phone app. (Since added: the standalone Android app has its own Clock

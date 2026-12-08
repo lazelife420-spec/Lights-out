@@ -1,0 +1,4540 @@
+{
+ "lightsOutCatalog": 1,
+ "name": "Lights Out built-in",
+ "items": [
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Orbit",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "radial",
+    "angle": 0,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#1a1f3a"
+     },
+     {
+      "at": 1,
+      "color": "#05060c"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "track",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 44,
+     "width": 1.4,
+     "start": 0,
+     "sweep": 360,
+     "color": "#2a2f52",
+     "track": "",
+     "cap": "round",
+     "bind": "none"
+    },
+    {
+     "id": "sec-ring",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 44,
+     "width": 1.4,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 90,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#64fff0"
+       },
+       {
+        "at": 1,
+        "color": "#9b93d6"
+       }
+      ]
+     },
+     "track": "",
+     "cap": "round",
+     "bind": "seconds"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 46,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{hh}:{mm}",
+     "font": "bahnschrift",
+     "size": 20,
+     "weight": "300",
+     "color": "#f2f7f8",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "date",
+     "type": "text",
+     "x": 50,
+     "y": 61,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{wd} {day} {mon}",
+     "font": "system",
+     "size": 5.5,
+     "weight": "400",
+     "color": "#8a96a3",
+     "align": "middle",
+     "spacing": 0.6,
+     "upper": true
+    },
+    {
+     "id": "plan",
+     "type": "text",
+     "x": 50,
+     "y": 70,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "timer {plan}",
+     "font": "system",
+     "size": 4.5,
+     "weight": "400",
+     "color": "#64fff0",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Railway",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#f4efe6",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "ticks",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "count": "60",
+     "length": 3,
+     "width": 0.6,
+     "color": "#2b2622",
+     "major": "hours",
+     "majorLength": 8,
+     "majorWidth": 2.6,
+     "majorColor": "#2b2622"
+    },
+    {
+     "id": "nums",
+     "type": "numerals",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 33,
+     "set": "arabic",
+     "font": "bahnschrift",
+     "size": 8,
+     "weight": "600",
+     "color": "#2b2622",
+     "upright": true
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "taper",
+     "length": 24,
+     "tail": 6,
+     "width": 4.2,
+     "color": "#2b2622",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "taper",
+     "length": 40,
+     "tail": 7,
+     "width": 3.2,
+     "color": "#2b2622",
+     "motion": "tick"
+    },
+    {
+     "id": "second",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "second",
+     "shape": "lollipop",
+     "length": 36,
+     "tail": 10,
+     "width": 0.8,
+     "color": "#d3402f",
+     "motion": "sweep"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 2.2,
+     "fill": "#d3402f",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Ember",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 160,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#2a1206"
+     },
+     {
+      "at": 1,
+      "color": "#070302"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "hours",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 42,
+     "width": 4,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ff9f43"
+       },
+       {
+        "at": 1,
+        "color": "#fb7185"
+       }
+      ]
+     },
+     "track": "#2a1a12",
+     "cap": "round",
+     "bind": "hours"
+    },
+    {
+     "id": "minutes",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 35,
+     "width": 2,
+     "start": 0,
+     "sweep": 360,
+     "color": "#ffd29a",
+     "track": "#2a1a12",
+     "cap": "round",
+     "bind": "minutes"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 48,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{h}:{mm}",
+     "font": "segoe-light",
+     "size": 17,
+     "weight": "600",
+     "color": "#ffe8cf",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "ampm",
+     "type": "text",
+     "x": 50,
+     "y": 61,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{ampm}",
+     "font": "system",
+     "size": 5,
+     "weight": "600",
+     "color": "#ff9f43",
+     "align": "middle",
+     "spacing": 1,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Observatory",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#06090f",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "ticks",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "count": "60",
+     "length": 2,
+     "width": 0.4,
+     "color": "#3a4656",
+     "major": "hours",
+     "majorLength": 4,
+     "majorWidth": 1,
+     "majorColor": "#c9a96e"
+    },
+    {
+     "id": "nums",
+     "type": "numerals",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 38,
+     "set": "roman",
+     "font": "palatino",
+     "size": 6.5,
+     "weight": "400",
+     "color": "#c9a96e",
+     "upright": true
+    },
+    {
+     "id": "sub",
+     "type": "circle",
+     "x": 50,
+     "y": 68,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 9,
+     "fill": "#0d131c",
+     "stroke": "#3a4656",
+     "strokeWidth": 0.4
+    },
+    {
+     "id": "day",
+     "type": "arc",
+     "x": 50,
+     "y": 68,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 7.5,
+     "width": 1,
+     "start": 0,
+     "sweep": 360,
+     "color": "#c9a96e",
+     "track": "",
+     "cap": "round",
+     "bind": "day"
+    },
+    {
+     "id": "wd",
+     "type": "text",
+     "x": 50,
+     "y": 31,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{wd} {day}",
+     "font": "palatino",
+     "size": 4.5,
+     "weight": "600",
+     "color": "#8a96a3",
+     "align": "middle",
+     "spacing": 0.5,
+     "upper": true
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "dauphine",
+     "length": 24,
+     "tail": 4,
+     "width": 4,
+     "color": "#e8dcc2",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "dauphine",
+     "length": 38,
+     "tail": 5,
+     "width": 3.2,
+     "color": "#e8dcc2",
+     "motion": "tick"
+    },
+    {
+     "id": "second",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "second",
+     "shape": "line",
+     "length": 40,
+     "tail": 8,
+     "width": 0.5,
+     "color": "#c9a96e",
+     "motion": "sweep"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 1.6,
+     "fill": "#c9a96e",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "timer",
+   "name": "Afterglow",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "radial",
+    "angle": 0,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#1b1436"
+     },
+     {
+      "at": 1,
+      "color": "#04030a"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "track",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 43,
+     "width": 5,
+     "start": 0,
+     "sweep": 360,
+     "color": "#1d1a33",
+     "track": "",
+     "cap": "round",
+     "bind": "none"
+    },
+    {
+     "id": "left",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 43,
+     "width": 5,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 45,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#a855f7"
+       },
+       {
+        "at": 0.6,
+        "color": "#5b8cff"
+       },
+       {
+        "at": 1,
+        "color": "#64fff0"
+       }
+      ]
+     },
+     "track": "",
+     "cap": "round",
+     "bind": "left"
+    },
+    {
+     "id": "beads",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 35,
+     "count": "60",
+     "length": 0.6,
+     "width": 0.6,
+     "color": "#3b3566",
+     "major": "quarters",
+     "majorLength": 2.5,
+     "majorWidth": 1,
+     "majorColor": "#c9c4ee"
+    },
+    {
+     "id": "left-time",
+     "type": "text",
+     "x": 50,
+     "y": 47,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{left}",
+     "font": "bahnschrift",
+     "size": 17,
+     "weight": "300",
+     "color": "#f2f7f8",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "ending",
+     "type": "text",
+     "x": 50,
+     "y": 60,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{ending} at {ends}",
+     "font": "system",
+     "size": 4.2,
+     "weight": "400",
+     "color": "#9b93d6",
+     "align": "middle",
+     "spacing": 0.5,
+     "upper": true
+    },
+    {
+     "id": "clock",
+     "type": "text",
+     "x": 50,
+     "y": 31,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{hh}:{mm}",
+     "font": "system",
+     "size": 4.6,
+     "weight": "600",
+     "color": "#64fff0",
+     "align": "middle",
+     "spacing": 0.4,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "timer",
+   "name": "Candle",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 180,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#120804"
+     },
+     {
+      "at": 1,
+      "color": "#2a1206"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "done",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 45,
+     "width": 1.2,
+     "start": 0,
+     "sweep": 360,
+     "color": "#3a2216",
+     "track": "",
+     "cap": "round",
+     "bind": "none"
+    },
+    {
+     "id": "burn",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 45,
+     "width": 1.2,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 90,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ffd29a"
+       },
+       {
+        "at": 1,
+        "color": "#ff6a2a"
+       }
+      ]
+     },
+     "track": "",
+     "cap": "round",
+     "bind": "left"
+    },
+    {
+     "id": "glow",
+     "type": "circle",
+     "x": 50,
+     "y": 38,
+     "rotate": 0,
+     "opacity": 0.6,
+     "r": 14,
+     "fill": {
+      "type": "radial",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ff9f43"
+       },
+       {
+        "at": 1,
+        "color": "#120804"
+       }
+      ]
+     },
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "left-time",
+     "type": "text",
+     "x": 50,
+     "y": 58,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{left}",
+     "font": "georgia",
+     "size": 15,
+     "weight": "400",
+     "color": "#ffe8cf",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "name",
+     "type": "text",
+     "x": 50,
+     "y": 70,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{name}",
+     "font": "georgia",
+     "size": 4.6,
+     "weight": "400",
+     "color": "#c98a5a",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "timer",
+   "name": "Mission Control",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#030607",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "scale",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "count": "60",
+     "length": 1.6,
+     "width": 0.4,
+     "color": "#1f3b3a",
+     "major": "hours",
+     "majorLength": 3.5,
+     "majorWidth": 0.6,
+     "majorColor": "#64fff0"
+    },
+    {
+     "id": "done",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 41,
+     "width": 2.4,
+     "start": 0,
+     "sweep": 360,
+     "color": "#64fff0",
+     "track": "#0d1d1d",
+     "cap": "butt",
+     "bind": "done"
+    },
+    {
+     "id": "sec",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 37,
+     "width": 0.6,
+     "start": 0,
+     "sweep": 360,
+     "color": "#2fb8aa",
+     "track": "",
+     "cap": "round",
+     "bind": "seconds"
+    },
+    {
+     "id": "label",
+     "type": "text",
+     "x": 50,
+     "y": 34,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "T-minus",
+     "font": "consolas",
+     "size": 4,
+     "weight": "400",
+     "color": "#2fb8aa",
+     "align": "middle",
+     "spacing": 1,
+     "upper": true
+    },
+    {
+     "id": "left-time",
+     "type": "text",
+     "x": 50,
+     "y": 48,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{left}",
+     "font": "consolas",
+     "size": 14,
+     "weight": "600",
+     "color": "#d8fffb",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "ends",
+     "type": "text",
+     "x": 50,
+     "y": 61,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{ending} {ends}",
+     "font": "consolas",
+     "size": 3.6,
+     "weight": "400",
+     "color": "#5c8a87",
+     "align": "middle",
+     "spacing": 0,
+     "upper": true
+    },
+    {
+     "id": "now",
+     "type": "text",
+     "x": 50,
+     "y": 68,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "now {hh}:{mm}:{ss}",
+     "font": "consolas",
+     "size": 3.6,
+     "weight": "400",
+     "color": "#5c8a87",
+     "align": "middle",
+     "spacing": 0,
+     "upper": true
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Aurora",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 160,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#06121c"
+     },
+     {
+      "at": 0.5,
+      "color": "#0b2a2f"
+     },
+     {
+      "at": 1,
+      "color": "#1a1240"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "veil",
+     "type": "circle",
+     "x": 50,
+     "y": 30,
+     "rotate": 0,
+     "opacity": 0.25,
+     "r": 40,
+     "fill": {
+      "type": "radial",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#64fff0"
+       },
+       {
+        "at": 1,
+        "color": "#0b2a2f"
+       }
+      ]
+     },
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "sec",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 46,
+     "width": 0.8,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 90,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#64fff0"
+       },
+       {
+        "at": 1,
+        "color": "#a855f7"
+       }
+      ]
+     },
+     "track": "",
+     "cap": "round",
+     "bind": "seconds"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 47,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{h}:{mm}",
+     "font": "segoe-light",
+     "size": 22,
+     "weight": "600",
+     "color": "#e9fffd",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "date",
+     "type": "text",
+     "x": 50,
+     "y": 62,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{weekday}",
+     "font": "system",
+     "size": 5,
+     "weight": "400",
+     "color": "#7fd8cf",
+     "align": "middle",
+     "spacing": 1.2,
+     "upper": true
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Graphite",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "radial",
+    "angle": 0,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#2b2f36"
+     },
+     {
+      "at": 1,
+      "color": "#121418"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "ticks",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "count": "60",
+     "length": 2.4,
+     "width": 0.4,
+     "color": "#5a616c",
+     "major": "hours",
+     "majorLength": 6,
+     "majorWidth": 1.8,
+     "majorColor": "#e6e8eb"
+    },
+    {
+     "id": "nums",
+     "type": "numerals",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 35,
+     "set": "quarters",
+     "font": "bahnschrift",
+     "size": 9,
+     "weight": "600",
+     "color": "#e6e8eb",
+     "upright": true
+    },
+    {
+     "id": "date",
+     "type": "text",
+     "x": 70,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{day}",
+     "font": "bahnschrift",
+     "size": 5,
+     "weight": "600",
+     "color": "#ff8a3d",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "sword",
+     "length": 24,
+     "tail": 4,
+     "width": 3.8,
+     "color": "#e6e8eb",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "sword",
+     "length": 38,
+     "tail": 5,
+     "width": 2.8,
+     "color": "#e6e8eb",
+     "motion": "tick"
+    },
+    {
+     "id": "second",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "second",
+     "shape": "lollipop",
+     "length": 40,
+     "tail": 9,
+     "width": 0.6,
+     "color": "#ff8a3d",
+     "motion": "sweep"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 1.8,
+     "fill": "#ff8a3d",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Sakura",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 200,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#fff1f3"
+     },
+     {
+      "at": 1,
+      "color": "#ffd9e0"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "petal-1",
+     "type": "circle",
+     "x": 30,
+     "y": 26,
+     "rotate": 0,
+     "opacity": 0.55,
+     "r": 10,
+     "fill": "#ffb3c4",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "petal-2",
+     "type": "circle",
+     "x": 72,
+     "y": 70,
+     "rotate": 0,
+     "opacity": 0.45,
+     "r": 14,
+     "fill": "#ff9fb6",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "petal-3",
+     "type": "circle",
+     "x": 76,
+     "y": 30,
+     "rotate": 0,
+     "opacity": 0.7,
+     "r": 6,
+     "fill": "#ffc9d5",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "ticks",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 46,
+     "count": "12",
+     "length": 2,
+     "width": 0.4,
+     "color": "#b0445f",
+     "major": "hours",
+     "majorLength": 3,
+     "majorWidth": 1.4,
+     "majorColor": "#b0445f"
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "dauphine",
+     "length": 24,
+     "tail": 4,
+     "width": 4.4,
+     "color": "#6e2238",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "dauphine",
+     "length": 38,
+     "tail": 5,
+     "width": 3.4,
+     "color": "#6e2238",
+     "motion": "tick"
+    },
+    {
+     "id": "second",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "second",
+     "shape": "lollipop",
+     "length": 40,
+     "tail": 9,
+     "width": 0.6,
+     "color": "#d9466b",
+     "motion": "sweep"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 1.8,
+     "fill": "#d9466b",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Terminal",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#020603",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "prompt",
+     "type": "text",
+     "x": 14,
+     "y": 34,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "> now",
+     "font": "consolas",
+     "size": 5,
+     "weight": "400",
+     "color": "#2fbf5b",
+     "align": "start",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 14,
+     "y": 48,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{hh}:{mm}:{ss}",
+     "font": "consolas",
+     "size": 13,
+     "weight": "600",
+     "color": "#7dff9e",
+     "align": "start",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "date",
+     "type": "text",
+     "x": 14,
+     "y": 60,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{year}-{mon}-{day} {wd}",
+     "font": "consolas",
+     "size": 4.2,
+     "weight": "400",
+     "color": "#2fbf5b",
+     "align": "start",
+     "spacing": 0,
+     "upper": true
+    },
+    {
+     "id": "next",
+     "type": "text",
+     "x": 14,
+     "y": 68,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "next: {next}",
+     "font": "consolas",
+     "size": 4.2,
+     "weight": "400",
+     "color": "#1e7a3a",
+     "align": "start",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "cursor",
+     "type": "rect",
+     "x": 80,
+     "y": 48,
+     "rotate": 0,
+     "opacity": 0.8,
+     "w": 2.5,
+     "h": 10,
+     "rx": 0,
+     "fill": "#7dff9e",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Brass Chronometer",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "radial",
+    "angle": 0,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#3a2a14"
+     },
+     {
+      "at": 1,
+      "color": "#120c05"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "bezel",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "fill": "",
+     "stroke": "#c9a96e",
+     "strokeWidth": 1.2
+    },
+    {
+     "id": "ticks",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 45,
+     "count": "60",
+     "length": 1.6,
+     "width": 0.4,
+     "color": "#8a7246",
+     "major": "hours",
+     "majorLength": 4.5,
+     "majorWidth": 1.4,
+     "majorColor": "#e8cf98"
+    },
+    {
+     "id": "nums",
+     "type": "numerals",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 35,
+     "set": "roman",
+     "font": "cambria",
+     "size": 6.5,
+     "weight": "400",
+     "color": "#e8cf98",
+     "upright": true
+    },
+    {
+     "id": "sub",
+     "type": "circle",
+     "x": 50,
+     "y": 66,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 8,
+     "fill": "#1c140a",
+     "stroke": "#8a7246",
+     "strokeWidth": 0.4
+    },
+    {
+     "id": "sub-sec",
+     "type": "hand",
+     "x": 50,
+     "y": 66,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "second",
+     "shape": "line",
+     "length": 7,
+     "tail": 1.5,
+     "width": 0.5,
+     "color": "#e8cf98",
+     "motion": "tick"
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "arrow",
+     "length": 22,
+     "tail": 3,
+     "width": 1.6,
+     "color": "#e8cf98",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "arrow",
+     "length": 36,
+     "tail": 4,
+     "width": 1.2,
+     "color": "#e8cf98",
+     "motion": "tick"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 2,
+     "fill": "#c9a96e",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Neon Arcade",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#07020f",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "h",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 44,
+     "width": 3,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ff3fd2"
+       },
+       {
+        "at": 1,
+        "color": "#a855f7"
+       }
+      ]
+     },
+     "track": "#1a0b2b",
+     "cap": "round",
+     "bind": "hours"
+    },
+    {
+     "id": "m",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 38,
+     "width": 3,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#22d3ee"
+       },
+       {
+        "at": 1,
+        "color": "#5b8cff"
+       }
+      ]
+     },
+     "track": "#0b1a2b",
+     "cap": "round",
+     "bind": "minutes"
+    },
+    {
+     "id": "s",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 32,
+     "width": 1.4,
+     "start": 0,
+     "sweep": 360,
+     "color": "#faff6b",
+     "track": "#1a1a0b",
+     "cap": "round",
+     "bind": "seconds"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{hh}:{mm}",
+     "font": "impact",
+     "size": 12,
+     "weight": "400",
+     "color": "#ffffff",
+     "align": "middle",
+     "spacing": 1,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Swiss Rail",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#fafafa",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "ticks",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "count": "60",
+     "length": 3.5,
+     "width": 0.9,
+     "color": "#111111",
+     "major": "hours",
+     "majorLength": 10,
+     "majorWidth": 3,
+     "majorColor": "#111111"
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "line",
+     "length": 26,
+     "tail": 8,
+     "width": 4.6,
+     "color": "#111111",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "line",
+     "length": 40,
+     "tail": 9,
+     "width": 3.6,
+     "color": "#111111",
+     "motion": "tick"
+    },
+    {
+     "id": "second",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "second",
+     "shape": "lollipop",
+     "length": 34,
+     "tail": 12,
+     "width": 0.9,
+     "color": "#e1251b",
+     "motion": "sweep"
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Deep Ocean",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "radial",
+    "angle": 0,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#0b3a5a"
+     },
+     {
+      "at": 1,
+      "color": "#03111c"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "bubble-1",
+     "type": "circle",
+     "x": 28,
+     "y": 70,
+     "rotate": 0,
+     "opacity": 0.6,
+     "r": 3,
+     "fill": "",
+     "stroke": "#5fc4ff",
+     "strokeWidth": 0.4
+    },
+    {
+     "id": "bubble-2",
+     "type": "circle",
+     "x": 34,
+     "y": 62,
+     "rotate": 0,
+     "opacity": 0.5,
+     "r": 1.6,
+     "fill": "",
+     "stroke": "#5fc4ff",
+     "strokeWidth": 0.3
+    },
+    {
+     "id": "depth",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 0.6,
+     "r": 45,
+     "width": 6,
+     "start": 200,
+     "sweep": 140,
+     "color": {
+      "type": "linear",
+      "angle": 90,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#5fc4ff"
+       },
+       {
+        "at": 1,
+        "color": "#0b3a5a"
+       }
+      ]
+     },
+     "track": "",
+     "cap": "butt",
+     "bind": "none"
+    },
+    {
+     "id": "ticks",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "count": "12",
+     "length": 2,
+     "width": 0.4,
+     "color": "#5fc4ff",
+     "major": "hours",
+     "majorLength": 6,
+     "majorWidth": 2.4,
+     "majorColor": "#d8f2ff"
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "sword",
+     "length": 24,
+     "tail": 4,
+     "width": 4.6,
+     "color": "#d8f2ff",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "sword",
+     "length": 38,
+     "tail": 5,
+     "width": 3.4,
+     "color": "#d8f2ff",
+     "motion": "tick"
+    },
+    {
+     "id": "second",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "second",
+     "shape": "lollipop",
+     "length": 40,
+     "tail": 9,
+     "width": 0.6,
+     "color": "#ffb347",
+     "motion": "sweep"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 1.8,
+     "fill": "#ffb347",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Minimal Dot",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#0c0c0e",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "hours",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 44,
+     "count": "12",
+     "length": 0.2,
+     "width": 1.6,
+     "color": "#3a3a40",
+     "major": "quarters",
+     "majorLength": 0.2,
+     "majorWidth": 2.6,
+     "majorColor": "#f2f2f2"
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "line",
+     "length": 22,
+     "tail": 0,
+     "width": 2.2,
+     "color": "#f2f2f2",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "line",
+     "length": 36,
+     "tail": 0,
+     "width": 1.4,
+     "color": "#f2f2f2",
+     "motion": "tick"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 2.6,
+     "fill": "#ff4d6d",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Sunset Gradient",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 180,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#2b1055"
+     },
+     {
+      "at": 0.5,
+      "color": "#d53369"
+     },
+     {
+      "at": 1,
+      "color": "#ffb347"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "sun",
+     "type": "circle",
+     "x": 50,
+     "y": 66,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 16,
+     "fill": {
+      "type": "linear",
+      "angle": 180,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ffe29f"
+       },
+       {
+        "at": 1,
+        "color": "#ff9f43"
+       }
+      ]
+     },
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "horizon",
+     "type": "rect",
+     "x": 50,
+     "y": 76,
+     "rotate": 0,
+     "opacity": 0.6,
+     "w": 100,
+     "h": 0.6,
+     "rx": 0,
+     "fill": "#2b1055",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 36,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{h}:{mm}",
+     "font": "segoe-light",
+     "size": 20,
+     "weight": "600",
+     "color": "#fff4e6",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "ampm",
+     "type": "text",
+     "x": 50,
+     "y": 49,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{ampm} · {wd}",
+     "font": "system",
+     "size": 4.4,
+     "weight": "600",
+     "color": "#ffe0f0",
+     "align": "middle",
+     "spacing": 1,
+     "upper": true
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Bauhaus",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#efe9dc",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "red",
+     "type": "circle",
+     "x": 32,
+     "y": 34,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 14,
+     "fill": "#d9402b",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "blue",
+     "type": "rect",
+     "x": 68,
+     "y": 66,
+     "rotate": 0,
+     "opacity": 1,
+     "w": 26,
+     "h": 26,
+     "rx": 0,
+     "fill": "#2347a8",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "yellow",
+     "type": "rect",
+     "x": 70,
+     "y": 30,
+     "rotate": -20,
+     "opacity": 1,
+     "w": 18,
+     "h": 6,
+     "rx": 0,
+     "fill": "#f2b51d",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "line",
+     "length": 24,
+     "tail": 4,
+     "width": 3.6,
+     "color": "#1b1b1b",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "line",
+     "length": 38,
+     "tail": 5,
+     "width": 2.4,
+     "color": "#1b1b1b",
+     "motion": "tick"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 1.8,
+     "fill": "#1b1b1b",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Moon Phase",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "radial",
+    "angle": 0,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#1b2440"
+     },
+     {
+      "at": 1,
+      "color": "#05070f"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "moon",
+     "type": "circle",
+     "x": 50,
+     "y": 34,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 9,
+     "fill": {
+      "type": "radial",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#fdf6d8"
+       },
+       {
+        "at": 1,
+        "color": "#cfc6a3"
+       }
+      ]
+     },
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "shadow",
+     "type": "circle",
+     "x": 54,
+     "y": 32,
+     "rotate": 0,
+     "opacity": 0.92,
+     "r": 8.6,
+     "fill": "#121a30",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "stars",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 46,
+     "count": "60",
+     "length": 0.3,
+     "width": 0.5,
+     "color": "#4a5580",
+     "major": "hours",
+     "majorLength": 0.8,
+     "majorWidth": 0.9,
+     "majorColor": "#cfd8ff"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 60,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{h}:{mm}",
+     "font": "georgia",
+     "size": 13,
+     "weight": "400",
+     "color": "#f2ecd7",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "date",
+     "type": "text",
+     "x": 50,
+     "y": 72,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{month} {day}",
+     "font": "georgia",
+     "size": 4.4,
+     "weight": "400",
+     "color": "#8f98c2",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Pilot",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#101214",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "ticks",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "count": "60",
+     "length": 2.4,
+     "width": 0.5,
+     "color": "#cfd3d6",
+     "major": "hours",
+     "majorLength": 6,
+     "majorWidth": 1.6,
+     "majorColor": "#ffffff"
+    },
+    {
+     "id": "nums",
+     "type": "numerals",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 35,
+     "set": "arabic",
+     "font": "bahnschrift",
+     "size": 8,
+     "weight": "600",
+     "color": "#ffffff",
+     "upright": true
+    },
+    {
+     "id": "marker",
+     "type": "rect",
+     "x": 50,
+     "y": 8,
+     "rotate": 0,
+     "opacity": 1,
+     "w": 0.1,
+     "h": 0.1,
+     "rx": 0,
+     "fill": "#ffffff",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "tri",
+     "type": "text",
+     "x": 50,
+     "y": 6.5,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "▼",
+     "font": "system",
+     "size": 5,
+     "weight": "600",
+     "color": "#f5c242",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "hour",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "hour",
+     "shape": "sword",
+     "length": 24,
+     "tail": 4,
+     "width": 4.2,
+     "color": "#f2f2f2",
+     "motion": "tick"
+    },
+    {
+     "id": "minute",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "minute",
+     "shape": "sword",
+     "length": 38,
+     "tail": 5,
+     "width": 3.2,
+     "color": "#f2f2f2",
+     "motion": "tick"
+    },
+    {
+     "id": "second",
+     "type": "hand",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "hand": "second",
+     "shape": "lollipop",
+     "length": 40,
+     "tail": 9,
+     "width": 0.6,
+     "color": "#f5c242",
+     "motion": "sweep"
+    },
+    {
+     "id": "cap",
+     "type": "circle",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 1.8,
+     "fill": "#f5c242",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Lava Lamp",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 170,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#1b0b2b"
+     },
+     {
+      "at": 1,
+      "color": "#3a0f2a"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "blob-1",
+     "type": "circle",
+     "x": 38,
+     "y": 64,
+     "rotate": 0,
+     "opacity": 0.75,
+     "r": 16,
+     "fill": {
+      "type": "radial",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ff6a3d"
+       },
+       {
+        "at": 1,
+        "color": "#ff2e63"
+       }
+      ]
+     },
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "blob-2",
+     "type": "circle",
+     "x": 64,
+     "y": 34,
+     "rotate": 0,
+     "opacity": 0.7,
+     "r": 11,
+     "fill": {
+      "type": "radial",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ffb347"
+       },
+       {
+        "at": 1,
+        "color": "#ff6a3d"
+       }
+      ]
+     },
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "blob-3",
+     "type": "circle",
+     "x": 62,
+     "y": 76,
+     "rotate": 0,
+     "opacity": 0.6,
+     "r": 6,
+     "fill": "#ff2e63",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{h}:{mm}",
+     "font": "arial-black",
+     "size": 15,
+     "weight": "600",
+     "color": "#fff2e6",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Typewriter",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#f3ecdc",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "it-is",
+     "type": "text",
+     "x": 50,
+     "y": 34,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "it is",
+     "font": "courier",
+     "size": 6,
+     "weight": "400",
+     "color": "#6b5d4f",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 48,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{h}:{mm} {ampm}",
+     "font": "courier",
+     "size": 11,
+     "weight": "600",
+     "color": "#2b2622",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "date",
+     "type": "text",
+     "x": 50,
+     "y": 62,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{weekday}, {month} {day}",
+     "font": "courier",
+     "size": 4.2,
+     "weight": "400",
+     "color": "#6b5d4f",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "rule",
+     "type": "rect",
+     "x": 50,
+     "y": 70,
+     "rotate": 0,
+     "opacity": 1,
+     "w": 40,
+     "h": 0.4,
+     "rx": 0,
+     "fill": "#6b5d4f",
+     "stroke": "",
+     "strokeWidth": 0
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "timer",
+   "name": "Hourglass",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 180,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#1a1208"
+     },
+     {
+      "at": 1,
+      "color": "#0a0704"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "top",
+     "type": "rect",
+     "x": 50,
+     "y": 33,
+     "rotate": 0,
+     "opacity": 0.85,
+     "w": 30,
+     "h": 22,
+     "rx": 3,
+     "fill": {
+      "type": "linear",
+      "angle": 180,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#f3d28a"
+       },
+       {
+        "at": 1,
+        "color": "#b88a3d"
+       }
+      ]
+     },
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "bottom",
+     "type": "rect",
+     "x": 50,
+     "y": 67,
+     "rotate": 0,
+     "opacity": 1,
+     "w": 30,
+     "h": 22,
+     "rx": 3,
+     "fill": "#2a1d0c",
+     "stroke": "#b88a3d",
+     "strokeWidth": 0.5
+    },
+    {
+     "id": "left",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "width": 1.2,
+     "start": 0,
+     "sweep": 360,
+     "color": "#f3d28a",
+     "track": "",
+     "cap": "round",
+     "bind": "left"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{left}",
+     "font": "georgia",
+     "size": 10,
+     "weight": "400",
+     "color": "#fff3dc",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "timer",
+   "name": "Pulse",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#05070a",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "track",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 44,
+     "width": 8,
+     "start": 0,
+     "sweep": 360,
+     "color": "#10161d",
+     "track": "",
+     "cap": "round",
+     "bind": "none"
+    },
+    {
+     "id": "left",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 44,
+     "width": 8,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ff2e63"
+       },
+       {
+        "at": 1,
+        "color": "#ff9f43"
+       }
+      ]
+     },
+     "track": "",
+     "cap": "round",
+     "bind": "left"
+    },
+    {
+     "id": "sec",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 36,
+     "width": 0.6,
+     "start": 0,
+     "sweep": 360,
+     "color": "#ff9f43",
+     "track": "",
+     "cap": "round",
+     "bind": "seconds"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 48,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{left}",
+     "font": "bahnschrift",
+     "size": 17,
+     "weight": "600",
+     "color": "#ffffff",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "ending",
+     "type": "text",
+     "x": 50,
+     "y": 61,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "then {ending}",
+     "font": "system",
+     "size": 4.2,
+     "weight": "600",
+     "color": "#ff9f43",
+     "align": "middle",
+     "spacing": 0.8,
+     "upper": true
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "timer",
+   "name": "Glacier",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 200,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#e9f6ff"
+     },
+     {
+      "at": 1,
+      "color": "#bfe3f7"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "track",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 43,
+     "width": 3,
+     "start": 0,
+     "sweep": 360,
+     "color": "#d2ecfa",
+     "track": "",
+     "cap": "round",
+     "bind": "none"
+    },
+    {
+     "id": "left",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 43,
+     "width": 3,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 90,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#3a8bd6"
+       },
+       {
+        "at": 1,
+        "color": "#6fd3ff"
+       }
+      ]
+     },
+     "track": "",
+     "cap": "round",
+     "bind": "left"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 47,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{left}",
+     "font": "segoe-light",
+     "size": 17,
+     "weight": "600",
+     "color": "#0d3554",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "ends",
+     "type": "text",
+     "x": 50,
+     "y": 60,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "ends {ends}",
+     "font": "system",
+     "size": 4.4,
+     "weight": "400",
+     "color": "#3a6a8a",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "clock",
+     "type": "text",
+     "x": 50,
+     "y": 70,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "now {h}:{mm}",
+     "font": "system",
+     "size": 3.8,
+     "weight": "400",
+     "color": "#5a8aa8",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "timer",
+   "name": "Night Sky Countdown",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "radial",
+    "angle": 0,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#16204a"
+     },
+     {
+      "at": 1,
+      "color": "#04060f"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "stars",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 47,
+     "count": "60",
+     "length": 0.3,
+     "width": 0.5,
+     "color": "#3b4a80",
+     "major": "quarters",
+     "majorLength": 1.2,
+     "majorWidth": 1,
+     "majorColor": "#e6ecff"
+    },
+    {
+     "id": "done",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 41,
+     "width": 1.6,
+     "start": 0,
+     "sweep": 360,
+     "color": "#c9c4ee",
+     "track": "",
+     "cap": "round",
+     "bind": "done"
+    },
+    {
+     "id": "moon",
+     "type": "circle",
+     "x": 50,
+     "y": 30,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 5,
+     "fill": "#fdf6d8",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 52,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{left}",
+     "font": "georgia",
+     "size": 15,
+     "weight": "400",
+     "color": "#f2ecd7",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "name",
+     "type": "text",
+     "x": 50,
+     "y": 64,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{name}",
+     "font": "georgia",
+     "size": 4.6,
+     "weight": "400",
+     "color": "#9aa3d6",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "timer",
+   "name": "Battery",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": "#0a0d0b",
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "shell",
+     "type": "rect",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "w": 56,
+     "h": 26,
+     "rx": 4,
+     "fill": "",
+     "stroke": "#7dff9e",
+     "strokeWidth": 1.2
+    },
+    {
+     "id": "nub",
+     "type": "rect",
+     "x": 80,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "w": 3,
+     "h": 9,
+     "rx": 1,
+     "fill": "#7dff9e",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "left",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 46,
+     "width": 1,
+     "start": 0,
+     "sweep": 360,
+     "color": "#7dff9e",
+     "track": "",
+     "cap": "round",
+     "bind": "left"
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{left}",
+     "font": "consolas",
+     "size": 10,
+     "weight": "600",
+     "color": "#d8ffe2",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "label",
+     "type": "text",
+     "x": 50,
+     "y": 72,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{ending} at {ends}",
+     "font": "consolas",
+     "size": 3.8,
+     "weight": "400",
+     "color": "#4fb86b",
+     "align": "middle",
+     "spacing": 0,
+     "upper": true
+    }
+   ]
+  },
+  {
+   "lightsOutTimer": 1,
+   "name": "Movie night",
+   "author": "Lights Out",
+   "license": "CC0",
+   "description": "A film and then sleep.",
+   "icon": "🎬",
+   "color": "#a855f7",
+   "length": {
+    "mode": "duration",
+    "minutes": 150,
+    "at": "23:30"
+   },
+   "ending": "sleep",
+   "warningMinutes": 5,
+   "ring": "midnight",
+   "sound": "off"
+  },
+  {
+   "lightsOutTimer": 1,
+   "name": "Power nap",
+   "author": "Lights Out",
+   "license": "CC0",
+   "description": "Twenty minutes, no PC action.",
+   "icon": "⚡",
+   "color": "#34d399",
+   "length": {
+    "mode": "duration",
+    "minutes": 20,
+    "at": "23:30"
+   },
+   "ending": "none",
+   "warningMinutes": 1,
+   "ring": "neon",
+   "sound": "brownnoise"
+  },
+  {
+   "lightsOutTimer": 1,
+   "name": "Deep work",
+   "author": "Lights Out",
+   "license": "CC0",
+   "description": "Fifty focused minutes, then lock.",
+   "icon": "◎",
+   "color": "#22d3ee",
+   "length": {
+    "mode": "duration",
+    "minutes": 50,
+    "at": "23:30"
+   },
+   "ending": "lock",
+   "warningMinutes": 2,
+   "ring": "minimal",
+   "sound": "whitenoise"
+  },
+  {
+   "lightsOutTimer": 1,
+   "name": "Rain and sleep",
+   "author": "Lights Out",
+   "license": "CC0",
+   "description": "Rain sounds, then sleep.",
+   "icon": "🌧",
+   "color": "#5b8cff",
+   "length": {
+    "mode": "duration",
+    "minutes": 45,
+    "at": "23:30"
+   },
+   "ending": "sleep",
+   "warningMinutes": 3,
+   "ring": "glow",
+   "sound": "rain"
+  },
+  {
+   "lightsOutTimer": 1,
+   "name": "Gaming curfew",
+   "author": "Lights Out",
+   "license": "CC0",
+   "description": "Play until 11 PM, with a ten-minute warning.",
+   "icon": "🎮",
+   "color": "#fb7185",
+   "length": {
+    "mode": "clock",
+    "minutes": 30,
+    "at": "23:00"
+   },
+   "ending": "sleep",
+   "warningMinutes": 10,
+   "ring": "neon",
+   "sound": ""
+  },
+  {
+   "lightsOutTimer": 1,
+   "name": "Ocean wind-down",
+   "author": "Lights Out",
+   "license": "CC0",
+   "description": "Waves for half an hour, then sleep.",
+   "icon": "🌊",
+   "color": "#22d3ee",
+   "length": {
+    "mode": "duration",
+    "minutes": 30,
+    "at": "23:30"
+   },
+   "ending": "sleep",
+   "warningMinutes": 2,
+   "ring": "solid",
+   "sound": "ocean"
+  },
+  {
+   "lightsOutTimer": 1,
+   "name": "Download overnight",
+   "author": "Lights Out",
+   "license": "CC0",
+   "description": "Four hours for a big download, then shut down.",
+   "icon": "⬇",
+   "color": "#f59e0b",
+   "length": {
+    "mode": "duration",
+    "minutes": 240,
+    "at": "23:30"
+   },
+   "ending": "shutdown",
+   "warningMinutes": 5,
+   "ring": "minimal",
+   "sound": "off"
+  },
+  {
+   "lightsOutTimer": 1,
+   "name": "Pomodoro",
+   "author": "Lights Out",
+   "license": "CC0",
+   "description": "One 25-minute focus block.",
+   "icon": "🍅",
+   "color": "#fb7185",
+   "length": {
+    "mode": "duration",
+    "minutes": 25,
+    "at": "23:30"
+   },
+   "ending": "none",
+   "warningMinutes": 0,
+   "ring": "solid",
+   "sound": ""
+  },
+  {
+   "lightsOutSet": 1,
+   "name": "Cinema set",
+   "author": "Lights Out",
+   "license": "CC0",
+   "clock": {
+    "lightsOutCustomFace": 1,
+    "for": "clock",
+    "name": "Moon Phase",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": {
+     "type": "radial",
+     "angle": 0,
+     "stops": [
+      {
+       "at": 0,
+       "color": "#1b2440"
+      },
+      {
+       "at": 1,
+       "color": "#05070f"
+      }
+     ]
+    },
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "moon",
+      "type": "circle",
+      "x": 50,
+      "y": 34,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 9,
+      "fill": {
+       "type": "radial",
+       "angle": 0,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#fdf6d8"
+        },
+        {
+         "at": 1,
+         "color": "#cfc6a3"
+        }
+       ]
+      },
+      "stroke": "",
+      "strokeWidth": 0
+     },
+     {
+      "id": "shadow",
+      "type": "circle",
+      "x": 54,
+      "y": 32,
+      "rotate": 0,
+      "opacity": 0.92,
+      "r": 8.6,
+      "fill": "#121a30",
+      "stroke": "",
+      "strokeWidth": 0
+     },
+     {
+      "id": "stars",
+      "type": "ticks",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 46,
+      "count": "60",
+      "length": 0.3,
+      "width": 0.5,
+      "color": "#4a5580",
+      "major": "hours",
+      "majorLength": 0.8,
+      "majorWidth": 0.9,
+      "majorColor": "#cfd8ff"
+     },
+     {
+      "id": "time",
+      "type": "text",
+      "x": 50,
+      "y": 60,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{h}:{mm}",
+      "font": "georgia",
+      "size": 13,
+      "weight": "400",
+      "color": "#f2ecd7",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "date",
+      "type": "text",
+      "x": 50,
+      "y": 72,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{month} {day}",
+      "font": "georgia",
+      "size": 4.4,
+      "weight": "400",
+      "color": "#8f98c2",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     }
+    ]
+   },
+   "timer": {
+    "lightsOutCustomFace": 1,
+    "for": "timer",
+    "name": "Night Sky Countdown",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": {
+     "type": "radial",
+     "angle": 0,
+     "stops": [
+      {
+       "at": 0,
+       "color": "#16204a"
+      },
+      {
+       "at": 1,
+       "color": "#04060f"
+      }
+     ]
+    },
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "stars",
+      "type": "ticks",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 47,
+      "count": "60",
+      "length": 0.3,
+      "width": 0.5,
+      "color": "#3b4a80",
+      "major": "quarters",
+      "majorLength": 1.2,
+      "majorWidth": 1,
+      "majorColor": "#e6ecff"
+     },
+     {
+      "id": "done",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 41,
+      "width": 1.6,
+      "start": 0,
+      "sweep": 360,
+      "color": "#c9c4ee",
+      "track": "",
+      "cap": "round",
+      "bind": "done"
+     },
+     {
+      "id": "moon",
+      "type": "circle",
+      "x": 50,
+      "y": 30,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 5,
+      "fill": "#fdf6d8",
+      "stroke": "",
+      "strokeWidth": 0
+     },
+     {
+      "id": "time",
+      "type": "text",
+      "x": 50,
+      "y": 52,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{left}",
+      "font": "georgia",
+      "size": 15,
+      "weight": "400",
+      "color": "#f2ecd7",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 50,
+      "y": 64,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{name}",
+      "font": "georgia",
+      "size": 4.6,
+      "weight": "400",
+      "color": "#9aa3d6",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     }
+    ]
+   },
+   "preset": {
+    "lightsOutTimer": 1,
+    "name": "Movie night",
+    "author": "Lights Out",
+    "license": "CC0",
+    "description": "A film and then sleep.",
+    "icon": "🎬",
+    "color": "#a855f7",
+    "length": {
+     "mode": "duration",
+     "minutes": 150,
+     "at": "23:30"
+    },
+    "ending": "sleep",
+    "warningMinutes": 5,
+    "ring": "midnight",
+    "sound": "off"
+   }
+  },
+  {
+   "lightsOutSet": 1,
+   "name": "Focus set",
+   "author": "Lights Out",
+   "license": "CC0",
+   "clock": {
+    "lightsOutCustomFace": 1,
+    "for": "clock",
+    "name": "Terminal",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": "#020603",
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "prompt",
+      "type": "text",
+      "x": 14,
+      "y": 34,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "> now",
+      "font": "consolas",
+      "size": 5,
+      "weight": "400",
+      "color": "#2fbf5b",
+      "align": "start",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "time",
+      "type": "text",
+      "x": 14,
+      "y": 48,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{hh}:{mm}:{ss}",
+      "font": "consolas",
+      "size": 13,
+      "weight": "600",
+      "color": "#7dff9e",
+      "align": "start",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "date",
+      "type": "text",
+      "x": 14,
+      "y": 60,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{year}-{mon}-{day} {wd}",
+      "font": "consolas",
+      "size": 4.2,
+      "weight": "400",
+      "color": "#2fbf5b",
+      "align": "start",
+      "spacing": 0,
+      "upper": true
+     },
+     {
+      "id": "next",
+      "type": "text",
+      "x": 14,
+      "y": 68,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "next: {next}",
+      "font": "consolas",
+      "size": 4.2,
+      "weight": "400",
+      "color": "#1e7a3a",
+      "align": "start",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "cursor",
+      "type": "rect",
+      "x": 80,
+      "y": 48,
+      "rotate": 0,
+      "opacity": 0.8,
+      "w": 2.5,
+      "h": 10,
+      "rx": 0,
+      "fill": "#7dff9e",
+      "stroke": "",
+      "strokeWidth": 0
+     }
+    ]
+   },
+   "timer": {
+    "lightsOutCustomFace": 1,
+    "for": "timer",
+    "name": "Mission Control",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": "#030607",
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "scale",
+      "type": "ticks",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 47,
+      "count": "60",
+      "length": 1.6,
+      "width": 0.4,
+      "color": "#1f3b3a",
+      "major": "hours",
+      "majorLength": 3.5,
+      "majorWidth": 0.6,
+      "majorColor": "#64fff0"
+     },
+     {
+      "id": "done",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 41,
+      "width": 2.4,
+      "start": 0,
+      "sweep": 360,
+      "color": "#64fff0",
+      "track": "#0d1d1d",
+      "cap": "butt",
+      "bind": "done"
+     },
+     {
+      "id": "sec",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 37,
+      "width": 0.6,
+      "start": 0,
+      "sweep": 360,
+      "color": "#2fb8aa",
+      "track": "",
+      "cap": "round",
+      "bind": "seconds"
+     },
+     {
+      "id": "label",
+      "type": "text",
+      "x": 50,
+      "y": 34,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "T-minus",
+      "font": "consolas",
+      "size": 4,
+      "weight": "400",
+      "color": "#2fb8aa",
+      "align": "middle",
+      "spacing": 1,
+      "upper": true
+     },
+     {
+      "id": "left-time",
+      "type": "text",
+      "x": 50,
+      "y": 48,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{left}",
+      "font": "consolas",
+      "size": 14,
+      "weight": "600",
+      "color": "#d8fffb",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "ends",
+      "type": "text",
+      "x": 50,
+      "y": 61,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{ending} {ends}",
+      "font": "consolas",
+      "size": 3.6,
+      "weight": "400",
+      "color": "#5c8a87",
+      "align": "middle",
+      "spacing": 0,
+      "upper": true
+     },
+     {
+      "id": "now",
+      "type": "text",
+      "x": 50,
+      "y": 68,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "now {hh}:{mm}:{ss}",
+      "font": "consolas",
+      "size": 3.6,
+      "weight": "400",
+      "color": "#5c8a87",
+      "align": "middle",
+      "spacing": 0,
+      "upper": true
+     }
+    ]
+   },
+   "preset": {
+    "lightsOutTimer": 1,
+    "name": "Deep work",
+    "author": "Lights Out",
+    "license": "CC0",
+    "description": "Fifty focused minutes, then lock.",
+    "icon": "◎",
+    "color": "#22d3ee",
+    "length": {
+     "mode": "duration",
+     "minutes": 50,
+     "at": "23:30"
+    },
+    "ending": "lock",
+    "warningMinutes": 2,
+    "ring": "minimal",
+    "sound": "whitenoise"
+   }
+  },
+  {
+   "lightsOutSet": 1,
+   "name": "Ember set",
+   "author": "Lights Out",
+   "license": "CC0",
+   "clock": {
+    "lightsOutCustomFace": 1,
+    "for": "clock",
+    "name": "Ember",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": {
+     "type": "linear",
+     "angle": 160,
+     "stops": [
+      {
+       "at": 0,
+       "color": "#2a1206"
+      },
+      {
+       "at": 1,
+       "color": "#070302"
+      }
+     ]
+    },
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "hours",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 42,
+      "width": 4,
+      "start": 0,
+      "sweep": 360,
+      "color": {
+       "type": "linear",
+       "angle": 0,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#ff9f43"
+        },
+        {
+         "at": 1,
+         "color": "#fb7185"
+        }
+       ]
+      },
+      "track": "#2a1a12",
+      "cap": "round",
+      "bind": "hours"
+     },
+     {
+      "id": "minutes",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 35,
+      "width": 2,
+      "start": 0,
+      "sweep": 360,
+      "color": "#ffd29a",
+      "track": "#2a1a12",
+      "cap": "round",
+      "bind": "minutes"
+     },
+     {
+      "id": "time",
+      "type": "text",
+      "x": 50,
+      "y": 48,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{h}:{mm}",
+      "font": "segoe-light",
+      "size": 17,
+      "weight": "600",
+      "color": "#ffe8cf",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "ampm",
+      "type": "text",
+      "x": 50,
+      "y": 61,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{ampm}",
+      "font": "system",
+      "size": 5,
+      "weight": "600",
+      "color": "#ff9f43",
+      "align": "middle",
+      "spacing": 1,
+      "upper": false
+     }
+    ]
+   },
+   "timer": {
+    "lightsOutCustomFace": 1,
+    "for": "timer",
+    "name": "Candle",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": {
+     "type": "linear",
+     "angle": 180,
+     "stops": [
+      {
+       "at": 0,
+       "color": "#120804"
+      },
+      {
+       "at": 1,
+       "color": "#2a1206"
+      }
+     ]
+    },
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "done",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 45,
+      "width": 1.2,
+      "start": 0,
+      "sweep": 360,
+      "color": "#3a2216",
+      "track": "",
+      "cap": "round",
+      "bind": "none"
+     },
+     {
+      "id": "burn",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 45,
+      "width": 1.2,
+      "start": 0,
+      "sweep": 360,
+      "color": {
+       "type": "linear",
+       "angle": 90,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#ffd29a"
+        },
+        {
+         "at": 1,
+         "color": "#ff6a2a"
+        }
+       ]
+      },
+      "track": "",
+      "cap": "round",
+      "bind": "left"
+     },
+     {
+      "id": "glow",
+      "type": "circle",
+      "x": 50,
+      "y": 38,
+      "rotate": 0,
+      "opacity": 0.6,
+      "r": 14,
+      "fill": {
+       "type": "radial",
+       "angle": 0,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#ff9f43"
+        },
+        {
+         "at": 1,
+         "color": "#120804"
+        }
+       ]
+      },
+      "stroke": "",
+      "strokeWidth": 0
+     },
+     {
+      "id": "left-time",
+      "type": "text",
+      "x": 50,
+      "y": 58,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{left}",
+      "font": "georgia",
+      "size": 15,
+      "weight": "400",
+      "color": "#ffe8cf",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 50,
+      "y": 70,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{name}",
+      "font": "georgia",
+      "size": 4.6,
+      "weight": "400",
+      "color": "#c98a5a",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     }
+    ]
+   },
+   "preset": {
+    "lightsOutTimer": 1,
+    "name": "Rain and sleep",
+    "author": "Lights Out",
+    "license": "CC0",
+    "description": "Rain sounds, then sleep.",
+    "icon": "🌧",
+    "color": "#5b8cff",
+    "length": {
+     "mode": "duration",
+     "minutes": 45,
+     "at": "23:30"
+    },
+    "ending": "sleep",
+    "warningMinutes": 3,
+    "ring": "glow",
+    "sound": "rain"
+   }
+  },
+  {
+   "lightsOutSet": 1,
+   "name": "Arcade set",
+   "author": "Lights Out",
+   "license": "CC0",
+   "clock": {
+    "lightsOutCustomFace": 1,
+    "for": "clock",
+    "name": "Neon Arcade",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": "#07020f",
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "h",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 44,
+      "width": 3,
+      "start": 0,
+      "sweep": 360,
+      "color": {
+       "type": "linear",
+       "angle": 0,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#ff3fd2"
+        },
+        {
+         "at": 1,
+         "color": "#a855f7"
+        }
+       ]
+      },
+      "track": "#1a0b2b",
+      "cap": "round",
+      "bind": "hours"
+     },
+     {
+      "id": "m",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 38,
+      "width": 3,
+      "start": 0,
+      "sweep": 360,
+      "color": {
+       "type": "linear",
+       "angle": 0,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#22d3ee"
+        },
+        {
+         "at": 1,
+         "color": "#5b8cff"
+        }
+       ]
+      },
+      "track": "#0b1a2b",
+      "cap": "round",
+      "bind": "minutes"
+     },
+     {
+      "id": "s",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 32,
+      "width": 1.4,
+      "start": 0,
+      "sweep": 360,
+      "color": "#faff6b",
+      "track": "#1a1a0b",
+      "cap": "round",
+      "bind": "seconds"
+     },
+     {
+      "id": "time",
+      "type": "text",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{hh}:{mm}",
+      "font": "impact",
+      "size": 12,
+      "weight": "400",
+      "color": "#ffffff",
+      "align": "middle",
+      "spacing": 1,
+      "upper": false
+     }
+    ]
+   },
+   "timer": {
+    "lightsOutCustomFace": 1,
+    "for": "timer",
+    "name": "Pulse",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": "#05070a",
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "track",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 44,
+      "width": 8,
+      "start": 0,
+      "sweep": 360,
+      "color": "#10161d",
+      "track": "",
+      "cap": "round",
+      "bind": "none"
+     },
+     {
+      "id": "left",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 44,
+      "width": 8,
+      "start": 0,
+      "sweep": 360,
+      "color": {
+       "type": "linear",
+       "angle": 0,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#ff2e63"
+        },
+        {
+         "at": 1,
+         "color": "#ff9f43"
+        }
+       ]
+      },
+      "track": "",
+      "cap": "round",
+      "bind": "left"
+     },
+     {
+      "id": "sec",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 36,
+      "width": 0.6,
+      "start": 0,
+      "sweep": 360,
+      "color": "#ff9f43",
+      "track": "",
+      "cap": "round",
+      "bind": "seconds"
+     },
+     {
+      "id": "time",
+      "type": "text",
+      "x": 50,
+      "y": 48,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{left}",
+      "font": "bahnschrift",
+      "size": 17,
+      "weight": "600",
+      "color": "#ffffff",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "ending",
+      "type": "text",
+      "x": 50,
+      "y": 61,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "then {ending}",
+      "font": "system",
+      "size": 4.2,
+      "weight": "600",
+      "color": "#ff9f43",
+      "align": "middle",
+      "spacing": 0.8,
+      "upper": true
+     }
+    ]
+   },
+   "preset": {
+    "lightsOutTimer": 1,
+    "name": "Gaming curfew",
+    "author": "Lights Out",
+    "license": "CC0",
+    "description": "Play until 11 PM, with a ten-minute warning.",
+    "icon": "🎮",
+    "color": "#fb7185",
+    "length": {
+     "mode": "clock",
+     "minutes": 30,
+     "at": "23:00"
+    },
+    "ending": "sleep",
+    "warningMinutes": 10,
+    "ring": "neon",
+    "sound": ""
+   }
+  },
+  {
+   "lightsOutSet": 1,
+   "name": "Tide set",
+   "author": "Lights Out",
+   "license": "CC0",
+   "clock": {
+    "lightsOutCustomFace": 1,
+    "for": "clock",
+    "name": "Deep Ocean",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": {
+     "type": "radial",
+     "angle": 0,
+     "stops": [
+      {
+       "at": 0,
+       "color": "#0b3a5a"
+      },
+      {
+       "at": 1,
+       "color": "#03111c"
+      }
+     ]
+    },
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "bubble-1",
+      "type": "circle",
+      "x": 28,
+      "y": 70,
+      "rotate": 0,
+      "opacity": 0.6,
+      "r": 3,
+      "fill": "",
+      "stroke": "#5fc4ff",
+      "strokeWidth": 0.4
+     },
+     {
+      "id": "bubble-2",
+      "type": "circle",
+      "x": 34,
+      "y": 62,
+      "rotate": 0,
+      "opacity": 0.5,
+      "r": 1.6,
+      "fill": "",
+      "stroke": "#5fc4ff",
+      "strokeWidth": 0.3
+     },
+     {
+      "id": "depth",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 0.6,
+      "r": 45,
+      "width": 6,
+      "start": 200,
+      "sweep": 140,
+      "color": {
+       "type": "linear",
+       "angle": 90,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#5fc4ff"
+        },
+        {
+         "at": 1,
+         "color": "#0b3a5a"
+        }
+       ]
+      },
+      "track": "",
+      "cap": "butt",
+      "bind": "none"
+     },
+     {
+      "id": "ticks",
+      "type": "ticks",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 47,
+      "count": "12",
+      "length": 2,
+      "width": 0.4,
+      "color": "#5fc4ff",
+      "major": "hours",
+      "majorLength": 6,
+      "majorWidth": 2.4,
+      "majorColor": "#d8f2ff"
+     },
+     {
+      "id": "hour",
+      "type": "hand",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "hand": "hour",
+      "shape": "sword",
+      "length": 24,
+      "tail": 4,
+      "width": 4.6,
+      "color": "#d8f2ff",
+      "motion": "tick"
+     },
+     {
+      "id": "minute",
+      "type": "hand",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "hand": "minute",
+      "shape": "sword",
+      "length": 38,
+      "tail": 5,
+      "width": 3.4,
+      "color": "#d8f2ff",
+      "motion": "tick"
+     },
+     {
+      "id": "second",
+      "type": "hand",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "hand": "second",
+      "shape": "lollipop",
+      "length": 40,
+      "tail": 9,
+      "width": 0.6,
+      "color": "#ffb347",
+      "motion": "sweep"
+     },
+     {
+      "id": "cap",
+      "type": "circle",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 1.8,
+      "fill": "#ffb347",
+      "stroke": "",
+      "strokeWidth": 0
+     }
+    ]
+   },
+   "timer": {
+    "lightsOutCustomFace": 1,
+    "for": "timer",
+    "name": "Glacier",
+    "author": "Lights Out",
+    "license": "CC0",
+    "background": {
+     "type": "linear",
+     "angle": 200,
+     "stops": [
+      {
+       "at": 0,
+       "color": "#e9f6ff"
+      },
+      {
+       "at": 1,
+       "color": "#bfe3f7"
+      }
+     ]
+    },
+    "dim": {
+     "enabled": false,
+     "after": "22:00",
+     "level": 0.45
+    },
+    "images": {},
+    "layers": [
+     {
+      "id": "track",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 43,
+      "width": 3,
+      "start": 0,
+      "sweep": 360,
+      "color": "#d2ecfa",
+      "track": "",
+      "cap": "round",
+      "bind": "none"
+     },
+     {
+      "id": "left",
+      "type": "arc",
+      "x": 50,
+      "y": 50,
+      "rotate": 0,
+      "opacity": 1,
+      "r": 43,
+      "width": 3,
+      "start": 0,
+      "sweep": 360,
+      "color": {
+       "type": "linear",
+       "angle": 90,
+       "stops": [
+        {
+         "at": 0,
+         "color": "#3a8bd6"
+        },
+        {
+         "at": 1,
+         "color": "#6fd3ff"
+        }
+       ]
+      },
+      "track": "",
+      "cap": "round",
+      "bind": "left"
+     },
+     {
+      "id": "time",
+      "type": "text",
+      "x": 50,
+      "y": 47,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "{left}",
+      "font": "segoe-light",
+      "size": 17,
+      "weight": "600",
+      "color": "#0d3554",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "ends",
+      "type": "text",
+      "x": 50,
+      "y": 60,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "ends {ends}",
+      "font": "system",
+      "size": 4.4,
+      "weight": "400",
+      "color": "#3a6a8a",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     },
+     {
+      "id": "clock",
+      "type": "text",
+      "x": 50,
+      "y": 70,
+      "rotate": 0,
+      "opacity": 1,
+      "text": "now {h}:{mm}",
+      "font": "system",
+      "size": 3.8,
+      "weight": "400",
+      "color": "#5a8aa8",
+      "align": "middle",
+      "spacing": 0,
+      "upper": false
+     }
+    ]
+   },
+   "preset": {
+    "lightsOutTimer": 1,
+    "name": "Ocean wind-down",
+    "author": "Lights Out",
+    "license": "CC0",
+    "description": "Waves for half an hour, then sleep.",
+    "icon": "🌊",
+    "color": "#22d3ee",
+    "length": {
+     "mode": "duration",
+     "minutes": 30,
+     "at": "23:30"
+    },
+    "ending": "sleep",
+    "warningMinutes": 2,
+    "ring": "solid",
+    "sound": "ocean"
+   }
+  }
+ ]
+}

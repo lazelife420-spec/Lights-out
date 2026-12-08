@@ -52,7 +52,8 @@ test('every https host in main-process code is named on the trust page', () => {
     'graph.microsoft.com': 'Microsoft Graph',
     'api.calendly.com': 'Calendly',
     'discord.com': 'Discord',
-    'github.com': 'GitHub'
+    'github.com': 'GitHub',
+    'raw.githubusercontent.com': 'raw.githubusercontent.com'
   };
   for (const host of hosts) {
     assert.ok(named[host], `new outbound host ${host}: add it to docs/TRUST.md and this list`);
