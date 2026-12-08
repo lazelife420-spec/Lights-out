@@ -2,6 +2,21 @@
 
 ## Unreleased (after v11.7.0)
 
+- Android phone app: redesigned to look like the desktop app, ported from
+  its own styles. The top bar carries the desktop wordmark (the lamp,
+  LIGHTS and the broken O) with the lamp's teal beam across the page, over
+  the desktop's night background. The Timer tab is one screen, sized for a
+  360×780 dp phone with gesture navigation, led by the desktop Timer hero:
+  the knurled bezel, inner ring, scale ticks, the logo's broken O, the aura
+  and a badge, with the teal arc while a reminder runs. Under it: the
+  lengths as the desktop's chip row, a round − / + stepper, then one big
+  violet **Put the house to bed** button (the desktop Start button's look);
+  **Start reminder** sits under it as a quiet text button. Cards use the
+  desktop's glass with the teal edge and teal-dash labels, and the bottom bar
+  marks the current tab with the desktop sidebar's active tile. Quick lights
+  and the Lights tab hide light controls until a light is saved instead of
+  showing disabled buttons. Motion turns off with Android's Remove
+  animations setting. No change to what any button does.
 - The Android launcher icon is now the same mark as the Windows app icon
   (the lamp over the teal broken O on the night badge), rendered from the
   same master by electron/scripts/make-android-icons.js, with a one-colour
