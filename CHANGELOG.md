@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (after v11.7.0)
+
+- Phone: the finished-timer notification now reads "Timer finished" and the
+  finished screen says "Timer finished." instead of "Lights out. Stars up.";
+  the foreground-service description says "phone timers", not "bedtime timers".
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
