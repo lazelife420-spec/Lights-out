@@ -82,7 +82,7 @@ test('pickWindDownFacts keeps only the listed non-secret fields', () => {
     lights: { enabled: true, hueUsername: 'secret-key', httpUrl: 'http://lights', provider: 'hue' }
   });
   assert.deepEqual(JSON.parse(JSON.stringify(facts)), {
-    app: { nightLightOnDim: true, pauseMediaOnDim: false, lockoutOnDim: true, closeApps: 2 },
+    app: { nightLightOnDim: true, pauseMediaOnDim: false, fadeVolumeOnDim: false, lockoutOnDim: true, closeApps: 2 },
     contentBlocker: { enabled: true, blockOnDim: true },
     wifiGuard: { enabled: true, blockOnDim: true, provider: 'tplink', listed: 2 },
     lights: { enabled: true }

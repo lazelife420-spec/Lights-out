@@ -266,6 +266,7 @@ function collectAppSettings() {
     focusBlocklist,
     nightLightOnDim: els.chkNightlightDim?.checked || false,
     pauseMediaOnDim: els.chkPauseMediaDim?.checked || false,
+    fadeVolumeOnDim: els.chkFadeVolumeDim?.checked || false,
     lockoutOnDim: els.chkLockoutDim?.checked || false,
     // Clock prefs come from applied state (the source of truth), not raw control
     // values, so a save can never clobber restored prefs with stale UI defaults.
@@ -347,6 +348,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   // renderer-calendar.js (loadCalendarConfig / setScheduleAutoStart).
   if (els.chkNightlightDim) els.chkNightlightDim.checked = !!app.nightLightOnDim;
   if (els.chkPauseMediaDim) els.chkPauseMediaDim.checked = !!app.pauseMediaOnDim;
+  if (els.chkFadeVolumeDim) els.chkFadeVolumeDim.checked = !!app.fadeVolumeOnDim;
   if (els.chkLockoutDim) els.chkLockoutDim.checked = !!app.lockoutOnDim;
   // Autopilot override bedtime (persisted live as app.autopilotBedtime): show
   // the saved value, blank meaning "use the learned bedtime".
