@@ -13,7 +13,7 @@ No account.
 No subscription.
 No ads.
 
-Lights Out Pro is coming with v11.7.0: a one-time $19 key for whole-house
+Lights Out Pro is coming after v11.7.0: a one-time $19 key for whole-house
 Modes (one tap for the PC, the lights and the Wi-Fi) and a signed proof
 timeline with a checkable receipt for every night. Nothing that is free today
 becomes paid, and the key is checked offline with no account

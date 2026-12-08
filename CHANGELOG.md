@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Pricing and launch story** ([docs/PRICING.md](docs/PRICING.md)). Lights Out
-  stays free; Lights Out Pro (coming with v11.7.0) is a one-time $19 key for
+  stays free; Lights Out Pro (coming after v11.7.0; v11.7.0 itself ships every feature free) is a one-time $19 key for
   whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by
   device and sunset-aware light rules. Nothing that ships free today becomes
   paid. The product page leads with "Put the whole house to bed. Prove it

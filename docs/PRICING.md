@@ -43,8 +43,10 @@ unbreakable lock. Cancel still works until the power request is sent.
 Rules behind the table:
 
 1. **Nothing that has shipped free becomes paid.** Everything in v11.6.0
-   stays in the free column. Pro is only new v11.7.0 work (PRs 56, 58, 59)
-   and later. In store v1, browsing, installing, the layer editor and signed
+   stays in the free column. Pro is only new work from v11.7.0 on (PRs 56,
+   58, 59) and later. v11.7.0 itself ships every feature free, as an early
+   preview; when the Pro checkout opens, anyone who used v11.7.0 before then
+   can ask for a free founder key, so nobody loses a feature they had. In store v1, browsing, installing, the layer editor and signed
    Publish are all free; if Pro ever gates the store, it gates Publish only.
 2. **The free app is complete.** It is not a trial, it never nags, and it has
    no time limit. Free users see Pro features as a short "Pro" tag, once, in
@@ -89,8 +91,8 @@ Rules behind the table:
 - Built now: `electron/license.js` (verify and issue),
   `electron/scripts/issue-license.js` (owner key pair and key signing), tests
   in `electron/test/license.test.js`. Not built yet: the Settings field to
-  paste a key, and the Pro checks on the v11.7.0 features. Those land after
-  PRs 56, 58 and 59 merge, so the checks wrap code that is on main.
+  paste a key, and the Pro checks on the v11.7.0 features. Those land in the release after
+  v11.7.0, so the checks wrap code that is already on main.
 
 ### Selling it
 
@@ -121,8 +123,9 @@ From `review/POSITIONING-DRAFT-20261128.md` (owner PC). All **(guess)**.
 
 ## Launch order
 
-1. Merge and hardware-test the v11.7.0 PRs (owner's PC, phone, bulbs, router).
-2. Add the key field and Pro checks, then cut v11.7.0 with full proof.
+1. Merge and hardware-test the v11.7.0 PRs (owner's PC, phone, bulbs, router),
+   and cut v11.7.0 with full proof and every feature free.
+2. Add the key field and Pro checks in the release after it.
 3. 10 founding users, free keys, watched first-run sessions.
 4. Open the checkout. Switch the site's Pro section from "coming" to "buy".
 

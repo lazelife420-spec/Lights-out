@@ -39,7 +39,7 @@ Pro, $19 once: whole-house Modes, the signed nightly proof timeline, Wi-Fi off-t
 Your key is a signed receipt the app checks offline. No account, no activation server, nothing phones home.
 ```
 
-Until v11.7.0 ships, say "Pro is coming with v11.7.0" and do not link a checkout.
+Until the checkout opens, say "Pro is coming after v11.7.0" and do not link a checkout. v11.7.0 itself ships every feature free.
 
 ## Hero
 
@@ -295,7 +295,7 @@ Yes. Releases include an installer and portable build when published.
 
 ### Will Lights Out stay free?
 
-Yes. Everything in the current release stays free, with no time limit and no nagging. Lights Out Pro, coming with v11.7.0, is a one-time $19 key for whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device and sunset-aware light rules. The source stays MIT.
+Yes. Everything in the current release stays free, with no time limit and no nagging. Lights Out Pro, coming after v11.7.0, is a one-time $19 key for whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device and sunset-aware light rules. The source stays MIT.
 
 ### How do I verify the download?
 
