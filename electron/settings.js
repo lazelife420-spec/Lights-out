@@ -274,6 +274,7 @@ function importableSection(section, value) {
     const calendar = migrateLegacyCalendar(patch);
     if (calendar && typeof calendar === 'object' && !Array.isArray(calendar)) {
       calendar.runLightRules = false;
+      calendar.hueBridgeRules = false;
       if (Object.prototype.hasOwnProperty.call(calendar, 'lightRules')) calendar.lightRules = lightRules.validateRules(calendar.lightRules).rules;
       if (Object.prototype.hasOwnProperty.call(calendar, 'lightRuleSun')) calendar.lightRuleSun = lightRules.validateSunMap(calendar.lightRuleSun, calendar.lightRules || []);
       if (Object.prototype.hasOwnProperty.call(calendar, 'sunLocation')) calendar.sunLocation = lightRules.validateLocation(calendar.sunLocation);
@@ -471,6 +472,9 @@ const DEFAULTS = {
     // Auto-start).
     runLightRules: false,
     lightRules: [],
+    // Also keep light rules on the Hue Bridge as bridge schedules
+    // (hueBridgeRules.js), so they run with this PC off. Off by default.
+    hueBridgeRules: false,
     // Sunset-aware light rules: { [ruleId]: { event, offset } } beside the
     // rules (an older build keeps the rule and runs it at its time), and the
     // place sunset is computed for (null: a guess from the time zone).

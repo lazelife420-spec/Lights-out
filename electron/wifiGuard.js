@@ -1,5 +1,5 @@
-// WiFi Guard: shut down internet access for kids at bedtime.
-// Supports router API integration (TP-Link, ASUS, Netgear) and
+// WiFi Guard: pause internet access for chosen devices.
+// Supports router APIs (Netgear, ASUS; TP-Link refused, see routerDrivers.js),
 // Windows Firewall rules as a fallback. Can also disable the
 // local WiFi adapter as a nuclear option.
 
@@ -9,7 +9,7 @@ const http = require('http');
 const https = require('https');
 const net = require('net');
 const { spawn } = require('child_process');
-const { isPrivateOrLocal, formatHostForUrl } = require(path.join(__dirname, 'capabilityTruth'));
+const { isPrivateOrLocal } = require(path.join(__dirname, 'capabilityTruth'));
 const durableJsonStore = require(path.join(__dirname, 'durableJsonStore'));
 const { runBounded } = require('./boundedProcess');
 
@@ -92,7 +92,7 @@ function safeRouterTarget(routerIp) {
   return (net.isIP(ip) !== 0 && isPrivateOrLocal(ip)) ? ip : null;
 }
 
-const ROUTER_PROVIDERS = new Set(['tplink', 'asus', 'netgear']);
+const ROUTER_PROVIDERS = new Set(['tplink', 'asus', 'netgear', 'hitron']);
 
 function extractCookieHeader(setCookie) {
   if (!setCookie) return '';
@@ -103,125 +103,40 @@ function extractCookieHeader(setCookie) {
     .join('; ');
 }
 
-// TP-Link routers (common modern models: Archer, Deco).
-async function tplinkBlock(routerIp, username, password, deviceMacs) {
-  // TP-Link uses a session-based API.
-  const base = `http://${formatHostForUrl(routerIp)}`;
-  try {
-    const login = await httpPostWithMeta(`${base}/cgi-bin/luci/admin/login`, {
-      username, password, operation: 'write'
-    });
-    const headers = login.cookieHeader ? { Cookie: login.cookieHeader } : {};
-    // Set parental control rules for each MAC.
-    for (const mac of deviceMacs) {
-      await httpPost(`${base}/cgi-bin/luci/admin/parental_control`, {
-        mac, enable: 1, description: 'Lights Out Bedtime Block'
-      }, headers);
-    }
-    return { success: true, provider: 'tplink' };
-  } catch (e) {
-    return { success: false, provider: 'tplink', error: e.message };
-  }
-}
-
-async function tplinkUnblock(routerIp, username, password, deviceMacs) {
-  const base = `http://${formatHostForUrl(routerIp)}`;
-  try {
-    const login = await httpPostWithMeta(`${base}/cgi-bin/luci/admin/login`, { username, password, operation: 'write' });
-    const headers = login.cookieHeader ? { Cookie: login.cookieHeader } : {};
-    for (const mac of deviceMacs) {
-      await httpPost(`${base}/cgi-bin/luci/admin/parental_control`, {
-        mac, enable: 0
-      }, headers);
-    }
-    return { success: true, provider: 'tplink' };
-  } catch (e) {
-    return { success: false, provider: 'tplink', error: e.message };
-  }
-}
-
-// ASUS routers (uses the AiProtection / Parental Control API).
-async function asusBlock(routerIp, username, password, deviceMacs) {
-  const base = `http://${formatHostForUrl(routerIp)}`;
-  try {
-    // ASUS uses a cookie/token-based auth on their web UI.
-    const login = await httpPostWithMeta(`${base}/login.cgi`, {
-      login_authorization: Buffer.from(`${username}:${password}`).toString('base64')
-    });
-    const headers = login.cookieHeader ? { Cookie: login.cookieHeader } : {};
-    for (const mac of deviceMacs) {
-      await httpPost(`${base}/apply.cgi`, {
-        action_mode: 'apply',
-        current_page: 'ParentalControl.asp',
-        blocked_mac: mac,
-        blocked_desc: 'Lights Out'
-      }, headers);
-    }
-    return { success: true, provider: 'asus' };
-  } catch (e) {
-    return { success: false, provider: 'asus', error: e.message };
-  }
-}
-
-async function asusUnblock(routerIp, username, password, deviceMacs) {
-  const base = `http://${formatHostForUrl(routerIp)}`;
-  try {
-    const login = await httpPostWithMeta(`${base}/login.cgi`, {
-      login_authorization: Buffer.from(`${username}:${password}`).toString('base64')
-    });
-    const headers = login.cookieHeader ? { Cookie: login.cookieHeader } : {};
-    for (const mac of deviceMacs) {
-      await httpPost(`${base}/apply.cgi`, {
-        action_mode: 'apply',
-        current_page: 'ParentalControl.asp',
-        unblocked_mac: mac
-      }, headers);
-    }
-    return { success: true, provider: 'asus' };
-  } catch (e) {
-    return { success: false, provider: 'asus', error: e.message };
-  }
-}
-
-// Netgear routers (uses SOAP API over HTTP).
-async function netgearBlock(routerIp, username, password, deviceMacs) {
-  const base = `http://${formatHostForUrl(routerIp)}`;
-  try {
-    // Netgear uses a SOAP body for auth.
-    const authBody = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><Login><Username>${xmlEscape(username)}</Username><Password>${xmlEscape(password)}</Password></Login></SOAP-ENV:Body></SOAP-ENV:Envelope>`;
-    const login = await httpPostWithMeta(`${base}/soap/server_sa/`, authBody, { 'SOAPAction': 'Login' });
-    const cookieExtra = login.cookieHeader ? { Cookie: login.cookieHeader } : {};
-    for (const mac of deviceMacs) {
-      const blockBody = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><SetBlockDeviceByMAC><MAC>${xmlEscape(mac)}</MAC><Enable>1</Enable></SetBlockDeviceByMAC></SOAP-ENV:Body></SOAP-ENV:Envelope>`;
-      await httpPost(`${base}/soap/server_sa/`, blockBody, { 'SOAPAction': 'SetBlockDeviceByMAC', ...cookieExtra });
-    }
-    return { success: true, provider: 'netgear' };
-  } catch (e) {
-    return { success: false, provider: 'netgear', error: e.message };
-  }
-}
-
-async function netgearUnblock(routerIp, username, password, deviceMacs) {
-  const base = `http://${formatHostForUrl(routerIp)}`;
-  try {
-    const authBody = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><Login><Username>${xmlEscape(username)}</Username><Password>${xmlEscape(password)}</Password></Login></SOAP-ENV:Body></SOAP-ENV:Envelope>`;
-    const login = await httpPostWithMeta(`${base}/soap/server_sa/`, authBody, { 'SOAPAction': 'Login' });
-    const cookieExtra = login.cookieHeader ? { Cookie: login.cookieHeader } : {};
-    for (const mac of deviceMacs) {
-      const unblockBody = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><SetBlockDeviceByMAC><MAC>${xmlEscape(mac)}</MAC><Enable>0</Enable></SetBlockDeviceByMAC></SOAP-ENV:Body></SOAP-ENV:Envelope>`;
-      await httpPost(`${base}/soap/server_sa/`, unblockBody, { 'SOAPAction': 'SetBlockDeviceByMAC', ...cookieExtra });
-    }
-    return { success: true, provider: 'netgear' };
-  } catch (e) {
-    return { success: false, provider: 'netgear', error: e.message };
-  }
-}
+// Router drivers (routerDrivers.js) follow each maker's real local API and
+// report "blocked" only when the router confirms it. They get the HTTP helper
+// below, which refuses anything but the private router address checked here.
+const routerDrivers = require('./routerDrivers');
+const routerPost = (url, body, headers, options) => httpPostWithMeta(url, body, headers, options);
+const DRIVERS = {
+  tplink: routerDrivers.createTplink(),
+  asus: routerDrivers.createAsus({ post: routerPost }),
+  netgear: routerDrivers.createNetgear({ post: routerPost }),
+  hitron: routerDrivers.createHitron({ post: routerPost })
+};
 
 // Generic HTTP webhook (for any router with a REST API or automation hook).
+// A webhook confirms a block only when it answers with JSON that says so:
+// {"blocked": true} or {"blocked": ["AA:BB:..", ...]} naming every device.
+// Any other 2xx reply is "accepted": Lights Out never calls that blocked.
+function webhookConfirms(body, deviceMacs, field, wanted) {
+  let data;
+  try { data = JSON.parse(String(body || '')); } catch { return false; }
+  if (!data || typeof data !== 'object') return false;
+  const value = data[field];
+  if (value === wanted) return true;
+  if (Array.isArray(value)) {
+    const listed = new Set(value.map(routerDrivers.normalizeMac).filter(Boolean));
+    const macs = routerDrivers.cleanMacs(deviceMacs);
+    return macs.length > 0 && macs.every(mac => listed.has(mac));
+  }
+  return false;
+}
+
 async function webhookBlock(url, deviceMacs, headers) {
   try {
-    await httpPost(url, { action: 'block', macs: deviceMacs }, headers);
-    return { success: true, provider: 'webhook' };
+    const reply = await httpPostWithMeta(url, { action: 'block', macs: deviceMacs }, headers);
+    return { success: true, provider: 'webhook', confirmed: webhookConfirms(reply.body, deviceMacs, 'blocked', true) };
   } catch (e) {
     return { success: false, provider: 'webhook', error: e.message };
   }
@@ -229,8 +144,8 @@ async function webhookBlock(url, deviceMacs, headers) {
 
 async function webhookUnblock(url, deviceMacs, headers) {
   try {
-    await httpPost(url, { action: 'unblock', macs: deviceMacs }, headers);
-    return { success: true, provider: 'webhook' };
+    const reply = await httpPostWithMeta(url, { action: 'unblock', macs: deviceMacs }, headers);
+    return { success: true, provider: 'webhook', confirmed: webhookConfirms(reply.body, deviceMacs, 'blocked', false) };
   } catch (e) {
     return { success: false, provider: 'webhook', error: e.message };
   }
@@ -355,9 +270,7 @@ async function blockInternet(config, hooks = {}) {
     if (!target) {
       return { success: false, provider, error: 'Router address refused: must be a private/local IP (e.g. 192.168.x.x). Credentials are never sent to other hosts.' };
     }
-    if (provider === 'tplink') return tplinkBlock(target, routerUser, routerPass, deviceMacs || []);
-    if (provider === 'asus') return asusBlock(target, routerUser, routerPass, deviceMacs || []);
-    return netgearBlock(target, routerUser, routerPass, deviceMacs || []);
+    return DRIVERS[provider].block({ ip: target }, routerUser, routerPass, deviceMacs || []);
   }
   switch (provider) {
     case 'webhook':
@@ -371,6 +284,17 @@ async function blockInternet(config, hooks = {}) {
   }
 }
 
+// Check router (Hitron): sign in and read, never change anything.
+async function probeRouter(config) {
+  const { provider, routerIp, routerUser, routerPass } = config || {};
+  if (!DRIVERS[provider] || typeof DRIVERS[provider].probe !== 'function') {
+    return { success: false, provider, error: 'Check router is available for Hitron gateways.' };
+  }
+  const target = safeRouterTarget(routerIp);
+  if (!target) return { success: false, provider, error: 'Router address refused: must be a private/local IP (e.g. 192.168.x.x). Credentials are never sent to other hosts.' };
+  return DRIVERS[provider].probe({ ip: target }, routerUser, routerPass);
+}
+
 async function unblockInternet(config) {
   const { provider, routerIp, routerUser, routerPass, deviceMacs, webhookUrl, webhookHeaders } = config;
   if (ROUTER_PROVIDERS.has(provider)) {
@@ -378,9 +302,7 @@ async function unblockInternet(config) {
     if (!target) {
       return { success: false, provider, error: 'Router address refused: must be a private/local IP (e.g. 192.168.x.x). Credentials are never sent to other hosts.' };
     }
-    if (provider === 'tplink') return tplinkUnblock(target, routerUser, routerPass, deviceMacs || []);
-    if (provider === 'asus') return asusUnblock(target, routerUser, routerPass, deviceMacs || []);
-    return netgearUnblock(target, routerUser, routerPass, deviceMacs || []);
+    return DRIVERS[provider].unblock({ ip: target }, routerUser, routerPass, deviceMacs || []);
   }
   switch (provider) {
     case 'webhook':
@@ -419,7 +341,7 @@ async function scanDevices() {
 // reserved for LAN router endpoints (which commonly ship self-signed certs) and
 // is NOT applied to user-supplied webhook URLs, where a forged cert would let a
 // MITM capture router credentials.
-function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = false } = {}) {
+function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = false, method = 'POST', acceptRedirect = false, lenient = false } = {}) {
   return new Promise((resolve, reject) => {
     let urlObj;
     try { urlObj = new URL(url); } catch { reject(new Error('Invalid URL')); return; }
@@ -429,7 +351,9 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
     }
     const isHttps = urlObj.protocol === 'https:';
     const mod = isHttps ? https : http;
-    const data = typeof body === 'string' ? body : JSON.stringify(body);
+    // GET (Hitron's read pages) sends no body.
+    const verb = method === 'GET' ? 'GET' : 'POST';
+    const data = verb === 'GET' ? '' : (typeof body === 'string' ? body : JSON.stringify(body));
     const safeExtra = {};
     if (extraHeaders && typeof extraHeaders === 'object') {
       for (const [k, v] of Object.entries(extraHeaders)) {
@@ -442,13 +366,18 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
       hostname: urlObj.hostname.replace(/^\[|\]$/g, ''),
       port: urlObj.port || (isHttps ? 443 : 80),
       path: urlObj.pathname + urlObj.search,
-      method: 'POST',
-      headers: {
+      method: verb,
+      headers: verb === 'GET' ? { ...safeExtra } : {
         'Content-Type': typeof body === 'string' ? 'text/xml' : 'application/json',
         ...safeExtra,
         'Content-Length': Buffer.byteLength(data)
       },
-      rejectUnauthorized: !allowSelfSigned
+      rejectUnauthorized: !allowSelfSigned,
+      // Hitron's GoAhead server ends header lines with a bare LF and drops
+      // kept-alive connections: parse leniently and open a fresh connection
+      // per request. Only router drivers ask for this, and router targets are
+      // already limited to private addresses.
+      ...(lenient ? { insecureHTTPParser: true, agent: false } : {})
     };
     let settled = false;
     const done = (err, value) => {
@@ -472,7 +401,13 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
       res.on('end', () => {
         const result = Buffer.concat(chunks).toString('utf8');
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          done(null, { body: result, cookieHeader: extractCookieHeader(res.headers['set-cookie']) });
+          done(null, { body: result, status: res.statusCode, cookieHeader: extractCookieHeader(res.headers['set-cookie']) });
+        } else if (acceptRedirect && res.statusCode >= 300 && res.statusCode < 400) {
+          // Hitron's web login answers with a redirect; the caller reads the
+          // target path (never followed here) and the session cookie.
+          let location = '';
+          try { location = new URL(String(res.headers.location || ''), url).pathname; } catch { location = ''; }
+          done(null, { body: result, status: res.statusCode, location, cookieHeader: extractCookieHeader(res.headers['set-cookie']) });
         } else {
           done(new Error(`HTTP ${res.statusCode || 'error'}`));
         }
@@ -484,15 +419,11 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
     req.on('close', () => clearTimeout(deadline));
     req.on('error', err => done(err));
     req.setTimeout(8000, () => { req.destroy(); done(new Error('Timeout')); });
-    req.write(data);
+    if (data) req.write(data);
     req.end();
   });
 }
 
-async function httpPost(url, body, extraHeaders = {}, options = {}) {
-  const res = await httpPostWithMeta(url, body, extraHeaders, options);
-  return res.body;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PowerShell helper
@@ -507,6 +438,7 @@ function executePS(command) {
 module.exports = {
   blockInternet,
   unblockInternet,
+  probeRouter,
   firewallCleanup,
   scanDevices,
   disableWiFiAdapter,
@@ -517,5 +449,7 @@ module.exports = {
   // request-path router destination check.
   validIps,
   xmlEscape,
-  safeRouterTarget
+  safeRouterTarget,
+  webhookConfirms,
+  httpPostWithMeta
 };

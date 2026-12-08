@@ -214,7 +214,7 @@ function sessionDisplayName({ nightModeTitle, profileName, timerName } = {}) {
 // provider config carries router credentials, so a config is never spread.
 // A missing section becomes null (windDownEffects lists it as unknown).
 const WIND_DOWN_APP_NAME = /^[A-Za-z0-9 ._-]+$/;           // main.js applyFocusMode
-const WIND_DOWN_LAN_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'webhook']);
+const WIND_DOWN_LAN_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'hitron', 'webhook']);
 function pickWindDownFacts({ app, contentBlocker, wifiGuard, lights } = {}) {
   const section = v => (v && typeof v === 'object' ? v : null);
   const count = v => (Array.isArray(v) ? v.length : 0);

@@ -1,5 +1,72 @@
 # Changelog
 
+## Unreleased (after v11.7.0)
+
+- Wi-Fi Guard: **Hitron gateways** (Shaw, Rogers and other ISPs: CGNM,
+  CGN3, CGNV4, CODA). Uses the gateway's Device Filter in Block Listed mode
+  with Lights Out's own rules only, reads it back before saying blocked, and
+  writes back the previous settings if a change does not take. It never
+  touches a Device Filter the owner already uses. Finds the web admin's
+  Device Filter pages after sign-in (they vary by ISP build), or uses the CODA
+  app API where it is on. New **Check router** button signs in and reads,
+  changes nothing. Wi-Fi timers and Modes accept Hitron. See
+  docs/WIFI_GUARD_ROUTERS.md.
+- Hitron: reads the gateway's GoAhead replies (bare-LF header lines, no
+  kept-alive), found on the owner's CGNM-2250. Only Hitron requests parse
+  leniently.
+- Hitron: signs in the way the CGNM-2250's own login page does (user, pwd,
+  rememberMe, pwdCookieFlag; success is a reply naming index.htm), with the
+  older usr/preSession form only when the router says the fields were empty,
+  so a password is never tried twice. A refused sign-in now shows what the
+  router said (for example "Wrong Password").
+- Hitron: an empty router user name or password is refused in the app
+  ("Enter the router password") instead of being sent to the gateway.
+- Fix: the calendar sign-in box no longer stops the app window from
+  loading (the import choices looked for the panel's Check button and found
+  the sign-in button inside the new box). Night Modes proof now expects
+  Quiet House among the ready Modes.
+- Trust page: names the Google and Microsoft sign-in hosts, the Hue Bridge
+  rule copy, and that Netgear and ASUS blocks are read back before they show
+  as blocked.
+- Modes: **Quiet House** is ready: night lights, Wi-Fi off for the house's
+  Wi-Fi Guard devices until 07:00, then this PC sleeps after 30 minutes.
+  **School Night** is ready once Wi-Fi timers are set up (Netgear or ASUS
+  router or a webhook, devices added, Run Wi-Fi timers on): the guided
+  wind-down, distracting websites blocked for the run, the kids' Wi-Fi off
+  until 07:00, then shut down. The Wi-Fi block is a one-time Wi-Fi timer, so
+  it stays on the router with the PC off and ends by itself; the run's own
+  end never gives it back early. Test Mode and QA launches never change
+  Wi-Fi or the hosts file, and a start from the phone never asks for
+  administrator rights on the PC. Each start reports what it really did.
+- Modes: the Whole house section shows in the real app again (its script
+  now loads after `renderer.js`).
+- Wi-Fi Guard says "blocked" only when the router confirms it. The Netgear
+  and ASUS drivers were rebuilt on the routers' real local APIs (Netgear's
+  SOAP service with Access Control; ASUSWRT/Merlin Parental Controls) and
+  read the router back after every change. A device that is not online is
+  "accepted, not confirmed", never "blocked". ASUS rules the owner made in
+  the ASUS app are never overwritten. TP-Link has no single local API that
+  can confirm a block, so Lights Out no longer signs in to TP-Link routers
+  and points to the webhook instead. A webhook counts as confirmed only when
+  it answers `{"blocked": true}`. See
+  [docs/WIFI_GUARD_ROUTERS.md](docs/WIFI_GUARD_ROUTERS.md). Not yet tried on
+  a real router.
+- Hue Bridge rules: **Also on the Hue Bridge** (Schedule › Light rules, off by
+  default) keeps light rules on the bridge as its own schedules, so Hue
+  lights go out on time even with the PC off. Weekly and one-time rules for
+  all lights or a Hue room (off, a level and warmth, or Night / Dim / Bright)
+  go to the bridge; sunset, monthly, single-light and saved-scene rules stay
+  on the PC and say why. Lights Out only touches its own marked schedules,
+  reads the bridge back, and warns when the bridge's time zone is not this
+  PC's. QA launches reach only a loopback bridge.
+- Calendar sign-in: **Sign in with Google** and **Sign in with Microsoft** on
+  the Schedule page read a person's own calendar, private events included,
+  and stay signed in (OAuth with PKCE in their own browser, a loopback
+  redirect, read-only scopes, the refresh token kept only in Windows
+  protected storage). It switches on once the owner registers the two free
+  app IDs: [docs/CALENDAR_SIGN_IN_SETUP.md](docs/CALENDAR_SIGN_IN_SETUP.md).
+  The API-key and pasted-token fields still work meanwhile.
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Pricing copy no longer says "nothing free becomes paid" next to Pro

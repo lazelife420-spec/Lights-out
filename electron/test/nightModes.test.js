@@ -152,15 +152,15 @@ test('unknown nightModeId returns null identity', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // 11. Unavailable ID cannot execute unsupported mode behavior
 // ─────────────────────────────────────────────────────────────────────────────
-test('unavailable mode ID (quiet-house) cannot produce receipt identity', () => {
+test('unavailable mode ID (school-night without Wi-Fi timers) cannot produce receipt identity', () => {
   const result = nightModes.resolveNightModeStart({
-    nightModeId: 'quiet-house',
+    nightModeId: 'school-night',
     durationSeconds: 1800,
-    action: 'sleep'
+    action: 'shutdown'
   });
   assert.strictEqual(result.nightModeId, null);
   // Also verify resolveForExecution rejects it
-  const exec = nightModes.resolveForExecution('quiet-house');
+  const exec = nightModes.resolveForExecution('school-night', { wifiTimersReady: false, wifiProblem: 'Run Wi-Fi timers is off' });
   assert.strictEqual(exec.success, false);
 });
 
@@ -301,13 +301,13 @@ test('disabled mode (school-night) cannot be resolved for execution or START', (
 // 22. Selecting an unavailable card cannot silently preserve a hidden armed mode
 // ─────────────────────────────────────────────────────────────────────────────
 test('unavailable mode returns null from resolveNightModeStart even with matching values', () => {
-  // quiet-house has durationSeconds: 1800 and action: 'sleep' — even if
-  // options match, it must not produce identity because it is unavailable.
+  // school-night has durationSeconds: 1800 and action: 'shutdown' — even if
+  // options match, it must not produce identity while Wi-Fi timers are not set up.
   const result = nightModes.resolveNightModeStart({
-    nightModeId: 'quiet-house',
+    nightModeId: 'school-night',
     durationSeconds: 1800,
-    action: 'sleep'
-  });
+    action: 'shutdown'
+  }, { wifiTimersReady: false });
   assert.strictEqual(result.nightModeId, null);
   assert.strictEqual(result.nightModeTitle, null);
 });
@@ -354,4 +354,59 @@ test('resolveForExecution returns canonical ritualId for every ready mode', () =
     assert.strictEqual(resolution.success, true, `${id} should resolve`);
     assert.strictEqual(resolution.resolved.ritualId, expected[id], `${id} ritualId mismatch`);
   }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Quiet House and School Night (house settings)
+// ─────────────────────────────────────────────────────────────────────────────
+test('Quiet House is ready and declares night lights and Wi-Fi off until 07:00', () => {
+  const mode = nightModes.getById('quiet-house');
+  assert.strictEqual(mode.status, 'ready');
+  assert.deepStrictEqual(mode.house, { lights: { kind: 'builtin', id: 'night' }, wifiUntil: '07:00', wifiRequired: false, contentBlock: false });
+  const exec = nightModes.resolveForExecution('quiet-house');
+  assert.strictEqual(exec.success, true);
+  assert.strictEqual(exec.resolved.action, 'sleep');
+});
+
+test('School Night needs Wi-Fi timers, and says why', () => {
+  const off = nightModes.getCatalogue({ wifiTimersReady: false, wifiProblem: 'Run Wi-Fi timers is off' }).find(m => m.id === 'school-night');
+  assert.strictEqual(off.status, 'needs_router_setup');
+  assert.match(off.availability.reason, /Run Wi-Fi timers is off/);
+  const on = nightModes.getCatalogue({ wifiTimersReady: true }).find(m => m.id === 'school-night');
+  assert.strictEqual(on.status, 'ready');
+  const exec = nightModes.resolveForExecution('school-night', { wifiTimersReady: true });
+  assert.strictEqual(exec.success, true);
+  assert.strictEqual(exec.resolved.ritualId, 'standard');
+  assert.strictEqual(exec.house.contentBlock, true);
+  const start = nightModes.resolveNightModeStart({ nightModeId: 'school-night', durationSeconds: 1800, action: 'shutdown' }, { wifiTimersReady: true });
+  assert.strictEqual(start.nightModeId, 'school-night');
+});
+
+test('house Wi-Fi timer: next minute until 07:00, a valid one-time Wi-Fi timer', () => {
+  const wifiTimers = require('../wifiTimers');
+  const mode = nightModes.getById('school-night');
+  const planned = nightModes.houseWifiTimer(mode, new Date(2026, 11, 8, 21, 30, 20), ['AA-BB-CC-DD-EE-01', 'aa:bb:cc:dd:ee:01', 'junk']);
+  assert.strictEqual(planned.ok, true);
+  assert.deepStrictEqual(planned.timer, {
+    id: 'wifi-mode-school-night', label: 'School Night (tonight)', repeat: 'once', date: '2026-12-08',
+    start: '21:31', end: '07:00', enabled: true, devices: ['aa:bb:cc:dd:ee:01']
+  });
+  assert.strictEqual(wifiTimers.validateTimer(planned.timer).ok, true);
+  // Past midnight the date is the new day.
+  assert.strictEqual(nightModes.houseWifiTimer(mode, new Date(2026, 11, 8, 23, 59, 30), ['AA:BB:CC:DD:EE:01']).timer.date, '2026-12-09');
+});
+
+test('house Wi-Fi timer refuses windows it cannot keep', () => {
+  const mode = nightModes.getById('quiet-house');
+  assert.match(nightModes.houseWifiTimer(mode, new Date(2026, 11, 8, 12, 0), ['AA:BB:CC:DD:EE:01']).reason, /16 hours/);
+  assert.match(nightModes.houseWifiTimer(mode, new Date(2026, 11, 8, 6, 57), ['AA:BB:CC:DD:EE:01']).reason, /already/);
+  assert.match(nightModes.houseWifiTimer(mode, new Date(2026, 11, 8, 22, 0), []).reason, /no devices/);
+  assert.match(nightModes.houseWifiTimer(nightModes.getById('quick-sleep'), new Date(), ['AA:BB:CC:DD:EE:01']).reason, /leaves Wi-Fi alone/);
+});
+
+test('a mode whose house settings and actions disagree is invalid', () => {
+  const mode = nightModes.getById('quiet-house');
+  assert.strictEqual(nightModes.validateMode({ ...mode, house: null }).valid, false);
+  assert.strictEqual(nightModes.validateMode({ ...mode, house: { ...mode.house, lights: { kind: 'builtin', id: 'party' } } }).valid, false);
+  assert.strictEqual(nightModes.validateMode({ ...mode, house: { ...mode.house, script: 'x' } }).valid, false);
 });
