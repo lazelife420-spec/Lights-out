@@ -84,8 +84,11 @@ test('it only clicks existing controls: no IPC, power, lights or network calls',
   assert.doesNotMatch(source, /\bapi\.|ipcRenderer|electronAPI|require\(|fetch\(|XMLHttpRequest|WebSocket/);
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML/);
   const targets = [...source.matchAll(/target: '([\w-]+)'/g)].map(m => m[1]);
-  assert.deepEqual([...new Set(targets)].sort(), ['btn-pause', 'btn-snooze', 'nav-lights', 'ns-play-btn']);
-  for (const id of [...targets, 'plan-next-auto', 'action-chips-row']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.deepEqual([...new Set(targets)].sort(), ['btn-pause', 'btn-snooze', 'nav-lights']);
+  // Idle Start clicks the custom timer's Start, or the one-tap button while
+  // the home screen leads with it (renderer-one-tap.js oneTapPlan).
+  assert.match(source, /target: snap\.startTarget \|\| 'ns-play-btn'/);
+  for (const id of [...targets, 'ns-play-btn', 'one-tap-btn', 'plan-next-auto', 'action-chips-row']) assert.match(html, new RegExp(`id="${id}"`), id);
 });
 
 test('it ships: loaded after renderer.js, packaged, motion respects reduced-motion', () => {

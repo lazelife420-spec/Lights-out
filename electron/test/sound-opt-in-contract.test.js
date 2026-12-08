@@ -196,10 +196,11 @@ test('fresh defaults', () => {
     'onboardData.sound must initialize to false'
   );
 
+  // First run (v11.8) offers no sound choice at all and never turns a
+  // soundscape on; sound is chosen later, in Settings.
   const html = readSource('index.html');
-  const inputMatch = html.match(/<input[^>]*id=["']onboard-sound["'][^>]*>/i);
-  assert.ok(inputMatch, 'onboard-sound input must exist');
-  assert.doesNotMatch(inputMatch[0], /\bchecked\b/i);
+  assert.doesNotMatch(html, /id=["']onboard-sound["']/);
+  assert.doesNotMatch(onboardingSource, /customization/);
 });
 
 test('persisted sound settings remain authoritative', async () => {

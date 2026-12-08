@@ -419,6 +419,7 @@
   }
 
   window.phoneHome = {
+    lightsCount() { return config.lights.length; },
     saved(action) {
       if (action === 'saveRoutine' || action === 'deleteRoutine') resetRoutine();
       if (action === 'saveRule' || action === 'deleteRule') resetRule();
