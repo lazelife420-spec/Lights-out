@@ -21,6 +21,38 @@
     [docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md](docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md).
     Not implemented.
 
+- Desktop UI polish:
+  - Timer: the plan's end time ("11:58 PM · today") stays on one line at every
+    width, and the plan card is trimmed in 800-920px-tall windows so the
+    Phone / Lights / Network / Safety strip no longer sits under the footer
+    (checked from 900x640 to 1920x1080). The six Ending choices stay on one
+    row in narrow windows instead of leaving "None" alone on a second row.
+  - First run: a glass card over the app's own lit background, line icons in
+    place of colour emoji, and neutral copy ("When should Lights Out check
+    in?", app names under each distraction choice). Step 3 fits 900x640.
+  - Wording: the Timer tab has a stopwatch icon instead of a moon, **Begin
+    Ritual** is **Start ritual**, the **Wind-Down** settings section is
+    **Ambience** (room, media and focus), and sentence case is used for
+    **Open lights** and **Time format**.
+  - Lights with no bulbs shows a centred empty state with an icon. Proof's
+    routine strip uses two-letter days (Tu/Th, Sa/Su). Page subtitles read
+    on one line so Refresh lines up. Modes hides its header **Save current
+    plan** button while the create card below already offers it.
+  - Second pass: Proof's routine strip uses the language's own short day
+    names (Tue/Thu, Di/Do, mar./mer.), which never repeat. Settings labels
+    use sentence case throughout (Grace period, Accent color, Clock face and
+    more), and the Ambience section speaks of "while a timer runs" instead
+    of wind-down. The Schedule rule form shows months as compact pills like
+    Active days.
+  - Accessibility: Start timer, the quick-start chips and Refresh have
+    spoken names that begin with their visible text, so voice control can
+    say them. Settings search is announced as a combobox. The ambient
+    canvas is hidden from screen readers.
+- Android (standalone app): the Timer tab icon is a stopwatch, matching the
+  desktop. In New routine, a long option label wraps beside its radio button
+  instead of dropping under it. Days outside the month in the calendar are
+  readable (4.6:1 contrast).
+
 - Android (standalone app, separate release train): the phone uses the same
   names as the desktop. The **Tonight** tab is now **Timer**, its heading is
   **Phone reminder**, and the lights strip on it is **Quick lights**. The
