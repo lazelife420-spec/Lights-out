@@ -630,6 +630,7 @@ const els = {
   remoteFailedAttempts: document.getElementById('remote-failed-attempts'),
   remoteFailedAttemptsText: document.getElementById('remote-failed-attempts-text'),
   remoteShortCode: document.getElementById('remote-short-code'),
+  remoteLegacyLink: document.getElementById('remote-legacy-link'),
 
   // Family mode
   btnFamilyScan: document.getElementById('btn-family-scan'),

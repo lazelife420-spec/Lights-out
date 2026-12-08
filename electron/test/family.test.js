@@ -52,12 +52,19 @@ describe('family command server truthfulness', () => {
   const family = require('../family');
   const http = require('node:http');
 
-  function postCommand(body, token) {
+  const remoteControl = require('../remoteControl');
+  const FAMILY_KEY = remoteControl.deriveFamilyKey('test-master');
+
+  // Signs like a paired PC would. `headers` overrides the signature to send a
+  // raw secret, a stale timestamp or a reused nonce.
+  function postCommand(body, key = FAMILY_KEY, { headers = null, localAddress } = {}) {
     return new Promise((resolve, reject) => {
       const data = JSON.stringify(body);
+      const signed = headers || (key ? remoteControl.signFamilyCommand(key, data) : {});
       const req = http.request({
         hostname: '127.0.0.1', port: 58734, path: '/command', method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data), 'x-lightsout-token': token },
+        ...(localAddress ? { localAddress } : {}),
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data), ...signed },
         timeout: 3000
       }, res => {
         let b = '';
@@ -72,7 +79,7 @@ describe('family command server truthfulness', () => {
   }
 
   test('rejected commands report the real outcome, not unconditional success', async (t) => {
-    const started = family.start({ enabled: true, token: 'test-tok', peerName: 'test', bindHost: '127.0.0.1' }, (cmd) => {
+    const started = family.start({ enabled: true, familyKey: FAMILY_KEY, peerName: 'test', bindHost: '127.0.0.1' }, (cmd) => {
       if (cmd.command === 'start') return { success: false, code: 'RUN_ACTIVE', error: 'A Lights Out run is already active. Stop it before starting another.' };
       return { success: false, code: 'NOT_RUNNING', error: 'No running timer' };
     });
@@ -80,24 +87,77 @@ describe('family command server truthfulness', () => {
     assert.equal(started, true);
     await new Promise(r => setTimeout(r, 150)); // let the server bind
 
-    const denied = await postCommand({ command: 'start', durationSeconds: 120, action: 'shutdown' }, 'test-tok');
+    const denied = await postCommand({ command: 'start', durationSeconds: 120, action: 'shutdown' });
     assert.equal(denied.status, 409, 'RUN_ACTIVE must surface as a real rejection');
     assert.equal(denied.body.success, false);
     assert.equal(denied.body.code, 'RUN_ACTIVE', 'structured rejection code must round-trip');
     assert.match(denied.body.error, /already active/i);
 
-    const badToken = await postCommand({ command: 'cancel' }, 'wrong-tok');
-    assert.equal(badToken.status, 401);
+    const badKey = await postCommand({ command: 'cancel' }, remoteControl.deriveFamilyKey('other-master'));
+    assert.equal(badKey.status, 401);
   });
 
-  test('accepted commands report success with the handler code', async (t) => {
+  test('family commands must be signed, fresh and never replayed; raw secrets are refused', async (t) => {
     family.stop();
-    const started = family.start({ enabled: true, token: 'test-tok', peerName: 'test', bindHost: '127.0.0.1' }, () => ({ success: true, code: 'STARTED' }));
+    let dispatched = 0;
+    const started = family.start({ enabled: true, familyKey: FAMILY_KEY, peerName: 'test', bindHost: '127.0.0.1' }, () => { dispatched++; return { success: true, code: 'OK' }; });
     t.after(() => family.stop());
     assert.equal(started, true);
     await new Promise(r => setTimeout(r, 150));
 
-    const ok = await postCommand({ command: 'start', durationSeconds: 120, action: 'shutdown' }, 'test-tok');
+    // The old raw header, even carrying the right key or the master token, is not accepted.
+    const rawKey = await postCommand({ command: 'cancel' }, null, { headers: { 'x-lightsout-token': FAMILY_KEY }, localAddress: '127.0.0.21' });
+    assert.equal(rawKey.status, 401);
+    assert.equal(rawKey.body.code, 'UNSIGNED');
+    const rawMaster = await postCommand({ command: 'cancel', token: 'test-master' }, null, { headers: {}, localAddress: '127.0.0.21' });
+    assert.equal(rawMaster.status, 401);
+
+    const body = JSON.stringify({ command: 'cancel' });
+    const stale = remoteControl.signFamilyCommand(FAMILY_KEY, body, { timestamp: Date.now() - 5 * 60 * 1000 });
+    const staleRes = await postCommand({ command: 'cancel' }, null, { headers: stale, localAddress: '127.0.0.22' });
+    assert.equal(staleRes.status, 401);
+    assert.equal(staleRes.body.code, 'STALE');
+
+    const fresh = remoteControl.signFamilyCommand(FAMILY_KEY, body);
+    const first = await postCommand({ command: 'cancel' }, null, { headers: fresh, localAddress: '127.0.0.23' });
+    assert.equal(first.status, 200);
+    const replay = await postCommand({ command: 'cancel' }, null, { headers: fresh, localAddress: '127.0.0.23' });
+    assert.equal(replay.status, 401, 'the same signed request cannot be replayed');
+    assert.equal(replay.body.code, 'REPLAY');
+
+    // A body changed after signing fails the signature.
+    const tampered = remoteControl.signFamilyCommand(FAMILY_KEY, body);
+    const tamperedRes = await postCommand({ command: 'start', durationSeconds: 120, action: 'shutdown' }, null, { headers: tampered, localAddress: '127.0.0.23' });
+    assert.equal(tamperedRes.status, 401);
+    assert.equal(tamperedRes.body.code, 'BAD_SIGNATURE');
+    assert.equal(dispatched, 1, 'only the one valid command was dispatched');
+  });
+
+  test('repeated family failures slow down only the sending address', async (t) => {
+    family.stop();
+    const started = family.start({ enabled: true, familyKey: FAMILY_KEY, peerName: 'test', bindHost: '127.0.0.1' }, () => ({ success: true, code: 'OK' }));
+    t.after(() => family.stop());
+    assert.equal(started, true);
+    await new Promise(r => setTimeout(r, 150));
+    const wrongKey = remoteControl.deriveFamilyKey('nope');
+    for (let i = 0; i < family.FAILURE_BACKOFF_AFTER; i++) {
+      const r = await postCommand({ command: 'cancel' }, wrongKey, { localAddress: '127.0.0.31' });
+      assert.equal(r.status, 401);
+    }
+    const blocked = await postCommand({ command: 'cancel' }, FAMILY_KEY, { localAddress: '127.0.0.31' });
+    assert.equal(blocked.status, 429, 'that address must wait');
+    const other = await postCommand({ command: 'cancel' }, FAMILY_KEY, { localAddress: '127.0.0.32' });
+    assert.equal(other.status, 200, 'another address is not affected');
+  });
+
+  test('accepted commands report success with the handler code', async (t) => {
+    family.stop();
+    const started = family.start({ enabled: true, familyKey: FAMILY_KEY, peerName: 'test', bindHost: '127.0.0.1' }, () => ({ success: true, code: 'STARTED' }));
+    t.after(() => family.stop());
+    assert.equal(started, true);
+    await new Promise(r => setTimeout(r, 150));
+
+    const ok = await postCommand({ command: 'start', durationSeconds: 120, action: 'shutdown' });
     assert.equal(ok.status, 200);
     assert.equal(ok.body.success, true);
     assert.equal(ok.body.code, 'STARTED');
@@ -182,15 +242,18 @@ describe('family sendRemoteCommand truthfulness (P08)', () => {
 
   test('a peer without a "status" command answers 400 "unknown command" (no protocol change)', async (t) => {
     family.stop();
-    const started = family.start({ enabled: true, token: 'test-tok', peerName: 'test', bindHost: '127.0.0.1' }, () => ({ success: true, code: 'OK' }));
+    const remoteControl = require('../remoteControl');
+    const familyKey = remoteControl.deriveFamilyKey('test-master');
+    const started = family.start({ enabled: true, familyKey, peerName: 'test', bindHost: '127.0.0.1' }, () => ({ success: true, code: 'OK' }));
     t.after(() => family.stop());
     assert.equal(started, true);
     await new Promise(r => setTimeout(r, 150));
     const http = require('node:http');
     const data = JSON.stringify({ command: 'status' });
+    const signed = remoteControl.signFamilyCommand(familyKey, data);
     const r = await new Promise((resolve, reject) => {
       const req = http.request({ hostname: '127.0.0.1', port: 58734, path: '/command', method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data), 'x-lightsout-token': 'test-tok' }, timeout: 3000 },
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data), ...signed }, timeout: 3000 },
       res => { let b = ''; res.on('data', c => b += c); res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(b || '{}') })); });
       req.on('error', reject); req.write(data); req.end();
     });
@@ -212,7 +275,7 @@ describe('family sendRemoteCommand truthfulness (P08)', () => {
     await new Promise(r => peer.listen(58734, '127.0.0.1', r));
     t.after(() => new Promise(r => peer.close(r)));
     // Load a token into the module the way main does, without binding its own server.
-    const started = family.start({ enabled: true, token: 'phone-secret-token', peerName: 'test', bindHost: '127.0.0.2' }, () => ({ success: true }));
+    const started = family.start({ enabled: true, familyKey: 'phone-secret-token', peerName: 'test', bindHost: '127.0.0.2' }, () => ({ success: true }));
     t.after(() => family.stop());
     const r = await family.sendRemoteCommand('127.0.0.1', 'pause');
     assert.ok(seenHeaders, 'the fake peer was reached');

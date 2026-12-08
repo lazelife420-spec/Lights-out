@@ -2775,19 +2775,28 @@ function getRemoteControlState() {
   const ready = Boolean(status.ready && status.running && !status.failed && !companionNetworkFailure);
   const failed = Boolean(status.failed || companionNetworkFailure);
 
+  // The pairing link carries the derived phone key, never the master token,
+  // and carries it in the #fragment: browsers and the Android app never send
+  // a fragment over the network, so the key is not in any request line.
   let url = '';
-  if (ready && mode === 'wifi' && rc.token) {
+  const phoneKey = rc.token ? remoteControl.derivePhoneKey(rc.token) : '';
+  if (ready && mode === 'wifi' && phoneKey) {
     // Include the desktop host as a separate parameter so packaged Android
     // companions (which load the UI locally) know where to open the WebSocket.
-    url = `http://${lanIp}:${port}/?t=${rc.token}&host=${encodeURIComponent(`${lanIp}:${port}`)}`;
-  } else if (ready && mode === 'local' && rc.token) {
-    url = `http://127.0.0.1:${port}/?t=${rc.token}`;
+    url = `http://${lanIp}:${port}/?host=${encodeURIComponent(`${lanIp}:${port}`)}#k=${phoneKey}`;
+  } else if (ready && mode === 'local' && phoneKey) {
+    url = `http://127.0.0.1:${port}/#k=${phoneKey}`;
   }
+  // The short code is its own random value that expires after 10 minutes or
+  // one pairing; it is never a slice of a long-term secret.
+  const pairingCode = ready && phoneKey ? companion.getPairingCode() : { code: '', expiresAt: 0 };
 
   return {
     enabled: mode !== 'off',
     mode,
-    shortCode: ready && rc.token ? rc.token.slice(0, 6).toUpperCase() : '',
+    shortCode: pairingCode.code,
+    shortCodeExpiresAt: pairingCode.expiresAt,
+    legacyPhoneLink: Boolean(status.legacyLinkSeen),
     port,
     lanIp,
     candidateIps: ips,
@@ -2929,7 +2938,7 @@ async function startRemoteControl() {
     // the listener, and the firewall-scoped Private-network surface all agree.
     const result = await companion.start({ token: rc.token, host: lanIp, port, probeHost: lanIp });
     if (result.ready) {
-      family.start({ enabled: true, token: rc.token, peerName: os.hostname(), bindHost: lanIp }, familyCommandHandler);
+      family.start({ enabled: true, familyKey: remoteControl.deriveFamilyKey(rc.token), peerName: os.hostname(), bindHost: lanIp }, familyCommandHandler);
     }
     if (!firewall.configured && result.ready) {
       console.warn(`Companion is locally ready, but the firewall rule could not be verified: ${firewall.error}`);
@@ -3723,7 +3732,8 @@ ipcMain.handle('regenerate-remote-token', async () => {
   settingsStore.updateSection('remoteControl', { token: remoteControl.generateToken() });
   if (previousToken) {
     try {
-      if (clipboard.readText().includes(previousToken)) clipboard.clear();
+      const copied = clipboard.readText();
+      if (copied.includes(previousToken) || copied.includes(remoteControl.derivePhoneKey(previousToken))) clipboard.clear();
     } catch { /* clipboard access is best effort */ }
   }
   const state = await queueRemoteControlRestart();

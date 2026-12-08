@@ -1101,9 +1101,13 @@ check('companion: reconnects cannot let stale sockets replace a healthy connecti
   assert(companionHtml.includes('authoritativeGeneration === socketGeneration'), 'mutation availability must require current-generation authoritative state');
   assert(companionHtml.includes('awaitingInitialState'), 'reconnect must wait for current PC state');
   assert(companionHtml.includes('reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, 3000);'), 'reconnect timer state must clear before a new connection attempt');
-  assert(companionHtml.includes("fetch(`/pair-check?t=${encodeURIComponent(pairToken)}`"), 'companion should preflight pairing so an expired token is not reported as an offline PC');
+  // Secure pairing (audit M2): no secret in any URL. A wrong key is refused
+  // with close 1008, which is reported as "Pairing expired", not as offline.
+  assert(!companionHtml.includes('/pair-check?t='), 'companion must not send the pairing key in a preflight URL');
+  assert(companionHtml.includes("if (e.code === 1008) {"), 'a refused challenge answer must be reported as expired pairing, not an offline PC');
+  assert(companionHtml.includes("type: 'auth', proof: loAuthProof(pairToken, data.nonce)"), 'companion must answer the PC challenge instead of sending its key');
   assert(companionHtml.includes("setConnectionState('connecting', reconnecting ? 'Reconnecting' : 'Connecting…');"), 'background retries must expose their reconnecting state');
-  assert(companionHtml.includes('signal: AbortSignal.timeout(5000)'), 'pair-check preflight must not hang forever on an unreachable old PC address');
+  assert(companionHtml.includes('signal: AbortSignal.timeout(5000)'), 'the short-code exchange must not hang forever on an unreachable old PC address');
   assert(companionHtml.includes('id="pair-status" role="alert"'), 'pairing form must have a visible status region');
   assert(companionHtml.includes("showPairing('Pairing expired. Enter the current pairing code from the desktop app.')"), 'expired pairing must remain visible after the pairing form opens');
   assert((companionHtml.match(/function showToast\(msg\)/g) || []).length === 1, 'companion page must not contain duplicate function declarations');
@@ -1221,7 +1225,7 @@ check('companion: main mode contract maps to correct host binding', () => {
 });
 
 check('production truth: companion publishes pairing data only after readiness', () => {
-  assertMatch(mainSrc, /if \(ready && mode === 'wifi' && rc\.token\)/, 'wifi URL must be gated by verified readiness');
+  assertMatch(mainSrc, /if \(ready && mode === 'wifi' && phoneKey\)/, 'wifi URL must be gated by verified readiness');
   assertMatch(mainSrc, /if \(!state\.ready \|\| typeof text !== 'string' \|\| !text \|\| text !== state\.url\) return '';/, 'QR generation must reject stale or unverified URLs');
   assertMatch(mainSrc, /const ready = Boolean\(status\.ready && status\.running && !status\.failed && !companionNetworkFailure\);/, 'renderer state needs an explicit readiness field');
   assertMatch(mainSrc, /ipcMain\.handle\('set-remote-control-port'/, 'configurable-port recovery IPC missing');
@@ -1238,7 +1242,8 @@ check('production truth: companion publishes pairing data only after readiness',
   assertMatch(familySrc, /commandServer\.listen\(COMMAND_PORT, bindHost/, 'family command server must bind a specific host');
   assertMatch(mainSrc, /startCompanionNetworkMonitor\(\)/, 'network changes must trigger stale-pairing recovery');
   assertMatch(rendererSrc, /generation !== remoteQrGeneration \|\| els\.remoteUrl\?\.textContent !== url/, 'stale async QR results must be discarded');
-  assertMatch(mainSrc, /shortCode: ready && rc\.token/, 'short code must remain hidden before readiness');
+  assertMatch(mainSrc, /const pairingCode = ready && phoneKey \? companion\.getPairingCode\(\) : \{ code: '', expiresAt: 0 \};/, 'short code must remain hidden before readiness');
+  assertMatch(mainSrc, /shortCode: pairingCode\.code,/, 'short code comes from the companion, not from the master token');
   assert(!/\n\s*token: rc\.token \|\| ''/.test(mainSrc), 'raw token must not be returned as a separate renderer field');
 });
 
@@ -1303,21 +1308,24 @@ check('ipc: execute-action power-action channel removed (unvalidated, unused ren
   assert(!/executeAction/.test(rendererSrc), 'renderer (including the offline-preview fallback) should not reference executeAction');
 });
 
-check('companion: same-wifi URL includes token and host for Android APK', () => {
-  // The URL must carry the token and a host parameter so packaged Android
-  // companions (which load the UI locally) know where to connect.
-  const wifiUrlMatch = mainSrc.match(/url = `http:\/\/\$\{lanIp\}:\$\{port\}\/\?t=\$\{rc\.token\}&host=\$\{encodeURIComponent\(`\$\{lanIp\}:\$\{port\}`\)\}`;/);
+check('companion: same-wifi URL carries the phone key in the fragment and the host for Android APK', () => {
+  // The URL carries a host parameter so packaged Android companions know where
+  // to connect, and the derived phone key in the #fragment, which is never
+  // sent over the network. The master token is never in a link.
+  const wifiUrlMatch = mainSrc.match(/url = `http:\/\/\$\{lanIp\}:\$\{port\}\/\?host=\$\{encodeURIComponent\(`\$\{lanIp\}:\$\{port\}`\)\}#k=\$\{phoneKey\}`;/);
   assert(wifiUrlMatch, 'wifi URL construction not found or malformed');
   const wifiUrl = wifiUrlMatch[0];
-  assert(wifiUrl.includes('t=${rc.token}'), 'wifi URL missing token');
+  assert(wifiUrl.includes('#k=${phoneKey}'), 'wifi URL missing the phone key fragment');
+  assert(!wifiUrl.includes('rc.token'), 'wifi URL must not carry the master token');
   assert(wifiUrl.includes('host='), 'wifi URL missing host parameter');
   assert(wifiUrl.includes('encodeURIComponent'), 'wifi URL must encode the host parameter');
   assert(wifiUrl.includes('${lanIp}:${port}'), 'wifi URL host must include the selected LAN IP and configured port');
+  assertMatch(mainSrc, /const phoneKey = rc\.token \? remoteControl\.derivePhoneKey\(rc\.token\) : '';/, 'the link must use the derived phone key');
 });
 
 check('companion: QR URL has no host in off or local mode', () => {
   // Off and local modes intentionally omit the LAN host parameter.
-  const localUrlMatch = mainSrc.match(/url = `http:\/\/127\.0\.0\.1:\$\{port\}\/\?t=\$\{rc\.token\}`;/);
+  const localUrlMatch = mainSrc.match(/url = `http:\/\/127\.0\.0\.1:\$\{port\}\/#k=\$\{phoneKey\}`;/);
   assert(localUrlMatch, 'local URL construction not found');
   assert(!localUrlMatch[0].includes('host='), 'local URL should not include a host parameter');
 });

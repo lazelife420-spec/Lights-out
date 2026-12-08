@@ -1720,8 +1720,101 @@
     let awaitingInitialState = true;
     let cancelDialogOpener = null;
 
-    const TOKEN_KEY = 'lightsout_pair_token';
+    /* lo-pairing-crypto:start */
+    // HMAC-SHA256 in plain JS. Over plain LAN HTTP the page is not a secure
+    // context, so crypto.subtle is missing; this keeps the phone key off the
+    // wire anyway. Must match remoteControl.js: keys and messages are UTF-8,
+    // output is lowercase hex.
+    const LO_PHONE_KEY_PURPOSE = 'lo-phone-v1';
+    const LO_PHONE_AUTH_CONTEXT = 'lo-phone-auth-v1';
+    const LO_PHONE_KEY_RE = /^[0-9a-f]{64}$/;
+    const LO_LEGACY_TOKEN_RE = /^[0-9a-f]{48}$/;
+    const LO_SHA256_K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    function loUtf8(text) {
+      return Array.from(new TextEncoder().encode(String(text)));
+    }
+    function loSha256(bytes) {
+      const h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+      const msg = bytes.slice();
+      const bitLen = bytes.length * 8;
+      msg.push(0x80);
+      while (msg.length % 64 !== 56) msg.push(0);
+      const hi = Math.floor(bitLen / 0x100000000);
+      const lo = bitLen >>> 0;
+      msg.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+      const w = new Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let off = 0; off < msg.length; off += 64) {
+        for (let i = 0; i < 16; i++) {
+          w[i] = ((msg[off + i * 4] << 24) | (msg[off + i * 4 + 1] << 16) | (msg[off + i * 4 + 2] << 8) | msg[off + i * 4 + 3]) | 0;
+        }
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, hh] = h;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (hh + S1 + ch + LO_SHA256_K[i] + w[i]) | 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) | 0;
+          hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0;
+        h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + hh) | 0;
+      }
+      const out = [];
+      for (const word of h) out.push((word >>> 24) & 255, (word >>> 16) & 255, (word >>> 8) & 255, word & 255);
+      return out;
+    }
+    function loHmacSha256Hex(key, message) {
+      let k = loUtf8(key);
+      if (k.length > 64) k = loSha256(k);
+      while (k.length < 64) k.push(0);
+      const inner = loSha256(k.map(b => b ^ 0x36).concat(loUtf8(message)));
+      const outer = loSha256(k.map(b => b ^ 0x5c).concat(inner));
+      return outer.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // A pasted or stored secret becomes the phone key. A 48-character token
+    // from before the pairing update is turned into the phone key on this
+    // phone, so already-paired phones keep working without sending it again.
+    function loPhoneKeyFrom(value) {
+      const v = String(value || '').trim().toLowerCase();
+      if (LO_PHONE_KEY_RE.test(v)) return v;
+      if (LO_LEGACY_TOKEN_RE.test(v)) return loHmacSha256Hex(v, LO_PHONE_KEY_PURPOSE);
+      return '';
+    }
+    function loAuthProof(phoneKey, nonce) {
+      return loHmacSha256Hex(phoneKey, LO_PHONE_AUTH_CONTEXT + '|' + nonce);
+    }
+    /* lo-pairing-crypto:end */
+
+    // The phone key (never the PC's master secret) lives under its own name.
+    // The old name held the raw token before the pairing update; it is read
+    // once, turned into the phone key and removed.
+    const TOKEN_KEY = 'lightsout_phone_key';
+    const LEGACY_TOKEN_KEY = 'lightsout_pair_token';
     const HOST_KEY = 'lightsout_pair_host';
+    function forgetPairKey() {
+      try { localStorage.removeItem(TOKEN_KEY); } catch {}
+      try { localStorage.removeItem(LEGACY_TOKEN_KEY); } catch {}
+    }
+    function storePairKey(key) {
+      try { localStorage.setItem(TOKEN_KEY, key); } catch {}
+      try { localStorage.removeItem(LEGACY_TOKEN_KEY); } catch {}
+    }
     // Only "host:port" or "host" - no protocol, path, or credentials - so a
     // crafted value can't smuggle a different origin into the WebSocket URL.
     function isValidHost(h) {
@@ -1747,20 +1840,31 @@
       return isValidHost(stored) ? stored : '';
     }
     function resolveToken() {
-      const fromUrl = new URLSearchParams(location.search).get('t');
+      // Pairing links carry the key in the #fragment (#k=), which the browser
+      // never sends over the network. ?t= is the old link format.
+      const fromHash = new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('k');
+      const fromQuery = new URLSearchParams(location.search).get('t');
+      const fromUrl = fromHash || fromQuery;
       if (fromUrl) {
         pairTokenFromLink = true;
-        try { localStorage.setItem(TOKEN_KEY, fromUrl); } catch {}
         try { history.replaceState(null, '', location.pathname); } catch {}
-        return fromUrl;
+        const key = loPhoneKeyFrom(fromUrl);
+        if (key) { storePairKey(key); return key; }
       }
       let stored = '';
       try { stored = localStorage.getItem(TOKEN_KEY) || ''; } catch {}
-      return stored;
+      if (LO_PHONE_KEY_RE.test(stored)) return stored;
+      let legacy = '';
+      try { legacy = localStorage.getItem(LEGACY_TOKEN_KEY) || ''; } catch {}
+      const migrated = loPhoneKeyFrom(legacy);
+      if (migrated) { storePairKey(migrated); return migrated; }
+      if (legacy) forgetPairKey();
+      return '';
     }
     // Fire 06: a token from the QR / link (?t=) is a fresh pairing, so the
     // lamp starts unlit until the PC answers.
     let pairTokenFromLink = false;
+    let socketAuthenticated = false;
     let pairHost = resolveHost();
     let pairToken = resolveToken();
 
@@ -2093,20 +2197,26 @@
           });
           let payload = null;
           try { payload = await response.json(); } catch {}
-          if (response.ok && payload && typeof payload.token === 'string' && payload.token) {
+          const exchangedKey = payload && typeof payload.key === 'string' ? loPhoneKeyFrom(payload.key) : '';
+          if (response.ok && exchangedKey) {
             try { localStorage.setItem(HOST_KEY, host); } catch {}
-            try { localStorage.setItem(TOKEN_KEY, payload.token); } catch {}
+            storePairKey(exchangedKey);
             pairHost = host;
-            pairToken = payload.token;
+            pairToken = exchangedKey;
             pairInput.value = '';
             hidePairing();
             connect();
             return;
           }
-          if (response.status === 429 || (payload && payload.locked)) {
-            pairStatus.textContent = 'Too many incorrect short-code attempts. Click Regenerate on your PC or scan the QR code.';
+          const waitSeconds = payload && Number.isInteger(payload.retryAfterSeconds) ? payload.retryAfterSeconds : 0;
+          if (response.status === 429) {
+            pairStatus.textContent = `Too many wrong codes from this phone. Wait ${waitSeconds || 30} seconds, then try again, or scan the QR code.`;
+          } else if (response.status === 403 && payload && payload.error === 'SHORT_CODE_UNAVAILABLE') {
+            pairStatus.textContent = 'That code has changed. Enter the code shown on your PC now.';
           } else if (response.status === 403) {
-            pairStatus.textContent = 'Invalid pairing code. Check the 6-character code shown on your PC.';
+            pairStatus.textContent = waitSeconds
+              ? `Wrong code. Check the 6-character code shown on your PC and try again in ${waitSeconds} seconds. Codes work once, for 10 minutes.`
+              : 'Wrong code. Check the 6-character code shown on your PC. Codes work once, for 10 minutes.';
           } else if (response.status === 401) {
             pairStatus.textContent = 'PC pairing is not ready right now. Check Phone Companion on your PC.';
           } else {
@@ -2123,10 +2233,17 @@
         }
         return;
       }
+      const enteredKey = loPhoneKeyFrom(entered);
+      if (!enteredKey) {
+        pairStatus.textContent = 'Enter the 6-character code shown on your PC, or scan its QR code.';
+        pairStatus.style.display = '';
+        try { pairInput.focus(); } catch {}
+        return;
+      }
       try { localStorage.setItem(HOST_KEY, host); } catch {}
-      try { localStorage.setItem(TOKEN_KEY, entered); } catch {}
+      storePairKey(enteredKey);
       pairHost = host;
-      pairToken = entered;
+      pairToken = enteredKey;
       hidePairing();
       connect();
     }
@@ -2150,34 +2267,9 @@
 
       const reconnecting = connectionState === 'offline' || connectionState === 'disconnected';
       setConnectionState('connecting', reconnecting ? 'Reconnecting' : 'Connecting…');
-      // A browser reports an HTTP 401/403 WebSocket upgrade rejection only as
-      // generic close code 1006. Ask the same-origin server first so a stale
-      // token can produce an actionable "Pairing expired" state instead of
-      // incorrectly blaming the network.
-      if (location.host) {
-        try {
-          const response = await fetch(`/pair-check?t=${encodeURIComponent(pairToken)}`, {
-            cache: 'no-store',
-            signal: AbortSignal.timeout(5000)
-          });
-          if (attempt !== connectionAttempt || generation !== socketGeneration) return;
-          if (response.status === 401 || response.status === 403) {
-            try { localStorage.removeItem(TOKEN_KEY); } catch {}
-            pairToken = '';
-            forgetLastKnownState();
-            setConnectionState('expired', 'Pairing expired');
-            showPairing('Pairing expired. Enter the current pairing code from the desktop app.');
-            return;
-          }
-          if (!response.ok) throw new Error(`Pair check failed: ${response.status}`);
-        } catch {
-          if (attempt !== connectionAttempt || generation !== socketGeneration) return;
-          setConnectionState('offline', 'PC unavailable');
-          scheduleReconnect();
-          return;
-        }
-      }
-
+      // The upgrade carries no secret. The PC sends a one-time challenge and
+      // the phone answers with HMAC(phoneKey, nonce); a wrong key closes the
+      // socket with 1008, which shows "Pairing expired" below.
       if (!host || !isValidHost(host)) {
         showPairing('Enter a valid PC address (host:port) and pairing code.');
         return;
@@ -2186,12 +2278,13 @@
       const previous = ws;
       let socket;
       try {
-        socket = new WebSocket(`${proto}//${host}/?t=${encodeURIComponent(pairToken)}`);
+        socket = new WebSocket(`${proto}//${host}/`);
       } catch {
         showPairing('Invalid PC address. Enter host:port and pairing code.');
         return;
       }
       ws = socket;
+      socketAuthenticated = false;
       if (previous && previous.readyState < WebSocket.CLOSING) {
         try { previous.close(); } catch {}
       }
@@ -2205,26 +2298,42 @@
         protocolIncompatible = false;
         if (helloWatchdog) clearTimeout(helloWatchdog);
         helloWatchdog = setTimeout(() => { helloWatchdog = null; if (!desktopHello) refreshPcLabel(); }, 3000);
+        socketAuthenticated = false;
         setConnectionState('connected', 'Connected — waiting for current PC state…');
-        nmCatalogueRefreshing = true;
-        if (nmGridVisible) renderNightModeGrid();
-        // Request the canonical Night Mode catalogue once for this socket generation.
-        if (catalogueRequestedGeneration !== generation) {
-          catalogueRequestedGeneration = generation;
-          send({ action: 'getNightModes' });
-        }
       };
 
       socket.onmessage = (e) => {
         if (ws !== socket || generation !== socketGeneration) return;
-        try { handleUpdate(JSON.parse(e.data), generation); } catch {}
+        let data = null;
+        try { data = JSON.parse(e.data); } catch { return; }
+        if (data && data.type === 'challenge') {
+          // Answer once per socket; the key itself never leaves the phone.
+          if (socketAuthenticated || typeof data.nonce !== 'string' || !/^[0-9a-f]{64}$/.test(data.nonce) || !pairToken) return;
+          try { socket.send(JSON.stringify({ type: 'auth', proof: loAuthProof(pairToken, data.nonce) })); } catch {}
+          return;
+        }
+        if (data && data.type === 'hello' && !socketAuthenticated) {
+          // The PC only says hello after it accepted the answer.
+          socketAuthenticated = true;
+          try { handleUpdate(data, generation); } catch {}
+          nmCatalogueRefreshing = true;
+          if (nmGridVisible) renderNightModeGrid();
+          // Request the canonical Night Mode catalogue once for this socket generation.
+          if (catalogueRequestedGeneration !== generation) {
+            catalogueRequestedGeneration = generation;
+            send({ action: 'getNightModes' });
+          }
+          return;
+        }
+        try { handleUpdate(data, generation); } catch {}
       };
 
       socket.onclose = (e) => {
         if (ws !== socket || generation !== socketGeneration) return;
         // 1008 = policy violation / bad token, 1011 = server error, 1006 = abnormal close.
+        socketAuthenticated = false;
         if (e.code === 1008) {
-          try { localStorage.removeItem(TOKEN_KEY); } catch {}
+          forgetPairKey();
           pairToken = '';
           forgetLastKnownState();
           setConnectionState('expired', 'Pairing expired');
@@ -2250,7 +2359,9 @@
       reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, 3000);
     }
     function send(data) {
-      if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+      // Before the PC accepts the challenge answer, any other frame would be
+      // read as a wrong answer and end the pairing.
+      if (!ws || ws.readyState !== WebSocket.OPEN || !socketAuthenticated) return false;
       let outbound = data;
       if (data && typeof data === 'object') {
         const incompatible = (typeof protocolIncompatible !== 'undefined' && protocolIncompatible) || isIncompatibleProtocol();
@@ -2353,7 +2464,7 @@
         return;
       }
       if (data.type === 'pairing-revoked') {
-        try { localStorage.removeItem(TOKEN_KEY); } catch {}
+        forgetPairKey();
         pairToken = '';
         forgetLastKnownState();
         setConnectionState('expired', 'Pairing expired');

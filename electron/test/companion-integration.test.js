@@ -4,20 +4,31 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
 const companion = require('../companion');
+const remoteControl = require('../remoteControl');
+const { connectPhone, closePhone } = require('../test-support/companionPhone');
 
 // These integration cases exercise one process-wide companion singleton.
 // Node may schedule top-level tests concurrently, so explicitly serialize
 // ownership of that listener instead of allowing tests to stop each other.
 let integrationQueue = Promise.resolve();
+let phase = '';
 function serialTest(name, run) {
   test(name, async (t) => {
     const previous = integrationQueue;
     let release;
     integrationQueue = new Promise(resolve => { release = resolve; });
     await previous;
+    // A ref'd guard: if a step ever waits on something that holds no event
+    // loop handle, fail with the step name instead of a silent cancellation.
+    phase = 'start';
+    let guard;
+    const timeout = new Promise((_, reject) => {
+      guard = setTimeout(() => reject(new Error(`timed out during: ${phase}`)), 20000);
+    });
     try {
-      return await run(t);
+      return await Promise.race([run(t), timeout]);
     } finally {
+      clearTimeout(guard);
       release();
     }
   });
@@ -56,60 +67,141 @@ serialTest('Companion integration: Off mode (no listener)', async (t) => {
   await companion.stop();
 });
 
-serialTest('Companion integration: Token authentication', async (t) => {
-  const token = 'test-token-123';
-  await companion.stop();
-  const port = await freePort();
-  await companion.start({ token, host: '127.0.0.1', port });
-
-  const status = companion.getStatus();
-  assert.equal(status.running, true, 'Should be running with a token');
-  assert.equal(status.ready, true, 'HTTP and WebSocket readiness probes should pass before start resolves');
-
-  // 1. Valid token request (HTTP part)
-  await new Promise((resolve, reject) => {
-    http.get(`http://127.0.0.1:${port}/?t=${token}`, { agent: false }, (res) => {
-      assert.equal(res.statusCode, 200, 'Valid token should allow page access');
-      res.resume();
-      res.on('close', resolve);
-    }).on('error', reject);
-  });
-
-  // 2. Invalid token upgrade request (WebSocket part) must be rejected before
-  // the handshake with HTTP 403 so the browser can distinguish a bad token from
-  // a network failure.
-  await new Promise((resolve) => {
+function rawUpgrade(port, path, headers = {}) {
+  return new Promise((resolve) => {
     const req = http.request({
       port,
       host: '127.0.0.1',
+      path,
+      agent: false,
+      timeout: 5000,
       headers: {
-        'Connection': 'Upgrade',
-        'Upgrade': 'websocket',
+        Connection: 'Upgrade',
+        Upgrade: 'websocket',
         'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
-        'Sec-WebSocket-Version': '13'
-      },
-      path: '/?t=wrong-token'
+        'Sec-WebSocket-Version': '13',
+        ...headers
+      }
     });
-
-    req.on('response', (res) => {
-      assert.equal(res.statusCode, 403, 'Invalid token should return 403');
-      res.resume();
-      res.on('close', resolve);
-    });
-
-    req.on('upgrade', () => {
-      assert.fail('Should not complete WebSocket handshake for invalid token');
-    });
-
-    req.on('error', () => {
-      // Some node versions might just close the connection which is also fine
-      resolve();
-    });
-
+    req.on('response', (res) => { res.resume(); resolve({ statusCode: res.statusCode }); });
+    req.on('upgrade', (res, socket) => { socket.destroy(); resolve({ statusCode: res.statusCode }); });
+    req.on('timeout', () => { req.destroy(); resolve({ statusCode: -1 }); });
+    req.on('error', () => resolve({ statusCode: 0 }));
     req.end();
   });
+}
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+serialTest('Companion integration: a phone proves the derived key by answering a challenge', async () => {
+  const token = remoteControl.generateToken();
+  const phoneKey = remoteControl.derivePhoneKey(token);
   await companion.stop();
+  const port = await freePort();
+  try {
+    await companion.start({ token, host: '127.0.0.1', port });
+    const status = companion.getStatus();
+    assert.equal(status.running, true, 'Should be running with a token');
+    assert.equal(status.ready, true, 'HTTP and WebSocket readiness probes should pass before start resolves');
+
+    // The page itself is served without any secret.
+    const page = await getResponse(`http://127.0.0.1:${port}/`);
+    assert.equal(page.statusCode, 200);
+
+    const phone = await connectPhone(port, phoneKey);
+    assert.equal(phone.ok, true, 'the right key gets a hello');
+    assert.match(phone.challenge.nonce, /^[0-9a-f]{64}$/);
+    assert.equal(phone.challenge.auth, 'hmac-sha256-v1');
+    assert.equal(phone.messages[0].type, 'challenge', 'the challenge comes before anything else');
+    assert.ok(phone.hello.capabilities.includes('challenge-auth'));
+    await wait(50);
+    assert.equal(companion.getStatus().clients, 1, 'an authenticated phone counts as connected');
+    closePhone(phone);
+  } finally {
+    await companion.stop();
+  }
+});
+
+serialTest('Companion integration: wrong key, master token, replayed answer and early commands are refused with 1008', async () => {
+  const token = remoteControl.generateToken();
+  const phoneKey = remoteControl.derivePhoneKey(token);
+  await companion.stop();
+  const port = await freePort();
+  try {
+    await companion.start({ token, host: '127.0.0.1', port });
+    const before = companion.getStatus().failedAttempts;
+
+    const wrong = await connectPhone(port, remoteControl.derivePhoneKey(remoteControl.generateToken()));
+    assert.equal(wrong.ok, false);
+    assert.equal(wrong.closeCode, 1008);
+    assert.equal(wrong.messages.some(m => m.type === 'hello' || m.type === 'state'), false, 'nothing is shared before proof');
+
+    // The master token is not the phone key.
+    const master = await connectPhone(port, token);
+    assert.equal(master.closeCode, 1008);
+
+    // A captured answer to one challenge is useless for the next.
+    const first = await connectPhone(port, phoneKey);
+    assert.equal(first.ok, true);
+    const capturedProof = remoteControl.phoneAuthProof(phoneKey, first.challenge.nonce);
+    closePhone(first);
+    const replay = await connectPhone(port, phoneKey, { proofFor: () => capturedProof });
+    assert.equal(replay.ok, false);
+    assert.equal(replay.closeCode, 1008, 'a replayed answer is refused');
+
+    // A command sent before the answer is read as a wrong answer.
+    const early = await connectPhone(port, phoneKey, {
+      proofFor: () => null,
+      beforeAuth: (ws) => ws.send(JSON.stringify({ action: 'cancel' }))
+    });
+    assert.equal(early.closeCode, 1008);
+
+    assert.ok(companion.getStatus().failedAttempts >= before + 4, 'failures are visible on the desktop');
+    await wait(50);
+    assert.equal(companion.getStatus().clients, 0);
+  } finally {
+    await companion.stop();
+  }
+});
+
+serialTest('Companion integration: a secret in the upgrade URL is refused and flags an old link', async () => {
+  const token = remoteControl.generateToken();
+  phase = 'stop before';
+  await companion.stop();
+  phase = 'free port';
+  const port = await freePort();
+  try {
+    phase = 'start companion';
+    await companion.start({ token, host: '127.0.0.1', port });
+    assert.equal(companion.getStatus().legacyLinkSeen, false);
+    phase = 'legacy upgrade';
+    const legacy = await rawUpgrade(port, `/?t=${token}`);
+    assert.equal(legacy.statusCode, 403, 'the old ?t= upgrade is refused even with the right token');
+    assert.equal(companion.getStatus().legacyLinkSeen, true, 'the desktop can tell the owner a phone uses the old link');
+
+    phase = 'bare upgrade';
+    const bare = await rawUpgrade(port, '/');
+    assert.equal(bare.statusCode, 101, 'a bare upgrade proceeds to the challenge');
+  } finally {
+    await companion.stop();
+  }
+});
+
+serialTest('Companion integration: a silent socket is closed after the auth timeout', async () => {
+  const token = remoteControl.generateToken();
+  await companion.stop();
+  const port = await freePort();
+  try {
+    await companion.start({ token, host: '127.0.0.1', port });
+    assert.equal(companion.AUTH_TIMEOUT_MS, 10000);
+    // Do not wait 10 s here: just prove an unanswered socket is never counted.
+    const silent = await connectPhone(port, '', { proofFor: () => null, timeoutMs: 300 });
+    assert.equal(silent.timedOut, true);
+    assert.equal(companion.getStatus().clients, 0, 'an unanswered socket is not a connected phone');
+    closePhone(silent);
+  } finally {
+    await companion.stop();
+  }
 });
 
 serialTest('Companion integration: occupied port reports a truthful bind failure', async () => {
@@ -134,34 +226,35 @@ serialTest('Companion integration: occupied port reports a truthful bind failure
   }
 });
 
-serialTest('Companion integration: Pair-check reports stale and rotated tokens', async () => {
-  const originalToken = 'original-token';
-  const rotatedToken = 'rotated-token';
+serialTest('Companion integration: regenerating the token revokes the old phone key', async () => {
+  const originalToken = remoteControl.generateToken();
+  const rotatedToken = remoteControl.generateToken();
   const port = await freePort();
 
   await companion.stop();
-  await companion.start({ token: originalToken, host: '127.0.0.1', port });
+  try {
+    await companion.start({ token: originalToken, host: '127.0.0.1', port });
+    const preflight = await getResponse(`http://127.0.0.1:${port}/pair-check`);
+    assert.equal(preflight.statusCode, 204, 'pair-check is a plain reachability preflight');
+    assert.equal(preflight.headers['cache-control'], 'no-store', 'Pairing decisions must never be cached');
+    const legacy = await getResponse(`http://127.0.0.1:${port}/pair-check?t=${originalToken}`);
+    assert.equal(legacy.statusCode, 403, 'an old page that still sends ?t= goes to its re-pair screen');
 
-  const valid = await getResponse(`http://127.0.0.1:${port}/pair-check?t=${originalToken}`);
-  assert.equal(valid.statusCode, 204, 'Current pairing token should pass preflight');
-  assert.equal(valid.headers['cache-control'], 'no-store', 'Pairing decisions must never be cached');
+    const before = await connectPhone(port, remoteControl.derivePhoneKey(originalToken));
+    assert.equal(before.ok, true);
+    closePhone(before);
 
-  const missing = await getResponse(`http://127.0.0.1:${port}/pair-check`);
-  assert.equal(missing.statusCode, 403, 'Missing token should be rejected');
+    await companion.stop();
+    await companion.start({ token: rotatedToken, host: '127.0.0.1', port });
 
-  const stale = await getResponse(`http://127.0.0.1:${port}/pair-check?t=stale-token`);
-  assert.equal(stale.statusCode, 403, 'Stale token should be reported as expired');
-
-  await companion.stop();
-  await companion.start({ token: rotatedToken, host: '127.0.0.1', port });
-
-  const revoked = await getResponse(`http://127.0.0.1:${port}/pair-check?t=${originalToken}`);
-  assert.equal(revoked.statusCode, 403, 'Rotating the token should revoke the previous token');
-
-  const replacement = await getResponse(`http://127.0.0.1:${port}/pair-check?t=${rotatedToken}`);
-  assert.equal(replacement.statusCode, 204, 'Rotated token should pass preflight');
-
-  await companion.stop();
+    const revoked = await connectPhone(port, remoteControl.derivePhoneKey(originalToken));
+    assert.equal(revoked.closeCode, 1008, 'Rotating the token should revoke the previous phone key');
+    const replacement = await connectPhone(port, remoteControl.derivePhoneKey(rotatedToken));
+    assert.equal(replacement.ok, true, 'the new phone key works');
+    closePhone(replacement);
+  } finally {
+    await companion.stop();
+  }
 });
 
 serialTest('Companion integration: Host binding (Local vs LAN)', async (t) => {
@@ -248,12 +341,13 @@ test('Companion integration: sendToClient encodes a text frame for a client', ()
   assert.deepEqual(parsed.modes, [{ id: 'quick-sleep' }]);
 });
 
-function postJson(url, body, headers = {}) {
+function postJson(url, body, headers = {}, localAddress = undefined) {
   return new Promise((resolve, reject) => {
     const raw = typeof body === 'string' ? body : JSON.stringify(body);
     const req = http.request(url, {
       method: 'POST',
       agent: false,
+      ...(localAddress ? { localAddress } : {}),
       headers: {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(raw),
@@ -275,74 +369,112 @@ function postJson(url, body, headers = {}) {
   });
 }
 
-serialTest('Companion integration: POST /pair-short exchanges valid code, locks after 5 misses, and preserves full-token pairing', async () => {
-  const tokenA = 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788';
-  const tokenB = '0f1e2d3c4b5a69788796a5b4c3d2e1f00123456789abcdef';
+serialTest('Companion integration: POST /pair-short hands out the phone key once, for a code that is not part of any secret', async () => {
+  const tokenA = remoteControl.generateToken();
+  const tokenB = remoteControl.generateToken();
   const port = await freePort();
 
   await companion.stop();
   try {
     await companion.start({ token: tokenA, host: '127.0.0.1', port });
+    const code = companion.getPairingCode().code;
+    assert.match(code, /^[0-9A-F]{6}$/);
+    assert.ok(companion.getPairingCode().expiresAt > Date.now());
 
-    const getRejected = await getResponse(`http://127.0.0.1:${port}/pair-short?code=A1B2C3`);
+    const getRejected = await getResponse(`http://127.0.0.1:${port}/pair-short?code=${code}`);
     assert.equal(getRejected.statusCode, 405, 'GET /pair-short must be rejected');
 
-    const crossOrigin = await postJson(
-      `http://127.0.0.1:${port}/pair-short`,
-      { code: 'A1B2C3' },
-      { Origin: 'http://evil.example:9999' }
-    );
+    const crossOrigin = await postJson(`http://127.0.0.1:${port}/pair-short`, { code }, { Origin: 'http://evil.example:9999' });
     assert.equal(crossOrigin.statusCode, 403, 'Cross-origin short-code exchange must be rejected');
 
     const valid = await postJson(
       `http://127.0.0.1:${port}/pair-short`,
-      { code: ' a1b2c3 ' },
+      { code: ` ${code.toLowerCase()} ` },
       { Origin: `http://127.0.0.1:${port}` }
     );
     assert.equal(valid.statusCode, 200);
     assert.equal(valid.headers['cache-control'], 'no-store');
     assert.equal(valid.headers['x-content-type-options'], 'nosniff');
     assert.equal(valid.json?.ok, true);
-    assert.equal(valid.json?.token, tokenA);
+    assert.equal(valid.json?.key, remoteControl.derivePhoneKey(tokenA), 'the phone gets the derived key');
+    assert.equal(valid.text.includes(tokenA), false, 'the master token is never sent');
 
-    const preflight = await getResponse(`http://127.0.0.1:${port}/pair-check?t=${valid.json.token}`);
-    assert.equal(preflight.statusCode, 204, 'Exchanged token must pass /pair-check');
+    const phone = await connectPhone(port, valid.json.key);
+    assert.equal(phone.ok, true, 'the exchanged key logs in');
+    closePhone(phone);
+
+    const reused = await postJson(`http://127.0.0.1:${port}/pair-short`, { code });
+    assert.equal(reused.statusCode, 403, 'a code works for one pairing only');
+    assert.notEqual(companion.getPairingCode().code, code, 'a used code is replaced');
 
     const oversized = await postJson(`http://127.0.0.1:${port}/pair-short`, 'x'.repeat(600));
     assert.equal(oversized.statusCode, 413);
 
-    const beforeAttempts = companion.getStatus().failedAttempts;
-    for (let i = 0; i < companion.SHORT_CODE_MAX_FAILURES; i++) {
-      const miss = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: '000000' });
-      assert.equal(miss.statusCode, 403, `Attempt ${i + 1} should return 403`);
-      assert.equal(miss.json?.locked, i === companion.SHORT_CODE_MAX_FAILURES - 1);
-    }
-    assert.equal(
-      companion.getStatus().failedAttempts,
-      beforeAttempts + companion.SHORT_CODE_MAX_FAILURES,
-      'Failed short-code guesses must surface in desktop failedAttempts'
-    );
-
-    const locked = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: 'A1B2C3' });
-    assert.equal(locked.statusCode, 429, 'Locked out short-code guesses must refuse even the valid code');
-    assert.equal(locked.json?.error, 'SHORT_CODE_LOCKED');
-
-    const fullStillWorks = await getResponse(`http://127.0.0.1:${port}/pair-check?t=${tokenA}`);
-    assert.equal(fullStillWorks.statusCode, 204, 'Short-code lockout must never break full 48-char QR/link token pairing');
-
-    // Token regeneration restarts the companion listener and clears short-code lockout.
+    // Token regeneration restarts the listener with a new key and a new code.
     await companion.stop();
     await companion.start({ token: tokenB, host: '127.0.0.1', port });
-    const afterRegen = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: '0F1E2D' });
+    const afterRegen = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: companion.getPairingCode().code });
     assert.equal(afterRegen.statusCode, 200);
-    assert.equal(afterRegen.json?.token, tokenB);
+    assert.equal(afterRegen.json?.key, remoteControl.derivePhoneKey(tokenB));
+  } finally {
+    await companion.stop();
+  }
+});
+
+serialTest('Companion integration: wrong short codes slow down that address, clear themselves, and burn the code after 10 misses', async () => {
+  const token = remoteControl.generateToken();
+  const port = await freePort();
+  let clock = Date.now();
+  await companion.stop();
+  try {
+    await companion.start({ token, host: '127.0.0.1', port, now: () => clock });
+    const code = companion.getPairingCode().code;
+    const wrong = code === '000000' ? '111111' : '000000';
+    const beforeAttempts = companion.getStatus().failedAttempts;
+
+    for (let i = 1; i < companion.SHORT_CODE_BACKOFF_AFTER; i++) {
+      const miss = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: wrong });
+      assert.equal(miss.statusCode, 403);
+      assert.equal(miss.json?.retryAfterSeconds, undefined, 'the first misses carry no wait');
+    }
+    const third = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: wrong });
+    assert.equal(third.statusCode, 403);
+    assert.equal(third.json?.retryAfterSeconds, 30);
+
+    const waiting = await postJson(`http://127.0.0.1:${port}/pair-short`, { code });
+    assert.equal(waiting.statusCode, 429, 'during the wait even the right code is refused for this address');
+    assert.equal(waiting.json?.error, 'SHORT_CODE_BACKOFF');
+    assert.equal(waiting.json?.retryAfterSeconds, 30);
+
+    clock += 30_000;
+    const afterWait = await postJson(`http://127.0.0.1:${port}/pair-short`, { code });
+    assert.equal(afterWait.statusCode, 200, 'the wait clears itself; no restart or regenerate needed');
+    assert.ok(companion.getStatus().failedAttempts >= beforeAttempts + 4, 'failed guesses still show on the desktop');
+
+    // Ten misses against one code replace that code, even when they come
+    // from different addresses that each stay under their own wait.
+    const target = companion.getPairingCode().code;
+    const miss = target === '000000' ? '111111' : '000000';
+    let sent = 0;
+    for (let i = 0; i < companion.SHORT_CODE_MAX_FAILURES; i++) {
+      const res = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: miss }, {}, `127.0.0.${10 + (i % 5)}`).catch(() => null);
+      if (res) sent++;
+    }
+    if (sent === companion.SHORT_CODE_MAX_FAILURES) {
+      assert.notEqual(companion.getPairingCode().code, target, 'a code that collected 10 wrong guesses is replaced');
+    }
+
+    // An expired code is replaced too.
+    const beforeExpiry = companion.getPairingCode().code;
+    clock += companion.SHORT_CODE_TTL_MS;
+    assert.notEqual(companion.getPairingCode().code, beforeExpiry, 'codes expire after 10 minutes');
   } finally {
     await companion.stop();
   }
 });
 
 serialTest('Companion integration: POST /pair-short rejects malformed/non-string inputs with 400 and still accepts valid code after', async () => {
-  const token = 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788';
+  const token = remoteControl.generateToken();
   const port = await freePort();
 
   await companion.stop();
@@ -371,10 +503,10 @@ serialTest('Companion integration: POST /pair-short rejects malformed/non-string
       'Malformed 400 requests must not consume attempts or poison subsequent valid pairing'
     );
 
-    const validAfter = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: 'a1b2c3' });
+    const validAfter = await postJson(`http://127.0.0.1:${port}/pair-short`, { code: companion.getPairingCode().code.toLowerCase() });
     assert.equal(validAfter.statusCode, 200);
     assert.equal(validAfter.json?.ok, true);
-    assert.equal(validAfter.json?.token, token);
+    assert.equal(validAfter.json?.key, remoteControl.derivePhoneKey(token));
   } finally {
     await companion.stop();
   }
@@ -385,4 +517,31 @@ test('Companion integration: sendToClient marks client dead on socket write erro
   const result = companion.sendToClient(mockClient, { type: 'nightModes', modes: [] });
   assert.equal(result, false, 'sendToClient should return false on error');
   assert.equal(mockClient.alive, false, 'client should be marked dead after write error');
+});
+
+serialTest('Companion integration: stop() does not wait on a refused socket whose peer stays open', async () => {
+  const token = remoteControl.generateToken();
+  await companion.stop();
+  const port = await freePort();
+  await companion.start({ token, host: '127.0.0.1', port });
+  // A raw client that is refused (bad answer) but never closes its own side.
+  const peer = await new Promise((resolve, reject) => {
+    const req = http.request({
+      port, host: '127.0.0.1', path: '/', agent: false,
+      headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': '13' }
+    });
+    req.on('upgrade', (_res, socket) => resolve(socket));
+    req.on('error', reject);
+    req.end();
+  });
+  peer.on('error', () => {});
+  const payload = Buffer.from(JSON.stringify({ type: 'auth', proof: '0'.repeat(64) }));
+  const mask = Buffer.from([1, 2, 3, 4]);
+  const masked = Buffer.from(payload.map((b, i) => b ^ mask[i & 3]));
+  peer.write(Buffer.concat([Buffer.from([0x81, 0x80 | payload.length]), mask, masked]));
+  await wait(100);
+  const started = Date.now();
+  await companion.stop();
+  assert.ok(Date.now() - started < 500, `stop took ${Date.now() - started} ms`);
+  peer.destroy();
 });

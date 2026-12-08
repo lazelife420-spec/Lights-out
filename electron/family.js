@@ -12,13 +12,22 @@ const DISCOVERY_PORT = 58733;
 const COMMAND_PORT = 58734;
 const BROADCAST_INTERVAL = 10000; // 10s beacon
 const FAMILY_MAGIC = 'LIGHTSOUT_FAMILY_V1';
-const TOKEN_HEADER = 'x-lightsout-token';
+// Commands must be signed with the family key (HMAC over timestamp, nonce
+// and body; see remoteControl.signFamilyCommand). A raw secret in a header or
+// body is never accepted: it would be replayable by anyone who saw it once.
+const COMMAND_MAX_SKEW_MS = 60 * 1000;
+const NONCE_CACHE_MAX = 2048;
+const FAILURE_BACKOFF_AFTER = 5;
+const FAILURE_WINDOW_MS = 10 * 60 * 1000;
+const FAILURE_BACKOFF_MS = 60 * 1000;
 const MAX_KNOWN_PEERS = 64;
 const LOCAL_IP_CACHE_MS = 5000;
 
 let discoverySocket = null;
 let beaconTimer = null;
-let localToken = ''; // pairing secret; required on every inbound/outbound command
+let familyKey = ''; // derived from the master pairing secret; signs every command
+const seenNonces = new Map(); // nonce -> expiresAt
+const commandFailures = new Map(); // address -> { failures, firstAt, blockedUntil }
 let cachedLocalIps = [];
 let cachedLocalIpsAt = 0;
 const emitter = new EventEmitter();
@@ -161,7 +170,7 @@ function sendRemoteCommand(peerIp, command, payload = {}) {
       port: COMMAND_PORT, // Family command port (separate from PWA)
       path: '/command',
       method: 'POST',
-      // Never send this PC's own token: it is the PHONE pairing secret, and a
+      // Never send this PC's own key or a signature made with it: a
       // peer is only "known" because it broadcast an unauthenticated beacon.
       // Sending it would hand phone-level control of this PC to any LAN device
       // that announces itself. PC-to-PC pairing does not exist yet.
@@ -235,7 +244,8 @@ function reject(res, httpStatus, error, code) {
 }
 
 // onCommand receives ONLY sanitized, validated commands. The handler enforces
-// the pairing token and command validation before anything is dispatched.
+// the signature, freshness, replay and command checks before anything is
+// dispatched.
 // onCommand must return a truthful outcome object ({success, code, error,
 // httpStatus}); a falsy return is reported as success for backward compat.
 function startCommandServer(onCommand, bindHost = '0.0.0.0') {
@@ -257,15 +267,26 @@ function startCommandServer(onCommand, bindHost = '0.0.0.0') {
     req.on('end', () => {
       if (tooBig) return;
 
-      // 1. Authenticate: pairing token must match (header or body).
+      // 1. Authenticate: signed with the family key, fresh, never seen before.
+      const address = String(req.socket && req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+      const at = Date.now();
+      if (isAddressBlocked(address, at)) return reject(res, 429, 'too many failed attempts', 'BACKOFF');
+      const verdict = remoteControl.verifyFamilyCommand(familyKey, req.headers, body, {
+        now: at,
+        maxSkewMs: COMMAND_MAX_SKEW_MS,
+        seenNonce: (nonce) => nonceSeen(nonce, at)
+      });
+      if (!verdict.ok) {
+        recordCommandFailure(address, at);
+        return reject(res, 401, 'unauthorized', verdict.error.toUpperCase());
+      }
+      rememberNonce(verdict.nonce, at);
+      commandFailures.delete(address);
+
       let parsed;
       try { parsed = JSON.parse(body); } catch { return reject(res, 400, 'invalid json'); }
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         return reject(res, 400, 'invalid json');
-      }
-      const provided = req.headers[TOKEN_HEADER] || parsed.token;
-      if (!remoteControl.tokensMatch(provided, localToken)) {
-        return reject(res, 401, 'unauthorized');
       }
 
       // 2. Validate + sanitize the command.
@@ -299,6 +320,36 @@ function startCommandServer(onCommand, bindHost = '0.0.0.0') {
   });
 }
 
+function nonceSeen(nonce, at) {
+  const expiresAt = seenNonces.get(nonce);
+  return Boolean(expiresAt && expiresAt > at);
+}
+
+function rememberNonce(nonce, at) {
+  for (const [key, expiresAt] of seenNonces) {
+    if (expiresAt <= at) seenNonces.delete(key);
+  }
+  // Anything older than twice the skew is refused as stale anyway.
+  seenNonces.set(nonce, at + 2 * COMMAND_MAX_SKEW_MS);
+  while (seenNonces.size > NONCE_CACHE_MAX) seenNonces.delete(seenNonces.keys().next().value);
+}
+
+function isAddressBlocked(address, at) {
+  const entry = commandFailures.get(address);
+  return Boolean(entry && entry.blockedUntil > at);
+}
+
+// Failures are counted per address and clear themselves, so one device can't
+// lock out another and nothing needs a restart.
+function recordCommandFailure(address, at) {
+  let entry = commandFailures.get(address);
+  if (!entry || at - entry.firstAt > FAILURE_WINDOW_MS) entry = { failures: 0, firstAt: at, blockedUntil: 0 };
+  entry.failures += 1;
+  if (entry.failures >= FAILURE_BACKOFF_AFTER) entry.blockedUntil = at + FAILURE_BACKOFF_MS;
+  commandFailures.set(address, entry);
+  if (commandFailures.size > 256) commandFailures.delete(commandFailures.keys().next().value);
+}
+
 function stopCommandServer() {
   if (commandServer) {
     try {
@@ -310,12 +361,14 @@ function stopCommandServer() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Lifecycle: nothing binds unless explicitly enabled with a pairing token.
+// Lifecycle: nothing binds unless explicitly enabled with a family key.
 // ─────────────────────────────────────────────────────────────────────────────
 
 function start(opts, onCommand) {
-  if (!opts || !opts.enabled || !opts.token) return false;
-  localToken = String(opts.token);
+  if (!opts || !opts.enabled || !opts.familyKey) return false;
+  familyKey = String(opts.familyKey);
+  seenNonces.clear();
+  commandFailures.clear();
   startDiscovery(opts.peerName);
   startCommandServer(onCommand, opts.bindHost || '127.0.0.1');
   return true;
@@ -325,7 +378,9 @@ function stop() {
   stopDiscovery();
   stopCommandServer();
   knownPeers.clear();
-  localToken = '';
+  familyKey = '';
+  seenNonces.clear();
+  commandFailures.clear();
 }
 
 function isRunning() {
@@ -414,5 +469,7 @@ module.exports = {
   parseDiscoveryBeacon,
   FAMILY_MAGIC,
   MAX_LABEL_LEN,
-  filterAndRankLocalIPs
+  filterAndRankLocalIPs,
+  COMMAND_MAX_SKEW_MS,
+  FAILURE_BACKOFF_AFTER
 };

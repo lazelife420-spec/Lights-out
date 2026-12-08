@@ -28,7 +28,6 @@
     installs as an update over 11.2.0.
   - A proposal for separate phone, short-code and family pairing secrets:
     [docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md](docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md).
-    Not implemented.
 
 - Schedule, calendar import: the Google and Outlook setup now says what each
   connection can really do. A Google API key reads only a publicly shared
@@ -70,6 +69,33 @@
   desktop. In New routine, a long option label wraps beside its radio button
   instead of dropping under it. Days outside the month in the calendar are
   readable (4.6:1 contrast).
+
+- Secure phone pairing (audit M2 and L1). The pairing secret no longer
+  travels over the network:
+  - The saved pairing token is now a master secret that never leaves the PC.
+    The phone gets its own key derived from it, and family PC-to-PC commands
+    use a second derived key. Regenerate still replaces everything at once.
+  - The phone proves it holds its key by answering a one-time challenge from
+    the PC. The key is not in the page address, the connection request or
+    the browser history, and a recorded login cannot be replayed.
+  - The QR code and link carry the phone key after `#`, which a browser and
+    the Android app never send over the network. The master token is in no
+    link.
+  - The 6-character code is its own random code. It works for one phone,
+    for 10 minutes, and is replaced after 10 wrong guesses. Wrong guesses
+    make only that device wait (30 seconds, doubling up to 5 minutes), so one
+    device on the network can no longer block pairing for everyone until a
+    restart.
+  - Family commands must be signed, less than a minute old and never seen
+    before; failures make the sending address wait.
+  - Already-paired phones keep working: the page turns the old saved token
+    into the new key on the phone the next time it opens. If a phone keeps
+    opening an old `?t=` link (an older Android app or an old QR photo),
+    Phone Companion says so and suggests updating the app or pressing
+    Regenerate.
+  - Android: the app reads the key from the `#k=` part of a scanned link,
+    keeps the derived key instead of the raw token, and hides both forms in
+    debug logs.
 
 - Android (standalone app, separate release train): the phone uses the same
   names as the desktop. The **Tonight** tab is now **Timer**, its heading is
