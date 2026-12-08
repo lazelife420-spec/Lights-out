@@ -67,7 +67,12 @@ function renderUpdaterStatus(result) {
     text = 'Checking for updates...';
   } else if (result && result.error) {
     state = 'error';
-    text = result.code ? `Couldn't check for updates (${result.code})` : "Couldn't check for updates";
+    // Plain words for the two codes main returns; any other code stays visible.
+    const plain = {
+      RELEASE_DISCOVERY_FAILED: "Couldn't reach the update server. Check your internet, then try again.",
+      UNTRUSTED_TRUTH_HOST: "Couldn't check for updates: the update record came from an unexpected address. Nothing was downloaded.",
+    }[result.code];
+    text = plain || (result.code ? `Couldn't check for updates (${result.code})` : "Couldn't check for updates");
   } else if (result && result.available) {
     state = 'available';
     text = `Update available: v${result.latestVersion}`;

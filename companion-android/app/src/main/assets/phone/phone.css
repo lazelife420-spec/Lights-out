@@ -625,6 +625,14 @@ footer {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
+/* Plan from the phone's next alarm */
+.alarm-plan { margin: 0 0 14px; padding: 12px 14px; border: 1px solid rgba(155, 147, 214, 0.35); border-radius: 14px; background: rgba(155, 147, 214, 0.07); }
+.alarm-plan p { margin: 0 0 10px; font-size: 0.95rem; line-height: 1.4; }
+.alarm-plan-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.alarm-plan-row label { font-size: 0.85rem; opacity: 0.8; }
+.alarm-plan-row select { min-height: 40px; }
+.alarm-plan-row button { margin-left: auto; min-height: 40px; }
+
 /* One tap (v11.8): the first thing on the Timer page. */
 .one-tap-card { margin: 0 0 14px; }
 .one-tap-card[hidden] { display: none; }

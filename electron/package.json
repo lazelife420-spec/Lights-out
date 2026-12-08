@@ -131,6 +131,8 @@
       "renderer-house-modes.js",
       "renderer-one-tap.js",
       "one-tap.css",
+      "renderer-page-jump.js",
+      "page-jump.css",
       "renderer-logo.js",
       "logo.css",
       "liveLogo.js",

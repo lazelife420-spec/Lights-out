@@ -4128,15 +4128,15 @@ check('P12 Night Modes: page head, tiers, scenes, truthful detail, states and My
   const head = panel.slice(0, panel.indexOf('</header>'));
   assert(head.includes('id="btn-save-current-profile"'), 'the save button lives in the page head');
   assert(!/nm-library-title/.test(head), 'the page title carries no nm-library-title class');
-  // UI-R3 Fire 08: My Modes sits in the library flow, Ready < My Modes <
-  // Not available yet, all inside .nm-tiers (the opening tag is unchanged).
+  // Screen map (2026-12-08): My Modes sits in the library flow, My Modes <
+  // Presets < Not available yet, all inside .nm-tiers (the opening tag is unchanged).
   {
     const tiersAt = panel.indexOf('class="nm-tiers"');
     const gridAt = panel.indexOf('id="nm-cards-grid"');
     const mineAt = panel.indexOf('<section class="profiles-section" id="profiles-section">');
     const laterAt = panel.indexOf('id="nm-later-section"');
     const detailAt = panel.indexOf('id="nm-detail-panel"');
-    assert(tiersAt > 0 && tiersAt < gridAt && gridAt < mineAt && mineAt < laterAt && laterAt < detailAt, 'nm-cards-grid < profiles-section < nm-later-section inside .nm-tiers, before the detail');
+    assert(tiersAt > 0 && tiersAt < mineAt && mineAt < gridAt && gridAt < laterAt && laterAt < detailAt, 'profiles-section < nm-cards-grid < nm-later-section inside .nm-tiers, before the detail');
   }
   assertMatch(panel, /id="btn-manage-profiles"[^>]*aria-label="Manage profiles"[^>]*>[\s\S]*?<\/svg>Manage<\/button>/, '#btn-manage-profiles shows the visible text Manage');
   assertMatch(rendererSrc, /if \(profilesSection\) profilesSection\.style\.display = isIdle \? '' : 'none';\s*\n(?:\s*\/\/[^\n]*\n)*\s*if \(els\.btnSaveCurrentProfile\) els\.btnSaveCurrentProfile\.style\.display = isIdle \? '' : 'none';/, 'the save button is idle-gated next to My Modes');
