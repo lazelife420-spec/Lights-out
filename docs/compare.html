@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lights Out compared with timers, smart-home apps and router controls | Proof Foundry</title>
+  <meta name="description" content="What Lights Out does, what other tools do better, and what each costs, with prices checked on a stated date.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06090D">
+  <link rel="canonical" href="https://theprooffoundry.com/lights-out/compare.html">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/lights-out-icon.svg">
+  <style>
+    :root { --bg: #06090d; --panel: #0d1219; --line: #1d2733; --text: #e2ecf5; --muted: #9fb0c2; --accent: #3df5da; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 48px 22px 80px; }
+    .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+    .back:hover { color: var(--accent); }
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 18px 0 18px; }
+    h2 { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 22px; }
+    h3 { margin-top: 28px; font-size: 17px; color: var(--accent); }
+    p, li { color: var(--text); }
+    a { color: var(--accent); }
+    code { font: 0.88em ui-monospace, "Cascadia Code", Consolas, monospace; background: #111924; border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+    .table { overflow-x: auto; margin: 14px 0; border: 1px solid var(--line); border-radius: 12px; }
+    table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+    th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    th { background: var(--panel); color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    li { margin: 6px 0; }
+    footer { margin-top: 56px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">&larr; Lights Out</a>
+    <h1 id="how-lights-out-compares">How Lights Out compares</h1>
+    <p>Lights Out does one evening job on a Windows PC: dim and switch off the lights, pause chosen devices' Wi-Fi, and end in Sleep or Shut down (or no PC action), with a record of what happened each night. Plenty of good tools do parts of that, and some do their part better. This page says which, and what each costs.</p>
+    <p>Prices were checked on <strong>8 December 2026</strong> in US dollars and can change. Links go to the page each price came from.</p>
+    <h2 id="what-lights-out-costs">What Lights Out costs</h2>
+    <p>The core is free. Pro is a planned <strong>$19 one-time</strong> purchase for all your PCs and phones, with no subscription. Everything is free in v11.7.0, and v11.7.0 users keep it through a free founder key. Lights Out needs no account and works without the internet.</p>
+    <h2 id="where-other-tools-are-better">Where other tools are better</h2>
+    <p>Be clear-eyed about these before you choose:</p>
+    <ul><li><strong>Voice control.</strong> Google Home and Alexa start a routine from a spoken "goodnight". Lights Out has no voice assistant.</li><li><strong>Device range.</strong> Home Assistant, SmartThings, Google Home and Alexa work with thousands of devices: locks, thermostats, blinds, TVs. Lights Out controls WiZ, Hue, LIFX and Govee lights, a few routers, and the PC it runs on.</li><li><strong>Running with the PC off.</strong> A Hue Bridge, WiZ bulbs and Tapo plugs keep their schedules with every phone and PC switched off. Lights Out runs on a PC or phone that is awake. Its "Also on the Hue Bridge" option copies simple Hue rules to the bridge; other lights still need Lights Out running.</li><li><strong>Every device on the network.</strong> Router parental controls (eero, Google Wifi, ASUS) cover phones, consoles and TVs with no app on the PC. Lights Out's Wi-Fi Guard asks a supported router (Netgear, ASUS, Hitron) or your own webhook to do the blocking, and has not yet been tried on every router model.</li><li><strong>Monitoring.</strong> Bark and Qustodio look at what children do online. Lights Out does not, and is not meant to.</li><li><strong>Mac and iPhone.</strong> Lights Out is Windows and Android today; a Mac preview is in progress, and there is no iPhone app.</li></ul>
+    <h2 id="where-lights-out-is-different">Where Lights Out is different</h2>
+    <ul><li><strong>The PC is part of the evening.</strong> The countdown ends in Sleep, Shut down or no action, after the lights and Wi-Fi steps, with Cancel available until Windows is asked.</li><li><strong>It keeps a record.</strong> Each night gets a signed record of what ran: lights confirmed off (or not, and which try), Wi-Fi blocked and given back, PC action requested. You can check the signature yourself with <code>ssh-keygen</code>.</li><li><strong>It checks before it says done.</strong> Wi-Fi shows "blocked" only when the router confirms it. Lights get a second try if one does not confirm.</li><li><strong>No account, no subscription.</strong> Nothing is sent to a Lights Out server, because there is none. See <a href="trust.html">What it does to your network and power</a>.</li></ul>
+    <h2 id="prices-of-other-tools">Prices of other tools</h2>
+    <div class="table"><table><thead><tr><th>Tool</th><th>What it does</th><th>Price (checked 8 Dec 2026)</th></tr></thead><tbody><tr><td>Windows <code>shutdown /t</code> and Task Scheduler</td><td>PC shutdown at a time</td><td>Free, built in</td></tr><tr><td><a href="https://www.wisecleaner.com/wise-auto-shutdown.html">Wise Auto Shutdown</a></td><td>PC shutdown timer with reminder and delay</td><td>Free</td></tr><tr><td><a href="https://www.home-assistant.io/cloud/">Home Assistant</a></td><td>Self-hosted home automation</td><td>Free software; <a href="https://www.nabucasa.com/news/2026-01-08-green-pricing-change/">Green hub $199</a>; optional remote access $65 a year</td></tr><tr><td><a href="https://www.techradar.com/home/smart-home/google-home-premium-is-here-to-replace-nest-aware-heres-how-much-it-costs-and-who-gets-it">Google Home Premium</a></td><td>Voice routines; Premium adds cameras and AI features</td><td>Routines free; Premium $100 or $200 a year</td></tr><tr><td>Alexa+</td><td>Voice assistant and routines</td><td>Free with Prime, otherwise $19.99 a month</td></tr><tr><td><a href="https://www.engadget.com/home/smart-home/eero-pro-7-review-paying-to-be-sold-a-subscription-171502767.html">eero Plus</a></td><td>Router parental controls, filters, security</td><td>$100 a year (basic pause and time limits are free)</td></tr><tr><td><a href="https://meetcircle.com/products/circle-parental-controls-device-and-1-year-app-subscription">Circle</a></td><td>Router parental controls box</td><td>$129 with the first year, then about $9.99 a month</td></tr><tr><td><a href="https://www.security.org/parental-controls/qustodio/">Qustodio</a></td><td>Parental controls and monitoring</td><td>Free for 1 device; $54.95 or $99.95 a year</td></tr><tr><td><a href="https://www.security.org/parental-controls/bark/">Bark</a></td><td>Parental monitoring</td><td>$49 or $99 a year</td></tr><tr><td>Lights Out</td><td>Lights, Wi-Fi off-times and PC ending, with a nightly record</td><td>Free core; Pro $19 once (planned)</td></tr></tbody></table></div>
+    <p>Many of these do much more than Lights Out, so a price comparison is only part of the picture. If you already use Home Assistant or a router with parental controls, Lights Out can sit alongside it: point its webhook at your own setup.</p>
+    <h2 id="how-we-checked">How we checked</h2>
+    <p>Prices come from the linked vendor or review pages on the date above. The "better at" list comes from vendor documentation and user reports; see the source notes in the project for the full list. If something here is wrong or out of date, tell us and we will fix the page.</p>
+    <footer>Source of this page: <a href="https://github.com/lazelife420-spec/Lights-out/blob/main/docs/COMPARE.md">docs/COMPARE.md</a>. MIT licensed. Generated from the Markdown so the two never drift.</footer>
+  </main>
+</body>
+</html>

@@ -4,10 +4,23 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..', '..');
-const src = path.join(root, 'docs', 'TRUST.md');
-const out = path.join(root, 'docs', 'trust.html');
-const title = 'What Lights Out does to your network and power | Proof Foundry';
-const desc = 'Every connection Lights Out can make and every power action it can take, checked against the source. No account, no telemetry.';
+// --page compare builds docs/compare.html from docs/COMPARE.md the same way.
+const PAGES = {
+  trust: { md: 'TRUST.md', html: 'trust.html',
+    title: 'What Lights Out does to your network and power | Proof Foundry',
+    desc: 'Every connection Lights Out can make and every power action it can take, checked against the source. No account, no telemetry.' },
+  compare: { md: 'COMPARE.md', html: 'compare.html',
+    title: 'Lights Out compared with timers, smart-home apps and router controls | Proof Foundry',
+    desc: 'What Lights Out does, what other tools do better, and what each costs, with prices checked on a stated date.' }
+};
+const pageArg = process.argv.indexOf('--page');
+const pageName = pageArg > -1 ? process.argv[pageArg + 1] : 'trust';
+if (!PAGES[pageName]) { console.error(`Unknown page: ${pageName}`); process.exit(2); }
+const P = PAGES[pageName];
+const src = path.join(root, 'docs', P.md);
+const out = path.join(root, 'docs', P.html);
+const title = P.title;
+const desc = P.desc;
 const check = process.argv.includes('--check');
 const md = fs.readFileSync(src, 'utf8').split(/\r?\n/);
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -31,7 +44,7 @@ const page = `<!DOCTYPE html>
   <meta name="description" content="${esc(desc)}">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#06090D">
-  <link rel="canonical" href="https://theprooffoundry.com/lights-out/trust.html">
+  <link rel="canonical" href="https://theprooffoundry.com/lights-out/${P.html}">
   <link rel="icon" type="image/svg+xml" href="assets/brand/lights-out-icon.svg">
   <style>
     :root { --bg: #06090d; --panel: #0d1219; --line: #1d2733; --text: #e2ecf5; --muted: #9fb0c2; --accent: #3df5da; }
@@ -59,14 +72,14 @@ const page = `<!DOCTYPE html>
   <main>
     <a class="back" href="./">&larr; Lights Out</a>
     ${html.join('\n    ')}
-    <footer>Source of this page: <a href="https://github.com/lazelife420-spec/Lights-out/blob/main/docs/TRUST.md">docs/TRUST.md</a>. MIT licensed. Generated from the Markdown so the two never drift.</footer>
+    <footer>Source of this page: <a href="https://github.com/lazelife420-spec/Lights-out/blob/main/docs/${P.md}">docs/${P.md}</a>. MIT licensed. Generated from the Markdown so the two never drift.</footer>
   </main>
 </body>
 </html>
 `;
 if (check) {
-  if (fs.readFileSync(out, 'utf8').replace(/\r\n/g, '\n') !== page) { console.error('docs/trust.html is out of date: run node electron/scripts/build-trust-page.js'); process.exit(1); }
-  console.log('docs/trust.html matches docs/TRUST.md');
+  if (fs.readFileSync(out, 'utf8').replace(/\r\n/g, '\n') !== page) { console.error(`docs/${P.html} is out of date: run node electron/scripts/build-trust-page.js${pageName === 'trust' ? '' : ` --page ${pageName}`}`); process.exit(1); }
+  console.log(`docs/${P.html} matches docs/${P.md}`);
 } else {
   fs.writeFileSync(out, page);
 }

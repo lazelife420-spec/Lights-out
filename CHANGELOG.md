@@ -2,6 +2,12 @@
 
 ## Unreleased (after v11.7.0)
 
+- Site: **How it compares** (docs/COMPARE.md, built to docs/compare.html
+  with `node electron/scripts/build-trust-page.js --page compare`). Says first
+  where other tools are better (voice, device range, schedules with the PC
+  off, whole-network router controls, monitoring, Mac/iPhone), then what
+  Lights Out does differently, then other tools' prices with the date they
+  were checked. Linked from the site footer and the sitemap. Not deployed.
 - Phone: the finished-timer notification now reads "Timer finished" and the
   finished screen says "Timer finished." instead of "Lights out. Stars up.";
   the foreground-service description says "phone timers", not "bedtime timers".
