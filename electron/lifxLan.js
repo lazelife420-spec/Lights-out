@@ -1,6 +1,6 @@
 'use strict';
 
-// LIFX LAN protocol (https://lan.developer.lifx.com), spoken as if it were a
+// LIFX LAN protocol (documented at lan.developer.lifx.com), spoken as if it were a
 // WiZ bulb: request(ip, 'getPilot' | 'getSystemConfig' | 'setPilot', params)
 // returns the same shapes wizLights.request does, so the Lights page, light
 // rules, scenes and a run's dim and off reach a LIFX bulb unchanged.

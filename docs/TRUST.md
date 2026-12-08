@@ -51,7 +51,7 @@ armed time. The task never powers anything off itself; disarming removes it.
 
 | Connection | To | What is sent |
 |---|---|---|
-| Update check, at launch and every 4 hours | `https://theprooffoundry.com/truth/products/lights-out.json` | A plain GET with the user agent `LightsOut-UpdateCheck`. No ID, no version string, no cookies |
+| Update check, at launch and every 4 hours (turn off in Settings › About & updates) | `https://theprooffoundry.com/truth/products/lights-out.json` | A plain GET with the user agent `LightsOut-UpdateCheck`. No ID, no version string, no cookies |
 | Update download, only when you press Download | `downloads.theprooffoundry.com` | A plain GET. The file is checked against the published SHA-256 and saved to Downloads. Lights Out never runs it |
 
 ### Only when you turn the feature on
@@ -59,6 +59,8 @@ armed time. The task never powers anything off itself; disarming removes it.
 | Feature | Talks to | Notes |
 |---|---|---|
 | WiZ lights | Your bulbs on your own network, UDP port 38899 | Local only. Discovery and Verify only read state |
+| LIFX lights | Your bulbs on your own network, UDP port 56700 | Local only, no LIFX account or cloud. Discovery and Verify only read state |
+| Govee lights | Your lights on your own network: commands to UDP 4003, replies on UDP 4002, discovery to multicast 239.255.255.250:4001 | Local only, no Govee account or cloud key. Needs LAN Control switched on in the Govee app |
 | Philips Hue | Your Hue Bridge on your own network; `discovery.meethue.com` if you press Find bridge | The bridge key is stored with Windows' credential protection |
 | HTTP webhook lights | The URL you enter | Sent exactly as you configure it |
 | Wi-Fi Guard (experimental) | Your router's admin page over HTTP, your webhook, or this PC's own Wi-Fi adapter | Saves a credential-free recovery record before any change and tries to undo the block when the run ends, on cancel, on quit and on the next launch. **Not yet qualified on real routers**; a router saying OK does not prove the internet is back |
