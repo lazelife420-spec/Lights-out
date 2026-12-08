@@ -61,6 +61,20 @@
   wording is gone from the timer, PC card and permission lines. Nothing the
   phone does has changed.
 
+- Timer: the big ring is now live and useful at a glance.
+  - A glow behind it takes the colour of how the timer ends (Sleep and
+    Hibernate indigo, Shutdown and Restart ember, Lock teal), breathes when
+    idle, holds still when paused, beats in the last minute and dims with the
+    lights as a run winds down.
+  - A badge at the top names the ending, the phase (Winding down, Last light,
+    Paused) and Test Mode. Idle, it jumps to the Ending choice.
+  - A marker on the rim sits at the clock position of the next Schedule or
+    Autopilot start within 12 hours; it opens where that start is set.
+  - Hover or Tab to the ring for quick actions: Start and Lights when idle,
+    Pause or Resume and +5 min during a run. Each one presses the existing
+    button, so Test Mode and every start check still apply.
+  - Reduced motion turns the animation off.
+
 ## v11.6.0 — 2026-12-07
 
 See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).

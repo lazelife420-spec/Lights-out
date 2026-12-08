@@ -116,6 +116,8 @@
       "companion.html",
       "media.js",
       "unsavedGuard.js",
+      "renderer-hero.js",
+      "hero.css",
       "boundedProcess.js",
       "family.js",
       "remoteControl.js",
