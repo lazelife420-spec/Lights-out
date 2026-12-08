@@ -20,6 +20,9 @@
     const repeat = rule.repeat || 'weekly';
     if (repeat === 'once') return validDate(rule.date) && rule.date === dateKey(date);
     if (!['weekly', 'monthly'].includes(repeat)) return false;
+    // One night moved or skipped (scheduleMove.js): a repeating rule leaves
+    // out the dates listed here.
+    if (Array.isArray(rule.skipDates) && rule.skipDates.includes(dateKey(date))) return false;
     const months = Array.isArray(rule.months) ? rule.months : Array.from({ length: 12 }, (_, i) => i + 1);
     if (!months.includes(date.getMonth() + 1)) return false;
     if (repeat === 'monthly') {
