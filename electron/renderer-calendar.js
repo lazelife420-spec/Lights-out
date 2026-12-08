@@ -1060,6 +1060,15 @@ function ruleAttr(value) {
   return escapeHtml(String(value)).replace(/"/g, '&quot;');
 }
 
+// A repeating rule's moved or skipped dates (scheduleMove.js), today on.
+function ruleSkipNote(rule) {
+  const today = CalendarRecurrence.dateKey(new Date());
+  const skips = (Array.isArray(rule.skipDates) ? rule.skipDates : []).filter(k => CalendarRecurrence.validDate(k) && k >= today);
+  if (!skips.length || rule.repeat === 'once') return '';
+  const words = skips.slice(0, 3).map(k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); });
+  return ` · Skips ${escapeHtml(words.join(', '))}${skips.length > 3 ? ' and more' : ''}`;
+}
+
 function ruleCardHtml(rule) {
   const label = rule.label || 'Untitled';
   const c = ruleClock(rule);
@@ -1077,7 +1086,7 @@ function ruleCardHtml(rule) {
         <div class="schedule-rule-label">${escapeHtml(label)}${off ? '<span class="sch-rule-off">Off</span>' : ''}</div>
         <div class="sch-rule-line" aria-hidden="true"><strong>${escapeHtml(c.action)}</strong>${notes}</div>
         <span class="sr-only">${ruleTruthLine(rule)}</span>
-        <div class="sch-rule-recurrence">${escapeHtml(ruleRecurrenceLabel(rule))}${rule.testMode ? ' · Test Mode only' : ''}${rule.profileId ? ` · ${escapeHtml((state.profiles || []).find(profile => profile.id === rule.profileId)?.name || 'Routine unavailable')}` : ''}</div>
+        <div class="sch-rule-recurrence">${escapeHtml(ruleRecurrenceLabel(rule))}${rule.testMode ? ' · Test Mode only' : ''}${ruleSkipNote(rule)}${rule.profileId ? ` · ${escapeHtml((state.profiles || []).find(profile => profile.id === rule.profileId)?.name || 'Routine unavailable')}` : ''}</div>
         ${!rule.repeat || rule.repeat === 'weekly' ? `<div class="sch-rule-days" aria-label="Active days: ${ruleAttr(formatRuleDays(rule.days) || 'none')}">${ruleDayDots(rule.days)}</div>` : ''}
       </div>
       <div class="schedule-rule-actions">
@@ -1350,3 +1359,25 @@ function renderCalendarEvents() {
   }).join('');
 }
 /* exported importCalendarFile, importCalendarUrl, setupCalendarHandlers, startFromScheduleEvent, formatRuleTime, renderSchedulePage, renderScheduleTruth, startScheduleClock, stopScheduleClock, setScheduleAutoStart, ruleClock, ruleDeleteClick, calStatusLine, calEmptyCopy */
+
+// The Timer ring's next-start marker (renderer-hero.js): can it be dragged,
+// and moving it. Only a built-in Schedule rule moves; Autopilot and imported
+// calendar events open where they are set. The change goes through
+// persistScheduleRules(), the Schedule page's own save path.
+function heroScheduleMoveInfo() {
+  if (typeof ScheduleMove === 'undefined' || !calNextEvent) return null;
+  const rule = ScheduleMove.findRuleForEvent(scheduleRules, calNextEvent);
+  if (!rule) return null;
+  return { evt: { uid: calNextEvent.uid, source: calNextEvent.source, start: new Date(calNextEvent.start) }, rule: { id: rule.id, label: rule.label || 'Lights out', repeat: rule.repeat || 'weekly' } };
+}
+
+async function heroMoveSchedule(newStart, scope) {
+  const info = heroScheduleMoveInfo();
+  if (!info) return { ok: false, reason: 'not-builtin' };
+  const plan = ScheduleMove.planMove(scheduleRules, { evt: info.evt, newStart, scope });
+  if (!plan.ok) return plan;
+  scheduleRules = plan.rules;
+  // On failure persistScheduleRules() restores the saved rules and says so.
+  return (await persistScheduleRules()) ? { ok: true, plan } : { ok: false, reason: 'save' };
+}
+/* exported heroScheduleMoveInfo, heroMoveSchedule, ruleSkipNote */

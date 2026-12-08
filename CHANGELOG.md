@@ -137,6 +137,29 @@
   wording is gone from the timer, PC card and permission lines. Nothing the
   phone does has changed.
 
+- Timer: the big ring is now live and useful at a glance.
+  - A glow behind it takes the colour of how the timer ends (Sleep and
+    Hibernate indigo, Shutdown and Restart ember, Lock teal), breathes when
+    idle, holds still when paused, beats in the last minute and dims with the
+    lights as a run winds down.
+  - A badge at the top names the ending, the phase (Winding down, Last light,
+    Paused) and Test Mode. Idle, it jumps to the Ending choice.
+  - A marker on the rim sits at the clock position of the next Schedule or
+    Autopilot start within 12 hours; it opens where that start is set.
+  - Hover or Tab to the ring for quick actions: Start and Lights when idle,
+    Pause or Resume and +5 min during a run. Each one presses the existing
+    button, so Test Mode and every start check still apply.
+  - Reduced motion turns the animation off.
+- Timer: drag the next Schedule start around the ring (or focus it and use
+  the arrow keys, Enter to confirm) to move it. Nothing changes until you
+  choose **Tonight only** (that date is skipped and a one-time rule is added
+  at the new time, with the same ending, length, routine and Test Mode) or
+  **Every time** (the rule's time changes; not offered across midnight).
+  Moves are limited to 6 hours and never into the past. Autopilot and
+  imported calendar starts still open where they are set. A rule card lists
+  the dates it skips. Note: an older version ignores skipped dates, so after
+  a downgrade both the original and the moved start would run.
+
 ## v11.6.0 — 2026-12-07
 
 See [docs/RELEASE_NOTES_11.6.0.md](docs/RELEASE_NOTES_11.6.0.md).
