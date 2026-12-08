@@ -8,7 +8,7 @@ const H = require('../houseModes');
 const M = require('../renderer-house-modes.js');
 
 const good = { id: 'house-a', name: 'Quiet', lights: { kind: 'builtin', id: 'night' }, wifi: 'block', minutes: 30, action: 'sleep' };
-const router = { enabled: true, provider: 'tplink' };
+const router = { enabled: true, provider: 'netgear' };
 
 test('a valid mode round-trips; unknown keys, bad scenes, endings and lengths are refused', () => {
   assert.deepEqual(H.validateMode(good), { ok: true, mode: good });
@@ -50,7 +50,8 @@ test('Wi-Fi blocks only with a router or webhook, never in Test Mode or a QA lau
   assert.equal(H.wifiReady(router), true);
   assert.equal(H.wifiReady({ enabled: true, provider: 'webhook' }), true);
   assert.equal(H.wifiReady({ enabled: true, provider: 'adapter' }), false, 'this PC\'s own Wi-Fi is left out');
-  assert.equal(H.wifiReady({ enabled: false, provider: 'tplink' }), false);
+  assert.equal(H.wifiReady({ enabled: false, provider: 'netgear' }), false);
+  assert.equal(H.wifiReady({ enabled: true, provider: 'tplink' }), false, 'TP-Link cannot confirm a block');
   assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true }).wifi.run, true);
   assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true, dryRun: true }).wifi.run, false);
   assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true, qaLaunch: true }).wifi.run, false);
@@ -116,4 +117,22 @@ test('renderer-house-modes.js loads after renderer.js, which declares api', () =
   const at = (src) => html.indexOf(`<script src="${src}"></script>`);
   assert.ok(at('renderer.js') >= 0 && at('renderer-house-modes.js') >= 0);
   assert.ok(at('renderer-house-modes.js') > at('renderer.js'), 'renderer-house-modes.js must load after renderer.js');
+});
+
+test('a Mode that turns the lights off is recorded in the nightly proof', () => {
+  assert.equal(H.sceneTurnsLightsOff({ kind: 'builtin', id: 'off' }), true);
+  for (const id of ['night', 'dim', 'bright']) assert.equal(H.sceneTurnsLightsOff({ kind: 'builtin', id }), false);
+  const saved = [
+    { id: 'all-dark', lights: [{ light: '192.168.0.2', on: false }, { light: '192.168.0.3', on: false }] },
+    { id: 'one-lamp', lights: [{ light: '192.168.0.2', on: false }, { light: '192.168.0.3', on: true, level: 10 }] }
+  ];
+  assert.equal(H.sceneTurnsLightsOff({ kind: 'saved', id: 'all-dark' }, saved), true);
+  assert.equal(H.sceneTurnsLightsOff({ kind: 'saved', id: 'one-lamp' }, saved), false);
+  assert.equal(H.sceneTurnsLightsOff({ kind: 'saved', id: 'missing' }, saved), false);
+  assert.equal(H.sceneTurnsLightsOff(null), false);
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  const handler = main.slice(main.indexOf("ipcMain.handle('start-house-mode'"), main.indexOf('// Override Tax IPC.'));
+  assert.match(handler, /houseModes\.sceneTurnsLightsOff\(plan\.lights\.ref, savedLightScenes\(\)\)/);
+  assert.match(handler, /recordProofEvent\(\{ kind: 'lights\.off', source: 'house-mode', confirmed/);
+  assert.match(handler, /!ctx\.qaLaunch && houseModes\.sceneTurnsLightsOff/);
 });

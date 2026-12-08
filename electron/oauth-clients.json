@@ -1,0 +1,5 @@
+{
+  "_readme": "Calendar sign-in client IDs. Empty until the owner registers them: see docs/CALENDAR_SIGN_IN_SETUP.md. A Google Desktop app client secret is not a secret for installed apps (Google's own guidance) and is used only at Google's token endpoint.",
+  "google": { "clientId": "", "clientSecret": "" },
+  "outlook": { "clientId": "" }
+}

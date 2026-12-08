@@ -59,13 +59,13 @@ armed time. The task never powers anything off itself; disarming removes it.
 | Feature | Talks to | Notes |
 |---|---|---|
 | WiZ lights | Your bulbs on your own network, UDP port 38899 | Local only. Discovery and Verify only read state |
-| Philips Hue | Your Hue Bridge on your own network; `discovery.meethue.com` if you press Find bridge | The bridge key is stored with Windows' credential protection |
+| Philips Hue | Your Hue Bridge on your own network; `discovery.meethue.com` if you press Find bridge | The bridge key is stored with Windows' credential protection. If you turn on "Run rules on the Hue Bridge", your light rules are copied to the bridge as its own schedules, marked as Lights Out's, and removed when you turn it off |
 | HTTP webhook lights | The URL you enter | Sent exactly as you configure it |
-| Wi-Fi Guard (experimental) | Your router's admin page over HTTP, your webhook, or this PC's own Wi-Fi adapter | Saves a credential-free recovery record before any change and tries to undo the block when the run ends, on cancel, on quit and on the next launch. **Not yet qualified on real routers**; a router saying OK does not prove the internet is back |
+| Wi-Fi Guard (experimental) | Your router's admin page over HTTP, your webhook, or this PC's own Wi-Fi adapter | Saves a credential-free recovery record before any change and tries to undo the block when the run ends, on cancel, on quit and on the next launch. **Not yet qualified on real routers**. Netgear, ASUS and Hitron blocks are read back from the router and only shown as blocked when confirmed; TP-Link is not supported. A router saying OK does not prove the internet is back |
 | Content blocker | Nothing on the network | Adds lines to the Windows `hosts` file during the times you choose, and removes them after |
 | Phone companion | Your phone on the same Wi-Fi, port 58732 | Off by default. "This PC only" binds to this PC alone. Wi-Fi mode adds Windows Firewall rules that Lights Out names and removes. Every command needs the pairing secret |
 | Family mode | Other Lights Out PCs on your network, UDP 58733 and TCP 58734 | Off by default. A beacon every 10 seconds on your local network; commands need the pairing secret |
-| Calendars | The calendar you connect: an iCal URL, Google Calendar, Microsoft Graph (Outlook) or Calendly | Reads events only |
+| Calendars | The calendar you connect: an iCal URL, Google Calendar, Microsoft Graph (Outlook) or Calendly. If you use Sign in, your browser opens Google sign-in (`accounts.google.com`, `oauth2.googleapis.com`) or Microsoft sign-in (`login.microsoftonline.com`), and the answer comes back to this PC only (127.0.0.1) | Reads events only. The sign-in is kept encrypted with Windows' credential protection; Sign out deletes it |
 | Accountability partner | Discord, Slack, your webhook, or email | Short messages such as "timer started" or "override used", only to the partner you add |
 | Studio Store, only when you press **Check for new items** | `raw.githubusercontent.com` (the community catalog file in the Lights Out GitHub repository), or the catalog URL you set | A plain GET of one JSON file, https only, 8 MB cap, 10 second timeout. Nothing about you or your faces is sent. Publishing a face never uploads it; you share the file yourself |
 
