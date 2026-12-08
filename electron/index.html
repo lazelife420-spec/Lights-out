@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="proof-timeline.css">
   <link rel="stylesheet" href="house-modes.css">
   <link rel="stylesheet" href="one-tap.css">
+  <link rel="stylesheet" href="page-jump.css">
   <link rel="stylesheet" href="logo.css">
 </head>
 <body>
@@ -652,8 +653,8 @@
         <header class="page-head">
           <div class="page-head-text">
             <div class="page-eyebrow">Modes</div>
-            <h2 class="page-title">Choose how a timer ends</h2>
-            <p class="page-sub">Pick a preset, or save the current plan as your own.</p>
+            <h2 class="page-title">Pick a Mode, tap once</h2>
+            <p class="page-sub">A whole-house Mode sets lights, Wi-Fi and the timer together. Your own Modes and presets end just this PC.</p>
           </div>
           <button type="button" class="btn-quiet" id="btn-save-current-profile" title="Save the current timer as one of My Modes"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Save current plan</button>
         </header>
@@ -676,15 +677,8 @@
                 <ul class="hm-list" id="house-modes-list"></ul>
                 <p class="hm-empty" id="house-modes-empty" hidden>No house modes yet.</p>
               </section>
-              <div class="nm-tier-head">
-                <span class="nm-tier-eyebrow">Ready</span>
-                <span class="nm-tier-count" id="nm-ready-count" hidden></span>
-              </div>
-              <div class="nm-cards-grid" id="nm-cards-grid">
-                <!-- Cards rendered dynamically by renderer -->
-              </div>
-              <!-- My Modes: the user's own modes, right after the presets
-                   (UI-R3 Fire 08). A saved plan is a custom night mode, not a
+              <!-- My Modes: the user's own modes, right after the whole-house
+                   Modes and before the presets (screen map 2026-12-08). A saved plan is a custom night mode, not a
                    Tonight control; render() idle-gates this section by id. -->
               <section class="profiles-section" id="profiles-section">
                 <div class="nm-tier-head profiles-header">
@@ -698,6 +692,15 @@
                   <!-- Profiles loaded dynamically -->
                 </div>
               </section>
+              <!-- Presets (built from the catalogue): ready-made timers that end
+                   just this PC. After the user's own modes (screen map, 2026-12-08). -->
+              <div class="nm-tier-head">
+                <span class="nm-tier-eyebrow">Presets for this PC</span>
+                <span class="nm-tier-count" id="nm-ready-count" hidden></span>
+              </div>
+              <div class="nm-cards-grid" id="nm-cards-grid">
+                <!-- Cards rendered dynamically by renderer -->
+              </div>
               <section class="nm-later" id="nm-later-section" aria-labelledby="nm-later-title" hidden>
                 <div class="nm-tier-head">
                   <span class="nm-tier-eyebrow" id="nm-later-title">Not available yet</span>
@@ -754,6 +757,17 @@
             <p class="page-sub">Repeat rules by day and time, one-off dates and calendar events, counted down on this PC while Lights Out is running.</p>
           </div>
         </header>
+        <!-- Jump bar (renderer-page-jump.js, page-jump.css): one row of chips
+             so the long Schedule page reads as six clear parts. Each chip
+             scrolls to its section; the one in view is marked. -->
+        <nav class="page-jump" id="sch-jump" aria-label="Parts of Schedule">
+          <button type="button" class="page-jump-chip" data-jump="#sch-rules">Timers</button>
+          <button type="button" class="page-jump-chip" data-jump="#sch-light-rules">Lights</button>
+          <button type="button" class="page-jump-chip" data-jump="#sch-wifi-timers">Wi-Fi</button>
+          <button type="button" class="page-jump-chip" data-jump="#sch-once">One time</button>
+          <button type="button" class="page-jump-chip" data-jump='[aria-labelledby="month-planner-title"]'>By date</button>
+          <button type="button" class="page-jump-chip" data-jump="#sch-calendars">Calendars</button>
+        </nav>
 
         <!-- Missed rules (renderer-calendar.js renderMissedNotice): rules that
              came due while the PC slept or Lights Out was closed. Shown until
@@ -3412,6 +3426,7 @@
   <script src="lightExperience.js"></script>
   <script src="renderer-light-experience.js"></script>
   <script src="renderer-hero.js"></script>
+  <script src="renderer-page-jump.js"></script>
   <script src="renderer-after-video.js"></script>
 </body>
 </html>

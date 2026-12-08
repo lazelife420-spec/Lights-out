@@ -1,0 +1,43 @@
+/* Page jump bar (renderer-page-jump.js): sticky chip row at the top of the
+   Schedule page so its six parts are one click away. */
+.page-jump {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 2px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  background: rgba(8, 11, 16, 0.82);
+  backdrop-filter: blur(10px);
+}
+.page-jump-chip {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(232, 236, 245, 0.78);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.page-jump-chip:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.page-jump-chip:focus-visible { outline: 2px solid rgba(167, 139, 250, 0.9); outline-offset: 2px; }
+.page-jump-chip[aria-current="true"] {
+  background: rgba(167, 139, 250, 0.18);
+  border-color: rgba(167, 139, 250, 0.55);
+  color: #fff;
+}
+.page-jump-chip[hidden] { display: none; }
+.sch-page .sch-section { scroll-margin-top: 64px; }
+body.mini-mode .page-jump { display: none; }
+@media (prefers-reduced-motion: reduce) { .page-jump-chip { transition: none; } }
+/* Headings take focus for screen readers after a jump; no ring needed. */
+[data-jump-focus]:focus { outline: none; }
