@@ -515,8 +515,8 @@ check('tray: menu keeps show-hide, settings, timer controls, and quick starts', 
 
 check('tray: tooltip updates and menu rebuild guard still exist', () => {
   // P01: both tooltips state the mode (Test Mode / REAL), not just the phase.
-  assertMatch(mainSrc, /if \(!timerState\.running && !timerState\.paused\) \{[\s\S]{0,160}tray\.setToolTip\(`Lights Out - idle · \$\{appDryRun \? 'Test Mode' : 'Real actions on'\}`\);/s, 'idle tray tooltip missing');
-  assertMatch(mainSrc, /tray\.setToolTip\(`Lights Out - \$\{prefix\}, \$\{formatTime\(timerState\.remainingSeconds\)\} left · \$\{timerState\.dryRun \? 'Test Mode' : 'REAL ' \+ formatAction\(timerState\.action\)\}`\);/, 'active tray tooltip missing');
+  assertMatch(mainSrc, /if \(!timerState\.running && !timerState\.paused\) \{[\s\S]{0,160}tray\.setToolTip\(`Lights Out - idle · \$\{appDryRun \? 'Test Mode' : 'Real actions on'\}(?:\$\{wifiNote\})?`\);/s, 'idle tray tooltip missing');
+  assertMatch(mainSrc, /tray\.setToolTip\(`Lights Out - \$\{prefix\}, \$\{formatTime\(timerState\.remainingSeconds\)\} left · \$\{timerState\.dryRun \? 'Test Mode' : 'REAL ' \+ formatAction\(timerState\.action\)\}(?:\$\{wifiNote\})?`\);/, 'active tray tooltip missing');
   assertMatch(mainSrc, /Only rebuild the tray context menu on real state transitions, not every[\s\S]*if \(type !== 'tick'\) refreshTrayMenu\(\);/s, 'per-tick tray menu rebuild guard missing');
 });
 

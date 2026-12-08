@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The live logo in the status bar: the Lights Out broken ring empties as the
+     phone Timer runs (LiveTimerNotice.iconLevel: 0-8 ring left, 9 paused). -->
+<level-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:minLevel="0" android:maxLevel="0" android:drawable="@drawable/ic_stat_live_0" />
+    <item android:minLevel="1" android:maxLevel="1" android:drawable="@drawable/ic_stat_live_1" />
+    <item android:minLevel="2" android:maxLevel="2" android:drawable="@drawable/ic_stat_live_2" />
+    <item android:minLevel="3" android:maxLevel="3" android:drawable="@drawable/ic_stat_live_3" />
+    <item android:minLevel="4" android:maxLevel="4" android:drawable="@drawable/ic_stat_live_4" />
+    <item android:minLevel="5" android:maxLevel="5" android:drawable="@drawable/ic_stat_live_5" />
+    <item android:minLevel="6" android:maxLevel="6" android:drawable="@drawable/ic_stat_live_6" />
+    <item android:minLevel="7" android:maxLevel="7" android:drawable="@drawable/ic_stat_live_7" />
+    <item android:minLevel="8" android:maxLevel="8" android:drawable="@drawable/ic_stat_live_8" />
+    <item android:minLevel="9" android:maxLevel="9" android:drawable="@drawable/ic_stat_live_paused" />
+</level-list>
