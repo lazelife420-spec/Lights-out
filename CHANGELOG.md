@@ -2,6 +2,9 @@
 
 ## Unreleased (after v11.7.0)
 
+- **README** lists whole-house Modes (Quiet House, School Night), Wi-Fi timers
+  and confirmed router blocks, the nightly proof, Still here? and the weekly
+  recap, Hue Bridge rules and calendar sign-in. Docs only.
 - Wi-Fi Guard: **Hitron gateways** (Shaw, Rogers and other ISPs: CGNM,
   CGN3, CGNV4, CODA). Uses the gateway's Device Filter in Block Listed mode
   with Lights Out's own rules only, reads it back before saying blocked, and
