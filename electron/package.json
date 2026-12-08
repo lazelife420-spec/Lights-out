@@ -148,6 +148,7 @@
       "smartSuggestions.js",
       "nightModes.js",
       "startDecision.js",
+      "diagnostics.js",
       "durableJsonStore.js",
       "renderer-night-modes.js",
       "widget.html",
