@@ -108,3 +108,12 @@ test('renderer writes user text with textContent only', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-house-modes.js'), 'utf8');
   assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|outerHTML/);
 });
+
+test('renderer-house-modes.js loads after renderer.js, which declares api', () => {
+  // The section checks `typeof api` once at load and hides itself for good if
+  // api is not declared yet, so it must come after renderer.js.
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const at = (src) => html.indexOf(`<script src="${src}"></script>`);
+  assert.ok(at('renderer.js') >= 0 && at('renderer-house-modes.js') >= 0);
+  assert.ok(at('renderer-house-modes.js') > at('renderer.js'), 'renderer-house-modes.js must load after renderer.js');
+});
