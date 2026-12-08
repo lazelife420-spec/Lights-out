@@ -9,7 +9,7 @@ const http = require('http');
 const https = require('https');
 const net = require('net');
 const { spawn } = require('child_process');
-const { isPrivateOrLocal, formatHostForUrl } = require(path.join(__dirname, 'capabilityTruth'));
+const { isPrivateOrLocal } = require(path.join(__dirname, 'capabilityTruth'));
 const durableJsonStore = require(path.join(__dirname, 'durableJsonStore'));
 const { runBounded } = require('./boundedProcess');
 
@@ -399,10 +399,6 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
   });
 }
 
-async function httpPost(url, body, extraHeaders = {}, options = {}) {
-  const res = await httpPostWithMeta(url, body, extraHeaders, options);
-  return res.body;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PowerShell helper

@@ -781,8 +781,8 @@ async function initNightModes() {
     const useBtn = document.getElementById('nm-btn-use-tonight');
     if (useBtn) useBtn.addEventListener('click', useTonight);
     // Quiet House and School Night: what their house settings really did.
-    if (typeof window !== 'undefined' && window.api && typeof window.api.onNightModeHouse === 'function') {
-      window.api.onNightModeHouse(data => {
+    if (typeof api !== 'undefined' && typeof api.onNightModeHouse === 'function') {
+      api.onNightModeHouse(data => {
         const text = describeHouseSteps(data);
         if (text && typeof window.notify === 'function') window.notify(text, data.steps && Object.values(data.steps).some(step => step.status === 'failed') ? 'warning' : 'info', 10000);
       });

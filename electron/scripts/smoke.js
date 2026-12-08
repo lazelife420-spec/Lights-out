@@ -1687,6 +1687,9 @@ check('whole-house modes: primary-window IPC, checked saves, timer first, run-ow
   assert(/typeof api\.listHouseModes === 'function'/.test(pageSrc), 'the browser preview must hide house modes');
   assert(!/innerHTML|insertAdjacentHTML/.test(pageSrc), 'house modes write user text with textContent only');
   assert(htmlSrc.includes('id="house-modes-section"') && htmlSrc.includes('<script src="renderer-house-modes.js"></script>'), 'Whole house must be on the Modes page');
+  // It reads the api const renderer.js declares, so it must load after it
+  // (before, the section stayed hidden in the real app).
+  assert(htmlSrc.indexOf('<script src="renderer-house-modes.js"></script>') > htmlSrc.indexOf('<script src="renderer.js"></script>'), 'renderer-house-modes.js must load after renderer.js');
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   for (const file of ['houseModes.js', 'renderer-house-modes.js', 'house-modes.css']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
 });
