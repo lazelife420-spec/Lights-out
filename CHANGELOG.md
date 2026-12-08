@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Schedule, calendar import: the Google and Outlook setup now says what each
+  connection can really do. A Google API key reads only a publicly shared
+  calendar, so a private one should use iCal Feed with its secret iCal
+  address. A Microsoft Graph access token stops working after about an hour,
+  so the help text points to Outlook's published ICS link instead of "Get
+  from Azure AD app registration".
+- Electron proofs (`clock-studio`, `suspend-probe`, `light-control`,
+  `calendar`): `--out` now creates its folder before the final JSON write, so
+  a failing step reports its own error instead of a masking `ENOENT`.
 - Desktop UI polish:
   - Timer: the plan's end time ("11:58 PM · today") stays on one line at every
     width, and the plan card is trimmed in 800-920px-tall windows so the
