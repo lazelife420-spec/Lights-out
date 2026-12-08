@@ -125,6 +125,8 @@
       "media.js",
       "unsavedGuard.js",
       "renderer-hero.js",
+      "renderer-after-video.js",
+      "afterMedia.js",
       "hero.css",
       "scheduleMove.js",
       "boundedProcess.js",

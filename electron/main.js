@@ -86,6 +86,7 @@ const screenTime = require('./screenTime');
 const sleepDebt = require('./sleepDebt');
 const emergencyOverride = require('./emergencyOverride');
 const runReceipts = require('./runReceipts');
+const afterMedia = require('./afterMedia');
 // Nightly proof timeline (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
 // signed, chained receipt per night, sealed after noon. Created once the app
 // is ready (it needs userData and safeStorage); events before then are dropped.
@@ -3334,6 +3335,49 @@ ipcMain.handle('get-start-invocations', async () => (DESKTOP_UX_PROOF ? startInv
 ipcMain.handle('clear-start-invocations', async () => { if (DESKTOP_UX_PROOF) startInvocationLog.length = 0; return true; });
 ipcMain.handle('get-real-power-actions', async () => (DESKTOP_UX_PROOF ? realPowerActionLog.slice() : []));
 ipcMain.handle('cancel-timer', async () => cancelTimer());
+
+// "After this video" (afterMedia.js): wait for the media playing now to stop,
+// then start a short ordinary timer with the Timer page's ending and Test
+// Mode. Primary window only. QA and proof launches never read real media.
+const afterMediaWatcher = afterMedia.createWatcher({
+  readState: () => (QA_POWER_LOCK || INSTALLER_QA_MODE || process.platform !== 'win32'
+    ? Promise.resolve({ status: 'unknown', appId: '' }) : media.readMediaSessionState()),
+  onStop: async ({ options, graceSeconds }) => {
+    if (isRunActive()) {
+      showNativeNotification('Lights Out', 'Your video ended, but a run was already active. Nothing new was started.');
+      return;
+    }
+    const result = await startTimer({ ...options, durationSeconds: graceSeconds, origin: 'this-pc', startOrigin: 'after-media' });
+    if (result && result.success) showNativeNotification('Lights Out', `Your video ended. The timer is running: ${Math.round(graceSeconds / 60)} min.`);
+    else showNativeNotification('Lights Out', 'Your video ended, but the timer could not start.');
+  },
+  onExpire: () => showNativeNotification('Lights Out', 'Stopped waiting for your video after 4 hours. Nothing was started.'),
+  onChange: status => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('after-media', status);
+  }
+});
+ipcMain.handle('arm-after-media', async (event, request = {}) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED', message: 'Use the main Lights Out window.' };
+  if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it first.' };
+  const r = request && typeof request === 'object' ? request : {};
+  const options = {
+    action: typeof r.action === 'string' ? r.action : undefined,
+    dryRun: r.dryRun === true,
+    forceShutdown: r.forceShutdown === true,
+    muteSystem: r.muteSystem === true,
+    gracePeriod: r.gracePeriod,
+    profileId: typeof r.profileId === 'string' ? r.profileId : null
+  };
+  return afterMediaWatcher.arm({ options, graceSeconds: Number(r.graceSeconds) || afterMedia.DEFAULT_GRACE_SECONDS });
+});
+ipcMain.handle('cancel-after-media', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED' };
+  return afterMediaWatcher.cancel();
+});
+ipcMain.handle('get-after-media', async () => afterMediaWatcher.status());
+function pollAfterMedia() {
+  if (afterMediaWatcher.isArmed()) afterMediaWatcher.poll().catch(() => {});
+}
 ipcMain.handle('pause-timer', async () => pauseTimer());
 ipcMain.handle('resume-timer', async () => resumeTimer());
 ipcMain.handle('snooze-timer', async (event, seconds, reason) => snoozeTimer(seconds, reason));
@@ -5343,6 +5387,8 @@ app.whenReady().then(async () => {
 
   // Light rules: the same one-minute check, only while Run light rules is on.
   setInterval(checkLightRules, 60000);
+  // After this video: one read every 15 s, only while it is waiting.
+  setInterval(pollAfterMedia, 15 * 1000); // afterMedia.POLL_MS
 
   // Wi-Fi timers: the same one-minute check. Ends run even while Run Wi-Fi
   // timers is off; starts only while it is on.
