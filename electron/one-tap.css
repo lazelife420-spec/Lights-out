@@ -295,3 +295,12 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #readiness-stri
 #sch-once .sch-arm input[type="checkbox"]:checked { background: rgba(var(--accent-rgb), 0.32); border-color: var(--accent-cyan); }
 #sch-once .sch-arm input[type="checkbox"]:checked::before { transform: translateX(14px); background: var(--accent-cyan); }
 #sch-once .sch-arm input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+
+/* Same promise with the Custom timer open: past the room it has, the card
+   scrolls itself, so "at a set time" never pushes the readiness rail under
+   the footer (the 900x640 layout proof). */
+@media (min-width: 761px) {
+  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(> .custom-timer:not([hidden])) {
+    max-height: calc(100vh - 290px); overflow-y: auto; scroll-padding-block: 12px;
+  }
+}
