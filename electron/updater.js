@@ -190,7 +190,10 @@ async function downloadVerifiedUpdate(destinationDirectory = app.getPath('downlo
       untrustedCode: 'UPDATE_UNTRUSTED_REDIRECT',
       untrustedMessage: 'Download redirected to an untrusted host'
     });
-    armStallTimer();
+    // Only time spent waiting on the network counts toward the stall window:
+    // creating the file and writing chunks can be slow on Windows (antivirus
+    // scanning), and that is not the server going quiet.
+    stopStallTimer();
     if (!response.ok) {
       return { success: false, code: 'UPDATE_DOWNLOAD_HTTP_ERROR', error: `${kind.label} download returned HTTP ${response.status}`, httpStatus: response.status };
     }
@@ -214,9 +217,10 @@ async function downloadVerifiedUpdate(destinationDirectory = app.getPath('downlo
     if (response.body && typeof response.body.getReader === 'function') {
       const reader = response.body.getReader();
       while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
         armStallTimer();
+        const { done, value } = await reader.read();
+        stopStallTimer();
+        if (done) break;
         const chunk = Buffer.from(value);
         totalBytes += chunk.length;
         if (totalBytes > maxBytes) {

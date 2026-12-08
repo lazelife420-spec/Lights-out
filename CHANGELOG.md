@@ -2,6 +2,12 @@
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
+- Update download: only time spent waiting on the network counts toward the
+  60-second stall limit. Creating the file and writing to disk (slow on
+  Windows with antivirus scanning) no longer counts, so a slow disk can't
+  end a healthy download as "No data arrived". Found by a failing Windows CI
+  run on main.
+
 - Pricing copy no longer says "nothing free becomes paid" next to Pro
   features that are free in v11.7.0. The site, README, landing, sales copy,
   beta welcome and PRICING.md now say: free in v11.7.0, kept by everyone who
