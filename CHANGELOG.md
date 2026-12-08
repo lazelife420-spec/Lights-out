@@ -2,6 +2,17 @@
 
 ## Unreleased (after v11.7.0)
 
+- Screens, one job each (`docs/SCREEN_MAP.md`). **Modes** now reads Whole
+  house, then My Modes, then Presets for this PC, under the title "Pick a
+  Mode, tap once". **Schedule** gains a sticky jump bar (Timers, Lights,
+  Wi-Fi, One time, By date, Calendars) that scrolls to each part and marks the
+  one in view. **Check feed / Check calendar** with nothing filled in now says
+  what to paste instead of blinking "Checking…". **Check for updates** says
+  "Couldn't reach the update server" instead of `RELEASE_DISCOVERY_FAILED`.
+  New `scripts/click-sweep-electron-proof.js` presses every visible control on
+  every page in the real app (QA power lock, Test Mode) and fails on a page
+  error or a control that does nothing.
+
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
   "Countdown ring" choice), Analog is clock hands only, Hybrid is the hands

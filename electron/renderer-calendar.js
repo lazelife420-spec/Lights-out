@@ -712,6 +712,18 @@ function renderCalendarFetchStatus() {
 // always restores the button, even when the IPC call throws.
 async function checkCalendarFeeds(btn) {
   if (!btn || btn.disabled) return;
+  // Nothing to check yet: say so instead of a silent "Checking…" blink.
+  const needs = {
+    'btn-cal-ical-fetch': [[els.calIcalUrl], 'Paste your calendar\'s iCal feed address first.'],
+    'btn-cal-google-fetch': [[els.calGoogleApikey, els.calGoogleCalid], 'Add the Google API key and calendar ID first.'],
+    'btn-cal-outlook-fetch': [[els.calOutlookToken], 'Paste a Microsoft Graph access token first.'],
+    'btn-cal-calendly-fetch': [[els.calCalendlyToken], 'Paste a Calendly personal access token first.'],
+  }[btn.id];
+  if (needs && needs[0].some(input => input && !String(input.value || '').trim())) {
+    notify(needs[1], 'warning');
+    needs[0].find(input => input && !String(input.value || '').trim())?.focus();
+    return;
+  }
   const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Checking…';
