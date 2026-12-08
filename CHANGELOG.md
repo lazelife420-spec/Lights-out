@@ -28,6 +28,19 @@
     and never uses Force or Mute. Its ending is shown before you install.
     Plan: [docs/STORE_V1.md](docs/STORE_V1.md).
 
+- **Pricing and launch story** ([docs/PRICING.md](docs/PRICING.md)). Lights Out
+  stays free; Lights Out Pro (coming after v11.7.0; v11.7.0 itself ships every feature free) is a one-time $19 key for
+  whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by
+  device and sunset-aware light rules. Nothing that ships free today becomes
+  paid. The product page leads with "Put the whole house to bed. Prove it
+  happened." and gains a Pricing section and a "Will it stay free?" answer;
+  the landing and sales copy carry the same story.
+- **Offline license keys** (`electron/license.js`, not yet wired into the app).
+  A Pro key is a purchase receipt signed with the owner's Ed25519 key and
+  checked offline against `electron/license/public-keys.json`; leaked keys are
+  revoked by id in `electron/license/revoked.json`. No account, activation
+  server or phone-home. `electron/scripts/issue-license.js` makes the owner's
+  key pair (refusing any folder inside the repository) and signs keys.
 - **Clock Studio** is easier to find and safer to use. **Open Clock Studio**
   now shows in Settings → Appearance & Sound even when the Timer page uses
   the countdown ring, and **Use this face** switches it to the analog clock
