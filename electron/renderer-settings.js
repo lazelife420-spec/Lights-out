@@ -126,7 +126,7 @@ const SETTINGS_CATEGORY_INFO = {
   protection: ['Protection', 'Keep distracting apps and websites out of the way.'],
   accountability: ['Accountability', 'Choose the commitments that work for you.'],
   automations: ['Automations', 'Routines, focus timers, and morning alarms.'],
-  appearance: ['Appearance & Sound', 'Your clock, your colours, your final scene.'],
+  appearance: ['Appearance & Sound', 'Your clock, your colors, your final scene.'],
   advanced: ['Advanced', 'Additional controls and maintenance.']
 };
 

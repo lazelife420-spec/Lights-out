@@ -13644,3 +13644,9 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
 }
 #ns-panel-lights .lights-setup-text { font-size: 14px; max-width: 420px; text-wrap: balance; }
 #btn-save-current-profile[hidden] { display: none; }
+.night-dow { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: clip; }
+
+/* Schedule rule form: months use the same compact pills as Active days
+   instead of twelve full-width bars. */
+#sch-rules #schedule-rule-form .rule-month-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+#sch-rules #schedule-rule-form .rule-month-grid .day-toggle { min-width: 44px; min-height: 30px; padding: 0 10px; font-size: 11.5px; }

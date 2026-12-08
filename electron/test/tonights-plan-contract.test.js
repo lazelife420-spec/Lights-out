@@ -204,7 +204,7 @@ test('Tonight\'s Plan summary reflects a manual timer\'s duration and action', (
   assert.equal(elements['ns-hero-title'].textContent, 'Countdown');
   assert.equal(elements['ns-preview-time'].textContent, '45 min');
   assert.equal(elements['ns-play-label'].textContent, 'Start timer');
-  assert.equal(elements['ns-play-btn'].getAttribute('aria-label'), 'Start Countdown, 45 min, Sleep, Test Mode, no PC power action');
+  assert.equal(elements['ns-play-btn'].getAttribute('aria-label'), 'Start timer: Countdown, 45 min, Sleep, Test Mode, no PC power action');
   assert.equal(elements['ns-hero-source'].style.display, 'none');
 });
 
@@ -222,7 +222,7 @@ for (const [seconds, label] of [
     renderTonightHero();
     assert.equal(elements['ns-hero-title'].textContent, 'Countdown');
     assert.equal(elements['ns-preview-time'].textContent, label);
-    assert.equal(elements['ns-play-btn'].getAttribute('aria-label'), `Start Countdown, ${label}, Sleep, Test Mode, no PC power action`);
+    assert.equal(elements['ns-play-btn'].getAttribute('aria-label'), `Start timer: Countdown, ${label}, Sleep, Test Mode, no PC power action`);
     assert.equal(JSON.stringify(state), before, 'Presentation must not mutate timer or plan state');
   });
 }
@@ -232,7 +232,7 @@ test('one name per session: a typed ring name names the plan; the stored default
   typed.renderTonightHero();
   assert.equal(typed.elements['ns-hero-title'].textContent, 'Reading');
   assert.equal(typed.elements['ns-play-label'].textContent, 'Start timer');
-  assert.equal(typed.elements['ns-play-btn'].getAttribute('aria-label'), 'Start Reading, 28 min, Sleep, Test Mode, no PC power action');
+  assert.equal(typed.elements['ns-play-btn'].getAttribute('aria-label'), 'Start timer: Reading, 28 min, Sleep, Test Mode, no PC power action');
   for (const timerName of ['Last Call', '', '   ', undefined]) {
     const plain = createTonightsPlanSandbox({ state: baseState({ action: 'sleep', timerName, settingsLoaded: true, dryRun: true }) });
     plain.renderTonightHero();
@@ -245,7 +245,7 @@ test('one name per session: a typed ring name names the plan; the stored default
   assert.equal(armed.elements['ns-hero-title'].textContent, 'Wind Down');
   assert.equal(armed.elements['ns-preview-time'].textContent, '1 h 30 min');
   assert.equal(armed.elements['ns-play-label'].textContent, 'Start timer');
-  assert.equal(armed.elements['ns-play-btn'].getAttribute('aria-label'), 'Start Wind Down, 1 h 30 min, Shutdown, REAL action');
+  assert.equal(armed.elements['ns-play-btn'].getAttribute('aria-label'), 'Start timer: Wind Down, 1 h 30 min, Shutdown, REAL action');
   const profile = { id: 'p1', name: 'Hard Stop', action: 'shutdown', mode: 'duration', seconds: 900 };
   const mode = createTonightsPlanSandbox({ state: baseState({ action: 'shutdown', timerName: 'Reading', currentProfileId: 'p1', profiles: [profile] }) });
   mode.els.timerInput.value = '15';
@@ -410,14 +410,16 @@ test('hero keeps power ending separate from the Last Light setting (#plan-finale
 test('quick-start chip aria-labels reflect state.action and mode truthfully without mutating state', () => {
   const chip15 = createElement({ dataset: { min: '15' } });
   const chip60 = createElement({ dataset: { min: '60' } });
+  chip15.textContent = '15m';
+  chip60.textContent = '1h';
   const state = baseState({ action: 'sleep', settingsLoaded: true, dryRun: true });
   const { renderTonightHero } = createTonightsPlanSandbox({ state, quickChips: [chip15, chip60] });
   renderTonightHero();
-  assert.equal(chip15.getAttribute('aria-label'), 'Start 15 min immediately, Sleep, Test Mode, no PC power action; replaces selected mode');
-  assert.equal(chip60.getAttribute('aria-label'), 'Start 1 h immediately, Sleep, Test Mode, no PC power action; replaces selected mode');
+  assert.equal(chip15.getAttribute('aria-label'), '15m: start 15 min immediately, Sleep, Test Mode, no PC power action; replaces selected mode');
+  assert.equal(chip60.getAttribute('aria-label'), '1h: start 1 h immediately, Sleep, Test Mode, no PC power action; replaces selected mode');
   state.dryRun = false;
   renderTonightHero();
-  assert.equal(chip15.getAttribute('aria-label'), 'Start 15 min immediately, Sleep, REAL action; replaces selected mode');
+  assert.equal(chip15.getAttribute('aria-label'), '15m: start 15 min immediately, Sleep, REAL action; replaces selected mode');
 });
 
 test('the hero markup carries no fabricated plan facts', () => {

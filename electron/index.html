@@ -146,7 +146,7 @@
   <div id="session-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <div class="cockpit">
-    <canvas class="ambient-canvas" id="ambient-canvas"></canvas>
+    <canvas class="ambient-canvas" id="ambient-canvas" aria-hidden="true"></canvas>
 
     <!-- Night environment (UI-R2), drawn from the logo: the lamp's teal beam
          falls across the room and dims with the session (--lights-level), and
@@ -455,12 +455,12 @@
           <div class="plan-field" id="plan-quick-start">
             <span class="plan-field-label" id="plan-quick-label">Quick start <span class="plan-field-hint">Starts at once, with the ending above</span></span>
             <div class="chips-row" role="group" aria-labelledby="plan-quick-label" aria-describedby="plan-quick-note">
-              <button class="chip" data-min="5" aria-label="Start 5-minute timer immediately">5m</button>
-              <button class="chip" data-min="15" aria-label="Start 15-minute timer immediately">15m</button>
-              <button class="chip" data-min="30" aria-label="Start 30-minute timer immediately">30m</button>
-              <button class="chip" data-min="45" aria-label="Start 45-minute timer immediately">45m</button>
-              <button class="chip" data-min="60" aria-label="Start 1-hour timer immediately">1h</button>
-              <button class="chip" data-min="120" aria-label="Start 2-hour timer immediately">2h</button>
+              <button class="chip" data-min="5" aria-label="5m: start a 5-minute timer now">5m</button>
+              <button class="chip" data-min="15" aria-label="15m: start a 15-minute timer now">15m</button>
+              <button class="chip" data-min="30" aria-label="30m: start a 30-minute timer now">30m</button>
+              <button class="chip" data-min="45" aria-label="45m: start a 45-minute timer now">45m</button>
+              <button class="chip" data-min="60" aria-label="1h: start a 1-hour timer now">1h</button>
+              <button class="chip" data-min="120" aria-label="2h: start a 2-hour timer now">2h</button>
             </div>
             <p class="plan-help" id="plan-quick-note">Uses the ending above; replaces the selected mode.</p>
           </div>
@@ -954,7 +954,7 @@
           <!-- Outlook config -->
           <div class="cal-provider-config" id="cal-cfg-outlook" style="display:none">
             <div class="option-group">
-              <label for="cal-outlook-token">Microsoft Graph Access Token</label>
+              <label for="cal-outlook-token">Microsoft Graph access Token</label>
               <input type="password" id="cal-outlook-token" placeholder="eyJ...">
               <small>Get from Azure AD app registration</small>
             </div>
@@ -965,7 +965,7 @@
           <!-- Calendly config -->
           <div class="cal-provider-config" id="cal-cfg-calendly" style="display:none">
             <div class="option-group">
-              <label for="cal-calendly-token">Personal Access Token</label>
+              <label for="cal-calendly-token">Personal access token</label>
               <input type="password" id="cal-calendly-token" placeholder="eyJ...">
               <small>Generate at calendly.com/integrations</small>
             </div>
@@ -1126,7 +1126,7 @@
             <h2 class="page-title" id="lights-title">Your lights, right now</h2>
             <p class="page-sub">See and change each light. A change here never starts, pauses or ends a timer, and never touches power or Wi-Fi.</p>
           </div>
-          <button type="button" class="btn-quiet" id="btn-lights-refresh" aria-label="Read the lights again">
+          <button type="button" class="btn-quiet" id="btn-lights-refresh" aria-label="Refresh: read the lights again">
             <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.6 9A5.6 5.6 0 1 1 12.9 5"/><path d="M13.4 2.4v3h-3"/></svg>Refresh
           </button>
         </header>
@@ -1339,7 +1339,7 @@
             </div>
             <ul class="routine-breakdown" id="score-breakdown" aria-label="Routine score parts"></ul>
             <div class="streaks-section-header">
-              <h4>This Week</h4>
+              <h4>This week</h4>
               <div class="routine-head-actions">
                 <button type="button" class="btn-secondary btn-compact routine-btn" id="btn-copy-weekly-report"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><rect x="6" y="6" width="9" height="9" rx="1.5"/><path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12"/></svg>Copy report</button>
                 <button type="button" class="btn-secondary btn-compact routine-btn" id="btn-export-streaks"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><rect x="6" y="6" width="9" height="9" rx="1.5"/><path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12"/></svg>Copy ledger</button>
@@ -1382,7 +1382,7 @@
     <div class="settings-panel">
       <div class="modal-header">
         <div class="settings-heading"><span class="settings-kicker">Make it yours</span><h2>Settings</h2></div>
-        <div class="settings-search"><label class="sr-only" for="settings-search">Find a setting</label><svg class="settings-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="settings-search" placeholder="Find a setting…" autocomplete="off" aria-controls="settings-search-results" aria-expanded="false"><kbd class="settings-search-key" aria-hidden="true">Ctrl K</kbd><div id="settings-search-results" class="settings-search-results" hidden></div></div>
+        <div class="settings-search"><label class="sr-only" for="settings-search">Find a setting</label><svg class="settings-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="settings-search" placeholder="Find a setting…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="settings-search-results" aria-expanded="false"><kbd class="settings-search-key" aria-hidden="true">Ctrl K</kbd><div id="settings-search-results" class="settings-search-results" hidden></div></div>
         <button class="modal-close settings-back" id="modal-close" aria-label="Back to Timer">Back</button>
       </div>
       <div class="modal-body">
@@ -1432,7 +1432,7 @@
           </select>
         </div>
         <div class="option-group">
-          <label for="grace-minutes">Grace Period <span class="set-live-tag">Applies now</span></label>
+          <label for="grace-minutes">Grace period <span class="set-live-tag">Applies now</span></label>
           <input type="number" id="grace-minutes" class="set-num" value="2" min="0" max="10" data-live="1">
           <span>minutes</span>
         </div>
@@ -1525,11 +1525,11 @@
 
         <!-- Wind-down System Actions -->
         <div class="option-section" data-settings-category="wind-down">
-          <h3>Wind-down system actions</h3>
+          <h3>While a timer runs</h3>
           <div class="option-group">
             <label class="checkbox-label">
               <input type="checkbox" id="chk-nightlight-dim">
-              Enable Windows Night Light (blue-light filter) during wind-down
+              Turn on Windows Night Light (blue-light filter) while a timer runs
             </label>
           </div>
           <div class="option-group">
@@ -1541,7 +1541,7 @@
           <div class="option-group">
             <label class="checkbox-label">
               <input type="checkbox" id="chk-lockout-dim">
-              Keep window on top and hide menu during wind-down
+              Keep the window on top and hide the menu while a timer runs
             </label>
           </div>
         </div>
@@ -1609,7 +1609,7 @@
             </div>
 
             <div class="option-group" id="light-dim-timing">
-              <label for="light-dim-minutes">Dim Duration</label>
+              <label for="light-dim-minutes">Dim duration</label>
               <input type="number" id="light-dim-minutes" class="set-num" value="10" min="1" max="60">
               <span>minutes before end</span>
             </div>
@@ -1684,7 +1684,7 @@
                 </select>
               </div>
               <div class="option-group">
-                <label for="http-template">Body Template</label>
+                <label for="http-template">Body template</label>
                 <textarea id="http-template" rows="3">{"brightness": {{BRIGHTNESS}}, "color_temp": {{COLOR_TEMP}}, "on": {{ON}}}</textarea>
                 <small class="help-text">Use {{BRIGHTNESS}}, {{COLOR_TEMP}}, {{ON}}</small>
               </div>
@@ -2009,7 +2009,7 @@
             </div>
 
             <div class="option-group">
-              <label>Blocking Schedule <span class="set-live-tag">Applies now</span></label>
+              <label>Blocking schedule <span class="set-live-tag">Applies now</span></label>
               <p class="help-text">Runs on its own schedule, whether or not a timer is running.</p>
               <div class="schedule-rules-list" id="cb-schedules-list" data-live="1">
                 <!-- rendered dynamically by renderContentBlockerSchedules() -->
@@ -2022,15 +2022,15 @@
                   <input type="text" id="cb-rule-label" placeholder="e.g. Overnight" maxlength="32">
                 </div>
                 <div class="option-group">
-                  <label for="cb-rule-start">Start Time</label>
+                  <label for="cb-rule-start">Start time</label>
                   <input type="time" id="cb-rule-start" value="22:00">
                 </div>
                 <div class="option-group">
-                  <label for="cb-rule-end">End Time</label>
+                  <label for="cb-rule-end">End time</label>
                   <input type="time" id="cb-rule-end" value="07:00">
                 </div>
                 <div class="option-group">
-                  <label>Active Days</label>
+                  <label>Active days</label>
                   <div class="day-toggle-grid" id="cb-rule-days">
                     <button class="day-toggle active" data-day="sun" type="button">Sun</button>
                     <button class="day-toggle active" data-day="mon" type="button">Mon</button>
@@ -2090,12 +2090,12 @@
             </div>
 
             <div class="option-group">
-              <label for="acc-webhook-url">Partner Webhook URL</label>
+              <label for="acc-webhook-url">Partner webhook URL</label>
               <input type="url" id="acc-webhook-url" placeholder="https://hooks.slack.com/... or https://discord.com/api/webhooks/...">
               <small class="help-text">Works with Discord, Slack, IFTTT, or any JSON webhook.</small>
             </div>
             <div class="option-group">
-              <label for="acc-partner-name">Partner Name</label>
+              <label for="acc-partner-name">Partner name</label>
               <input type="text" id="acc-partner-name" placeholder="e.g. Sarah">
             </div>
 
@@ -2205,7 +2205,7 @@
           <h3>Customize</h3>
 
           <div class="option-group">
-            <label id="cz-accent-label">Accent Color</label>
+            <label id="cz-accent-label">Accent color</label>
             <div class="swatches" id="cz-swatches" role="group" aria-labelledby="cz-accent-label">
               <button type="button" class="swatch" data-color="#9b93d6" style="--sw:#9b93d6" aria-label="Lights Out violet (default)" aria-pressed="true"></button>
               <button type="button" class="swatch" data-color="#8a9cf7" style="--sw:#8a9cf7" aria-label="Periwinkle" aria-pressed="false"></button>
@@ -2230,7 +2230,7 @@
           </div>
 
           <div class="option-group">
-            <label for="cz-ring">Ring Style</label>
+            <label for="cz-ring">Ring style</label>
             <select id="cz-ring">
               <option value="glow">Clean ring</option>
               <option value="neon">Neon</option>
@@ -2241,12 +2241,12 @@
           </div>
 
           <div class="option-group">
-            <div class="set-range-head"><label for="cz-opacity">Window Opacity</label><span id="cz-opacity-val">100%</span></div>
+            <div class="set-range-head"><label for="cz-opacity">Window opacity</label><span id="cz-opacity-val">100%</span></div>
             <input type="range" id="cz-opacity" min="0.6" max="1" step="0.02" value="1">
           </div>
 
           <div class="option-group">
-            <div class="set-range-head"><label for="cz-volume">Sound Volume</label><span id="cz-volume-val">100%</span></div>
+            <div class="set-range-head"><label for="cz-volume">Sound volume</label><span id="cz-volume-val">100%</span></div>
             <input type="range" id="cz-volume" min="0" max="1" step="0.05" value="1">
           </div>
 
@@ -2259,7 +2259,7 @@
 
           <!-- Time Format lives in General; the idle clock always shows local time. -->
           <div class="option-group">
-            <label for="cz-clockface">Clock Face <span class="set-live-tag">Applies now</span></label>
+            <label for="cz-clockface">Clock face <span class="set-live-tag">Applies now</span></label>
             <select id="cz-clockface" data-live="1">
               <option value="digital" selected>Countdown ring</option>
               <option value="analog">Analog clock</option>
@@ -2268,7 +2268,7 @@
           </div>
 
           <div class="option-group">
-            <div class="set-range-head"><label for="cz-clock-scale">Clock Size <span class="set-live-tag">Applies now</span></label><span id="cz-clock-scale-val">100%</span></div>
+            <div class="set-range-head"><label for="cz-clock-scale">Clock size <span class="set-live-tag">Applies now</span></label><span id="cz-clock-scale-val">100%</span></div>
             <input type="range" id="cz-clock-scale" min="0.8" max="1.35" step="0.05" value="1" data-live="1">
           </div>
 
@@ -2285,7 +2285,7 @@
               <p class="set-hint">Design a face beside a live preview, save it with a name, and switch between saved faces.</p>
             </div>
             <div class="option-group">
-              <label for="cz-clock-style">Clock Style <span class="set-live-tag">Applies now</span></label>
+              <label for="cz-clock-style">Clock style <span class="set-live-tag">Applies now</span></label>
               <select id="cz-clock-style" data-live="1">
                 <option value="modern">Modern</option>
                 <option value="bold">Bold</option>
@@ -2295,7 +2295,7 @@
               </select>
             </div>
             <div class="option-group">
-              <label for="cz-clock-dial">Clock Dial <span class="set-live-tag">Applies now</span></label>
+              <label for="cz-clock-dial">Clock dial <span class="set-live-tag">Applies now</span></label>
               <select id="cz-clock-dial" data-live="1">
                 <option value="bars">Hour markers</option>
                 <option value="minutes">Minute rail</option>
@@ -2305,11 +2305,11 @@
               </select>
             </div>
             <div class="option-group">
-              <label for="cz-clock-hands">Clock Hand Color <span class="set-live-tag">Applies now</span></label>
+              <label for="cz-clock-hands">Clock hand color <span class="set-live-tag">Applies now</span></label>
               <input type="color" id="cz-clock-hands" value="#9b93d6" data-live="1">
             </div>
             <div class="option-group">
-              <label for="cz-clock-second-color">Second Hand Color <span class="set-live-tag">Applies now</span></label>
+              <label for="cz-clock-second-color">Second hand color <span class="set-live-tag">Applies now</span></label>
               <div class="cz-second-color-row">
                 <input type="color" id="cz-clock-second-color" value="#64fff0" data-live="1">
                 <button type="button" class="btn-secondary btn-sm" id="cz-clock-second-auto">Match theme</button>
@@ -2317,7 +2317,7 @@
               <p class="set-hint" id="cz-clock-second-hint">Follows the theme.</p>
             </div>
             <div class="option-group">
-              <label for="cz-clock-second-shape">Second Hand Shape <span class="set-live-tag">Applies now</span></label>
+              <label for="cz-clock-second-shape">Second hand shape <span class="set-live-tag">Applies now</span></label>
               <select id="cz-clock-second-shape" data-live="1">
                 <option value="lollipop">Round tip and tail</option>
                 <option value="counterweight">Tail only</option>
@@ -2325,7 +2325,7 @@
               </select>
             </div>
             <div class="option-group">
-              <label for="cz-clock-hour-color">Hour Hand Color <span class="set-live-tag">Applies now</span></label>
+              <label for="cz-clock-hour-color">Hour hand color <span class="set-live-tag">Applies now</span></label>
               <div class="cz-second-color-row">
                 <input type="color" id="cz-clock-hour-color" value="#f2f7f8" data-live="1">
                 <button type="button" class="btn-secondary btn-sm" id="cz-clock-hour-auto">Match theme</button>
@@ -2333,7 +2333,7 @@
               <p class="set-hint" id="cz-clock-hour-hint">Follows the theme.</p>
             </div>
             <div class="option-group">
-              <label for="cz-clock-dial-color">Dial Color <span class="set-live-tag">Applies now</span></label>
+              <label for="cz-clock-dial-color">Dial color <span class="set-live-tag">Applies now</span></label>
               <div class="cz-second-color-row">
                 <input type="color" id="cz-clock-dial-color" value="#0b0f14" data-live="1">
                 <button type="button" class="btn-secondary btn-sm" id="cz-clock-dial-auto">No fill</button>
@@ -2341,7 +2341,7 @@
               <p class="set-hint" id="cz-clock-dial-hint">No fill: the theme shows through.</p>
             </div>
             <div class="option-group">
-              <label for="cz-clock-marker-color">Marker Color <span class="set-live-tag">Applies now</span></label>
+              <label for="cz-clock-marker-color">Marker color <span class="set-live-tag">Applies now</span></label>
               <div class="cz-second-color-row">
                 <input type="color" id="cz-clock-marker-color" value="#8a96a3" data-live="1">
                 <button type="button" class="btn-secondary btn-sm" id="cz-clock-marker-auto">Match style</button>
@@ -2364,7 +2364,7 @@
           </div>
 
           <div class="option-group">
-            <label for="cz-soundscape">Ambient Soundscape</label>
+            <label for="cz-soundscape">Ambient soundscape</label>
             <select id="cz-soundscape">
               <option value="off">Off</option>
               <option value="rain">Rain</option>
@@ -2376,7 +2376,7 @@
           </div>
 
           <div class="option-group">
-            <label for="cz-ambient">Ambient Visual</label>
+            <label for="cz-ambient">Ambient visual</label>
             <select id="cz-ambient">
               <option value="off">Off</option>
               <option value="fireplace">Fireplace</option>
@@ -2445,7 +2445,7 @@
               <button type="button" id="btn-preview-lastlight" class="btn-secondary">Preview finale</button>
             </div>
             <div class="option-group">
-              <label>Custom Sequences</label>
+              <label>Custom sequences</label>
               <div id="custom-seq-list" class="custom-seq-list">
                 <!-- Populated by JS -->
               </div>

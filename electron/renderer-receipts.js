@@ -741,8 +741,9 @@ async function renderNightStrip() {
     dow.className = 'night-dow';
     dow.setAttribute('aria-hidden', 'true');
     const d = nightKeyDate(cell.key);
-    // Two letters (Tu/Th, Sa/Su): one-letter days repeat and can't be told apart.
-    dow.textContent = d ? d.toLocaleDateString([], { weekday: 'short' }).slice(0, 2) : '';
+    // The locale's own short day name (Tue/Thu, Sat/Sun): one letter, or a
+    // cut-down name, repeats in many languages and can't be told apart.
+    dow.textContent = d ? d.toLocaleDateString([], { weekday: 'short' }) : '';
     li.append(bar, dow);
     strip.append(li);
   }

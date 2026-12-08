@@ -19,8 +19,20 @@
     routine strip uses two-letter days (Tu/Th, Sa/Su). Page subtitles read
     on one line so Refresh lines up. Modes hides its header **Save current
     plan** button while the create card below already offers it.
+  - Second pass: Proof's routine strip uses the language's own short day
+    names (Tue/Thu, Di/Do, mar./mer.), which never repeat. Settings labels
+    use sentence case throughout (Grace period, Accent color, Clock face and
+    more), and the Ambience section speaks of "while a timer runs" instead
+    of wind-down. The Schedule rule form shows months as compact pills like
+    Active days.
+  - Accessibility: Start timer, the quick-start chips and Refresh have
+    spoken names that begin with their visible text, so voice control can
+    say them. Settings search is announced as a combobox. The ambient
+    canvas is hidden from screen readers.
 - Android (standalone app): the Timer tab icon is a stopwatch, matching the
-  desktop.
+  desktop. In New routine, a long option label wraps beside its radio button
+  instead of dropping under it. Days outside the month in the calendar are
+  readable (4.6:1 contrast).
 
 - Android (standalone app, separate release train): the phone uses the same
   names as the desktop. The **Tonight** tab is now **Timer**, its heading is
