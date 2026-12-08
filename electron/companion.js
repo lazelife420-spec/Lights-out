@@ -32,6 +32,10 @@ let phoneKey = '';
 // yet. They get no hello, no state and no commands, and they are not counted
 // as connected phones.
 const pendingClients = new Set();
+// Every upgraded socket until it really closes, including ones already
+// refused with a close frame. server.close() does not track upgraded sockets,
+// so stop() must destroy these itself or a restart can wait on them.
+const upgradedSockets = new Set();
 const AUTH_TIMEOUT_MS = 10000;
 let bindHost = '127.0.0.1';
 
@@ -311,6 +315,8 @@ function upgradeHandler(req, socket, head) {
     waiterCleanups: new Set()
   };
   pendingClients.add(client);
+  upgradedSockets.add(socket);
+  socket.once('close', () => upgradedSockets.delete(socket));
   client.authTimer = setTimeout(() => {
     client.authTimer = null;
     // Slow or silent: not proof of a wrong key, so the phone just retries.
@@ -1156,6 +1162,10 @@ function stop() {
   }
   clients.clear();
   pendingClients.clear();
+  for (const socket of upgradedSockets) {
+    try { socket.destroy(); } catch {}
+  }
+  upgradedSockets.clear();
   updateStatus({ running: false, ready: false, clients: 0, connected: false, failed: false, errorCode: '', errorMessage: '' });
   if (!instance) return Promise.resolve();
 

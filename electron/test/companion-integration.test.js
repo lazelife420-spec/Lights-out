@@ -501,3 +501,30 @@ test('Companion integration: sendToClient marks client dead on socket write erro
   assert.equal(result, false, 'sendToClient should return false on error');
   assert.equal(mockClient.alive, false, 'client should be marked dead after write error');
 });
+
+serialTest('Companion integration: stop() does not wait on a refused socket whose peer stays open', async () => {
+  const token = remoteControl.generateToken();
+  await companion.stop();
+  const port = await freePort();
+  await companion.start({ token, host: '127.0.0.1', port });
+  // A raw client that is refused (bad answer) but never closes its own side.
+  const peer = await new Promise((resolve, reject) => {
+    const req = http.request({
+      port, host: '127.0.0.1', path: '/', agent: false,
+      headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': '13' }
+    });
+    req.on('upgrade', (_res, socket) => resolve(socket));
+    req.on('error', reject);
+    req.end();
+  });
+  peer.on('error', () => {});
+  const payload = Buffer.from(JSON.stringify({ type: 'auth', proof: '0'.repeat(64) }));
+  const mask = Buffer.from([1, 2, 3, 4]);
+  const masked = Buffer.from(payload.map((b, i) => b ^ mask[i & 3]));
+  peer.write(Buffer.concat([Buffer.from([0x81, 0x80 | payload.length]), mask, masked]));
+  await wait(100);
+  const started = Date.now();
+  await companion.stop();
+  assert.ok(Date.now() - started < 500, `stop took ${Date.now() - started} ms`);
+  peer.destroy();
+});
