@@ -6,6 +6,25 @@ const dgram = require('node:dgram');
 const net = require('node:net');
 const os = require('node:os');
 const PORT = 38899;
+// LIFX and Govee lights sit in the same list as WiZ ones, each with a brand
+// (wizDevices[].brand). request() hands a non-WiZ light to its own LAN
+// adapter, which answers in WiZ's shapes, so everything above it (the Lights
+// page, rules, scenes, a run's dim and off) works the same for every brand.
+const BRANDS = Object.freeze(['wiz', 'lifx', 'govee']);
+const brands = new Map();
+let adapters = null;
+function adapterFor(ip) {
+  const brand = brands.get(ip);
+  if (!brand || brand === 'wiz') return null;
+  adapters ||= { lifx: require('./lifxLan'), govee: require('./goveeLan') };
+  return adapters[brand] || null;
+}
+// smartLights calls this whenever the configured devices change.
+function setBrands(devices) {
+  brands.clear();
+  for (const d of Array.isArray(devices) ? devices : []) if (d && isLocalAddress(d.ip) && BRANDS.includes(d.brand) && d.brand !== 'wiz') brands.set(d.ip, d.brand);
+}
+const brandOf = ip => brands.get(ip) || 'wiz';
 // getPilot, getSystemConfig and setPilot are idempotent, so a request resends
 // the same datagram on this cadence until a matching reply or its timeout.
 const RETRANSMIT_MS = 300;
@@ -26,6 +45,13 @@ function normalizeAddresses(value) {
 function request(ip, method, params = {}, { port = PORT, timeoutMs = 1500, retransmitMs = RETRANSMIT_MS } = {}) {
   if (!isLocalAddress(ip)) return Promise.resolve({ success: false, code: 'INVALID_ADDRESS', message: 'Enter a local WiZ light IP address.' });
   if (!['getPilot', 'getSystemConfig', 'setPilot'].includes(method)) return Promise.resolve({ success: false, code: 'INVALID_METHOD' });
+  const adapter = adapterFor(ip);
+  if (adapter) {
+    // WiZ's port and resend cadence do not apply; adapterPort (tests and
+    // proofs) points the adapter at a simulator.
+    const { port: _wizPort, retransmitMs: _r, adapterPort, ...rest } = arguments[3] || {};
+    return adapter.request(ip, method, params, { timeoutMs, ...rest, ...(adapterPort ? { port: adapterPort } : {}) });
+  }
   return new Promise(resolve => {
     const socket = dgram.createSocket('udp4');
     const packet = Buffer.from(JSON.stringify({ method, params }));
@@ -132,7 +158,10 @@ function normalizeDevices(value, selected = []) {
   for (const device of (Array.isArray(value) ? value : []).slice(0, 64)) {
     if (!device || !isLocalAddress(device.ip)) continue;
     const label = text => typeof text === 'string' ? text.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 60) : '';
-    devices.set(device.ip, { ip: device.ip, name: label(device.name), room: label(device.room) });
+    const clean = { ip: device.ip, name: label(device.name), room: label(device.room) };
+    // A WiZ light has no brand key, so a file older builds wrote is unchanged.
+    if (BRANDS.includes(device.brand) && device.brand !== 'wiz') clean.brand = device.brand;
+    devices.set(device.ip, clean);
   }
   return [...devices.values()].slice(0, 64);
 }
@@ -277,4 +306,18 @@ async function restoreStates(snapshot,requestOptions) {
   return {provider:'wiz',success:replies.every(reply=>reply.success),code:replies.every(reply=>reply.success)?'RESTORED':'RESTORE_PARTIAL',message:replies.every(reply=>reply.success)?'WiZ lights restored.':'Some WiZ lights could not be restored.'};
 }
 
-module.exports = { PORT, RETRANSMIT_MS, isLocalAddress, normalizeAddresses, normalizeDevices, normalizeLook, lookPilot, request, discover, pilotState, verify, setLights, readStates, restorePilot, dimStates, restoreStates };
+// WiZ, LIFX and Govee discovery at once (all read-only). -> [{ ip, on?, brand }]
+async function discoverAll(options = {}) {
+  adapters ||= { lifx: require('./lifxLan'), govee: require('./goveeLan') };
+  const safe = p => p.catch(() => []);
+  const [wiz, lifx, govee] = await Promise.all([
+    safe(discover(options)),
+    safe(adapters.lifx.discover({ broadcasts: broadcastAddresses(), isLocalAddress })),
+    safe(adapters.govee.discover({ isLocalAddress }))
+  ]);
+  const found = new Map();
+  for (const light of [...govee, ...lifx, ...wiz.map(l => ({ ...l, brand: 'wiz' }))]) found.set(light.ip, light);
+  return [...found.values()].sort((a, b) => a.ip.localeCompare(b.ip));
+}
+
+module.exports = { PORT, RETRANSMIT_MS, BRANDS, setBrands, brandOf, discoverAll, isLocalAddress, normalizeAddresses, normalizeDevices, normalizeLook, lookPilot, request, discover, pilotState, verify, setLights, readStates, restorePilot, dimStates, restoreStates };

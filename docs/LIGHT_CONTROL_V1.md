@@ -345,7 +345,15 @@ schedule behaviour.
 - Sunrise and sunset times.
 - Rules that run while the PC is off. That needs schedules written into the
   Hue Bridge; the WiZ equivalent goes through WiZ's cloud.
-- More than one provider at once, and LIFX, Govee, Nanoleaf or Matter.
+- More than one provider at once, and Nanoleaf or Matter. (LIFX and Govee
+  were added after v11.7.0 as brands inside the Wi-Fi lights provider: each
+  light in the WiZ list carries `brand`, and `wizLights.request` hands LIFX to
+  `lifxLan.js` (LAN protocol, port 56700, every write acknowledged) and Govee
+  to `goveeLan.js` (LAN API, ports 4001-4003, every write read back). Both
+  answer in WiZ's shapes, so the Lights page, rules, scenes, fades and a run's
+  dim and off work unchanged. No accounts or cloud keys. WiZ presets are WiZ
+  only. Checked against loopback simulators; not yet on real LIFX or Govee
+  lights.)
 - Wi-Fi rules. They are the same idea for Wi-Fi Guard, with a separate plan
   because unattended network changes need their own safety review.
 - Light control from the phone companion or family LAN.
