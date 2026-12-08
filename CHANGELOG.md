@@ -31,6 +31,14 @@
   fails. The tray menu gains **Put the house to bed**, which runs your first
   whole-house Mode on the same path as the home button and says in a
   notification what happened (Test Mode included).
+- Wi-Fi Guard: a device with a **private Wi-Fi address** (a made-up MAC that
+  the phone or PC may change) is marked in Settings › Wi-Fi Guard and under
+  Wi-Fi timers › By device. Nothing is installed on the device: the block runs
+  on the router, from the PC. A private address that stays the same blocks
+  fine; only a changing one lets the device rejoin as new. The mark says how to
+  add the new entry or set the address to stay the same (iPhone, Android,
+  Windows). Warning only; nothing is blocked because of it. See
+  docs/WIFI_GUARD_ROUTERS.md.
 - The header wordmark is a button. It opens a quick menu: **Put the house to
   bed** (or Set up a whole-house Mode), Custom timer and Proof when idle;
   Pause or Resume and Cancel session while a timer runs; and a status line
