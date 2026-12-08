@@ -2,6 +2,10 @@
 
 ## Unreleased (after v11.7.0)
 
+- The v11.7.0 release commit is pinned:
+  [docs/release/RELEASE_COMMIT_11.7.0.md](docs/release/RELEASE_COMMIT_11.7.0.md)
+  (`1abb054`). Tag that commit, not the tip of `main`.
+
 - **Studio Store: make, share and install clock faces and timers.** Clock
   Studio now has four tabs:
   - **Custom faces** is a layer editor for two separate faces. A clock face
