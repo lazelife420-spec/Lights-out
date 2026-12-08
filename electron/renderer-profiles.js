@@ -371,6 +371,8 @@ async function applyProfile(profileId, opts = {}) {
 
     state.currentProfileId = profileId;
     await persistSelectedProfile(profileId);
+    // A Mode installed from a timer preset may carry its own ring look.
+    if (typeof storeApplyProfileLook === 'function') storeApplyProfileLook(result.profile);
 
     // Pick up the fresh lastUsedAt stamp so the "last used" badge updates
     // immediately, without a full loadProfiles() round trip.

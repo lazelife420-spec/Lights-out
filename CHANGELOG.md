@@ -179,6 +179,34 @@
   [docs/release/RELEASE_COMMIT_11.7.0.md](docs/release/RELEASE_COMMIT_11.7.0.md)
   (`1abb054`). Tag that commit, not the tip of `main`.
 
+- **Studio Store: make, share and install clock faces and timers.** Clock
+  Studio now has four tabs:
+  - **Custom faces** is a layer editor for two separate faces. A clock face
+    shows while no timer runs. A timer face replaces the countdown ring while
+    a timer runs. Layers are shapes, rings and progress arcs, tick marks,
+    numbers, hands, text with live data (time, date, time left, ends at, what
+    happens at the end, next schedule, timer name) and your own pictures. You
+    get 14 fonts, gradients, and free position, size, turn and opacity.
+    Drag layers on the preview, or nudge them with the arrow keys.
+  - **Timer presets**: name, icon, colour, length or end time, ending,
+    warning, ring look and sound. **Save as Mode** adds it to My Modes. A
+    **set** bundles a preset with a matching clock face and timer face.
+  - **Store**: 40 original built-in faces, timer faces, presets and sets.
+    **Check for new items** loads the community catalog (`store/catalog.json`
+    in this repository); the app goes online only when you press it. You can
+    also open or paste a share someone sent you.
+  - **Publish** signs what you made with a maker key created on your PC
+    (wrapped by Windows when it can be). The store shows the maker's key
+    fingerprint. A share changed after signing is refused, and
+    `node electron/scripts/verify-share.js` checks one without the app.
+  - Safety: shares hold no links, scripts or SVG. Pictures are embedded PNG,
+    JPEG or WebP (64 KB each, 4 per face, at most 4096 x 4096 pixels, read
+    from the picture's header before anything decodes it) that Electron
+    re-encodes before saving. A picture that fails a check is dropped, never
+    saved as it came. An installed preset becomes a Mode that never starts on its own
+    and never uses Force or Mute. Its ending is shown before you install.
+    Plan: [docs/STORE_V1.md](docs/STORE_V1.md).
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Wi-Fi Guard: **Hitron gateways** (Shaw, Rogers and other ISPs: CGNM,
