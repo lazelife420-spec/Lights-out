@@ -51,8 +51,10 @@ offline. The Android app moves to 11.7.0 as well.
 - **Secure pairing.** The phone no longer carries the PC's master pairing
   secret. It gets its own derived key and answers a challenge to log in;
   short codes are single use and last 10 minutes. A paired phone moves to the
-  new key the next time it opens the control page. An old pairing link shows
-  an "update or re-pair" notice.
+  new key the next time it opens the control page. An old pairing link or an
+  older Android app still works, but it sends the old secret once more, so
+  Phone Companion settings on the PC then ask you to update or re-pair that
+  phone.
 - **Android: Timer on the lock screen.** A running Timer shows in full on the
   lock screen with Pause/Resume, +5 min and Cancel, on a silent channel.
 - **Android: Clock Studio.** Design the Timer clock on the phone, save up to
