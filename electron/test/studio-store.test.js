@@ -415,3 +415,39 @@ test('pictures: without a decoder no picture is saved; with one, an oversized pi
   assert.equal(service.pickPicture(okFile).ok, true);
   assert.equal(nativeImage.calls.at(-1)[0], 'buffer');
 });
+
+// -- self-contained shares (competitor research item 10) -------------------------
+// A share must never make the app fetch anything. Only free text (names, text
+// layers) may mention a web address, and that is drawn with textContent as
+// plain words, never followed. Every other field must be URL-free.
+function urlsOutsideFreeText(value, key = '') {
+  const FREE_TEXT = new Set(['name', 'text', 'author', 'license', 'description', 'credit']);
+  if (typeof value === 'string') return !FREE_TEXT.has(key) && /https?:\/\/|url\(|\/\//i.test(value.replace(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, '')) ? [`${key}: ${value.slice(0, 60)}`] : [];
+  if (Array.isArray(value)) return value.flatMap(v => urlsOutsideFreeText(v, key));
+  if (value && typeof value === 'object') return Object.entries(value).flatMap(([k, v]) => urlsOutsideFreeText(v, k));
+  return [];
+}
+
+test('shares are self-contained: no valid item carries a URL outside plain text', () => {
+  const builtIn = S.parseCatalogText(fs.readFileSync(path.join(__dirname, '..', 'store', 'catalog.json'), 'utf8'), { requireSigned: false, source: 'builtin' });
+  assert.equal(builtIn.items.length, 40);
+  for (const entry of builtIn.items) {
+    assert.deepEqual(urlsOutsideFreeText(entry.item), [], entry.item.name);
+    assert.equal(/https?:\/\//i.test(JSON.stringify(entry.item)), false, `${entry.item.name} has no web address at all`);
+  }
+  const hostile = {
+    lightsOutCustomFace: 1, name: 'x', href: 'https://a.example', background: 'url(https://a.example/x.png)',
+    images: { p: 'https://a.example/p.png', q: 'data:image/svg+xml;base64,PHN2Zy8+' },
+    layers: [
+      { type: 'image', image: 'https://a.example/q.png' },
+      { type: 'text', text: 'hi', font: 'url(https://a.example/f.woff)', href: 'https://a.example' },
+      { type: 'circle', fill: 'url(https://a.example)', stroke: '//a.example/s' }
+    ]
+  };
+  const v = S.validateItem('custom', hostile);
+  assert.equal(v.ok, true);
+  assert.equal(/https?:\/\/|url\(|\/\/a\.example/i.test(JSON.stringify(v.item)), false, JSON.stringify(v.item));
+  const preset = S.validateItem('mode', { lightsOutTimer: 1, name: 'n', sound: 'https://a.example/s.mp3', icon: 'https://a.example/i.png', ringStyle: 'url(https://a.example)' });
+  assert.equal(preset.ok, true);
+  assert.deepEqual(urlsOutsideFreeText(preset.item), []);
+});
