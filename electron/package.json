@@ -118,6 +118,7 @@
       "unsavedGuard.js",
       "renderer-hero.js",
       "hero.css",
+      "scheduleMove.js",
       "boundedProcess.js",
       "family.js",
       "remoteControl.js",

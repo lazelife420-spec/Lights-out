@@ -74,6 +74,15 @@
     Pause or Resume and +5 min during a run. Each one presses the existing
     button, so Test Mode and every start check still apply.
   - Reduced motion turns the animation off.
+- Timer: drag the next Schedule start around the ring (or focus it and use
+  the arrow keys, Enter to confirm) to move it. Nothing changes until you
+  choose **Tonight only** (that date is skipped and a one-time rule is added
+  at the new time, with the same ending, length, routine and Test Mode) or
+  **Every time** (the rule's time changes; not offered across midnight).
+  Moves are limited to 6 hours and never into the past. Autopilot and
+  imported calendar starts still open where they are set. A rule card lists
+  the dates it skips. Note: an older version ignores skipped dates, so after
+  a downgrade both the original and the moved start would run.
 
 ## v11.6.0 — 2026-12-07
 
