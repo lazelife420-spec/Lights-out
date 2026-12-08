@@ -141,6 +141,7 @@
       "sleepDebt.js",
       "emergencyOverride.js",
       "runReceipts.js",
+      "historyEraser.js",
       "proofTimeline.js",
       "proofVerify.js",
       "renderer-proof-timeline.js",

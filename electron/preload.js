@@ -308,6 +308,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   listReceipts: (limit) => ipcRenderer.invoke('list-receipts', limit),
   exportReceipts: () => ipcRenderer.invoke('export-receipts'),
   clearReceipts: () => ipcRenderer.invoke('clear-receipts'),
+  eraseHistory: (options) => ipcRenderer.invoke('erase-history', options),
   getReceiptStats: () => ipcRenderer.invoke('get-receipt-stats'),
   // Nightly proof timeline (signed per night, checkable offline)
   listProofTimeline: (limit) => ipcRenderer.invoke('proof-timeline-list', limit),

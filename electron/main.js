@@ -86,6 +86,7 @@ const screenTime = require('./screenTime');
 const sleepDebt = require('./sleepDebt');
 const emergencyOverride = require('./emergencyOverride');
 const runReceipts = require('./runReceipts');
+const historyEraser = require('./historyEraser');
 // Nightly proof timeline (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
 // signed, chained receipt per night, sealed after noon. Created once the app
 // is ready (it needs userData and safeStorage); events before then are dropped.
@@ -4116,6 +4117,15 @@ ipcMain.handle('export-receipts', async () => {
 });
 ipcMain.handle('clear-receipts', async () => {
   return runReceipts.clearReceipts();
+});
+// Settings › Your data › Erase history (historyEraser.js). Refused while a
+// timer is running or paused.
+ipcMain.handle('erase-history', async (event, options = {}) => {
+  return historyEraser.eraseHistory({
+    includeProof: Boolean(options && options.includeProof === true),
+    timerActive: Boolean(timerState.running || timerState.paused || activeReceiptId),
+    parts: { runReceipts, streaks, overrideTax, routineLedger, proofTimeline }
+  });
 });
 ipcMain.handle('get-receipt-stats', async () => {
   return runReceipts.getReceiptStats();
