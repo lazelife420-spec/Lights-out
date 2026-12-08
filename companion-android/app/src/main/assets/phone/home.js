@@ -62,7 +62,7 @@
   function resetRoutine(p = {}) {
     editingActionIds = p.actionIds || {};
     routineId = p.id || '';
-    if ($('routine-editor-title')) $('routine-editor-title').textContent = p.id ? 'Edit routine' : 'New routine';
+    if ($('routine-editor-title')) $('routine-editor-title').textContent = p.id ? 'Edit Mode' : 'New Mode';
     if ($('routine-name')) $('routine-name').value = p.name || '';
     if ($('routine-minutes')) $('routine-minutes').value = p.seconds ? p.seconds / 60 : 30;
     if ($('routine-warm')) $('routine-warm').checked = Boolean(p.brightness);
@@ -124,7 +124,7 @@
       const card = el('div', undefined, 'up-card');
       const info = el('div');
       const when = new Date(next).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-      info.append(el('div', `${when} — ${routine?.name || 'Routine'}`, 'when'));
+      info.append(el('div', `${when} — ${routine?.name || 'Mode'}`, 'when'));
       info.append(el('div', `${rule.kind === 'once' ? rule.date : rule.kind === 'monthly' ? 'Monthly' : 'Weekly'} · ${rule.time}`, 'what'));
       card.append(info, el('span', 'ARMED', 'tag'));
       return card;
@@ -175,7 +175,7 @@
         const p = config.routines.find(item => item.id === r.routineId);
         const next = upcoming.find(n => n.id === r.id)?.next;
         const head = el('div', undefined, 'rule-card-head');
-        head.append(el('h2', p?.name || 'Missing routine'), el('span', r.enabled === false ? 'Off' : 'On', 'badge ' + (r.enabled === false ? 'off' : 'ok')));
+        head.append(el('h2', p?.name || 'Missing Mode'), el('span', r.enabled === false ? 'Off' : 'On', 'badge ' + (r.enabled === false ? 'off' : 'ok')));
         card.append(head);
         card.append(el('p', `${r.kind === 'once' ? r.date : r.kind === 'monthly' ? 'Monthly' : 'Weekly'} · ${r.time}`));
         card.append(el('small', r.enabled === false ? 'This rule is disabled.' : next ? 'Next ' + new Date(next).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'No future date matches.'));
@@ -214,7 +214,7 @@
       }, 'day');
       node.append(el('span', dow[i % 7], 'dow'));
       node.classList.toggle('today', dateKey(d) === today);
-      node.setAttribute('aria-label', d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + (scheduled ? ', routine scheduled' : ''));
+      node.setAttribute('aria-label', d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + (scheduled ? ', Mode scheduled' : ''));
       return node;
     }));
   }
@@ -232,7 +232,7 @@
         }, 'day');
         node.classList.toggle('outside', d.getMonth() !== month.getMonth());
         node.classList.toggle('today', dateKey(d) === today);
-        node.setAttribute('aria-label', d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + (scheduled ? ', routine scheduled' : ''));
+        node.setAttribute('aria-label', d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + (scheduled ? ', Mode scheduled' : ''));
         return node;
       }));
     }
@@ -439,7 +439,7 @@
           for (const action of entry.actions || []) row.append(el('small', ` · ${actionLabel[action.type] || 'Action'}: ${statusLabel[action.status] || 'Unknown'}`));
           return row;
         }));
-        if (!outcomes.children.length) outcomes.textContent = 'No calendar routine has run yet.';
+        if (!outcomes.children.length) outcomes.textContent = 'No scheduled Mode has run yet.';
       }
       const key = JSON.stringify(state.home || {}), nk = JSON.stringify(state.upcoming || []);
       upcoming = state.upcoming || [];

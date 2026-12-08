@@ -69,7 +69,8 @@ const OneTapModel = (() => {
     const clock = typeof opts.formatClock === 'function'
       ? opts.formatClock(at)
       : at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    if (opts.dryRun) return `${mode.name} · test run ends ${clock} · Test Mode`;
+    // The TEST chip on the button already names Test Mode; say it once.
+    if (opts.dryRun) return `${mode.name} · test run ends ${clock}`;
     return `${mode.name} · PC ${VERBS[mode.action] || 'ends'} at ${clock}`;
   }
 

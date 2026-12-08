@@ -2,6 +2,14 @@
 
 ## Unreleased (after v11.7.0)
 
+- Screen map follow-ups: new installs no longer get four starter My Modes
+  (Movie Night repeated a whole-house Mode; upgraders keep theirs, and
+  deleting every My Mode no longer brings them back). The starter Schedule
+  rule follows the first-run ending: Sleep becomes a Sleep rule, Lock clears
+  the untouched starter, so no leftover Shutdown rule. The one-tap button line
+  says Test Mode once (its TEST chip). Phone: the Routines tab is now
+  **Modes**, matching the desktop (copy only).
+
 - Screens, one job each (`docs/SCREEN_MAP.md`). **Modes** now reads Whole
   house, then My Modes, then Presets for this PC, under the title "Pick a
   Mode, tap once". **Schedule** gains a sticky jump bar (Timers, Lights,

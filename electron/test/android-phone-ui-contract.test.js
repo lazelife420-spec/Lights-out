@@ -169,7 +169,7 @@ test('Android LO-UX-R1 markup & CSS enforce locked copy, 4-tab nav, safe-area in
   }
   assert.match(timerStore, /setContentTitle\("Timer finished"\)/);
   assert.match(indexHtml, /data-tab="lighting"[\s\S]*Lights/);
-  assert.match(indexHtml, /data-tab="routines"[\s\S]*Routines/);
+  assert.match(indexHtml, /data-tab="routines"[\s\S]*Modes/);
   assert.match(indexHtml, /data-tab="calendar"[\s\S]*Schedule/);
   assert.match(indexHtml, /<details class="control-card" id="handoff-pairing" hidden>/);
 
