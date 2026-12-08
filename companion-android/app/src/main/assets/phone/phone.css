@@ -487,6 +487,8 @@ label.check {
   color: var(--text);
 }
 label.check.dim { color: var(--faint); }
+/* A long option label wraps beside its radio or box, not under it. */
+.step label.check { flex-wrap: nowrap; line-height: 1.35; }
 .check input[type=checkbox], .check input[type=radio] {
   accent-color: var(--accent);
   width: 18px;
@@ -555,7 +557,7 @@ label.check.dim { color: var(--faint); }
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.day.outside { color: #696477; }
+.day.outside { color: #858198; } /* 4.6:1 on the card: dimmer than this month, still readable */
 .day.today { border-color: var(--accent); background: #242132; }
 .week-grid {
   display: grid;

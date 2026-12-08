@@ -4033,11 +4033,13 @@ function renderTonightHero() {
   if (playLabelEl) playLabelEl.textContent = 'Start timer';
   const playButton = document.getElementById('ns-play-btn');
   const modeLabel = !state.settingsLoaded ? 'checking mode' : (state.dryRun ? 'Test Mode, no PC power action' : 'REAL action');
-  if (playButton) playButton.setAttribute('aria-label', `Start ${planTitle}, ${formatDuration(durationSeconds)}, ${actionLabel(effectiveAction)}, ${modeLabel}`);
+  if (playButton) playButton.setAttribute('aria-label', `Start timer: ${planTitle}, ${formatDuration(durationSeconds)}, ${actionLabel(effectiveAction)}, ${modeLabel}`);
   // Quick starts use state.action and clear the saved identity, unlike Start.
   // Only describe that existing behavior here; their handlers stay unchanged.
   document.querySelectorAll('#plan-quick-start .chip[data-min]').forEach(chip => {
-    chip.setAttribute('aria-label', `Start ${formatDuration(Number(chip.dataset.min) * 60)} immediately, ${actionLabel(state.action)}, ${modeLabel}; replaces selected mode`);
+    // The name starts with the visible text ("15m") so voice control can say it.
+    const shown = String(chip.textContent || '').trim();
+    chip.setAttribute('aria-label', `${shown ? `${shown}: start` : 'Start'} ${formatDuration(Number(chip.dataset.min) * 60)} immediately, ${actionLabel(state.action)}, ${modeLabel}; replaces selected mode`);
   });
   // Keep the power ending separate from the selected Last Light setting.
   // A configured finale is not a promise that every run will execute it.
