@@ -29,6 +29,11 @@ function extractFunction(source, name) {
   return source.slice(header.index, i);
 }
 
+class FixedEvening extends Date {
+  constructor(...args) { if (args.length) super(...args); else super(2026, 11, 8, 22, 0, 0); }
+  static now() { return new FixedEvening().getTime(); }
+}
+
 const READY_WIFI = { enabled: true, provider: 'netgear', deviceMacs: ['AA:BB:CC:DD:EE:01'], runTimers: true, timers: [] };
 
 function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provider: 'wiz' }, qa = false, blockSites = { success: true, sites: 40 } } = {}) {
@@ -36,6 +41,10 @@ function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provid
   const calls = { scenes: [], sites: 0, saves: [], sent: [] };
   const sandbox = {
     console,
+    // Run every case at 22:00 local: School Night's "Wi-Fi off until 07:00"
+    // is refused within minutes of 07:00 and beyond 16 hours, so the real
+    // clock made these tests fail from about 06:5x to 15:00 each day.
+    Date: FixedEvening,
     nightModes: require('../nightModes'),
     houseModes: require('../houseModes'),
     wifiTimers: require('../wifiTimers'),
