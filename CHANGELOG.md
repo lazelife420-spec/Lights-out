@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased (planned for v11.8.0, after the owner tags v11.7.0)
+
+- One tap: the Timer screen now leads with one big **Put the house to bed**
+  button. It runs your first whole-house Mode through the same path as Modes ›
+  Whole house › Start, and the card says line by line what will happen (this
+  PC, lights, Wi-Fi), what Test Mode holds back, and what is not set up yet,
+  with a Set up link. With two or more Modes a picker chooses which one the
+  button runs. The last finished run shows under it with a link to its
+  receipt. The detailed timer (duration, ending, Start, quick starts, ritual)
+  moved behind **Custom timer**; it starts folded for new users and stays open
+  for people upgrading until they fold it. The ring's ending badge and Start
+  follow the button while the timer is folded.
+- First run is two short screens: how the PC ends (Sleeps / Shuts down /
+  Locks) and after how long, then an explicit Test Mode or Real choice
+  (neither preselected; Finish waits for it). The reminder time, app closing,
+  Last Light finale and rain sound questions are gone from first run; they
+  stay in Settings. First run writes its choice to the first whole-house Mode.
+- Your first night: a guide on the Timer screen after first run. A 1-minute
+  rehearsal (offered in Test Mode only), connecting lights and Wi-Fi
+  (optional), tapping Put the house to bed, and checking the receipt in the
+  morning. Each step ticks itself from real state (receipts, light and Wi-Fi
+  Guard setup); Hide guide puts it away.
+- Test Mode now keeps the lights as they are for whole-house Modes too, as
+  first run and Settings promise (it already kept Wi-Fi on).
+- Install guide: `docs/install.html` walks download, a 30-second hash check,
+  the browser "not commonly downloaded" note and the SmartScreen "Windows
+  protected your PC" window (More info › check App and Unknown publisher ›
+  Run anyway), with a stop list, why there is no paid certificate, the
+  portable ZIP Unblock route and troubleshooting. Linked from the download
+  section, the trust page and the sitemap. The installer welcome page now
+  says what Lights Out does instead of "the bedtime system".
+- Phone: the Timer page leads with a **Put the house to bed** card that warms
+  this phone's lights to 30% (if it has any) and starts the reminder, and says
+  it never switches off the phone or a PC.
+- Proof: `scripts/one-tap-electron-proof.js` runs the real app on a fresh
+  profile with the QA power lock: first run, the one-tap card, the rehearsal,
+  one tap in Test Mode and the receipts. `scripts/demo-capture.js` follows the
+  new first run.
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6

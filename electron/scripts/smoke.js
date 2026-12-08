@@ -2073,7 +2073,7 @@ check('P03 truth: honest finale, footer truth bar, real hero facts, honest About
   assert(!step1.includes('&#x1F319;'), 'onboarding hero must be the lamp, not a moon emoji');
   const onboardSrc = fs.readFileSync(path.join(root, 'renderer-onboarding-updater.js'), 'utf8');
   assertMatch(p03FnBody(onboardSrc, 'hideOnboarding'), /app\.dryRun = onboardData\.runMode === 'test';[\s\S]*api\.saveAppSettings\(\{ app \}\);/, 'hideOnboarding must save the chosen dryRun with onboarded:true');
-  assertMatch(p03FnBody(onboardSrc, 'updateOnboardingUI'), /els\.onboardNext\.disabled = onboardStep >= 3 && !onboardData\.runMode;/, "\"Let's go\" stays disabled until a run mode is chosen");
+  assertMatch(p03FnBody(onboardSrc, 'updateOnboardingUI'), /els\.onboardNext\.disabled = onboardStep >= ONBOARD_STEPS && !onboardData\.runMode;/, 'Finish stays disabled until a run mode is chosen');
 
   // Ring colours tell the mode.
   assertMatch(css, /body\.phase-lastlight\.test-mode \.ring-progress \{ stroke: var\(--accent-amber\); \}/, 'Test Mode last light must be amber, never red');

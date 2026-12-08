@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="hero.css">
   <link rel="stylesheet" href="proof-timeline.css">
   <link rel="stylesheet" href="house-modes.css">
+  <link rel="stylesheet" href="one-tap.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -21,10 +22,14 @@
       <div class="onboarding-progress">
         <div class="onboarding-step-dot active" data-step="1"></div>
         <div class="onboarding-step-dot" data-step="2"></div>
-        <div class="onboarding-step-dot" data-step="3"></div>
       </div>
 
-      <!-- Step 1: daily reminder time -->
+      <!-- Step 1: the one-tap plan. First run is two short screens (about a
+           minute): what "Put the house to bed" does, then Test Mode or Real.
+           Everything else (reminders, finales, sounds, distractions) waits in
+           Settings, and the first-night guide on the Timer screen walks the
+           rest. The choices here edit the first whole-house Mode, which is
+           what the home button runs. -->
       <div class="onboarding-panel active" id="onboard-step-1">
         <!-- The Lights Out lamp (from assets/brand/lights-out-icon.svg, flattened:
              no filters; one uniquely named gradient for the teal beam).
@@ -52,93 +57,55 @@
           </svg>
         </div>
         <p class="onboarding-eyebrow">Welcome to Lights Out</p>
-        <p class="onboarding-story">One tap puts the house to bed: this PC, your lights and your Wi-Fi. Every run leaves a receipt you can check. Three quick choices, and nothing powers off unless you say so.</p>
-        <h2>When should Lights Out check in?</h2>
-        <p class="onboarding-sub">Pick a time for a daily reminder to start a timer. You can change it in Settings.</p>
-        <div class="onboarding-choice-grid">
-          <button class="onboard-choice" data-bed="21:00">9 PM<span class="choice-sub">Early evening</span></button>
-          <button class="onboard-choice" data-bed="22:00">10 PM<span class="choice-sub">Evening</span></button>
-          <button class="onboard-choice" data-bed="23:00">11 PM<span class="choice-sub">Late</span></button>
-          <button class="onboard-choice" data-bed="00:00">Midnight<span class="choice-sub">Very late</span></button>
-        </div>
-        <div class="onboarding-custom">
-          <input type="time" id="onboard-custom-bed" value="22:30" aria-label="Custom reminder time">
-          <label for="onboard-custom-bed">Or pick your own time</label>
+        <h2>One tap puts the whole house to bed</h2>
+        <p class="onboarding-story">Your lights dim, Wi-Fi pauses for the devices you pick, and this PC settles down. Every run leaves a receipt you can check in the morning.</p>
+        <div class="onboard-plan" role="group" aria-labelledby="onboard-plan-ending-label">
+          <div class="onboard-plan-row">
+            <span class="onboard-plan-label" id="onboard-plan-ending-label">Then this PC</span>
+            <div class="onboard-seg" data-onboard-field="action">
+              <button type="button" class="onboard-seg-btn" data-value="sleep" aria-pressed="false">Sleeps</button>
+              <button type="button" class="onboard-seg-btn" data-value="shutdown" aria-pressed="false">Shuts down</button>
+              <button type="button" class="onboard-seg-btn" data-value="lock" aria-pressed="false">Locks</button>
+            </div>
+          </div>
+          <div class="onboard-plan-row">
+            <span class="onboard-plan-label" id="onboard-plan-after-label">After</span>
+            <div class="onboard-seg" data-onboard-field="minutes" role="group" aria-labelledby="onboard-plan-after-label">
+              <button type="button" class="onboard-seg-btn" data-value="15" aria-pressed="false">15 min</button>
+              <button type="button" class="onboard-seg-btn" data-value="30" aria-pressed="false">30 min</button>
+              <button type="button" class="onboard-seg-btn" data-value="60" aria-pressed="false">1 hour</button>
+            </div>
+          </div>
+          <p class="onboard-plan-sentence" id="onboard-plan-sentence" aria-live="polite">Tap once: lights go to Night, Wi-Fi pauses if you set it up, and in 30 minutes this PC sleeps. Cancel any time.</p>
         </div>
       </div>
 
-      <!-- Step 2: What distracts you? -->
+      <!-- Step 2: Test Mode or Real. Required choice: new installs default to
+           real power actions (settings dryRun:false), so first run states it
+           and asks. Neither option is preselected; Finish stays disabled
+           until one is. -->
       <div class="onboarding-panel" id="onboard-step-2">
-        <div class="onboarding-illustration ob-badge"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 21h6M12 17v4"/><path d="M9.8 8.6l4.4 4.4M14.2 8.6l-4.4 4.4"/></svg></div>
-        <h2>What distracts you?</h2>
-        <p class="onboarding-sub">Lights Out can close these apps near the end of a timer. Pick any, or none.</p>
-        <div class="onboarding-choice-grid">
-          <button class="onboard-choice" data-focus="chrome,msedge">Browsers<span class="choice-sub">Chrome, Edge</span></button>
-          <button class="onboard-choice" data-focus="discord,slack,telegram">Chat apps<span class="choice-sub">Discord, Slack, Telegram</span></button>
-          <button class="onboard-choice" data-focus="spotify,vlc">Media<span class="choice-sub">Spotify, VLC</span></button>
-          <button class="onboard-choice" data-focus="">None<span class="choice-sub">Leave my apps open</span></button>
-        </div>
-        <div class="onboarding-custom">
-          <input type="text" id="onboard-custom-focus" placeholder="e.g. chrome,discord,steam" aria-label="Custom distracting apps">
-          <label for="onboard-custom-focus">Or name specific apps</label>
-        </div>
-      </div>
-
-      <!-- Step 3: Choose your ritual -->
-      <div class="onboarding-panel" id="onboard-step-3">
-        <div class="onboarding-illustration ob-badge"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c.9 3.6 3.1 5.8 6.7 6.7-3.6.9-5.8 3.1-6.7 6.7-.9-3.6-3.1-5.8-6.7-6.7C8.9 8.8 11.1 6.6 12 3z"/><path d="M19 15.5c.4 1.4 1.1 2.1 2.5 2.5-1.4.4-2.1 1.1-2.5 2.5-.4-1.4-1.1-2.1-2.5-2.5 1.4-.4 2.1-1.1 2.5-2.5z"/></svg></div>
-        <!-- Required choice, asked FIRST on this step with its own heading:
-             new installs default to real power actions (settings
-             dryRun:false), so first run states it and asks. Neither option is
-             preselected; "Let's go" stays disabled until one is. -->
+        <div class="onboarding-illustration ob-badge"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div>
         <fieldset class="onboard-mode" id="onboard-mode">
           <legend>
-            <span class="onboard-mode-heading">When a timer ends on this PC</span>
-            <span class="onboard-mode-lead">Choose what really happens. You can switch later in Settings.</span>
+            <span class="onboard-mode-heading">Try it safely first?</span>
+            <span class="onboard-mode-lead">Choose what really happens when a run ends. You can switch any time in Settings.</span>
           </legend>
           <button type="button" class="onboard-mode-choice" data-run-mode="test" aria-pressed="false">
-            <span class="onboard-mode-label"><span class="onboard-mode-dot" aria-hidden="true"></span>Try it in Test Mode</span>
-            <span class="onboard-mode-badge">Recommended for a first run</span>
-            <span class="onboard-mode-sub">The whole run plays out, with a receipt, but nothing powers off and no lights or Wi-Fi change. Switch any time in Settings.</span>
+            <span class="onboard-mode-label"><span class="onboard-mode-dot" aria-hidden="true"></span>Start in Test Mode</span>
+            <span class="onboard-mode-badge">Recommended for the first night</span>
+            <span class="onboard-mode-sub">The whole run plays out, with a receipt, but nothing powers off and no lights or Wi-Fi change.</span>
           </button>
           <button type="button" class="onboard-mode-choice" data-run-mode="real" aria-pressed="false">
-            <span class="onboard-mode-label"><span class="onboard-mode-dot" aria-hidden="true"></span><span id="onboard-mode-real-label">Real: Shutdown when the timer ends</span></span>
-            <span class="onboard-mode-sub"><span id="onboard-mode-real-sub">This PC really shuts down.</span> Cancel any time before it ends.</span>
+            <span class="onboard-mode-label"><span class="onboard-mode-dot" aria-hidden="true"></span><span id="onboard-mode-real-label">Real: Sleep when the timer ends</span></span>
+            <span class="onboard-mode-sub"><span id="onboard-mode-real-sub">This PC really goes to sleep, if Windows offers Sleep here; otherwise nothing runs.</span> Cancel any time before it ends.</span>
           </button>
         </fieldset>
-        <h2 class="onboard-ritual-heading">Pick a Last Light finale</h2>
-        <p class="onboarding-sub">How the screen goes dark when a timer ends.</p>
-        <div class="onboarding-ritual-grid">
-          <button class="onboard-ritual" data-seq="ClassicFade">
-            <span class="ritual-icon"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M15.2 4.7v14.6M18.2 7v10"/></svg></span>
-            <span class="ritual-name">Classic Fade</span>
-            <span class="ritual-sub">Calm. Simple. Dignified.</span>
-          </button>
-          <button class="onboard-ritual" data-seq="ExitTheGrid">
-            <span class="ritual-icon"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/><path d="M3.5 9h11M9 3.5v11"/><path d="M14 14l6.5 6.5M20.5 15.5v5h-5"/></svg></span>
-            <span class="ritual-name">Exit the Grid</span>
-            <span class="ritual-sub">Unplug from the feed.</span>
-          </button>
-          <button class="onboard-ritual" data-seq="AntiAlgorithm">
-            <span class="ritual-icon"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6h8M7 8l2 4M17 8l-1.2 2.4M14.6 13.2 13 16"/></svg></span>
-            <span class="ritual-name">Anti-Algorithm</span>
-            <span class="ritual-sub">The algorithm lost.</span>
-          </button>
-          <button class="onboard-ritual" data-seq="SignalSeverance">
-            <span class="ritual-icon"><svg class="ob-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19v-3M9.3 19v-6M13.6 19v-9M18 19V6"/><path d="M3.5 4.5l17 15"/></svg></span>
-            <span class="ritual-name">Signal Severance</span>
-            <span class="ritual-sub">Signal cut. Period.</span>
-          </button>
-        </div>
-        <label class="onboard-sound-toggle">
-          <input type="checkbox" id="onboard-sound">
-          Play ambient rain while a timer runs
-        </label>
+        <p class="onboard-after-note">Next, a short first-night guide on the Timer screen shows you the rest. Lights and Wi-Fi are optional and take a minute each.</p>
       </div>
-
       <div class="onboarding-nav">
         <button class="btn-secondary" id="onboard-back" style="visibility:hidden">Back</button>
-        <span class="onboarding-step-count" id="onboard-step-count" aria-live="polite">Step 1 of 3</span>
+        <span class="onboarding-step-count" id="onboard-step-count" aria-live="polite">Step 1 of 2</span>
         <button type="button" class="onboarding-skip" id="onboard-skip">Skip, start in Test Mode</button>
         <button class="btn-primary" id="onboard-next">Continue</button>
       </div>
@@ -400,7 +367,45 @@
            shown in the lobby/idle state. Every fact is written by render() /
            renderTonightHero() from the same state Start reads; nothing here
            is static status. -->
-      <section class="ns-hero-card" id="ns-hero-card" style="display:none" aria-label="Timer plan">
+      <section class="ns-hero-card" id="ns-hero-card" style="display:none" aria-label="Home">
+        <!-- One tap (v11.8): the home screen leads with the whole-house action.
+             renderer-one-tap.js fills it from the first whole-house Mode
+             (main's list-house-modes, the same plan start-house-mode runs) and
+             starts it through startHouseMode. Test Mode / Real comes from the
+             same saved setting every start reads. With no whole-house Mode it
+             hides and the custom timer below opens instead. -->
+        <div class="one-tap" id="one-tap" hidden>
+          <div class="one-tap-head">
+            <span class="one-tap-eyebrow">One tap</span>
+            <label class="one-tap-pick" id="one-tap-pick-wrap" hidden><span class="sr-only">Whole-house Mode for the button</span><select id="one-tap-pick"></select></label>
+          </div>
+          <ul class="one-tap-parts" id="one-tap-parts" aria-label="What happens"></ul>
+          <button type="button" class="one-tap-btn" id="one-tap-btn">
+            <span class="one-tap-moon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg></span>
+            <span class="one-tap-btn-text"><span class="one-tap-btn-title">Put the house to bed</span><span class="one-tap-btn-sub" id="one-tap-btn-sub">Checking…</span></span>
+          </button>
+          <p class="one-tap-proof" id="one-tap-proof" hidden><button type="button" class="link-btn one-tap-proof-link" id="one-tap-proof-link"><span id="one-tap-proof-text"></span><span aria-hidden="true">&rsaquo;</span></button></p>
+        </div>
+
+        <!-- First-night guide: shown after the new first run until the user
+             hides it or finishes. Each step ticks itself from real state
+             (receipts, smart-light and Wi-Fi Guard setup); nothing here is a
+             promise the app has not checked. -->
+        <div class="first-night" id="first-night" hidden>
+          <div class="first-night-head">
+            <span class="first-night-title">Your first night</span>
+            <span class="first-night-count" id="first-night-count"></span>
+            <button type="button" class="link-btn first-night-hide" id="first-night-hide">Hide guide</button>
+          </div>
+          <ol class="first-night-steps" id="first-night-steps"></ol>
+        </div>
+
+        <button type="button" class="custom-timer-toggle" id="custom-timer-toggle" aria-expanded="true" aria-controls="custom-timer" hidden>
+          <span class="custom-timer-toggle-text">Custom timer</span>
+          <span class="custom-timer-toggle-sub" id="custom-timer-toggle-sub"></span>
+          <svg class="chip-glyph custom-timer-chevron" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M5 7l4 4 4-4"/></svg>
+        </button>
+        <div class="custom-timer" id="custom-timer">
         <div class="ns-hero-label" id="ns-hero-label">TIMER PLAN</div>
         <!-- What starts by itself, whichever is first: Autopilot or the next
              armed Schedule rule. Written by renderNextAutoRun() from the same
@@ -476,6 +481,7 @@
             <button class="btn-secondary btn-ritual" id="btn-ritual" aria-describedby="plan-ritual-note"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5c.6 2.4 2.1 3.9 4.5 4.5-2.4.6-3.9 2.1-4.5 4.5-.6-2.4-2.1-3.9-4.5-4.5 2.4-.6 3.9-2.1 4.5-4.5z"/><path d="M14 11.5c.3 1 .9 1.6 1.9 1.9-1 .3-1.6.9-1.9 1.9-.3-1-.9-1.6-1.9-1.9 1-.3 1.6-.9 1.9-1.9z"/></svg>Start ritual</button>
             <p class="plan-help" id="plan-ritual-note">A guided countdown that steps through your ritual.</p>
           </div>
+        </div>
         </div>
       </section>
 
@@ -3255,6 +3261,7 @@
   <script src="renderer-lights.js"></script>
   <script src="renderer-light-rules.js"></script>
   <script src="renderer-house-modes.js"></script>
+  <script src="renderer-one-tap.js"></script>
   <script src="renderer-wifi-timers.js"></script>
   <script src="renderer-proof-timeline.js"></script>
   <script src="releaseGates.js"></script>

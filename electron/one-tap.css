@@ -1,0 +1,180 @@
+/* One tap (v11.8, renderer-one-tap.js): the Timer screen leads with
+   "Put the house to bed", then the first-night guide, then the folded custom
+   timer. Motion is limited to hover/press feedback and turns off under
+   prefers-reduced-motion. */
+
+#ns-hero-card .one-tap[hidden],
+#ns-hero-card .first-night[hidden],
+#ns-hero-card .custom-timer[hidden],
+#ns-hero-card .custom-timer-toggle[hidden],
+#ns-hero-card .one-tap-proof[hidden],
+#ns-hero-card .one-tap-pick[hidden] { display: none; }
+
+#ns-hero-card .custom-timer { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+
+/* -- The card ------------------------------------------------------------- */
+#ns-hero-card .one-tap { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.one-tap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; }
+.one-tap-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 650 11px/1 var(--font-ui, 'Segoe UI', system-ui, sans-serif);
+  letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--pf-teal);
+}
+.one-tap-eyebrow::before { content: ''; width: 18px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--pf-teal)); }
+.one-tap-pick select {
+  min-height: 28px; max-width: 200px; padding: 3px 28px 3px 10px;
+  border: 1px solid var(--border-color); border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.03); color: var(--text-secondary);
+  font: 500 12px/1.2 var(--font-ui, 'Segoe UI', system-ui, sans-serif);
+}
+
+/* What one tap does: three plain lines, each with its own glyph. */
+.one-tap-parts { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.one-tap-part {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  min-height: 36px; padding: 4px 0;
+  font: 500 14px/1.35 var(--font-ui, 'Segoe UI', system-ui, sans-serif); color: var(--text-primary);
+}
+.one-tap-part + .one-tap-part { border-top: 1px solid rgba(38, 55, 70, 0.55); }
+.one-tap-part-icon {
+  width: 30px; height: 30px; border-radius: 9px;
+  background: rgba(0, 209, 178, 0.10); box-shadow: inset 0 0 0 1px rgba(0, 209, 178, 0.28);
+  position: relative;
+}
+.one-tap-part-icon::after {
+  content: ''; position: absolute; inset: 7px; background: var(--pf-teal);
+  -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat;
+}
+.one-tap-part[data-part="pc"] { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='2'/%3E%3Cpath d='M9 20h6M12 16v4'/%3E%3C/svg%3E"); }
+.one-tap-part[data-part="lights"] { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M8 14c-4-4-2-11 4-11s8 7 4 11l-1 3H9Z'/%3E%3C/svg%3E"); }
+.one-tap-part[data-part="wifi"] { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0'/%3E%3Ccircle cx='12' cy='19' r='1'/%3E%3C/svg%3E"); }
+.one-tap-part.is-test .one-tap-part-icon { background: rgba(245, 184, 61, 0.09); box-shadow: inset 0 0 0 1px rgba(245, 184, 61, 0.30); }
+.one-tap-part.is-test .one-tap-part-icon::after { background: var(--accent-amber); }
+.one-tap-part:is(.is-setup, .is-off) { color: var(--text-secondary); }
+.one-tap-part:is(.is-setup, .is-off) .one-tap-part-icon { background: rgba(255, 255, 255, 0.025); box-shadow: inset 0 0 0 1px rgba(145, 160, 175, 0.25); }
+.one-tap-part:is(.is-setup, .is-off) .one-tap-part-icon::after { background: var(--text-muted); }
+.one-tap-part.is-setup .one-tap-part-icon { box-shadow: inset 0 0 0 1px rgba(145, 160, 175, 0.35); border: 1px dashed rgba(145, 160, 175, 0.35); }
+.one-tap-part-note { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.one-tap-part.is-test .one-tap-part-note { color: #d9b46a; }
+.one-tap-part-fix, .first-night-go.btn-quiet {
+  padding: 4px 2px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+  font: 600 12.5px/1.2 var(--font-ui, 'Segoe UI', system-ui, sans-serif); color: var(--accent-cyan);
+}
+.one-tap-part-fix:hover, .first-night-go.btn-quiet:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.one-tap-part-fix:focus-visible, .first-night-go.btn-quiet:focus-visible { outline: 2px solid var(--pf-teal); outline-offset: 2px; border-radius: 4px; }
+
+/* The button: the one thing on the screen. */
+.one-tap-btn {
+  position: relative; display: flex; align-items: center; gap: 16px; width: 100%;
+  min-height: 78px; padding: 14px 22px; margin: 2px 0 0;
+  border: 0; border-radius: 16px; cursor: pointer; text-align: left;
+  color: #120f1f;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.35), transparent 55%),
+    linear-gradient(135deg, #b9b2f0 0%, #9b93d6 48%, #7f76c4 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 14px 34px rgba(124, 108, 220, 0.28), 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 140ms ease, box-shadow 220ms ease, filter 140ms ease;
+}
+.one-tap-btn:hover { filter: brightness(1.04); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 18px 42px rgba(124, 108, 220, 0.38), 0 2px 6px rgba(0, 0, 0, 0.35); }
+.one-tap-btn:active { transform: scale(0.985); }
+.one-tap-btn:focus-visible { outline: 2px solid var(--pf-teal); outline-offset: 3px; }
+.one-tap-btn:disabled { cursor: progress; filter: saturate(0.6) brightness(0.85); }
+.one-tap-moon {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #1d2a3a, #0b1118 70%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 22px rgba(0, 209, 178, 0.35);
+}
+.one-tap-moon svg { width: 24px; height: 24px; fill: #64fff0; filter: drop-shadow(0 0 6px rgba(0, 255, 209, 0.55)); }
+.one-tap-btn-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.one-tap-btn-title { font: 700 21px/1.15 var(--font-ui, 'Segoe UI', system-ui, sans-serif); letter-spacing: -0.015em; }
+.one-tap-btn-sub { font: 550 12.5px/1.35 var(--font-ui, 'Segoe UI', system-ui, sans-serif); color: rgba(18, 15, 31, 0.72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.one-tap-btn.is-test::after {
+  content: 'TEST'; position: absolute; top: 10px; right: 12px;
+  padding: 3px 7px; border-radius: 999px; font: 700 9.5px/1 var(--font-ui, 'Segoe UI', system-ui, sans-serif); letter-spacing: 0.12em;
+  color: #3a2a05; background: rgba(245, 184, 61, 0.92);
+}
+
+.one-tap-proof { margin: -2px 0 0; }
+.one-tap-proof-link { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--pf-proof); }
+
+/* -- First night --------------------------------------------------------- */
+#ns-hero-card .first-night {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 14px 16px; border-radius: 14px;
+  border: 1px solid rgba(0, 209, 178, 0.22);
+  background: linear-gradient(180deg, rgba(0, 209, 178, 0.06), rgba(0, 209, 178, 0.015));
+}
+.first-night-head { display: flex; align-items: baseline; gap: 10px; }
+.first-night-title { font: 650 14px/1.3 var(--font-ui, 'Segoe UI', system-ui, sans-serif); color: var(--text-primary); }
+.first-night-count { font-size: 12px; color: var(--pf-teal); }
+.first-night-hide { margin-left: auto; font-size: 12px; }
+.first-night-steps { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.first-night-step { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 30px; padding: 2px 0; }
+.first-night-mark { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(145, 160, 175, 0.5); position: relative; }
+.first-night-step.is-next .first-night-mark { border-color: var(--pf-teal); box-shadow: 0 0 0 3px rgba(0, 209, 178, 0.14); }
+.first-night-step.is-done .first-night-mark { border-color: var(--pf-teal); background: var(--pf-teal); }
+.first-night-step.is-done .first-night-mark::after {
+  content: ''; position: absolute; left: 5px; top: 2px; width: 4px; height: 8px;
+  border: solid #07211d; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.first-night-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.first-night-text strong { font: 550 13px/1.35 var(--font-ui, 'Segoe UI', system-ui, sans-serif); color: var(--text-primary); }
+.first-night-step.is-done .first-night-text strong { color: var(--text-secondary); font-weight: 500; }
+.first-night-sub { flex-basis: 100%; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+.first-night-optional { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.first-night-go { white-space: nowrap; }
+
+/* -- Custom timer fold ---------------------------------------------------- */
+#ns-hero-card .custom-timer-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 12px 2px 2px; margin: 0;
+  border: 0; border-top: 1px solid rgba(38, 55, 70, 0.7); background: none; cursor: pointer; text-align: left;
+  color: var(--text-primary);
+}
+.custom-timer-toggle-text { font: 600 13.5px/1.3 var(--font-ui, 'Segoe UI', system-ui, sans-serif); }
+.custom-timer-toggle-sub { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.custom-timer-chevron { flex: none; width: 16px; height: 16px; color: var(--text-secondary); transition: transform 180ms ease; }
+.custom-timer-toggle[aria-expanded="true"] .custom-timer-chevron { transform: rotate(180deg); }
+.custom-timer-toggle:hover .custom-timer-toggle-text { color: var(--accent-cyan); }
+.custom-timer-toggle:focus-visible { outline: 2px solid var(--pf-teal); outline-offset: 2px; border-radius: 6px; }
+
+/* The card never pushes the readiness strip under the footer: past the
+   room it has, it scrolls itself. With the custom timer open, the one-tap
+   block keeps only its button. */
+@media (min-width: 761px) {
+  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(> .one-tap:not([hidden])) {
+    max-height: calc(100vh - 290px); overflow-y: auto; scroll-padding-block: 12px;
+  }
+}
+body:not(.one-tap-home) #ns-hero-card .one-tap .one-tap-parts { display: none; }
+body:not(.one-tap-home) #ns-hero-card .custom-timer > .ns-hero-label { display: none; }
+
+/* -- First run (step 1 plan) --------------------------------------------- */
+.onboard-plan { display: flex; flex-direction: column; gap: 12px; margin: 18px auto 0; width: min(520px, 100%); text-align: left; }
+.onboard-plan-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; }
+.onboard-plan-label { font: 600 12.5px/1.3 var(--font-ui, 'Segoe UI', system-ui, sans-serif); color: var(--text-secondary); }
+.onboard-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--border-color); }
+.onboard-seg-btn {
+  min-height: 38px; padding: 6px 10px; border: 0; border-radius: 9px; cursor: pointer;
+  background: none; color: var(--text-secondary); font: 600 13px/1.2 var(--font-ui, 'Segoe UI', system-ui, sans-serif);
+  transition: background 140ms ease, color 140ms ease;
+}
+.onboard-seg-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
+.onboard-seg-btn.selected { color: #120f1f; background: linear-gradient(135deg, #b9b2f0, #9b93d6); box-shadow: 0 4px 14px rgba(124, 108, 220, 0.28); }
+.onboard-seg-btn:focus-visible { outline: 2px solid var(--pf-teal); outline-offset: 2px; }
+.onboard-plan-sentence { margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; color: var(--text-primary); background: rgba(0, 209, 178, 0.06); border: 1px solid rgba(0, 209, 178, 0.2); }
+.onboard-after-note { margin: 14px auto 0; max-width: 520px; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); text-align: center; }
+
+@media (max-width: 560px) {
+  .onboard-plan-row { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (max-height: 700px) {
+  .one-tap-btn { min-height: 64px; padding-block: 10px; }
+  .one-tap-moon { width: 40px; height: 40px; }
+  .one-tap-btn-title { font-size: 18px; }
+  .one-tap-part { min-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .one-tap-btn, .custom-timer-chevron, .onboard-seg-btn { transition: none; }
+  .one-tap-btn:active { transform: none; }
+}

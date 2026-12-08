@@ -24,6 +24,8 @@ No cloud account.
 - `Lights-Out-Portable-v11.6.0-win-x64.zip` — extract, then run `Lights Out.exe`; no install needed
 - `SHA256SUMS.txt` — checksums for both artifacts
 
+New to it? The **[install guide](https://theprooffoundry.com/lights-out/install.html)** ([source](docs/install.html)) shows the 30-second checksum check and exactly what Windows SmartScreen will ask, step by step.
+
 <img src="docs/assets/brand/lights-out-social-card.png" width="720" alt="Lights Out lamp wordmark with the line Your lights, Wi-Fi and PC, on your schedule, beside the Lights page">
 
 ### Why I built it

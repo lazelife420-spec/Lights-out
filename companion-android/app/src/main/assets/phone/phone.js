@@ -76,6 +76,11 @@
       $('countdown').setAttribute('aria-pressed', String(!analog));
     }
     document.body.dataset.clockFace = analog ? 'analog' : 'countdown';
+    // One tap: lights warm and low (if this phone has lights) and the reminder.
+    if ($('one-tap-card')) $('one-tap-card').hidden = active || finished;
+    const hasLights = Boolean(window.phoneHome?.lightsCount?.() > 0);
+    const length = minutes === 60 ? '1 hour' : minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} min`;
+    text('one-tap-sub', hasLights ? `Lights to warm 30% now · reminder in ${length}` : `Reminder in ${length} · add lights in Lights`);
     // Clock Studio draws the analog face (clock-studio.js).
     window.clockStudioUI?.refresh();
     if (state.exact !== undefined) {
@@ -124,6 +129,14 @@
   if ($('more')) $('more').onclick = () => duration(minutes + 5);
   document.querySelectorAll('[data-minutes]').forEach(el => { el.onclick = () => duration(el.dataset.minutes); });
   if ($('start')) $('start').onclick = () => { duration($('minutes').value); send('start', minutes * 60); };
+  if ($('one-tap')) $('one-tap').onclick = () => {
+    const warm = $('strip-warm');
+    if (warm && window.phoneHome?.lightsCount?.() > 0) warm.click();
+    // Let the light command go first; Start has its own short send guard.
+    setTimeout(() => { if ($('start')) $('start').click(); }, 400);
+  };
+  // Quick lights become available once home.js reads the saved lights.
+  setInterval(() => { if (state.phase !== 'running') render(); }, 2000);
   if ($('pause')) $('pause').onclick = () => send(state.phase === 'paused' ? 'resume' : 'pause');
   if ($('add')) $('add').onclick = () => send('snooze', 300);
   if ($('cancel')) $('cancel').onclick = () => send('cancel');
