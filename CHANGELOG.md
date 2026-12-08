@@ -9,6 +9,13 @@
   [docs/release/OWNER_HARDWARE_CHECK_11.7.0.md](docs/release/OWNER_HARDWARE_CHECK_11.7.0.md).
   `docs/ROADMAP.md` and `docs/ANDROID_STANDALONE_ROADMAP.md` are refreshed.
 
+- Production pass audit of the release candidate
+  ([docs/audit/PRODUCTION_PASS_AUDIT_11.7.0.md](docs/audit/PRODUCTION_PASS_AUDIT_11.7.0.md)):
+  no Critical or High findings. `npm test` now runs only `test/**/*.test.js`,
+  so fixtures and helpers are no longer run as tests (an old fixture could
+  fail the run while Electron was still downloading). The release notes say
+  where the "update or re-pair" notice appears.
+
 - Wi-Fi timers, By device: under the Wi-Fi timers list, each Wi-Fi Guard
   device and the times its Wi-Fi is off, on one line. Give a device a name
   ("Sam's tablet"; display only, stored in `wifiGuard.deviceNames`, never
