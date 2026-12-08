@@ -59,6 +59,19 @@ function renderWizDevices(devices = wizDeviceDraft) {
     const ip = document.createElement('span'); ip.textContent = device.ip;
     label.append(checkbox, ip);
     row.append(label);
+    // Which kind of light this address is (wizLights.request routes LIFX and
+    // Govee to their own LAN adapters). Discovery fills it in.
+    const brand = document.createElement('select'); brand.className = 'wiz-device-brand';
+    brand.setAttribute('aria-label', `Brand of ${device.name || device.ip}`);
+    for (const [value, text] of [['wiz', 'WiZ'], ['lifx', 'LIFX'], ['govee', 'Govee']]) {
+      const option = document.createElement('option'); option.value = value; option.textContent = text; brand.append(option);
+    }
+    brand.value = ['lifx', 'govee'].includes(device.brand) ? device.brand : 'wiz';
+    brand.addEventListener('change', () => {
+      if (brand.value === 'wiz') delete device.brand; else device.brand = brand.value;
+      document.getElementById('wiz-addresses')?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    row.append(brand);
     for (const key of ['name', 'room']) {
       const input = document.createElement('input'); input.type = 'text'; input.maxLength = 60;
       input.value = device[key] || ''; input.placeholder = key === 'name' ? 'Light name' : 'Room (optional)';
@@ -224,12 +237,15 @@ function setupSettingsSearch() {
     button.disabled=true; if(status) status.textContent='Looking for WiZ lights…';
     try {
       const lights=await api.discoverWizLights?.();
-      if (!Array.isArray(lights) || !lights.length) { if(status) status.textContent='No lights found. Check the WiZ local communication setting, or enter their IP addresses.'; return; }
+      if (!Array.isArray(lights) || !lights.length) { if(status) status.textContent='No lights found. Check WiZ\u2019s Allow local communication or Govee\u2019s LAN Control, or enter their IP addresses.'; return; }
       const known = new Map(wizDeviceDraft.map(device => [device.ip, device]));
-      for (const light of lights) if (!known.has(light.ip)) known.set(light.ip, { ip: light.ip, name: '', room: '' });
+      for (const light of lights) {
+        const brand = ['lifx', 'govee'].includes(light.brand) ? { brand: light.brand } : {};
+        if (!known.has(light.ip)) known.set(light.ip, { ip: light.ip, name: '', room: '', ...brand });
+      }
       renderWizDevices([...known.values()]);
       document.getElementById('wiz-addresses')?.dispatchEvent(new Event('input', { bubbles: true }));
-      if(status) status.textContent=`Found ${lights.length} WiZ light${lights.length === 1 ? '' : 's'}. Select the lights or room to control, then Verify connection.`;
+      if(status) status.textContent=`Found ${lights.length} light${lights.length === 1 ? '' : 's'} (WiZ, LIFX or Govee). Select the lights or room to control, then Verify connection.`;
     } catch { if(status) status.textContent='Discovery could not finish. Enter the light IP addresses to connect directly.'; }
     finally { button.disabled=false; }
   });

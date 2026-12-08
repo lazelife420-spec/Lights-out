@@ -106,6 +106,8 @@
       "lights-panel.css",
       "light-rules.css",
       "wizLights.js",
+      "lifxLan.js",
+      "goveeLan.js",
       "lightControl.js",
       "lightScenes.js",
       "lightRules.js",

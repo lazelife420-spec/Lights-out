@@ -92,7 +92,10 @@ function configurationKey(value = config) {
   const provider = value.provider || 'none';
   if (provider === 'wiz') {
     const ips = wizLights.normalizeAddresses(value.wizAddresses);
-    return ips.length ? `wiz:${ips.join(',')}` : '';
+    // A LIFX or Govee light adds its brand, so changing a light's brand asks
+    // for Verify again; an all-WiZ setup keeps the key it always had.
+    const brand = new Map((Array.isArray(value.wizDevices) ? value.wizDevices : []).map(d => [d && d.ip, d && d.brand]));
+    return ips.length ? `wiz:${ips.map(ip => (['lifx', 'govee'].includes(brand.get(ip)) ? `${ip}@${brand.get(ip)}` : ip)).join(',')}` : '';
   }
   if (provider === 'hue') return `hue:${value.hueBridgeIp || ''}:${secretDigest(value.hueUsername)}:${value.hueGroupId || ''}`;
   if (provider === 'http') return `http:${value.httpMethod || 'POST'}:${secretDigest(value.httpUrl)}:${httpHeadersDigest(value.httpHeaders)}:${secretDigest(value.httpBodyTemplate)}`;
@@ -1836,6 +1839,7 @@ function loadConfig(newConfig) {
       || pinReplaced || JSON.stringify(merged.hueLightIds) !== JSON.stringify(config.hueLightIds)
       || JSON.stringify(merged.wizLook) !== JSON.stringify(config.wizLook)) resetSmartLightState();
   config = merged;
+  wizLights.setBrands(config.wizDevices);
   lastRejectedFields = rejected;
   return rejected.length
     ? { migrated: merged.verifiedConfigKey !== requestedKey, rejected }
@@ -1884,7 +1888,8 @@ module.exports = {
   migrateVerifiedConfigKey,
   setConfigPersistence,
   SHIPPED_PROVIDERS,
-  discoverWizLights: wizLights.discover,
+  // WiZ, LIFX and Govee (each light carries its brand).
+  discoverWizLights: options => wizLights.discoverAll(options),
 
   // Hue functions
   findHueBridge,

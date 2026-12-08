@@ -1679,21 +1679,21 @@
               <!-- The value the save path reads; the segments above drive it. -->
               <select id="sel-light-provider" class="sr-only" aria-hidden="true" tabindex="-1">
                 <option value="none">None</option>
-                <option value="wiz">WiZ Wi-Fi lights</option>
+                <option value="wiz">Wi-Fi lights (WiZ, LIFX, Govee)</option>
                 <option value="hue">Philips Hue</option>
                 <option value="http">HTTP Webhook</option>
               </select>
             </div>
 
               <div id="wiz-targets" class="lighting-step wiz-setup-block" hidden>
-              <div class="option-group wiz-selection-heading"><div class="lighting-step-title"><span class="lighting-step-number">01</span><h4>Your lights &amp; rooms</h4></div><button type="button" class="btn-secondary" id="btn-discover-wiz">Find WiZ lights</button><span id="wiz-discovery-result" role="status" aria-live="polite"></span></div>
+              <div class="option-group wiz-selection-heading"><div class="lighting-step-title"><span class="lighting-step-number">01</span><h4>Your lights &amp; rooms</h4></div><button type="button" class="btn-secondary" id="btn-discover-wiz">Find lights</button><span id="wiz-discovery-result" role="status" aria-live="polite"></span></div>
               <div class="wiz-selection-tools"><button type="button" class="btn-small" id="wiz-select-all">Select all</button><button type="button" class="btn-small" id="wiz-select-none">Clear selection</button><span id="wiz-selection-count" role="status" aria-live="polite">0 selected</span></div>
               <div id="wiz-room-options" class="wiz-selection-tools" aria-label="Select a room"></div>
               <div class="wiz-device-column-head" aria-hidden="true"><span>Selected light</span><span>Name</span><span>Room</span></div>
               <div id="wiz-device-list" class="wiz-device-list" role="group" aria-label="WiZ lights">Find lights or enter an IP address to begin.</div>
               <p class="help-text">Name your lights and rooms here. Room groups are saved in Lights Out on this PC. Finding lights keeps your current selection.</p>
               <details class="settings-help-details wiz-manual-details"><summary>Manual addresses &amp; connection help</summary><div class="option-group wiz-manual"><label for="wiz-addresses">Selected IP addresses · or enter manually</label><textarea id="wiz-addresses" rows="2" placeholder="192.168.0.40, 192.168.0.41" aria-describedby="wiz-setup-hint"></textarea></div>
-              <p class="help-text" id="wiz-setup-hint">Keep this PC and your lights on the same Wi-Fi. In the WiZ app, enable My home → Security → Allow local communication. Discovery and Verify only read light status.</p></details>
+              <p class="help-text" id="wiz-setup-hint">Keep this PC and your lights on the same Wi-Fi. In the WiZ app, enable My home → Security → Allow local communication. LIFX needs nothing more. For Govee, turn on LAN Control for each light in the Govee Home app. Discovery and Verify only read light status. LIFX and Govee have no WiZ presets.</p></details>
               </div>
 
             <div class="lighting-step-title lighting-behavior-heading"><span class="lighting-step-number">02</span><h4>Timer lighting</h4></div>
