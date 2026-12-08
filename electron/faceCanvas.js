@@ -388,7 +388,13 @@
       images: {},
       layers: []
     };
-    for (const key of Object.keys(input)) if (!has(DEFAULT_FACE, key)) skip(key, 'unknown field');
+    for (const key of Object.keys(input)) if (!has(DEFAULT_FACE, key) && key !== 'remixOf') skip(key, 'unknown field');
+    // Remix credit: "Name by Maker" of the face this one started from. Kept
+    // only when present, so faces without it stay byte-for-byte the same.
+    if (has(input, 'remixOf')) {
+      const t = cleanText(input.remixOf, MAX_TEXT * 2);
+      if (t) face.remixOf = t; else if (t === null) skip('remixOf', 'expected text');
+    }
     for (const key of ['name', 'author']) {
       if (!has(input, key)) continue;
       const t = cleanText(input[key], MAX_TEXT);
@@ -409,6 +415,7 @@
       else {
         if (typeof dim.enabled === 'boolean') face.dim.enabled = dim.enabled;
         if (typeof dim.after === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(dim.after)) face.dim.after = dim.after;
+        if (typeof dim.until === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(dim.until)) face.dim.until = dim.until;
         if (typeof dim.level === 'number' && Number.isFinite(dim.level)) face.dim.level = round(Math.min(1, Math.max(0.2, dim.level)), 0.01);
       }
     }
@@ -565,12 +572,16 @@
     g.appendChild(el(doc, 'polygon', { points: pts(shape), fill, 'stroke-linejoin': 'round' }));
   }
 
+  // Dimmed from dim.after until dim.until (06:00 when a face predates it),
+  // across midnight when after is later than until.
   function dimLevel(face, now) {
     if (!face.dim || !face.dim.enabled) return 1;
-    const [h, m] = face.dim.after.split(':').map(Number);
+    const minutesOf = text => { const [h, m] = String(text || '').split(':').map(Number); return h * 60 + m; };
     const mins = now.getHours() * 60 + now.getMinutes();
-    const after = h * 60 + m;
-    const inDim = after > 360 ? (mins >= after || mins < 360) : (mins >= after && mins < 360);
+    const after = minutesOf(face.dim.after);
+    const until = /^\d{2}:\d{2}$/.test(face.dim.until || '') ? minutesOf(face.dim.until) : 360;
+    if (after === until) return 1;
+    const inDim = after > until ? (mins >= after || mins < until) : (mins >= after && mins < until);
     return inDim ? face.dim.level : 1;
   }
 
@@ -737,9 +748,42 @@
     ] } }
   ].map(s => ({ name: s.name, face: validateFace(Object.assign({ lightsOutCustomFace: 1, name: s.name, license: 'CC0', author: 'Lights Out' }, s.face)).face }));
 
+  // New-face templates: the app's own Digital, Analog, Hybrid and Timer ring
+  // looks rebuilt from layers, so every kind of face can be opened and changed
+  // piece by piece. Blank is a background and nothing else.
+  const NIGHT_BG = { type: 'radial', angle: 0, stops: [{ at: 0, color: '#141a2a' }, { at: 1, color: '#05070c' }] };
+  const analogLayers = () => [
+    layer('ticks', { id: 'ticks', r: 46, color: '#3a4656', majorColor: '#c9c4ee', length: 1.6, width: 0.4, majorLength: 4.5, majorWidth: 1.2 }),
+    layer('hand', { id: 'hour', hand: 'hour', shape: 'taper', length: 24, tail: 4, width: 3.6, color: '#f2f7f8' }),
+    layer('hand', { id: 'minute', hand: 'minute', shape: 'taper', length: 37, tail: 5, width: 2.6, color: '#9b93d6' }),
+    layer('hand', { id: 'second', hand: 'second', shape: 'lollipop', length: 38, tail: 8, width: 0.6, color: '#64fff0', motion: 'sweep' }),
+    layer('circle', { id: 'cap', r: 1.8, fill: '#64fff0' })
+  ];
+  const TEMPLATES = [
+    { key: 'digital', name: 'Digital', hint: 'Big numbers and the date', face: { background: NIGHT_BG, layers: [
+      layer('text', { id: 'time', y: 47, text: '{hh}:{mm}', font: 'bahnschrift', size: 24, weight: '300', color: '#f2f7f8' }),
+      layer('text', { id: 'date', y: 63, text: '{weekday} {day} {mon}', size: 5, weight: '400', color: '#8a96a3', upper: true, spacing: 0.6 })
+    ] } },
+    { key: 'analog', name: 'Analog', hint: 'Hands and hour marks', face: { background: NIGHT_BG, layers: analogLayers() } },
+    { key: 'hybrid', name: 'Hybrid', hint: 'Hands with the time in numbers', face: { background: NIGHT_BG, layers: [
+      ...analogLayers().slice(0, 1),
+      layer('text', { id: 'time', y: 68, text: '{hh}:{mm}', font: 'bahnschrift', size: 8, weight: '400', color: '#c9c4ee' }),
+      layer('text', { id: 'date', y: 32, text: '{wd} {day}', size: 4.2, weight: '400', color: '#8a96a3', upper: true, spacing: 0.5 }),
+      ...analogLayers().slice(1)
+    ] } },
+    { key: 'ring', name: 'Timer ring', hint: 'Shows while a timer runs', face: { for: 'timer', background: NIGHT_BG, layers: [
+      layer('arc', { id: 'track', r: 43, width: 3, color: '#1d2133', bind: 'none' }),
+      layer('arc', { id: 'left', r: 43, width: 3, color: { type: 'linear', angle: 45, stops: [{ at: 0, color: '#9b93d6' }, { at: 1, color: '#64fff0' }] }, bind: 'left' }),
+      layer('text', { id: 'left-time', y: 48, text: '{left}', font: 'bahnschrift', size: 16, weight: '300', color: '#f2f7f8' }),
+      layer('text', { id: 'ending', y: 61, text: '{ending} at {ends}', size: 4.2, weight: '400', color: '#9b93d6', upper: true, spacing: 0.5 }),
+      layer('text', { id: 'name', y: 33, text: '{name}', size: 4.6, weight: '600', color: '#8a96a3' })
+    ] } },
+    { key: 'blank', name: 'Blank', hint: 'Start from nothing', face: { background: '#0b0f14', layers: [] } }
+  ].map(t => ({ key: t.key, name: t.name, hint: t.hint, face: validateFace(Object.assign({ lightsOutCustomFace: 1, name: t.key === 'blank' ? 'My face' : `My ${t.name.toLowerCase()} face` }, t.face)).face }));
+
   return {
     FORMAT_VERSION, MAX_LAYERS, MAX_IMAGES, MAX_IMAGE_BYTES, MAX_IMAGE_SIDE, MAX_IMAGE_PIXELS, MAX_FACE_BYTES, MAX_LIBRARY, ID_PATTERN,
-    FONTS, FONT_LABELS, FONT_KEYS, LAYER_TYPES, COMMON, TOKENS, BIND_LABELS, TARGETS, DEFAULT_FACE, STARTERS, LICENSES,
+    FONTS, FONT_LABELS, FONT_KEYS, LAYER_TYPES, COMMON, TOKENS, BIND_LABELS, TARGETS, DEFAULT_FACE, STARTERS, TEMPLATES, LICENSES,
     defaultLayer, validateFace, parseFaceText, validateLibrary, checkImage, pictureHeader, pictureSizeProblem, resolveText, render, needsSmoothFrames, dimLevel
   };
 }));

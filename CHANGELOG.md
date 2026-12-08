@@ -2,6 +2,42 @@
 
 ## Unreleased (after v11.7.0)
 
+- Clock Studio is now a place to make your own things. It opens on **My
+  faces**, with **New face** tiles that rebuild the app's Digital, Analog,
+  Hybrid and Timer ring looks from layers (plus Blank), so every kind of face
+  can be changed piece by piece. Presets open fully editable.
+  - Click any part of the preview to select it; drag to move (snaps to the
+    centre lines), drag the corner handle or use the mouse wheel to resize,
+    drag the round handle to turn (Shift snaps to 15°). Arrow keys nudge,
+    +/- resize, Delete removes, Ctrl+D duplicates a layer.
+  - **Undo and redo** (buttons, Ctrl+Z, Ctrl+Y), one step per gesture.
+  - Rename in place above the preview, **Duplicate**, two-press Delete, and
+    a clear Saved / Unsaved state. **Save and use as my clock** in one press.
+  - Unsaved changes ask inside Studio (Keep editing, Save then continue,
+    Discard) instead of a system dialog, also when you close Studio.
+  - Fixed: after the first, opening a preset did nothing, because an
+    "unsaved changes" system dialog fired even when nothing had changed.
+  - Night dim gets an **Until** time; faces made before keep 06:00.
+  - Timer page: **My face** sits beside Digital, Analog and Hybrid; picking
+    one of those stops using your face.
+- **Light looks** (new Studio tab): make light colour designs with one to six
+  colours or warm whites, a brightness each, spread across your lights or the
+  same on all, with a live room preview and a night-friendly check (bright,
+  cool or blue-heavy light). Save them in My looks, share them signed, put
+  one in a set with faces and a timer, and **Make it a light scene** for the
+  lights set up here. Making a scene reads your light list only and never
+  sends a command to a light; a look never holds a light address.
+- Store: every item shows a plain **Will do / Will not do** label worked out
+  from the item itself, and **Remix in editor** opens a copy that keeps a
+  signed "Remix of …" credit to the original maker.
+- Studio tabs are now My faces, Light looks, Timer setups, Store and Quick
+  style (the classic analog form).
+- Light faces stay light: on battery, your own clock face redraws once a
+  minute (on the minute) instead of every second, and a running timer face
+  once a second with no smooth sweep. Studio marks faces that move every
+  second as **Animated**. Plugged in, nothing changes. (Classic Digital,
+  Analog and Hybrid clocks are unchanged. Detecting another app in full
+  screen needs a Windows call Electron does not offer, so it is not done.)
 - Last screen map items: **One time only** moved from Schedule into the
   Timer's Custom timer ("Shutdown at a set time", same behaviour, not saved);
   the Timer status rail drops the Network cell (it repeated Phone; its words

@@ -1,10 +1,11 @@
 // Studio Store v1 (docs/STORE_V1.md): signed share files and catalogs.
 //
 // A share wraps one item: a classic face (clockFaces.js), a custom clock or
-// timer face (faceCanvas.js), a timer preset (timerPresets.js) or a set of those,
+// timer face (faceCanvas.js), a timer preset (timerPresets.js), a light look
+// (lightLooks.js) or a set of those,
 // with its maker's Ed25519 public key and signature:
 //
-//   { lightsOutShare: 1, kind: 'face' | 'custom' | 'mode' | 'set', item: {...},
+//   { lightsOutShare: 1, kind: 'face' | 'custom' | 'mode' | 'set' | 'light', item: {...},
 //     signer: { publicKey: <base64url, 32 bytes>, name: '' },
 //     signedAt: <ISO time>, signature: <base64url, 64 bytes> }
 //
@@ -21,6 +22,7 @@
 const crypto = require('crypto');
 const clockFaces = require('./clockFaces');
 const timerPresets = require('./timerPresets');
+const lightLooks = require('./lightLooks');
 const faceCanvas = require('./faceCanvas');
 
 const SHARE_FORMAT_VERSION = 1;
@@ -28,15 +30,15 @@ const CATALOG_FORMAT_VERSION = 1;
 const SIGNING_PREFIX = 'lights-out-share-v1\n';
 // Classic faces and presets are tiny; custom faces may embed pictures.
 const MAX_SHARE_BYTES = 900 * 1024;
-const KIND_MAX_BYTES = Object.freeze({ face: 8 * 1024, mode: 8 * 1024, custom: 400 * 1024, set: 880 * 1024 });
+const KIND_MAX_BYTES = Object.freeze({ face: 8 * 1024, mode: 8 * 1024, custom: 400 * 1024, set: 890 * 1024, light: 8 * 1024 });
 const MAX_CATALOG_BYTES = 8 * 1024 * 1024;
 const MAX_CATALOG_ITEMS = 200;
 const MAX_DEPTH = 8;
 // face: classic Clock Studio face. custom: layered clock or timer face.
 // mode: timer preset (installs as a Mode). set: a matching bundle of those.
-const KINDS = Object.freeze(['face', 'custom', 'mode', 'set']);
+const KINDS = Object.freeze(['face', 'custom', 'mode', 'set', 'light']);
 const KIND_LABELS = Object.freeze({ face: 'Classic face', custom: 'Custom face', mode: 'Timer preset', set: 'Set' });
-const MARKERS = Object.freeze({ lightsOutFace: 'face', lightsOutCustomFace: 'custom', lightsOutTimer: 'mode', lightsOutSet: 'set' });
+const MARKERS = Object.freeze({ lightsOutFace: 'face', lightsOutCustomFace: 'custom', lightsOutTimer: 'mode', lightsOutSet: 'set', lightsOutLightLook: 'light' });
 const SHARE_KEYS = Object.freeze(['lightsOutShare', 'kind', 'item', 'signer', 'signedAt', 'signature']);
 const B64URL = /^[A-Za-z0-9_-]+$/;
 
@@ -108,7 +110,7 @@ function validateSet(input) {
   const head = timerPresets.validateTimer({ lightsOutTimer: 1, name: input.name, author: input.author, license: input.license });
   const set = { lightsOutSet: 1, name: head.timer.name === 'My timer' ? 'My set' : head.timer.name, author: head.timer.author, license: head.timer.license };
   for (const key of Object.keys(input)) {
-    if (!['lightsOutSet', 'name', 'author', 'license', 'clock', 'timer', 'preset'].includes(key)) ignored.push({ path: key, reason: 'unknown field' });
+    if (!['lightsOutSet', 'name', 'author', 'license', 'clock', 'timer', 'preset', 'light'].includes(key)) ignored.push({ path: key, reason: 'unknown field' });
   }
   for (const [key, want] of [['clock', 'clock'], ['timer', 'timer']]) {
     if (!Object.prototype.hasOwnProperty.call(input, key)) continue;
@@ -125,7 +127,15 @@ function validateSet(input) {
       for (const i of r.ignored) ignored.push({ path: `preset.${i.path}`, reason: i.reason });
     }
   }
-  if (!set.clock && !set.timer && !set.preset) return { ok: false, error: 'EMPTY_SET' };
+  if (Object.prototype.hasOwnProperty.call(input, 'light')) {
+    const r = lightLooks.validateLook(input.light);
+    if (!r.ok) ignored.push({ path: 'light', reason: 'not a light look' });
+    else {
+      set.light = r.look;
+      for (const i of r.ignored) ignored.push({ path: `light.${i.path}`, reason: i.reason });
+    }
+  }
+  if (!set.clock && !set.timer && !set.preset && !set.light) return { ok: false, error: 'EMPTY_SET' };
   return { ok: true, item: set, ignored, newerVersion: input.lightsOutSet > 1 };
 }
 
@@ -142,6 +152,10 @@ function validateItem(kind, item) {
   if (kind === 'mode') {
     const r = timerPresets.validateTimer(item);
     return r.ok ? { ok: true, item: r.timer, ignored: r.ignored, newerVersion: r.newerVersion } : r;
+  }
+  if (kind === 'light') {
+    const r = lightLooks.validateLook(item);
+    return r.ok ? { ok: true, item: r.look, ignored: r.ignored, newerVersion: r.newerVersion } : r;
   }
   return { ok: false, error: 'UNKNOWN_KIND' };
 }

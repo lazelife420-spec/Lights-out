@@ -12,32 +12,53 @@ only" rule are unchanged.
 
 ## What people can do
 
-Settings → Appearance & Sound → **Open Clock Studio** has four tabs:
+Settings → Appearance & Sound → **Open Clock Studio** (or **My face** under
+the Timer page clock) opens on the first of five tabs. Making your own is the
+main flow; presets are starting points you can use as they are or change.
 
-1. **Classic face**: the existing Clock Studio editor.
-2. **Custom faces**: a layer editor for two kinds of face:
+1. **My faces**: a layer editor for two kinds of face:
    - a **clock face**, shown on the Timer page while no timer runs;
    - a **timer face**, which replaces the countdown ring while a timer runs.
+   **New face** tiles rebuild the app's Digital, Analog, Hybrid and Timer ring
+   looks from layers (`FaceCanvas.TEMPLATES`), plus Blank. Presets
+   (`FaceCanvas.STARTERS`) open fully editable.
    Layers: circle, rectangle, ring or arc (fixed, or filled by seconds,
    minutes, hours, the day, the timer's length, time left or time done), tick
    marks, numbers (1–12, I–XII, quarters, 1–24), hands (six shapes, tick or
    sweep), text with live data, and pictures. Each layer has position, turn
    and opacity. Colours can be solid or linear or radial gradients with 2–4
-   stops. There are 14 Windows fonts. You can drag layers on the preview or
-   nudge them with the arrow keys (Shift for bigger steps), and hide,
-   reorder, duplicate or delete them. A timer face previews with a "time
-   left" slider. Night dim works as on classic faces.
+   stops. There are 14 Windows fonts.
+   On the preview: click a part to select it, drag to move (snaps to the
+   centre lines), drag the corner handle or use the wheel to resize, drag the
+   round handle to turn (Shift: 15° steps). Arrow keys nudge, +/- resize,
+   Delete removes, Ctrl+D duplicates. Undo and redo (Ctrl+Z, Ctrl+Y) take one
+   step per gesture. The name is edited in place above the preview. Save,
+   Duplicate, two-press Delete, and **Save and use as my clock**. Unsaved
+   changes are asked about inside Studio, never with a system dialog. A timer
+   face previews with a "time left" slider. Night dim has From and Until
+   (faces without Until dim until 06:00).
    Live data tokens: `{hh} {h} {mm} {ss} {ampm} {weekday} {wd} {day} {month}
    {mon} {year} {plan} {next} {name} {left} {ends} {ending} {state}`.
-3. **Timer presets**: name, icon, colour, a set time or "until" a clock time,
+2. **Light looks** (`lightLooks.js`, `renderer-light-looks.js`): one to six
+   colours or warm whites (2200–6500 K), each with a brightness, spread across
+   lights or the same on every light, and "only lights already on". A room
+   preview shows the look on 1–8 bulbs, and a night-friendly check notes
+   bright, cool or blue-heavy light (advice, never a block). **Make it a
+   light scene** saves a normal scene for the lights set up here: main reads
+   the configured light list and never sends a light command. A look holds
+   no light address, so it is safe to share.
+3. **Timer setups**: name, icon, colour, a set time or "until" a clock time,
    ending, warning minutes, ring look and sound. **Save as Mode** adds it to
    My Modes. While that Mode is loaded, its ring look and sound replace the
-   Appearance settings. **Make a set** bundles this preset with one of your
-   clock faces and one of your timer faces.
-4. **Store**: filter by clock faces, timer faces, presets and sets, search,
-   see details (the maker, the licence, and the ending in plain words), then
-   **Install**. You can also **Open file** or **Paste** a share. **Check for
-   new items** loads the online catalog.
+   Appearance settings. **Make a set** bundles this setup with one of your
+   clock faces, one of your timer faces and one of your light looks.
+4. **Store**: filter by clock faces, timer faces, light looks, timer setups
+   and sets, search, see details (the maker, the licence, a **Will do / Will
+   not do** label worked out from the item, and the ending in plain words),
+   then **Install**, or **Remix in editor** for faces and looks (the copy
+   keeps a signed `remixOf` credit). You can also **Open file** or **Paste** a
+   share. **Check for new items** loads the online catalog.
+5. **Quick style**: the classic analog Clock Studio form.
 
 Each editor has **Publish…** (sign, then save a file) and **Copy share** (sign,
 then copy to the clipboard).
@@ -96,7 +117,11 @@ own. If Pro ever gates the store, it gates Publish only (docs/PRICING.md, PR 62)
   amber for shutdown, restart, hibernate and sign-out. Loading the Mode still
   follows Test Mode. A preset whose name matches an existing Mode is installed
   as "Name (2)" and never overwrites it.
-- Size caps: classic faces and presets 8 KB, custom faces 400 KB, sets 880 KB,
+- **Light looks** accept only colours (`#rrggbb`) or whites (2200–6500 K)
+  with a brightness of 10–100, at most six; any other field, such as a light
+  address, is dropped. Installing one saves it to My looks and changes no
+  light.
+- Size caps: classic faces, presets and light looks 8 KB, custom faces 400 KB, sets 890 KB,
   catalogs 8 MB with at most 200 items. Every cap is checked before parsing.
 
 ## Catalogs
@@ -131,6 +156,10 @@ own. If Pro ever gates the store, it gates Publish only (docs/PRICING.md, PR 62)
   maker key, catalog fetch, install and IPC (`studio-*`).
 - `electron/renderer-store.js` and `electron/store.css`: the tabs, the
   editors, the store and the Timer page face.
+- `electron/lightLooks.js`: light look format, validator, night check and
+  look-to-scene (UMD, shared by main and the renderer).
+- `electron/renderer-light-looks.js`: the Light looks tab.
+- `userData/studio/light-looks.json`: saved light looks.
 - `userData/studio/custom-faces.json`: saved custom faces and which one is in
   use as the clock face and as the timer face. They are kept out of
   settings.json because pictures make them large.
@@ -138,7 +167,8 @@ own. If Pro ever gates the store, it gates Publish only (docs/PRICING.md, PR 62)
 
 ## Verification
 
-- `node --test test/studio-store.test.js`: 22 tests covering hostile faces
+- `node --test test/studio-store.test.js`: 33 tests covering hostile faces
+  and light looks, templates, night dim Until, remix credit,
   and pictures, preset safety, signing and tampering, catalogs, and the
   service (install, maker key, fetch caps).
 - `npm run test:studio-store-runtime`: a real Electron run with an isolated

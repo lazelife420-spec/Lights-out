@@ -451,3 +451,139 @@ test('shares are self-contained: no valid item carries a URL outside plain text'
   assert.equal(preset.ok, true);
   assert.deepEqual(urlsOutsideFreeText(preset.item), []);
 });
+
+// -- Face maker (v11.8): new-face templates and the night dim end time ---------
+test('face maker: Digital, Analog, Hybrid, Timer ring and Blank templates are valid faces', () => {
+  const keys = F.TEMPLATES.map(t => t.key);
+  assert.deepEqual(keys, ['digital', 'analog', 'hybrid', 'ring', 'blank']);
+  for (const t of F.TEMPLATES) {
+    const again = F.validateFace(JSON.parse(JSON.stringify(t.face)));
+    assert.ok(again.ok, t.key);
+    assert.deepEqual(again.ignored, [], t.key);
+  }
+  assert.equal(F.TEMPLATES.find(t => t.key === 'ring').face.for, 'timer');
+  assert.ok(F.TEMPLATES.find(t => t.key === 'ring').face.layers.some(l => l.type === 'arc' && l.bind === 'left'));
+  assert.equal(F.TEMPLATES.find(t => t.key === 'blank').face.layers.length, 0);
+  const hybrid = F.TEMPLATES.find(t => t.key === 'hybrid').face.layers;
+  assert.ok(hybrid.some(l => l.type === 'hand') && hybrid.some(l => l.type === 'text' && l.text.includes('{hh}')));
+});
+
+test('face maker: night dim runs from after until the chosen end, 06:00 for older faces', () => {
+  const at = (h, m) => new Date(2026, 11, 8, h, m);
+  const old = F.validateFace({ lightsOutCustomFace: 1, name: 'Old', dim: { enabled: true, after: '22:00', level: 0.4 } }).face;
+  assert.equal(old.dim.until, undefined);
+  assert.equal(F.dimLevel(old, at(5, 59)), 0.4);
+  assert.equal(F.dimLevel(old, at(6, 0)), 1);
+  const late = F.validateFace({ lightsOutCustomFace: 1, name: 'Late', dim: { enabled: true, after: '23:30', until: '08:15', level: 0.3 } }).face;
+  assert.equal(late.dim.until, '08:15');
+  assert.equal(F.dimLevel(late, at(8, 0)), 0.3);
+  assert.equal(F.dimLevel(late, at(8, 15)), 1);
+  assert.equal(F.dimLevel(late, at(23, 0)), 1);
+  const day = F.validateFace({ lightsOutCustomFace: 1, name: 'Nap', dim: { enabled: true, after: '13:00', until: '15:00', level: 0.5 } }).face;
+  assert.equal(F.dimLevel(day, at(14, 0)), 0.5);
+  assert.equal(F.dimLevel(day, at(16, 0)), 1);
+  const bad = F.validateFace({ lightsOutCustomFace: 1, name: 'Bad', dim: { enabled: true, after: '22:00', until: '25:00' } }).face;
+  assert.equal(bad.dim.until, undefined);
+});
+
+test('face maker: Studio opens on My faces with no system dialogs in the editor', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-store.js'), 'utf8');
+  assert.equal(/window\.confirm|window\.alert|window\.prompt/.test(src), false);
+  assert.match(src, /tab: 'custom'/);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /data-studio-tab="custom" aria-selected="true">My faces</);
+  assert.match(html, /id="clock-face-mine"/);
+});
+
+// -- Light looks (v11.8) -------------------------------------------------------------
+const LL = require('../lightLooks');
+const scenes = require('../lightScenes');
+
+test('light looks: validated like faces; no light address can ride along', () => {
+  const r = LL.validateLook({ lightsOutLightLook: 1, name: '  Dusk‮ ', spread: 'spread', colors: [
+    { color: '#FF8800', level: 400 }, { white: 9000, level: 1 }, { light: '192.168.1.5', color: '#00ff00' }, { level: 50 }
+  ], lights: [{ light: '192.168.1.9' }], onclick: 'x' });
+  assert.equal(r.ok, true);
+  assert.equal(r.look.name, 'Dusk');
+  assert.deepEqual(r.look.colors, [{ color: '#ff8800', level: 100 }, { white: 6500, level: 10 }, { color: '#00ff00', level: 60 }]);
+  assert.equal(JSON.stringify(r.look).includes('192.168'), false);
+  assert.ok(r.ignored.some(i => i.path === 'lights') && r.ignored.some(i => i.path === 'onclick'));
+  assert.equal(LL.validateLook({ lightsOutLightLook: 1, colors: [] }).ok, false);
+  const many = LL.validateLook({ lightsOutLightLook: 1, colors: Array.from({ length: 9 }, () => ({ white: 2700, level: 40 })) });
+  assert.equal(many.look.colors.length, LL.MAX_COLORS);
+  for (const look of LL.STARTERS) assert.equal(LL.validateLook(look).ok, true, look.name);
+});
+
+test('light looks: a look becomes a scene for your own lights, colours spread or the same', () => {
+  const ids = ['192.168.1.5', '192.168.1.6', '192.168.1.7'];
+  const look = LL.validateLook({ lightsOutLightLook: 1, name: 'Two tone', spread: 'spread', onlyLightsAlreadyOn: true, colors: [{ color: '#ff0000', level: 40 }, { white: 2700, level: 20 }] }).look;
+  const made = LL.sceneFromLook({ look, provider: 'wiz', ids, library: [], scenes });
+  assert.equal(made.ok, true);
+  assert.equal(made.scene.onlyLightsAlreadyOn, true);
+  assert.deepEqual(made.scene.lights.map(l => l.color || l.white), ['#ff0000', 2700, '#ff0000']);
+  const same = LL.sceneFromLook({ look: { ...look, spread: 'same', name: 'One' }, provider: 'wiz', ids, library: [], scenes });
+  assert.deepEqual(same.scene.lights.map(l => l.color), ['#ff0000', '#ff0000', '#ff0000']);
+  assert.equal(LL.sceneFromLook({ look, provider: 'http', ids: ['webhook'], library: [], scenes }).error, 'UNSUPPORTED');
+  assert.equal(LL.sceneFromLook({ look, provider: 'wiz', ids: [], library: [], scenes }).error, 'NO_LIGHTS');
+  assert.equal(LL.sceneFromLook({ look, provider: 'wiz', ids, library: made.library, scenes }).error, 'NAME_TAKEN');
+});
+
+test('light looks: the night check flags bright, cool and blue light and passes warm low looks', () => {
+  assert.equal(LL.nightCheck(LL.STARTERS.find(l => l.name === 'Candlelight')).friendly, true);
+  assert.equal(LL.nightCheck(LL.STARTERS.find(l => l.name === 'Ocean')).friendly, false);
+  assert.equal(LL.nightCheck(LL.STARTERS.find(l => l.name === 'Reading')).friendly, false);
+});
+
+test('light looks: signed share, remix credit inside the signature, set with a look, install', () => {
+  const look = { ...LL.STARTERS[1], remixOf: 'Sunset porch by Lights Out', author: 'Sam' };
+  const share = S.signShare({ kind: 'light', item: look, privateKeyPem: maker.privateKeyPem, name: 'Sam' });
+  const r = S.parseShareText(JSON.stringify(share));
+  assert.equal(r.ok, true);
+  assert.equal(r.kind, 'light');
+  assert.equal(r.item.remixOf, 'Sunset porch by Lights Out');
+  const tampered = JSON.parse(JSON.stringify(share));
+  tampered.item.remixOf = 'Someone else';
+  assert.equal(S.parseShareText(JSON.stringify(tampered)).ok, false);
+  const set = S.signShare({ kind: 'set', item: { lightsOutSet: 1, name: 'Movie night', light: LL.STARTERS[2], clock: F.STARTERS[0].face }, privateKeyPem: maker.privateKeyPem });
+  const { service } = makeService();
+  const done = service.install(set);
+  assert.equal(done.ok, true);
+  assert.deepEqual(done.installed.map(i => i.kind).sort(), ['custom', 'light']);
+  assert.equal(service.loadLooks().items[0].look.name, 'Movie night');
+  const again = service.install(share);
+  assert.equal(again.ok, true);
+  assert.equal(service.loadLooks().items.length, 2);
+  const saved = service.saveLook({ ...service.loadLooks().items[0].look, name: 'Renamed' }, service.loadLooks().items[0].id);
+  assert.equal(saved.ok, true);
+  assert.equal(service.loadLooks().items[0].look.name, 'Renamed');
+  assert.equal(service.deleteLook(saved.id).state.items.length, 1);
+});
+
+test('face maker: remix credit is kept on a face only when present', () => {
+  const plain = F.validateFace(F.STARTERS[0].face).face;
+  assert.equal('remixOf' in plain, false);
+  const remix = F.validateFace({ ...F.STARTERS[0].face, remixOf: 'Orbit by Lights Out' }).face;
+  assert.equal(remix.remixOf, 'Orbit by Lights Out');
+});
+
+test('light faces stay light: on battery a clock face redraws once a minute, a running timer face once a second', () => {
+  const vm = require('node:vm');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-store.js'), 'utf8');
+  const start = src.indexOf('const storeDisplay');
+  const end = src.indexOf('function storeActiveFace');
+  const ctx = { FaceCanvas: F, setInterval: () => 1, setTimeout: () => 2, clearInterval() {}, clearTimeout() {}, document: { hidden: false }, Date };
+  vm.createContext(ctx);
+  vm.runInContext(`${src.slice(start, end)}; this.d = storeDisplay; this.period = storeFacePeriod; this.animated = storeFaceAnimated;`, ctx);
+  const smooth = F.STARTERS.find(s => s.name === 'Railway').face;
+  const still = F.validateFace({ lightsOutCustomFace: 1, name: 'Still', layers: [{ type: 'text', id: 't', text: '{hh}:{mm}' }] }).face;
+  assert.equal(ctx.period(smooth, false), 100);
+  assert.equal(ctx.period(still, false), 500);
+  ctx.d.onBattery = true;
+  assert.equal(ctx.period(smooth, false), 'minute');
+  assert.equal(ctx.period(smooth, true), 1000);
+  assert.equal(ctx.animated(smooth), true);
+  assert.equal(ctx.animated(still), false);
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  assert.match(main, /'studio-power-state'/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf8'), /studio-power-changed/);
+});

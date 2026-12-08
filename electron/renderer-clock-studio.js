@@ -620,6 +620,7 @@ function openClockStudio() {
   });
   studioSetStatus(studioShowAsNote());
   modal.classList.add('active');
+  if (typeof storeSetTab === 'function' && typeof studioStore !== 'undefined') storeSetTab(studioStore.tab || 'custom');
   renderClockStudio();
   clearInterval(clockStudio.tick);
   clockStudio.tick = setInterval(() => { if (!document.hidden) studioDrawHands(); }, 1000);
@@ -652,6 +653,12 @@ function closeClockStudio(options) {
     // A second Escape (or ×) while asking means keep editing.
     if (studioHideDiscard()) { studioEl('clock-studio-title')?.focus(); return false; }
     if (studioIsDirty()) { studioShowDiscard(); return false; }
+    // The layer editor asks inside its own pane (renderer-store.js).
+    if (typeof storeDirty === 'function' && storeDirty() && typeof storeGuard === 'function' && typeof storeSetTab === 'function') {
+      storeSetTab('custom');
+      storeGuard(() => closeClockStudio({ discard: true }), 'close Studio');
+      return false;
+    }
   }
   studioHideDiscard();
   modal.classList.remove('active');
