@@ -69,6 +69,10 @@
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
+- **README** lists whole-house Modes (Quiet House, School Night), Wi-Fi timers
+  and confirmed router blocks, the nightly proof, Still here? and the weekly
+  recap, Hue Bridge rules and calendar sign-in. Docs only.
+
 - Pricing copy no longer says "nothing free becomes paid" next to Pro
   features that are free in v11.7.0. The site, README, landing, sales copy,
   beta welcome and PRICING.md now say: free in v11.7.0, kept by everyone who
