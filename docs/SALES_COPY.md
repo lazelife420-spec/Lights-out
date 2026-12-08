@@ -6,6 +6,41 @@ Use this as direct copy for a sales/landing page. Keep it lean. No fake claims. 
 
 The copy uses the screen names and light control of v11.6.0 and later (Timer, Modes, Repeat rules, Plan by date, Lights).
 
+## Launch story and pricing (v11.7.0)
+
+The decision record is [PRICING.md](PRICING.md). Use the v11.7.0 lines below only
+once v11.7.0 has shipped with whole-house Modes and the nightly proof timeline;
+until then the Hero section further down stays the live copy.
+
+Story line:
+
+```text
+One tap puts the whole house to bed. And you can prove it happened.
+```
+
+Supporting line:
+
+```text
+One press dims and switches off the lights, takes the kids' tablets offline and puts the PC to sleep. In the morning there is a signed receipt for the night that you can check yourself.
+```
+
+Under it:
+
+```text
+Lights, schedules, Wi-Fi and timers, in one Windows app that starts nothing until you say so.
+```
+
+Pricing block:
+
+```text
+Free to use. Pay once for Pro.
+Free: lights, scenes and light rules, repeat rules and calendars, timers with every ending, Test Mode, Wi-Fi Guard, Modes, Clock Studio and receipts. Nothing that is free today becomes paid.
+Pro, $19 once: whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device, sunset-aware light rules. Every PC and phone you use, every update. Try it all in Test Mode first.
+Your key is a signed receipt the app checks offline. No account, no activation server, nothing phones home.
+```
+
+Until the checkout opens, say "Pro is coming after v11.7.0" and do not link a checkout. v11.7.0 itself ships every feature free.
+
 ## Hero
 
 Eyebrow:
@@ -257,6 +292,10 @@ No. Phone Companion is off by default and requires a pairing token when enabled.
 ### Is there a portable version?
 
 Yes. Releases include an installer and portable build when published.
+
+### Will Lights Out stay free?
+
+Yes. Everything in the current release stays free, with no time limit and no nagging. Lights Out Pro, coming after v11.7.0, is a one-time $19 key for whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device and sunset-aware light rules. The source stays MIT.
 
 ### How do I verify the download?
 
