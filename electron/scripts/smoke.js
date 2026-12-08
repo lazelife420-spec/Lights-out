@@ -1587,7 +1587,7 @@ check('lights page: nav after Tonight, live read only while shown, IDs-only chan
   assertMatch(htmlSrc, /<script src="renderer\.js"><\/script>\s*<script src="renderer-lights\.js"><\/script>/, 'renderer-lights.js must load right after renderer.js');
   assertMatch(htmlSrc, /id="lights-testmode-note" hidden>Test Mode is on\. It governs runs only, so changes here still switch your real lights\./, 'Lights page must say Test Mode governs runs only');
   assertMatch(htmlSrc, /A change here never starts, pauses or ends a timer, and never touches power or Wi-Fi\./, 'Lights page must say it never touches timer, power or Wi-Fi');
-  assertMatch(htmlSrc, /id="btn-device-lights-open" hidden>Open Lights/, 'Devices Smart Lights card must link to the Lights page');
+  assertMatch(htmlSrc, /id="btn-device-lights-open" hidden>Open lights/, 'Devices Smart Lights card must link to the Lights page');
   assertMatch(rendererSrc, /if \(panel === 'lights'\) \{\s*if \(typeof startLightsRefresh === 'function'\) startLightsRefresh\(\);\s*\} else if \(typeof stopLightsRefresh === 'function'\) \{\s*stopLightsRefresh\(\);/, 'the live read must start for Lights and stop for every other page');
   const lightsPage = fs.readFileSync(path.join(root, 'renderer-lights.js'), 'utf8');
   assertMatch(lightsPage, /api\.setLights\(\{ ids, change \}\)/, 'the page must send IDs and a change only');
