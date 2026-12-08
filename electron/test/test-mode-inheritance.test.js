@@ -111,9 +111,9 @@ test('the manual Begin Ritual fallback countdown carries Test Mode and the grace
 
 test('autopilot reads the app settings at fire time, inside the timeout', () => {
   const autopilotSource = fs.readFileSync(path.join(__dirname, '..', 'autopilot.js'), 'utf8');
-  const fireIndex = autopilotSource.indexOf('autopilotTimeout = setTimeout(');
+  const fireIndex = autopilotSource.indexOf('const fire = () => {');
   assert.ok(fireIndex > 0, 'autopilot timeout not found');
-  const fireBody = autopilotSource.slice(fireIndex, autopilotSource.indexOf('}, msUntilTarget);', fireIndex));
+  const fireBody = autopilotSource.slice(fireIndex, autopilotSource.indexOf('autopilotTimeout = setTimeout(fire, msUntilTarget);', fireIndex));
   assert.match(fireBody, /settingsStore\.getSection\('app'\)/);
   assert.match(fireBody, /dryRun: Boolean\(fireSettings\.dryRun\)/);
   assert.match(fireBody, /if \(result && result\.success/, 'autopilot-started must only be sent for a real start');
