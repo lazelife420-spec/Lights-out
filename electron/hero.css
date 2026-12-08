@@ -141,10 +141,43 @@ body.dial-dragging .hero-quick { opacity: 0; pointer-events: none; }
 .hero-quick-start:not(:disabled) { border-color: rgba(var(--accent-rgb, 155, 147, 214), 0.6); }
 .hero-quick-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
+/* Skip next / 30 min later: under the quick actions, same hover reveal. */
+.hero-plan {
+  position: absolute;
+  left: 50%;
+  bottom: 11%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.hero-plan[hidden] { display: none; }
+.ring-container:hover .hero-plan,
+.hero-plan:focus-within { opacity: 1; pointer-events: auto; }
+body.dial-dragging .hero-plan { opacity: 0; pointer-events: none; }
+.hero-plan-btn {
+  padding: 3px 10px;
+  border: 1px dashed rgba(var(--accent-rgb, 155, 147, 214), 0.55);
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.72);
+  color: var(--text-secondary, #b8c0d0);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hero-plan-btn:hover:not(:disabled) { color: var(--text-primary, #e8ecf4); background: rgba(var(--accent-rgb, 155, 147, 214), 0.22); }
+.hero-plan-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.hero-plan-btn:focus-visible { outline: 2px solid var(--accent-cyan, #00ffd1); outline-offset: 2px; }
+
 /* Mini mode keeps only the instrument; the fullscreen clock keeps it calm. */
 body.mini-mode .hero-badge,
 body.mini-mode .hero-next-marker,
-body.mini-mode .hero-quick { display: none; }
+body.mini-mode .hero-quick,
+body.mini-mode .hero-plan { display: none; }
 body.fullscreen-clock-mode .hero-badge { top: 18%; }
 
 
@@ -205,5 +238,5 @@ body.mini-mode .hero-move, body.mini-mode .hero-move-tip { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .hero-aura,
   .ring-container.hero-urgent .hero-aura { animation: none; }
-  .hero-aura, .hero-badge, .hero-next-marker, .hero-quick { transition: none; }
+  .hero-aura, .hero-badge, .hero-next-marker, .hero-quick, .hero-plan { transition: none; }
 }
