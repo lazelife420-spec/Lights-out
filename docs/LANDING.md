@@ -13,10 +13,12 @@ No account.
 No subscription.
 No ads.
 
-Lights Out Pro is coming after v11.7.0: a one-time $19 key for whole-house
-Modes (one tap for the PC, the lights and the Wi-Fi) and a signed proof
-timeline with a checkable receipt for every night. Nothing that is free today
-becomes paid, and the key is checked offline with no account
+Everything in v11.7.0 is free, including whole-house Modes (one tap for the
+PC, the lights and the Wi-Fi) and a signed proof timeline with a checkable
+receipt for every night. After v11.7.0 those become Lights Out Pro, a one-time
+$19 key, for new users. If you use v11.7.0 before Pro opens, you keep them with
+a free founder key. The core (lights, schedules, timers, Wi-Fi Guard) stays
+free for everyone, and keys are checked offline with no account
 ([pricing](PRICING.md)).
 
 Installer, portable build, SHA256 checksums, and proof-backed releases are all public.

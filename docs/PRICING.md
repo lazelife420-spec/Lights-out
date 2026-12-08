@@ -42,11 +42,13 @@ unbreakable lock. Cancel still works until the power request is sent.
 
 Rules behind the table:
 
-1. **Nothing that has shipped free becomes paid.** Everything in v11.6.0
-   stays in the free column. Pro is only new work from v11.7.0 on (PRs 56,
-   58, 59) and later. v11.7.0 itself ships every feature free, as an early
-   preview; when the Pro checkout opens, anyone who used v11.7.0 before then
-   can ask for a free founder key, so nobody loses a feature they had. In store v1, browsing, installing, the layer editor and signed
+1. **Nobody loses a feature they had.** Everything in v11.6.0 stays in the
+   free column for everyone. Pro is only new work from v11.7.0 on (PRs 56,
+   58, 59) and later. v11.7.0 itself ships every feature free; when the Pro
+   checkout opens, everyone who used v11.7.0 before then can ask for a free
+   founder key and keeps the Pro features. Pro applies to new users after
+   that. Public copy must say all three parts, never just "nothing free
+   becomes paid". In store v1, browsing, installing, the layer editor and signed
    Publish are all free; if Pro ever gates the store, it gates Publish only.
 2. **The free app is complete.** It is not a trial, it never nags, and it has
    no time limit. Free users see Pro features as a short "Pro" tag, once, in

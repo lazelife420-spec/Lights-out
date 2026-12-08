@@ -5,7 +5,8 @@ bed with one tap (this PC, your lights and your Wi-Fi) and leaves a receipt so
 you can check it happened. This guide takes about 15 minutes.
 
 Everything in v11.7.0 is free. When Pro opens later ($19 once, no
-subscription), every beta tester gets a free founder key. Just ask in your
+subscription), everyone who used v11.7.0 before then, every beta tester
+included, gets a free founder key and keeps the Pro features. Just ask in your
 beta issue.
 
 ## 1. Install (3 minutes)
