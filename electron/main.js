@@ -4446,6 +4446,13 @@ ipcMain.handle('start-house-mode', async (event, id) => {
     } catch {
       steps.lights = { status: 'failed', reason: 'the light command failed' };
     }
+    // A Mode that turns the house lights off is part of tonight's proof, the
+    // same as a timer's final lights-off. Only a real light change counts: a
+    // QA launch never reaches a real light.
+    if (!ctx.qaLaunch && houseModes.sceneTurnsLightsOff(plan.lights.ref, savedLightScenes())) {
+      const confirmed = steps.lights.status === 'done';
+      recordProofEvent({ kind: 'lights.off', source: 'house-mode', confirmed, code: confirmed ? null : 'NOT_CONFIRMED' });
+    }
   }
   return { success: true, id: mode.id, name: mode.name, dryRun: ctx.dryRun, steps };
 });

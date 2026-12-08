@@ -33,10 +33,19 @@ means a fix before the tag.
 - [ ] **Wi-Fi timer.** Turn on **Run Wi-Fi timers**, make a 5-minute window
       for that device. Blocks at the start, back at the end.
 - [ ] **Whole-house Mode.** Modes > Whole house > a preset with lights and
-      that device, ending No PC action. Lights change, device blocked; cancel
-      the timer and the device comes back.
+      that device, ending Lock, with Test Mode on (Modes have no "no PC
+      action" ending; Test Mode keeps the Lock from happening but also keeps
+      Wi-Fi on, so for the Wi-Fi part turn Test Mode off and cancel well
+      before the end). Lights change, device blocked; cancel the timer and
+      the device comes back. The lights stay as the Mode set them.
 
 If your router is not supported, write its make and model here: ________
+
+Claude's run on 2026-12-08 found the home router is a Hitron gateway
+(web server GoAhead-Webs), which v11.7.0 does not support (TP-Link, ASUS,
+Netgear or a webhook only). The three Wi-Fi checks above cannot pass on it;
+the lights half of Whole-house Mode passed on the real WiZ bulb. Full
+results: `docs/release/HARDWARE_CHECK_RESULTS_11.7.0.md`.
 
 ## Phone
 
