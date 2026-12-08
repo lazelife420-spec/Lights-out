@@ -332,3 +332,109 @@ test('concentric idle clock syncs dial fill tone and night-dim level to timerDis
   sandbox.runDim(analogClock, { enabled: false, after: '22:00', level: 0.35 }, new Date(2026, 10, 28, 23, 0));
   assert.equal(timerDisplay.style.getPropertyValue('--clock-dim-level'), '');
 });
+
+// -- Production pass (2026-12-08) -------------------------------------------
+
+test('Open Clock Studio is reachable while the countdown ring is the clock face', () => {
+  const group = htmlSrc.indexOf('<div id="clock-style-group">');
+  const button = htmlSrc.indexOf('id="btn-open-clock-studio"');
+  assert.ok(group > 0 && button > 0);
+  assert.ok(button < group, 'the Studio button sits outside the analog-only group, which is hidden for the ring');
+  // Using a face while the ring is on switches the Timer page to the analog clock.
+  const use = extract(studioSrc, 'studioUse');
+  assert.match(use, /const switchToAnalog = state\.clockFace !== 'analog';/);
+  assert.match(use, /switchToAnalog \? \{ clockFace: 'analog' \} : \{\}/);
+  assert.match(use, /state\.clockFace = 'analog';/);
+});
+
+test('the preview stays in view: the two columns scroll on their own', () => {
+  assert.match(cssSrc, /\.clock-studio \.cs-body \{[^}]*grid-template-rows: minmax\(0, 1fr\);[^}]*overflow: hidden;/);
+  assert.match(cssSrc, /\.clock-studio \.cs-stage,\n\.clock-studio \.cs-controls \{ min-height: 0; overflow-y: auto;/);
+});
+
+test('colour reset buttons share one label and say what they reset to', () => {
+  const resets = htmlSrc.match(/<button[^>]*class="btn-secondary btn-sm cs-color-reset"[^>]*>[^<]*<\/button>/g) || [];
+  assert.equal(resets.length, 5);
+  for (const button of resets) {
+    assert.match(button, />Reset<\/button>$/);
+    assert.match(button, /aria-label="Reset the [a-z ]+ colour to [a-z ]+"/);
+  }
+});
+
+function loadStudioSession(library) {
+  const nodes = {};
+  const footer = { classes: new Set(), classList: { add: c => footer.classes.add(c), remove: c => footer.classes.delete(c) } };
+  const el = id => {
+    if (!nodes[id]) {
+      const classes = new Set();
+      nodes[id] = {
+        id, hidden: id === 'cs-discard', focused: 0,
+        classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
+        focus() { this.focused++; },
+        closest: () => footer
+      };
+    }
+    return nodes[id];
+  };
+  const code = [
+    extractConst(studioSrc, 'STUDIO_DEFAULT_FACE'),
+    extract(studioSrc, 'studioClone'),
+    extract(studioSrc, 'studioMergeFace'),
+    extract(studioSrc, 'studioFaceKey'),
+    extract(studioSrc, 'studioMarkClean'),
+    extract(studioSrc, 'studioIsDirty'),
+    extract(studioSrc, 'studioEditingEntry'),
+    extract(studioSrc, 'studioShowDiscard'),
+    extract(studioSrc, 'studioHideDiscard'),
+    extract(studioSrc, 'closeClockStudio'),
+    'globalThis.api = { closeClockStudio, studioMarkClean, studioIsDirty, studioEditingEntry };'
+  ].join('\n');
+  const clockStudio = { draft: null, tick: null, opener: null, deleteArmed: '', editingId: '', baseline: '' };
+  const sandbox = { studioEl: el, clockStudio, state: { clockFaceLibrary: library }, clearInterval: () => {}, document: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(code, sandbox);
+  el('clock-studio').classList.add('active');
+  return { api: sandbox.api, clockStudio, el, footer };
+}
+
+test('closing with unsaved edits asks first; Keep editing and Discard both work', () => {
+  const s = loadStudioSession([]);
+  s.clockStudio.draft = { name: 'My face' };
+  s.api.studioMarkClean();
+  assert.equal(s.api.studioIsDirty(), false);
+  // No edits: closes at once.
+  assert.equal(s.api.closeClockStudio(), true);
+  assert.equal(s.el('clock-studio').classList.contains('active'), false);
+
+  s.el('clock-studio').classList.add('active');
+  s.clockStudio.draft.style = 'bold';
+  assert.equal(s.api.studioIsDirty(), true);
+  assert.equal(s.api.closeClockStudio(), false, 'asks instead of closing');
+  assert.equal(s.el('cs-discard').hidden, false);
+  assert.ok(s.footer.classes.has('is-confirming'));
+  assert.equal(s.el('clock-studio').classList.contains('active'), true);
+  // A second Escape/× means keep editing.
+  assert.equal(s.api.closeClockStudio(), false);
+  assert.equal(s.el('cs-discard').hidden, true);
+  assert.equal(s.el('clock-studio').classList.contains('active'), true);
+  // Close without saving.
+  assert.equal(s.api.closeClockStudio({ discard: true }), true);
+  assert.equal(s.el('clock-studio').classList.contains('active'), false);
+  assert.equal(s.el('cs-discard').hidden, true);
+});
+
+test('Save changes targets the saved face the draft was opened from, and only while it exists', () => {
+  const library = [{ id: 'calm-ab12', face: { name: 'Calm' } }];
+  const s = loadStudioSession(library);
+  assert.equal(s.api.studioEditingEntry(), null);
+  s.clockStudio.editingId = 'calm-ab12';
+  assert.equal(s.api.studioEditingEntry().face.name, 'Calm');
+  s.clockStudio.editingId = 'gone-0000';
+  assert.equal(s.api.studioEditingEntry(), null);
+  const save = extract(studioSrc, 'studioSaveChanges');
+  assert.match(save, /item && item\.id === entry\.id \? \{ id: entry\.id, face \} : item/);
+  assert.match(htmlSrc, /<button type="button" class="btn-secondary" id="cs-save" hidden>Save changes<\/button>/);
+  // Starters, opened files and Revert leave nothing to save over.
+  assert.match(studioSrc, /clockStudio\.draft = studioMergeFace\(\{ \.\.\.starter\.face, name: starter\.name \}\);\n\s+clockStudio\.editingId = '';/);
+  assert.match(studioSrc, /clockStudio\.draft = studioMergeFace\(result\.face\);\n\s+clockStudio\.editingId = '';/);
+});

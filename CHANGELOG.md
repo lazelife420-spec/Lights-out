@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Clock Studio** is easier to find and safer to use. **Open Clock Studio**
+  now shows in Settings → Appearance & Sound even when the Timer page uses
+  the countdown ring, and **Use this face** switches it to the analog clock
+  so the face actually shows. The clock preview stays in view while you
+  scroll through the controls. A saved face you open can be updated or
+  renamed with **Save changes** instead of making a copy each time. Closing
+  Studio with edits you have not saved or put in use asks first (**Keep
+  editing** or **Close without saving**). The colour reset buttons all read
+  **Reset** and say what they reset to.
 - Android (standalone app, separate release train): the phone uses the same
   names as the desktop. The **Tonight** tab is now **Timer**, its heading is
   **Phone reminder**, and the lights strip on it is **Quick lights**. The
