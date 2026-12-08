@@ -68,7 +68,8 @@ automatic `postinstall` hook.
 - The quick-start hotkeys `Ctrl+Shift+L` and `Ctrl+Shift+1`..`4` start real timers from inside other apps, so they are off by default (`app.globalQuickStartShortcuts: false` in settings.json; read at launch). Quit Lights Out (tray > Quit) before editing settings.json, then start it again: the app rewrites the file from memory while it runs, so an edit made while it is open is lost. Portable builds keep it at `<extracted folder>\user-data\settings.json`
 
 ### Clock Studio
-- Settings > Appearance & Sound > **Open Clock Studio**: design the idle analog clock beside a live preview, start from a starter face, save up to 24 named faces, dim the face at night, give a mode its own face, and export, open, copy or paste faces
+- Settings > Appearance & Sound > **Open Clock Studio** (shown whichever clock face is set): design the idle analog clock beside a live preview, start from a starter face, save up to 24 named faces and update or rename them with **Save changes**, dim the face at night, give a mode its own face, and export, open, copy or paste faces
+- **Use this face** switches Clock Face to the analog clock when the countdown ring is set. Closing Studio with edits that are neither saved nor in use asks first
 - A face is appearance only. `clockFaces.js` is the one validator: known fields and values only, `#rrggbb` colours, plain text, 8 KB import limit, no images, links or scripts. Nothing in a face reaches timer, power, lights or settings code
 - Proof in the real app: `node scripts/clock-studio-electron-proof.js --source` (or packaged, without `--source`)
 

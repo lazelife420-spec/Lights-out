@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Clock Studio** is easier to find and safer to use. **Open Clock Studio**
+  now shows in Settings → Appearance & Sound even when the Timer page uses
+  the countdown ring, and **Use this face** switches it to the analog clock
+  so the face actually shows. The clock preview stays in view while you
+  scroll through the controls. A saved face you open can be updated or
+  renamed with **Save changes** instead of making a copy each time. Closing
+  Studio with edits you have not saved or put in use asks first (**Keep
+  editing** or **Close without saving**). The colour reset buttons all read
+  **Reset** and say what they reset to.
 - Engineering audit follow-up (see
   [docs/audit/ENGINEERING_AUDIT_2026-12-08.md](docs/audit/ENGINEERING_AUDIT_2026-12-08.md)):
   - Autopilot keeps its start on the wall clock. It used to set one timer
