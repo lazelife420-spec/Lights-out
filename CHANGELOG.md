@@ -2,6 +2,13 @@
 
 ## Unreleased (after v11.7.0)
 
+- Schedule › Plan by date: tap any day to open a **day sheet** that lists
+  everything planned that day in time order (timers, light changes and Wi-Fi
+  timers, each with its time and what it does, and an Edit button) and adds a
+  new **timer**, **light change** or **Wi-Fi timer** on that date. A new item
+  starts as a one-date rule; switch Repeat to make it weekly or monthly. Wi-Fi
+  timers now show on the calendar too (green outline chips). A past day can't
+  get new items, and Add Wi-Fi timer waits until Wi-Fi Guard is set up.
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
   "Countdown ring" choice), Analog is clock hands only, Hybrid is the hands

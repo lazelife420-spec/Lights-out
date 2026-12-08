@@ -273,3 +273,45 @@ body[data-theme="dawn"] .lr-section .lr-delete.is-confirming {
 }
 .lr-bridge-status[data-tone="warn"] { color: var(--accent-amber); }
 .lr-bridge-status[hidden] { display: none; }
+
+/* Wi-Fi timers on the month planner: an outline chip with a signal dot, so
+   a Wi-Fi window never reads as a countdown or a light change. */
+:root body .planner-day .planner-rule.planner-wifi-rule {
+  position: relative;
+  padding-left: 13px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-green) 55%, transparent);
+  color: var(--text-primary);
+}
+:root body .planner-day .planner-rule.planner-wifi-rule::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 1px;
+  background: var(--accent-green);
+}
+:root body .planner-day.is-selected { border-color: var(--accent-cyan); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
+
+/* Day sheet: everything planned on the chosen date, and Add buttons for a
+   timer, a light change or a Wi-Fi timer on that date. */
+.planner-day-sheet { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); }
+.planner-day-sheet[hidden] { display: none; }
+.pds-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pds-title { margin: 0; font: 600 14px var(--font-instrument); color: var(--text-primary); }
+.pds-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.pds-list[hidden], .pds-empty[hidden] { display: none; }
+.pds-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; }
+.pds-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pds-text strong { font-size: 12.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pds-text small { font-size: 11px; color: var(--text-secondary); }
+.pds-empty { margin: 10px 0 0; color: var(--text-secondary); font-size: 12px; }
+.pds-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pds-add-btn { display: inline-flex; align-items: center; gap: 7px; }
+.pds-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.pds-dot-timer { background: var(--accent-cyan); }
+.pds-dot-light { background: var(--accent-amber); box-shadow: 0 0 6px color-mix(in srgb, var(--accent-amber) 80%, transparent); }
+.pds-dot-wifi { border-radius: 2px; background: var(--accent-green); }
