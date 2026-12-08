@@ -128,6 +128,11 @@ Settings → Appearance & Sound gains **Open Clock Studio**, which opens a panel
    to the dial colour (the accent guard in `renderer-settings.js` already does
    this for the app accent).
 6. **Save as…** with a name, **Revert**, and **Use this face**.
+7. (2026-12-08) **Save changes** writes the draft over the saved face it was
+   opened from, so a new name renames it. The Studio button shows for either
+   clock face, and **Use this face** switches the ring to the analog clock.
+   The preview column and the controls scroll separately, so the preview
+   stays in view. Closing with unsaved edits asks first.
 
 ## Modes and dimming
 

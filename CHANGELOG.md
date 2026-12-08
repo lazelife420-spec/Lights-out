@@ -12,6 +12,34 @@
   uses this PC's Wi-Fi adapter. A bedtime run in the window can still shut
   the PC down, and never undoes a timer's block. See
   [docs/WIFI_TIMERS_V1.md](docs/WIFI_TIMERS_V1.md).
+- **Clock Studio** is easier to find and safer to use. **Open Clock Studio**
+  now shows in Settings → Appearance & Sound even when the Timer page uses
+  the countdown ring, and **Use this face** switches it to the analog clock
+  so the face actually shows. The clock preview stays in view while you
+  scroll through the controls. A saved face you open can be updated or
+  renamed with **Save changes** instead of making a copy each time. Closing
+  Studio with edits you have not saved or put in use asks first (**Keep
+  editing** or **Close without saving**). The colour reset buttons all read
+  **Reset** and say what they reset to.
+- Engineering audit follow-up (see
+  [docs/audit/ENGINEERING_AUDIT_2026-12-08.md](docs/audit/ENGINEERING_AUDIT_2026-12-08.md)):
+  - Autopilot keeps its start on the wall clock. It used to set one timer
+    up to a day ahead, so sleep, a clock correction or a time zone change
+    could move the start. A one-minute check now re-arms it, re-plans it
+    for the new local time after a time zone change, and fires a start that
+    is due (more than 5 minutes late is still recorded as missed).
+  - Electron 43.9.1 (security fixes after 43.8.4). Build and lint tools no
+    longer pull in advisory versions of cross-spawn, ws or minimatch;
+    `npm audit` is clean, and the lockfile floors enforce the new versions.
+  - The daylight-saving clock test uses Los Angeles: tz data 2026e keeps
+    British Columbia on UTC-7 all year, so the Vancouver test failed on any
+    machine with current time zone data.
+  - Android (standalone app): version 11.6.0 (versionCode 5), so a new APK
+    installs as an update over 11.2.0.
+  - A proposal for separate phone, short-code and family pairing secrets:
+    [docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md](docs/audit/PAIRING_TOKEN_PROPOSAL_2026-12-08.md).
+    Not implemented.
+
 - Desktop UI polish:
   - Timer: the plan's end time ("11:58 PM · today") stays on one line at every
     width, and the plan card is trimmed in 800-920px-tall windows so the

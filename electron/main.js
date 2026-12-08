@@ -5047,6 +5047,10 @@ app.whenReady().then(async () => {
 
   // Autopilot Bedtime: schedule learned bedtime auto-start.
   autopilot.schedule(startTimer, mainWindow);
+  // Keep that start on the wall clock. A one-minute check re-arms it when
+  // the clock moved away from the timers' clock (sleep, a clock change) and
+  // re-plans it after a time zone change. No powerMonitor listener needed.
+  setInterval(() => autopilot.resync('tick'), 60000);
 
   // Calendar Auto-Start: check for upcoming events and auto-start timer.
   setInterval(runScheduleCheck, 60000);

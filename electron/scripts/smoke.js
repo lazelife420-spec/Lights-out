@@ -1827,8 +1827,8 @@ check('P01 truth: start paths, single run, and truthful live surfaces', () => {
   const begin = fnBody(mainSrc, 'beginValidatedCountdown');
   const dryAssignments = begin.match(/timerState\.dryRun = [^;]*;/g) || [];
   assert(dryAssignments.length === 1 && /^timerState\.dryRun = typeof options\.dryRun === 'boolean' \?/.test(dryAssignments[0]), 'beginValidatedCountdown must assign dryRun only through a typeof boolean check');
-  const fireIndex = autopilotSrc.indexOf('autopilotTimeout = setTimeout(');
-  assert(fireIndex > 0 && /settingsStore\.getSection\('app'\)/.test(autopilotSrc.slice(fireIndex, autopilotSrc.indexOf('}, msUntilTarget);', fireIndex))), 'autopilot must read app settings inside the timeout');
+  const fireIndex = autopilotSrc.indexOf('const fire = () => {');
+  assert(fireIndex > 0 && /settingsStore\.getSection\('app'\)/.test(autopilotSrc.slice(fireIndex, autopilotSrc.indexOf('autopilotTimeout = setTimeout(fire, msUntilTarget);', fireIndex))), 'autopilot must read app settings inside the timeout');
 
   // One run at a time.
   const start = fnBody(mainSrc, 'startTimer');

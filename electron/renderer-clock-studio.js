@@ -10,7 +10,7 @@
 //
 // The preview is drawn by the idle clock's own code (applyFaceLook and the
 // dial builders in renderer-settings.js / renderer.js), so the preview and the
-// Tonight clock cannot draw a face differently.
+// Timer page clock cannot draw a face differently.
 
 const STUDIO_DEFAULT_FACE = Object.freeze({
   lightsOutFace: 1,
@@ -48,11 +48,32 @@ const clockStudio = {
   opener: null,     // focus returns here on close
   deleteArmed: '',  // id waiting for a second Delete press
   previewMinutes: null, // null = live time; else minutes after midnight
-  deleteTimer: null
+  deleteTimer: null,
+  editingId: '',    // the saved face the draft came from ('' = none)
+  baseline: ''      // the draft as last opened or saved (unsaved-edit check)
 };
 
 function studioClone(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+function studioFaceKey(face) {
+  return JSON.stringify(studioMergeFace(face));
+}
+
+// Remember the draft as it is now, so closing only asks about later edits.
+function studioMarkClean() {
+  clockStudio.baseline = clockStudio.draft ? studioFaceKey(clockStudio.draft) : '';
+}
+
+function studioIsDirty() {
+  return Boolean(clockStudio.draft) && studioFaceKey(clockStudio.draft) !== clockStudio.baseline;
+}
+
+function studioEditingEntry() {
+  if (!clockStudio.editingId) return null;
+  const library = Array.isArray(state.clockFaceLibrary) ? state.clockFaceLibrary : [];
+  return library.find(entry => entry && entry.id === clockStudio.editingId) || null;
 }
 
 function studioMergeFace(partial) {
@@ -307,6 +328,12 @@ function renderClockStudio() {
     note.hidden = weak.length === 0;
     note.textContent = weak.length ? `Hard to see on this dial: ${weak.join(', ')}.` : '';
   }
+  const saveBtn = studioEl('cs-save');
+  if (saveBtn) {
+    const entry = studioEditingEntry();
+    saveBtn.hidden = !entry;
+    saveBtn.title = entry ? `Save these changes to ${entry.face.name} in My faces` : '';
+  }
   renderClockStudioLibrary();
 }
 
@@ -320,6 +347,7 @@ function renderClockStudioStarters() {
     button.textContent = starter.name;
     button.addEventListener('click', () => {
       clockStudio.draft = studioMergeFace({ ...starter.face, name: starter.name });
+      clockStudio.editingId = '';
       studioSetStatus(`Started from ${starter.name}. Not in use until you press Use this face.`);
       renderClockStudio();
     });
@@ -343,9 +371,12 @@ function renderClockStudioLibrary() {
     open.className = 'cs-chip';
     open.textContent = entry.face.name; // textContent: a name is never HTML
     open.title = 'Edit this face';
+    if (entry.id === clockStudio.editingId) open.setAttribute('aria-current', 'true');
     open.addEventListener('click', () => {
       clockStudio.draft = studioMergeFace(studioClone(entry.face));
-      studioSetStatus(`Editing ${entry.face.name}. Not in use until you press Use this face.`);
+      clockStudio.editingId = entry.id;
+      studioMarkClean();
+      studioSetStatus(`Editing ${entry.face.name}. Save changes keeps it in My faces; it is not in use until you press Use this face.`);
       renderClockStudio();
     });
     const del = document.createElement('button');
@@ -388,12 +419,24 @@ function studioAdopt(app, legacy) {
 async function studioUse() {
   const face = studioMergeFace(clockStudio.draft);
   const legacy = studioLegacyFromFace(face);
+  // A face is an analog clock: putting one in use while the countdown ring
+  // is the idle clock switches the Timer page to the analog clock, or the
+  // face would never show.
+  const switchToAnalog = state.clockFace !== 'analog';
   try {
-    const app = await studioSaveApp({ clockStudioFace: face, ...legacy });
+    const app = await studioSaveApp({ clockStudioFace: face, ...legacy, ...(switchToAnalog ? { clockFace: 'analog' } : {}) });
     state.clockStudioFace = face;
+    if (switchToAnalog) {
+      state.clockFace = 'analog';
+      if (els.czClockFace) els.czClockFace.value = 'analog';
+      if (typeof updateClockStyleVisibility === 'function') updateClockStyleVisibility();
+    }
     studioAdopt(app, legacy);
     clockStudio.original = studioCurrentFace();
-    studioSetStatus(`${face.name} is now the Timer page clock.`);
+    studioMarkClean();
+    studioSetStatus(switchToAnalog
+      ? `${face.name} is now the Timer page clock. Clock Face is now Analog clock.`
+      : `${face.name} is now the Timer page clock.`);
   } catch (error) {
     studioSetStatus(`Could not save: ${error?.message || 'unknown error'}. The clock is unchanged.`);
   }
@@ -406,12 +449,39 @@ async function studioSaveAs() {
     studioSetStatus('You have 24 saved faces, the most there is room for. Delete one first.');
     return;
   }
-  library.push({ id: studioSlug(face.name), face });
+  const id = studioSlug(face.name);
+  library.push({ id, face });
   try {
     const app = await studioSaveApp({ clockFaceLibrary: library });
     state.clockFaceLibrary = app && Array.isArray(app.clockFaceLibrary) ? app.clockFaceLibrary : library;
+    if (state.clockFaceLibrary.some(entry => entry && entry.id === id)) clockStudio.editingId = id;
+    studioMarkClean();
     studioSetStatus(`Saved ${face.name} to My faces.`);
+    renderClockStudio();
     renderClockStudioLibrary();
+    renderClockStudioModes();
+  } catch (error) {
+    studioSetStatus(`Could not save: ${error?.message || 'unknown error'}.`);
+  }
+}
+
+// Save the draft over the saved face it was opened from (a new name renames
+// it). The face in use and mode links are unchanged.
+async function studioSaveChanges() {
+  const entry = studioEditingEntry();
+  if (!entry) return;
+  const face = studioMergeFace(clockStudio.draft);
+  const library = (Array.isArray(state.clockFaceLibrary) ? state.clockFaceLibrary : []).map(item => (item && item.id === entry.id ? { id: entry.id, face } : item));
+  try {
+    const app = await studioSaveApp({ clockFaceLibrary: library });
+    state.clockFaceLibrary = app && Array.isArray(app.clockFaceLibrary) ? app.clockFaceLibrary : library;
+    studioMarkClean();
+    const renamed = entry.face.name !== face.name ? ` (was ${entry.face.name})` : '';
+    studioSetStatus(`Saved changes to ${face.name}${renamed}.`);
+    // A mode showing this face picks up the change.
+    applyClockStyle();
+    render();
+    renderClockStudio();
     renderClockStudioModes();
   } catch (error) {
     studioSetStatus(`Could not save: ${error?.message || 'unknown error'}.`);
@@ -429,6 +499,7 @@ async function studioDelete(id) {
   clockStudio.deleteArmed = '';
   clearTimeout(clockStudio.deleteTimer);
   const library = (Array.isArray(state.clockFaceLibrary) ? state.clockFaceLibrary : []).filter(entry => entry.id !== id);
+  if (clockStudio.editingId === id) clockStudio.editingId = '';
   // Night Modes that showed this face go back to the face in use.
   const map = Object.fromEntries(Object.entries(state.clockFaceByMode || {}).filter(([, faceId]) => faceId !== id));
   try {
@@ -437,6 +508,7 @@ async function studioDelete(id) {
     state.clockFaceByMode = app && app.clockFaceByMode && typeof app.clockFaceByMode === 'object' ? app.clockFaceByMode : map;
     applyClockStyle();
     studioSetStatus('Deleted from My faces. The face in use is unchanged.');
+    renderClockStudio();
     renderClockStudioModes();
   } catch (error) {
     studioSetStatus(`Could not delete: ${error?.message || 'unknown error'}.`);
@@ -464,6 +536,7 @@ function studioAdoptOpened(result) {
     return;
   }
   clockStudio.draft = studioMergeFace(result.face);
+  clockStudio.editingId = '';
   const parts = [`Opened ${clockStudio.draft.name}.`];
   if (result.newerVersion) parts.push('It was made by a newer Lights Out.');
   const ignored = Array.isArray(result.ignored) ? result.ignored : [];
@@ -507,12 +580,15 @@ function openClockStudio() {
   clockStudio.opener = document.activeElement;
   clockStudio.original = studioCurrentFace();
   clockStudio.draft = studioClone(clockStudio.original);
+  clockStudio.editingId = '';
+  studioMarkClean();
+  studioHideDiscard();
   clockStudio.previewMinutes = null;
   studioModes = null;
   renderClockStudioStarters();
   renderClockStudioModes();
   void loadStudioModes();
-  studioSetStatus('');
+  studioSetStatus(state.clockFace === 'analog' ? '' : 'Use this face also switches the Timer page from the ring to the analog clock.');
   modal.classList.add('active');
   renderClockStudio();
   clearInterval(clockStudio.tick);
@@ -520,14 +596,40 @@ function openClockStudio() {
   studioEl('clock-studio-title')?.focus();
 }
 
-function closeClockStudio() {
+function studioShowDiscard() {
+  const box = studioEl('cs-discard');
+  if (!box) return;
+  box.hidden = false;
+  box.closest('.cs-footer')?.classList.add('is-confirming');
+  studioEl('cs-discard-keep')?.focus();
+}
+
+function studioHideDiscard() {
+  const box = studioEl('cs-discard');
+  if (!box) return false;
+  const wasShown = !box.hidden;
+  box.hidden = true;
+  box.closest('.cs-footer')?.classList.remove('is-confirming');
+  return wasShown;
+}
+
+// Closing with edits that are neither saved nor in use asks first; pass
+// { discard: true } to close anyway. Returns true when Studio closed.
+function closeClockStudio(options) {
   const modal = studioEl('clock-studio');
-  if (!modal) return;
+  if (!modal) return false;
+  if (!(options && options.discard) && modal.classList.contains('active')) {
+    // A second Escape (or ×) while asking means keep editing.
+    if (studioHideDiscard()) { studioEl('clock-studio-title')?.focus(); return false; }
+    if (studioIsDirty()) { studioShowDiscard(); return false; }
+  }
+  studioHideDiscard();
   modal.classList.remove('active');
   clearInterval(clockStudio.tick);
   clockStudio.tick = null;
   clockStudio.deleteArmed = '';
   if (clockStudio.opener && typeof clockStudio.opener.focus === 'function') clockStudio.opener.focus();
+  return true;
 }
 
 function isClockStudioOpen() {
@@ -552,7 +654,7 @@ function setupClockStudio() {
     if (/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)) f.dim.after = value;
   }));
   studioEl('cs-dim-level')?.addEventListener('input', edit(f => { f.dim.level = clamp(Number(studioEl('cs-dim-level').value) || 0.45, 0.2, 1); }));
-  // Preview time: moves the preview only, never the Tonight clock.
+  // Preview time: moves the preview only, never the Timer page clock.
   studioEl('cs-time')?.addEventListener('input', () => {
     clockStudio.previewMinutes = clamp(Math.round(Number(studioEl('cs-time').value) || 0), 0, 1439);
     renderClockStudio();
@@ -579,10 +681,15 @@ function setupClockStudio() {
   });
   studioEl('cs-revert')?.addEventListener('click', () => {
     clockStudio.draft = studioClone(clockStudio.original || studioCurrentFace());
+    clockStudio.editingId = '';
+    studioMarkClean();
     studioSetStatus('Back to the face in use.');
     renderClockStudio();
   });
   studioEl('cs-save-as')?.addEventListener('click', () => { void studioSaveAs(); });
+  studioEl('cs-save')?.addEventListener('click', () => { void studioSaveChanges(); });
+  studioEl('cs-discard-keep')?.addEventListener('click', () => { studioHideDiscard(); studioEl('clock-studio-title')?.focus(); });
+  studioEl('cs-discard-close')?.addEventListener('click', () => { closeClockStudio({ discard: true }); });
   studioEl('cs-export')?.addEventListener('click', () => { void studioExportFile(); });
   studioEl('cs-import')?.addEventListener('click', () => { void studioOpenFile(); });
   studioEl('cs-copy')?.addEventListener('click', () => { void studioCopy(); });

@@ -2324,11 +2324,14 @@
             </label>
           </div>
 
+          <!-- Always shown: using a face switches the Timer page to the analog
+               clock, so Studio is reachable while the countdown ring is on. -->
+          <div class="option-group">
+            <button type="button" class="btn-secondary" id="btn-open-clock-studio">Open Clock Studio</button>
+            <p class="set-hint">Design an analog clock face beside a live preview, save it with a name, and switch between saved faces.</p>
+          </div>
+
           <div id="clock-style-group">
-            <div class="option-group">
-              <button type="button" class="btn-secondary" id="btn-open-clock-studio">Open Clock Studio</button>
-              <p class="set-hint">Design a face beside a live preview, save it with a name, and switch between saved faces.</p>
-            </div>
             <div class="option-group">
               <label for="cz-clock-style">Clock style <span class="set-live-tag">Applies now</span></label>
               <select id="cz-clock-style" data-live="1">
@@ -2640,35 +2643,35 @@
                 <label for="cs-color-hour">Hour hand</label>
                 <div class="cs-color-row">
                   <input type="color" id="cs-color-hour" data-part="hour">
-                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="hour">Theme</button>
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="hour" title="Back to the theme colour" aria-label="Reset the hour hand colour to the theme colour">Reset</button>
                 </div>
               </div>
               <div class="cs-color">
                 <label for="cs-color-minute">Minute hand</label>
                 <div class="cs-color-row">
                   <input type="color" id="cs-color-minute" data-part="minute">
-                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="minute">Default</button>
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="minute" title="Back to the default colour" aria-label="Reset the minute hand colour to the default colour">Reset</button>
                 </div>
               </div>
               <div class="cs-color">
                 <label for="cs-color-second">Second hand</label>
                 <div class="cs-color-row">
                   <input type="color" id="cs-color-second" data-part="second">
-                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="second">Theme</button>
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="second" title="Back to the theme colour" aria-label="Reset the second hand colour to the theme colour">Reset</button>
                 </div>
               </div>
               <div class="cs-color">
                 <label for="cs-color-dial">Dial</label>
                 <div class="cs-color-row">
                   <input type="color" id="cs-color-dial" data-part="dial">
-                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="dial">No fill</button>
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="dial" title="Back to no fill" aria-label="Reset the dial colour to no fill">Reset</button>
                 </div>
               </div>
               <div class="cs-color">
                 <label for="cs-color-markers">Ticks and numerals</label>
                 <div class="cs-color-row">
                   <input type="color" id="cs-color-markers" data-part="markers">
-                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="markers">Style</button>
+                  <button type="button" class="btn-secondary btn-sm cs-color-reset" data-part="markers" title="Back to the style colour" aria-label="Reset the ticks and numerals colour to the style colour">Reset</button>
                 </div>
               </div>
           </fieldset>
@@ -2710,7 +2713,13 @@
       </div>
       <div class="cs-footer">
         <p class="cs-status" id="cs-status" role="status"></p>
+        <div class="cs-discard" id="cs-discard" role="alertdialog" aria-labelledby="cs-discard-text" hidden>
+          <p id="cs-discard-text">You have changes that are not saved or in use.</p>
+          <button type="button" class="btn-secondary" id="cs-discard-keep">Keep editing</button>
+          <button type="button" class="btn-secondary" id="cs-discard-close">Close without saving</button>
+        </div>
         <button type="button" class="btn-secondary" id="cs-revert">Revert</button>
+        <button type="button" class="btn-secondary" id="cs-save" hidden>Save changes</button>
         <button type="button" class="btn-secondary" id="cs-save-as">Save as new</button>
         <button type="button" class="btn-primary" id="cs-use">Use this face</button>
       </div>

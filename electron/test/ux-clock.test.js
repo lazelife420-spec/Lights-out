@@ -3,7 +3,9 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const espree = require('espree');
 // Test-process timezone only; no Windows clock/timezone configuration changes.
-process.env.TZ = 'America/Vancouver';
+// America/Los_Angeles, not Vancouver: tz data 2026e keeps British Columbia
+// on UTC-7 all year, so Vancouver no longer has a fall-back hour to test.
+process.env.TZ = 'America/Los_Angeles';
 const root = path.join(__dirname, '..');
 const renderer = fs.readFileSync(path.join(root, 'renderer.js'), 'utf8');
 const utils = fs.readFileSync(path.join(root, 'renderer-utils.js'), 'utf8');
@@ -86,7 +88,7 @@ for (const [now, target, expected] of [
 test('a test-only timezone change is reflected on the next presentation tick', () => {
   const t = fixture({}, at('2026-10-20T07:06:00Z')); t.render(); assert.equal(t.els.timerMain.textContent, '12:06 AM');
   try { process.env.TZ = 'America/New_York'; t.render(); assert.equal(t.els.timerMain.textContent, '3:06 AM'); }
-  finally { process.env.TZ = 'America/Vancouver'; }
+  finally { process.env.TZ = 'America/Los_Angeles'; }
   assert.equal(t.state.remainingSeconds, 1320);
 });
 test('the one wall-clock interval renders paused/running/idle without mutating countdown state', () => {

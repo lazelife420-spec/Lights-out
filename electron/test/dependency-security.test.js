@@ -98,13 +98,15 @@ test('live lockfile has only patched tar resolutions with introducing paths', ()
 test('live lockfile satisfies security version floors for active runtime and toolchain packages', () => {
   const lockfile = JSON.parse(fs.readFileSync(lockfilePath, 'utf8'));
   validatePackageFloors(lockfile, {
-    electron: '43.8.4',
+    electron: '43.9.1',
     sharp: '0.35.5',
     eslint: '10.15.0',
     'brace-expansion': '5.0.5',
-    minimatch: '11.0.1',
+    minimatch: '11.0.10',
     undici: '7.24.0',
-    qrcode: '1.5.4'
+    qrcode: '1.5.4',
+    'cross-spawn': '7.1.1',
+    ws: '8.23.0'
   });
 });
 

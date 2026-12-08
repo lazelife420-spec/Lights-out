@@ -13306,11 +13306,18 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-facts { gri
 .clock-studio .cs-body {
   display: grid;
   grid-template-columns: minmax(230px, 280px) 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 22px;
-  overflow: auto;
+  overflow: hidden;
   min-height: 0;
 }
+/* The columns scroll on their own, so the preview stays in view while the
+   controls on the right scroll. */
+.clock-studio .cs-stage,
+.clock-studio .cs-controls { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.clock-studio .cs-controls { padding-right: 4px; }
 .cs-stage { display: flex; flex-direction: column; gap: 10px; }
+.cs-preview-wrap { flex: none; }
 .cs-preview-wrap {
   display: grid;
   place-items: center;
@@ -13379,9 +13386,16 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
   padding: 12px 20px 16px;
   border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
 }
-.cs-status { margin: 0 auto 0 0; font-size: 12.5px; color: var(--text-secondary); }
+.cs-status { margin: 0 auto 0 0; flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--text-secondary); }
+.cs-footer > button, .cs-discard button { flex: none; white-space: nowrap; }
+.cs-library-row .cs-chip[aria-current="true"] { border-color: rgba(var(--accent-rgb), 0.75); background: rgba(var(--accent-rgb), 0.16); }
+.cs-discard { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.cs-discard[hidden] { display: none; }
+.cs-discard p { margin: 0; font-size: 12.5px; color: var(--text-primary); }
+.cs-footer.is-confirming > :not(.cs-discard) { display: none; }
 @media (max-width: 760px) {
-  .clock-studio .cs-body { grid-template-columns: 1fr; }
+  .clock-studio .cs-body { grid-template-columns: 1fr; grid-template-rows: none; overflow: auto; }
+  .clock-studio .cs-stage, .clock-studio .cs-controls { overflow: visible; }
 }
 
 /* -- UI scan fixes (2026-11-28) ---------------------------------------------
