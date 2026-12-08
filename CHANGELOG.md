@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
+
+- Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
+  (Android, installs over 11.6.0). Release notes in
+  [docs/RELEASE_NOTES_11.7.0.md](docs/RELEASE_NOTES_11.7.0.md); the one
+  owner step before the tag is
+  [docs/release/OWNER_HARDWARE_CHECK_11.7.0.md](docs/release/OWNER_HARDWARE_CHECK_11.7.0.md).
+  `docs/ROADMAP.md` and `docs/ANDROID_STANDALONE_ROADMAP.md` are refreshed.
 
 - Wi-Fi timers, By device: under the Wi-Fi timers list, each Wi-Fi Guard
   device and the times its Wi-Fi is off, on one line. Give a device a name

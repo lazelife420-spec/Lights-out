@@ -62,11 +62,13 @@ The important behavior is:
 - force shutdown is never the default launcher behavior; it must be chosen explicitly
 - "Run at login" means "start minimized and idle" — login startup never silently
   implies a force shutdown or an active countdown
-- the current source version is `v11.6.0`, published 2026-12-07 (tag on
+- the current source version is `v11.7.0`, a Windows + Android candidate
+  awaiting the owner's hardware check
+  (`docs/release/OWNER_HARDWARE_CHECK_11.7.0.md`). The published `v11.6.0`
+  release is dated 2026-12-07 (tag on
   `6400112`). Verify GitHub Releases before claiming publication. CI publishes
   only when a version tag is pushed. `docs/RELEASE_QUALIFICATION_11.6.0.md`
-  records the qualified scope and evidence (`docs/RELEASE_QUALIFICATION_11.5.2.md`
-  for the previous release). Installed copies are offered updates by the
+  records the qualified scope and evidence of the published release. Installed copies are offered updates by the
   Proof Foundry record (`https://theprooffoundry.com/truth/products/lights-out.json`)
   and download from its mirror, not from GitHub. Both moved to v11.6.0 on
   2026-12-07. The live record is generated and deployed by the separate

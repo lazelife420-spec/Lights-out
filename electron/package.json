@@ -1,6 +1,6 @@
 {
   "name": "lights-out-electron",
-  "version": "11.6.0",
+  "version": "11.7.0",
   "description": "Light control, schedules, Wi-Fi control and timers for Windows: smart lights with scenes and light rules, date-and-time schedules with repeats, Wi-Fi Guard, and timers that can end in sleep or shutdown.",
   "main": "main.js",
   "scripts": {

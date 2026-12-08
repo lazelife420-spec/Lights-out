@@ -4,30 +4,29 @@
 
 ## Current Truth
 
-**v11.5.0** is the current source release (the No PC action ending, a
-per-night snooze limit and the Lock-became-Shutdown fix on the published
-v11.4.0; see [RELEASE_QUALIFICATION_11.5.0.md](RELEASE_QUALIFICATION_11.5.0.md)); it is
-public only once its GitHub release is published.
+*Refreshed 2026-12-08.*
 
-The **v11.2.0 release scope is qualified**. The five original product
-pillars are implemented. This release closes the October desktop/settings/WiZ
-work and reconciles the existing Android source; parked features remain outside
-its scope. Published version and downloadable artifacts are authoritative on
+**v11.6.0** (2026-12-07) is the latest published release. **v11.7.0** is
+prepared on `main` but not tagged: the tag waits on the owner's real-hardware
+check ([OWNER_HARDWARE_CHECK_11.7.0.md](release/OWNER_HARDWARE_CHECK_11.7.0.md)).
+Published versions and downloads are authoritative on
 [GitHub Releases](https://github.com/lazelife420-spec/Lights-out/releases/latest).
 
-Source committed, automated tests passed, packaged runtime qualified, release
-published and physical-device reliability proven are separate claims. The release
-pipeline requires Linux and Windows tests, Android debug tests/lint/build,
-packaged Windows runtime checks, installer/portable verification and checksums.
-Android production APK signing is separate. WiZ remains opt-in/experimental;
-emulator and UDP stand-ins do not establish physical phone/router/bulb reliability.
-The [v11.2.0 qualification record](RELEASE_QUALIFICATION_11.2.0.md) links the
-automated gates and describes the native desktop, Android and artifact evidence.
-Current strongest product promise:
+Lights Out is lights, schedules, Wi-Fi and timers for Windows, with a
+standalone Android app on its own release train. The hero story for v11.7.0:
 
 ```text
-Lights Out helps Windows users stop drifting past bedtime by turning shutdown into a visible, repeatable routine with proof.
+One tap puts the whole house to bed, and you can prove it happened.
 ```
+
+Whole-house Modes is the "one tap" (timer, light scene and Wi-Fi Guard block
+in one start); the Nightly proof timeline is the "prove it" (one signed,
+offline-checkable receipt per night).
+
+Source committed, automated tests passed, packaged runtime qualified, release
+published and physical-device reliability proven are separate claims. WiZ,
+Wi-Fi Guard and Wi-Fi timers stay opt-in; emulator and UDP stand-ins do not
+prove phone, router or bulb behaviour.
 
 ## The Proof Foundry Standard
 
@@ -52,23 +51,49 @@ everything ever done. Keep it that way:
 
 ## Open Qualification
 
-Current source implements these, but none is qualified on real hardware. Keep
-them out of release claims until each has its own evidence:
+Implemented in source and covered by automated tests, but not yet proven on
+real hardware. The owner's v11.7.0 hardware check covers the first six:
 
-- Sleep/Hibernate through `native/WindowsSuspend.exe` on physical PCs. Hibernate
-  needs S4 and a full hibernation file; otherwise the request is blocked.
-- Wi-Fi Guard durable recovery (recovery record, restore on quit, restore at the
-  next launch) against real routers and adapters. It is unit-tested only, and
-  Wi-Fi Guard stays opt-in and experimental.
-- Overnight unattended runs, including the `missed` path after a real sleep or
-  hibernate through the deadline.
-- Phone First Light wake and WiZ sunrise on physical phones and bulbs; Android
-  production signing and physical-device QA.
-- Release proof without rented trust (`docs/VERIFYING_A_RELEASE.md`): the
-  tooling is in place, but no release key is pinned, no release has a
-  `SHA256SUMS.txt.sig`, the "Reproducible build check" workflow has not passed
-  on a release tag, and no Reality Gate receipt binds a released build.
-  Authenticode stays on hold by choice.
+- Sleep/Hibernate through `native/WindowsSuspend.exe` on a physical PC
+  (Hibernate needs S4 and a full hibernation file), and an overnight
+  unattended run, including the `missed` path after a real sleep.
+- Wi-Fi Guard durable recovery (recovery record, restore on quit, restore at
+  the next launch) is unit-tested only. Wi-Fi Guard, Wi-Fi timers and Wi-Fi
+  By device have not met a real router either. The
+  TP-Link, ASUS and Netgear drivers are written from public docs and have
+  never met a real router; webhook is the safest first test.
+- Whole-house Modes end to end: timer, real bulbs and a real Wi-Fi block, then
+  Wi-Fi restored before the power action.
+- WiZ bulbs (and Hue, if a bridge is available) from Lights, light rules and
+  sunset rules.
+- Secure phone pairing (derived keys, challenge login, one-time short codes)
+  with a real phone, including the 11.6.0 to 11.7.0 migration.
+- Android: lock-screen Timer notification, phone Clock Studio colour picker
+  and share sheet on a physical phone. Android production signing is separate.
+- Release proof without rented trust (`docs/VERIFYING_A_RELEASE.md`): no
+  release key is pinned yet, no release has a `SHA256SUMS.txt.sig`, the
+  "Reproducible build check" workflow has not passed on a release tag, and no
+  Reality Gate receipt binds a released build. Authenticode stays on hold by
+  choice.
+
+## Next (after v11.7.0)
+
+In order. Each line is removed when it ships.
+
+1. **First 10 real users.** Parents and people who leave PCs on overnight.
+   Watch first-run setup; fix what loses them.
+2. **Pricing.** No way to pay yet. A proposal (free core, one-time Pro unlock
+   for whole-house Modes, nightly proof and the store) needs an owner call.
+3. **Store worth visiting.** Launch with 20+ first-party clock faces and timer
+   sets so it never looks empty.
+4. **Trust page and support.** One page on exactly what the app does to your
+   network and power, and a no-tracking way to report a bug.
+5. **Calendar connections that last.** Outlook takes a one-hour Graph token
+   and Google API keys read public calendars only; iCal links are the honest
+   path today.
+6. **Modes still waiting.** School Night (needs a proven router driver).
+7. **Light control v1.1** (`docs/LIGHT_CONTROL_V1.md`): slow fades, Hue Bridge
+   rules, LIFX/Govee/Matter, phone light control.
 
 ## Product Pillars
 
@@ -206,18 +231,32 @@ originally planned for that slot.
   for a critical bug where the phone companion never actually connected
   for anyone (dead DOM references crashing `companion.html` on load —
   found via live device testing, not code review). Smart light integration
-  was explicitly descoped from this release: code exists (`smartLights.js`:
-  Hue + generic HTTP webhook) but has zero test coverage, and
-  "runtime-proven" means proof against real hardware, which no agent
-  working on this repo has access to. Not deleted — just not claimed done.
-  Parked until either real hardware is available, or there's an explicit
-  product call to ship it labeled experimental.
+  was descoped here and later shipped as light control in v11.6.0.
 - **v11.0.1 — Windows Production Readiness:** window movement/geometry,
   companion recovery diagnostics, family identity attribution, profile
   accents, media-volume correction, and clean lint/runtime proof.
 - **v11.1.0 — Night Modes Library:** six declarative cards, four ready modes,
   canonical main-process resolution, safe lobby arming, receipt attribution,
   static-preview support, and real Electron runtime proof.
+- **v11.1.3 — Post-Audit Remediation** and **v11.2.0** (2026-10-16):
+  searchable Settings, Save/Cancel that keeps edits, WiZ desktop work,
+  Android source reconciled.
+- **v11.3.x** (2026-11-26/27): production audit fixes; no surprise power
+  actions, nothing left changed on the PC.
+- **v11.4.0 — Clock Studio** (2026-11-28).
+- **v11.5.x** (2026-11-29 to 12-06): the No PC action ending, a nightly
+  snooze limit, the Lock fix.
+- **v11.6.0 — Light control** (2026-12-07): Lights page, scenes, light rules,
+  a record for every schedule rule, per-calendar choices.
+
+### v11.7.0 — Whole house, with proof (prepared, not tagged)
+
+Whole-house Modes and sunset light rules, Nightly proof timeline, Wi-Fi
+timers and By device (off by default), secure phone pairing, the live Timer
+ring, lock-screen Timer and Still here? pause and weekly recap, Clock Studio
+on the phone, release-proof tooling (owner-signed checksums, reproducible
+build check, receipt binding), desktop UI polish and the 2026-12-08 audit
+fixes. See [RELEASE_NOTES_11.7.0.md](RELEASE_NOTES_11.7.0.md).
 
 ### v12.0.0 — Candidates (not yet prioritized)
 
@@ -231,7 +270,6 @@ scope-expansion decisions, not a continuation of already-declared work.
 
 | Candidate | Why it's not started |
 |---|---|
-| Family Profiles v1 | Scoped as a local-only household member directory, profile assignment/filtering, and canonical receipt attribution. LAN sync, authentication, and remote profile mutation are explicitly out of scope. See `docs/FAMILY_PROFILES_V1_SCOPE.md`. |
 | Focus scoring | Would need a new persistence layer (Focus Sessions currently has no historical event log, unlike Streaks). Also carries messaging risk against the "no guaranteed productivity" brand promise — needs the same care Sleep Score got to avoid gamification/fake-score framing. |
 | Screen-time limits | `screenTime.js` today is read-only/advisory (a "reality check" message), not enforcement. Actual *limits* imply a new blocking mechanism — real system-modification risk, same category as content-blocker schedules but with a different (unbuilt) trigger. |
 
