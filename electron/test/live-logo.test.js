@@ -158,3 +158,35 @@ test('motion: opacity only, off under reduced motion and in a window not in fron
   assert.match(css, /-webkit-app-region: no-drag/);
   assert.match(css, /body\[data-theme="dawn"\] \.brand-button::before/);
 });
+
+test('one lockup, shared by the desktop header and the phone', () => {
+  const desk = read('assets/brand/lights-out-lockup.svg');
+  const phone = fs.readFileSync(path.join(root, '..', 'companion-android', 'app', 'src', 'main', 'assets', 'phone', 'lights-out-lockup.svg'), 'utf8');
+  assert.equal(phone, desk, 'the phone copy matches the desktop asset');
+  assert.doesNotMatch(desk, /<text\b|<image\b|href=/, 'outlined letters, no font or external reference');
+  const html = read('index.html');
+  assert.match(html, /<path class="wm-lights" d="M/);
+  assert.match(html, /<path class="wm-out" d="M/);
+});
+
+test('the APK icon is the desktop app icon', () => {
+  const res = path.join(root, '..', 'companion-android', 'app', 'src', 'main', 'res');
+  const icons = require('../scripts/make-android-icons.js');
+  for (const name of Object.keys(icons.DENSITIES)) {
+    for (const layer of ['foreground', 'background']) {
+      const file = path.join(res, `mipmap-${name}`, `ic_launcher_${layer}.png`);
+      assert.ok(fs.existsSync(file), `${file} exists`);
+      assert.equal(fs.readFileSync(file).readUInt32BE(16), Math.round(108 * icons.DENSITIES[name]), `${name} ${layer} is 108dp`);
+    }
+  }
+  for (const xml of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+    const src = fs.readFileSync(path.join(res, 'mipmap-anydpi-v26', xml), 'utf8');
+    assert.match(src, /<foreground android:drawable="@mipmap\/ic_launcher_foreground" \/>/);
+    assert.match(src, /<background android:drawable="@mipmap\/ic_launcher_background" \/>/);
+    assert.match(src, /<monochrome android:drawable="@drawable\/ic_launcher_monochrome" \/>/);
+  }
+  // Drawn from the same master as the Windows icon, badge taken out.
+  const fg = icons.foregroundSvg();
+  assert.doesNotMatch(fg, /width="240" height="240"/);
+  assert.match(fg, /class|stroke-dasharray="31 5 36 5 17 6"/);
+});

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Monochrome (Android 13+ themed icon) copy of the power-button glyph centered in the 108x108 adaptive-icon canvas (content kept
-     within the inner ~72dp safe zone). Pure vector so no binary assets needed. -->
+<!-- Themed (monochrome) launcher layer, Android 13+: the desktop app icon's
+     lamp and broken O as one-colour shapes, on the same 72dp badge placement
+     as the coloured foreground (electron/scripts/make-android-icons.js). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -9,13 +10,24 @@
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="7"
-        android:strokeLineCap="round"
-        android:pathData="M40,44 a26,26 0 1 0 28,0" />
+        android:strokeWidth="4.5"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="round"
+        android:pathData="M70.47,43.11 A19.2,19.2 0 0 1 69.91,74.87 M64.43,77.33 A19.2,19.2 0 0 1 41.91,50.87 M45.22,45.85 A19.2,19.2 0 0 1 63.91,40.14" />
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="7"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
-        android:pathData="M54,28 L54,52" />
+        android:strokeLineJoin="round"
+        android:pathData="M34.5,78.6 L40.8,59.4 L46.8,45.6" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43.2,37.2 L52.8,33.6 L58.8,46.8 L48,51 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M25.8,78 h17.4 v3.6 h-17.4 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M76.05,40.71 L78.39,43.05 L76.05,45.39 L73.71,43.05 Z" />
 </vector>

@@ -2,6 +2,16 @@
 
 ## Unreleased (planned for v11.8.0, after the owner tags v11.7.0)
 
+- New LIGHTS OUT wordmark. The header lockup is redrawn: the power ring
+  followed by LIGHTS OUT in bold, clean letters (Inter Display ExtraBold
+  outlines, so no font is loaded), OUT in teal. The ring is still live: it
+  shows the time left while a timer runs and turns amber when paused. The
+  same lockup ships as assets/brand/lights-out-lockup.svg and in the phone
+  app's assets, so phone and desktop can match.
+- The Android launcher icon is now the same mark as the Windows app icon
+  (the lamp over the teal broken O on the night badge), rendered from the
+  same master by electron/scripts/make-android-icons.js, with a one-colour
+  layer for Android 13+ themed icons.
 - Live logo. The tray icon is now the Lights Out ring drawn live: the full
   teal ring when idle, and while a timer runs a bright arc for the time left,
   amber in Test Mode and rose for a REAL action. Pause splits the notch into
@@ -22,8 +32,7 @@
   front). Works in Midnight and Dawn.
 - Android: the live Timer notification's status-bar icon is the Lights Out
   ring, emptying in eight steps as the run passes, with pause bars when
-  paused. The launcher icon gains a monochrome layer, so Android 13+ themed
-  icons tint it to match the wallpaper.
+  paused.
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
   "Countdown ring" choice), Analog is clock hands only, Hybrid is the hands
