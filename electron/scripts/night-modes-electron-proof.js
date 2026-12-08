@@ -146,15 +146,15 @@ windowReady.then(async mainWindow => {
     assert(loaded.api === 'object', 'preload bridge missing');
     assert(loaded.start, 'start button missing');
     assert(loaded.cards === 6, 'expected 6 rendered cards, got ' + loaded.cards);
-    assert(loaded.readyCards === 4, 'expected 4 ready scene cards, got ' + loaded.readyCards);
-    assert(loaded.laterCards === 2, 'expected 2 Not available yet rows, got ' + loaded.laterCards);
+    assert(loaded.readyCards === 5, 'expected 5 ready scene cards, got ' + loaded.readyCards);
+    assert(loaded.laterCards === 1, 'expected 1 Not available yet row, got ' + loaded.laterCards);
     assert(!loaded.running, 'timer auto-started');
   });
 
   await check('catalogue crosses renderer-preload-IPC-main boundary', async () => {
     const catalogue = await evaluate('window.electronAPI.getNightModesCatalogue()');
     assert(Array.isArray(catalogue) && catalogue.length === 6, 'catalogue IPC failed');
-    assert(catalogue.filter(mode => mode.status === 'ready').length === 4, 'ready-mode count changed');
+    assert(catalogue.filter(mode => mode.status === 'ready').length === 5, 'ready-mode count changed');
   });
 
   await check('Quick Sleep arms through real DOM without auto-start', async () => {

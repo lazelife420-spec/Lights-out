@@ -311,7 +311,8 @@ function setupImportPolicies() {
     help.className = 'cal-import-help';
     help.id = `cal-import-help-${source}`;
     box.append(help);
-    const check = panel.querySelector('button');
+    // The panel's own Check button, not one nested in the sign-in box.
+    const check = Array.from(panel.children).find(el => el.tagName === 'BUTTON');
     panel.insertBefore(box, check || null);
   }
 }

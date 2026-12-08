@@ -2,6 +2,10 @@
 
 ## Unreleased (after v11.7.0)
 
+- Fix: the calendar sign-in box no longer stops the app window from
+  loading (the import choices looked for the panel's Check button and found
+  the sign-in button inside the new box). Night Modes proof now expects
+  Quiet House among the ready Modes.
 - Trust page: names the Google and Microsoft sign-in hosts, the Hue Bridge
   rule copy, and that Netgear and ASUS blocks are read back before they show
   as blocked.
