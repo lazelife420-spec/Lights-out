@@ -529,3 +529,25 @@ test('face maker: remix credit is kept on a face only when present', () => {
   const remix = F.validateFace({ ...F.STARTERS[0].face, remixOf: 'Orbit by Lights Out' }).face;
   assert.equal(remix.remixOf, 'Orbit by Lights Out');
 });
+
+test('light faces stay light: on battery a clock face redraws once a minute, a running timer face once a second', () => {
+  const vm = require('node:vm');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-store.js'), 'utf8');
+  const start = src.indexOf('const storeDisplay');
+  const end = src.indexOf('function storeActiveFace');
+  const ctx = { FaceCanvas: F, setInterval: () => 1, setTimeout: () => 2, clearInterval() {}, clearTimeout() {}, document: { hidden: false }, Date };
+  vm.createContext(ctx);
+  vm.runInContext(`${src.slice(start, end)}; this.d = storeDisplay; this.period = storeFacePeriod; this.animated = storeFaceAnimated;`, ctx);
+  const smooth = F.STARTERS.find(s => s.name === 'Railway').face;
+  const still = F.validateFace({ lightsOutCustomFace: 1, name: 'Still', layers: [{ type: 'text', id: 't', text: '{hh}:{mm}' }] }).face;
+  assert.equal(ctx.period(smooth, false), 100);
+  assert.equal(ctx.period(still, false), 500);
+  ctx.d.onBattery = true;
+  assert.equal(ctx.period(smooth, false), 'minute');
+  assert.equal(ctx.period(smooth, true), 1000);
+  assert.equal(ctx.animated(smooth), true);
+  assert.equal(ctx.animated(still), false);
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  assert.match(main, /'studio-power-state'/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf8'), /studio-power-changed/);
+});

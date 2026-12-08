@@ -295,6 +295,7 @@ function storeTouch(redrawControls, fromHistory) {
   if (checked.ok) studioStore.draft = checked.face;
   if (!fromHistory) storeRecord();
   storeDrawPreview();
+  storeRenderTitle();
   storeSyncUndo();
   storeRenderLayerList();
   if (redrawControls) storeRenderInspector();
@@ -364,6 +365,11 @@ function storeRenderTitle() {
   if (document.activeElement !== input) input.value = face.name;
   const kind = storeEl('sc-kind');
   if (kind) kind.textContent = face.for === 'timer' ? 'Timer face' : 'Clock face';
+  let anim = storeEl('sc-animated');
+  if (!anim) { anim = storeNode('span', { class: 'sc-kind sc-animated', id: 'sc-animated', text: 'Animated' }); host.appendChild(anim); }
+  const animated = storeFaceAnimated(face);
+  anim.hidden = !animated;
+  anim.title = animated ? 'Moves every second. On battery it redraws once a minute (a running timer face once a second), to keep it light.' : '';
 }
 
 function storeThumb(face, size = 56) {
@@ -1401,7 +1407,32 @@ async function storeRefreshCatalog() {
 // ============================================================================
 // Timer page: draw the custom clock and timer faces
 // ============================================================================
-const storeDisplay = { timer: null, last: '' };
+const storeDisplay = { timer: null, last: '', onBattery: false };
+
+// Light faces stay light: on battery, a clock face redraws once a minute (on
+// the minute) instead of every second or ten times a second, and a running
+// timer face once a second with no smooth sweep. Plugged in, faces animate.
+function storeFacePeriod(face, running) {
+  const smooth = FaceCanvas.needsSmoothFrames(face);
+  if (storeDisplay.onBattery) return running ? 1000 : 'minute';
+  return smooth ? 100 : 500;
+}
+function storeScheduleRedraw(period) {
+  clearInterval(storeDisplay.timer);
+  clearTimeout(storeDisplay.timer);
+  storeDisplay.period = period;
+  const draw = () => { if (!document.hidden) storeDrawTimerPage(); };
+  if (period === 'minute') {
+    const tick = () => { draw(); storeDisplay.timer = setTimeout(tick, 60000 - (Date.now() % 60000) + 50); };
+    storeDisplay.timer = setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
+  } else {
+    storeDisplay.timer = setInterval(draw, period);
+  }
+}
+// Does the face move more than once a minute? Shown as "Animated" in Studio.
+function storeFaceAnimated(face) {
+  return FaceCanvas.needsSmoothFrames(face) || face.layers.some(l => !l.hidden && ((l.type === 'hand' && l.hand === 'second') || (l.type === 'text' && /\{(ss|left)\}/.test(l.text))));
+}
 
 function storeActiveFace() {
   const s = typeof state !== 'undefined' ? state : {};
@@ -1423,12 +1454,9 @@ function storeDrawTimerPage() {
   svg.toggleAttribute('hidden', !on);
   if (!on) return;
   storeRender(svg, face, {});
-  const next = FaceCanvas.needsSmoothFrames(face) ? 100 : 500;
-  if (storeDisplay.period !== next) {
-    storeDisplay.period = next;
-    clearInterval(storeDisplay.timer);
-    storeDisplay.timer = setInterval(() => { if (!document.hidden) storeDrawTimerPage(); }, next);
-  }
+  const s = typeof state !== 'undefined' ? state : {};
+  const next = storeFacePeriod(face, Boolean(s.running || s.paused));
+  if (storeDisplay.period !== next) storeScheduleRedraw(next);
 }
 
 function storeRefreshTimerPage() {
@@ -1499,8 +1527,20 @@ async function setupStudioStore() {
   }
   storeEl('btn-open-clock-studio')?.addEventListener('click', () => storeSetTab('custom'));
   await storeLoadCustom();
-  storeDisplay.period = 500;
-  storeDisplay.timer = setInterval(() => { if (!document.hidden) storeDrawTimerPage(); }, 500);
+  storeScheduleRedraw(500);
+  const studioApi = storeApi();
+  if (studioApi && typeof studioApi.powerState === 'function') {
+    const apply = info => {
+      const on = Boolean(info && info.onBattery);
+      if (on === storeDisplay.onBattery) return;
+      storeDisplay.onBattery = on;
+      storeDisplay.period = null; // reschedule on the next draw
+      storeDrawTimerPage();
+      if (!storeActiveFace()) storeScheduleRedraw(on ? 'minute' : 500);
+    };
+    try { apply(await studioApi.powerState()); } catch { /* stays animated */ }
+    if (typeof studioApi.onPowerChange === 'function') studioApi.onPowerChange(apply);
+  }
   storeDrawTimerPage();
   storeBindFaceChoice();
 }

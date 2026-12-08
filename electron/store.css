@@ -437,3 +437,5 @@ body.custom-clock-chosen .clock-face-choice[data-clock-choice][aria-pressed="tru
 .st-detail-text p:not(.st-safety-head) { font-size: 12.5px; color: var(--text-secondary); }
 .st-detail-text .st-kind { font-size: 10.5px; }
 .sc-thumbs > .sc-empty, .ll-library > .sc-empty { font-size: 11.5px; color: var(--text-secondary); }
+.sc-animated { background: rgba(100, 255, 240, 0.12); color: #64fff0; cursor: help; }
+.sc-animated[hidden] { display: none; }

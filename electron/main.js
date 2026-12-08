@@ -4027,6 +4027,15 @@ require('./storeService').createStoreService({
   settingsStore,
   fetch: (url, options) => require('electron').net.fetch(url, options)
 }).register(ipcMain, { dialog, getWindow: () => mainWindow, clipboard });
+// Light faces stay light: Studio faces redraw less on battery. Main only
+// reports the power source; it reads nothing else and changes nothing.
+ipcMain.handle('studio-power-state', () => ({ onBattery: Boolean(require('electron').powerMonitor.isOnBatteryPower()) }));
+app.whenReady().then(() => {
+  const { powerMonitor } = require('electron');
+  const tell = onBattery => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('studio-power-changed', { onBattery }); };
+  powerMonitor.on('on-battery', () => tell(true));
+  powerMonitor.on('on-ac', () => tell(false));
+});
 // Clock Studio faces (v1 step 6). Every face that crosses this boundary is
 // validated by clockFaces.js: a face is appearance only and can never reach
 // timer, power, lights or settings code. Files are read only after a size

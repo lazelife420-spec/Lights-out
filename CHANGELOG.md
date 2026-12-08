@@ -32,6 +32,12 @@
   signed "Remix of …" credit to the original maker.
 - Studio tabs are now My faces, Light looks, Timer setups, Store and Quick
   style (the classic analog form).
+- Light faces stay light: on battery, your own clock face redraws once a
+  minute (on the minute) instead of every second, and a running timer face
+  once a second with no smooth sweep. Studio marks faces that move every
+  second as **Animated**. Plugged in, nothing changes. (Classic Digital,
+  Analog and Hybrid clocks are unchanged. Detecting another app in full
+  screen needs a Windows call Electron does not offer, so it is not done.)
 
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
