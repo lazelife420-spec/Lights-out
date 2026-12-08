@@ -242,7 +242,10 @@ body.mini-mode .hero-move, body.mini-mode .hero-move-tip { display: none; }
 }
 
 /* After this video (renderer-after-video.js): the button and its short timer. */
-.after-video-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.after-video-row .sch-select { width: auto; min-width: 0; }
-#after-video-status { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+/* It shares the Start ritual row so the Timer page still fits at 900x640. */
+body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-ritual-entry { flex-wrap: wrap; gap: 8px; }
+.after-video-row { display: flex; gap: 8px; align-items: center; flex: 1 1 auto; min-width: 0; }
+.after-video-row .btn-after-video { min-height: 40px; margin: 0; padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+.after-video-row .sch-select { width: auto; min-width: 0; flex: 0 1 auto; }
+#after-video-status { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; flex-basis: 100%; margin: 0; }
 #after-video-status[hidden] { display: none; }
