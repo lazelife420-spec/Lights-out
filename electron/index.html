@@ -946,6 +946,7 @@
             <div class="option-group">
               <label for="cal-google-calid">Calendar ID</label>
               <input type="text" id="cal-google-calid" placeholder="your@gmail.com">
+              <small>An API key reads only a calendar that is shared publicly. For a private Google calendar, choose iCal Feed and paste its "Secret address in iCal format".</small>
             </div>
             <button class="btn-secondary btn-compact" id="btn-cal-google-fetch" type="button">Check calendar</button>
             <p class="sch-cal-status" id="sch-cal-status-google" role="status" hidden></p>
@@ -956,7 +957,7 @@
             <div class="option-group">
               <label for="cal-outlook-token">Microsoft Graph access Token</label>
               <input type="password" id="cal-outlook-token" placeholder="eyJ...">
-              <small>Get from Azure AD app registration</small>
+              <small>A Graph access token stops working after about an hour. For a link that keeps working, publish the calendar in Outlook (Settings, Calendar, Shared calendars), then choose iCal Feed and paste its ICS link.</small>
             </div>
             <button class="btn-secondary btn-compact" id="btn-cal-outlook-fetch" type="button">Check calendar</button>
             <p class="sch-cal-status" id="sch-cal-status-outlook" role="status" hidden></p>

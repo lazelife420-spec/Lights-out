@@ -218,7 +218,10 @@ async function main() {
     try { ws?.close(); } catch {}
     await wait(1500);
     if (child.exitCode === null) { try { child.kill(); } catch {} }
-    if (outDir) fs.writeFileSync(path.join(outDir, `suspend-probe-${source ? 'source' : 'packaged'}.json`), JSON.stringify(results, null, 2));
+    if (outDir) {
+      fs.mkdirSync(outDir, { recursive: true });
+      fs.writeFileSync(path.join(outDir, `suspend-probe-${source ? 'source' : 'packaged'}.json`), JSON.stringify(results, null, 2));
+    }
     try { fs.rmSync(userData, { recursive: true, force: true }); } catch {}
   }
   console.log(`Suspend probe Electron proof: ${results.checks.length} checks passed (${source ? 'source' : 'packaged'})`);
