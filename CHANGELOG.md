@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (planned for v11.8.0, after the owner tags v11.7.0)
+## Unreleased (after v11.7.0)
 
 - Clock face: pick **Digital**, **Analog** or **Hybrid** under the idle dial
   and in Settings › Appearance. Digital is the time in large numbers (the old
