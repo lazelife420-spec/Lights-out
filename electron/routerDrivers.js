@@ -523,7 +523,7 @@ function createHitron({ post: rawPost }) {
     const data = parseLooseJson(reply.body);
     if (!data || typeof data !== 'object') return null;
     if (data.errCode === '998') return null; // app API switched off on this build
-    if (data.result !== 'success' && data.errCode !== '000') return 'denied';
+    if (data.result !== 'success' && data.errCode !== '000') return { denied: true, routerSaid: String(data.errMsg || '').slice(0, 80) };
     const cookie = reply.cookieHeader;
     let csrf = '';
     try { csrf = String(parseLooseJson((await get(`${base}/1/Device/Users/CSRF`, { Cookie: cookie })).body)?.CSRF || ''); } catch { csrf = ''; }
@@ -536,23 +536,27 @@ function createHitron({ post: rawPost }) {
   async function loginWeb(base, user, pass) {
     let pre;
     try { pre = await get(`${base}/login.htm`, {}); } catch { return null; }
-    const preSession = cookieValue(pre.cookieHeader, 'preSession');
-    const tryLogin = async forcelogoff => {
-      const reply = await post(`${base}/goform/login`, formBody({ usr: user, pwd: pass, forcelogoff, preSession }),
-        { ...HITRON_FORM, Cookie: pre.cookieHeader }, { acceptRedirect: true });
-      return { reply, cookie: mergeCookies(pre.cookieHeader, reply.cookieHeader) };
+    const preCookie = pre.cookieHeader || '';
+    // CGNM-2250 (Shaw/Rogers) login.htm: $.post("goform/login", {user, pwd,
+    // rememberMe, pwdCookieFlag}), password in plain form fields; success is
+    // a reply naming index.htm (the page then goes there), anything else is
+    // the reason ("Wrong Password"). Older CGN builds name the fields usr and
+    // add forcelogoff and a preSession cookie: tried only when the router
+    // says the fields were empty, so a password is never checked twice.
+    const send = async fields => {
+      const reply = await post(`${base}/goform/login`, formBody(fields), { ...HITRON_FORM, ...(preCookie ? { Cookie: preCookie } : {}) }, { acceptRedirect: true });
+      return { reply, cookie: mergeCookies(preCookie, reply.cookieHeader) };
     };
+    const accepted = attempt => /index\.htm/i.test(attempt.reply.body) || /index\.htm/i.test(attempt.reply.location || '') || Boolean(cookieValue(attempt.cookie, 'userid'));
     let attempt;
-    try { attempt = await tryLogin(0); } catch { return null; }
-    // One admin at a time: another browser session is signed out (only the
-    // admin page, never anyone's internet).
-    if (!cookieValue(attempt.cookie, 'userid') && /log(ged)?\s*(in|on)|another|forcelogoff|already/i.test(attempt.reply.body)) {
-      try { attempt = await tryLogin(1); } catch { return null; }
+    try { attempt = await send({ user, pwd: pass, rememberMe: '0', pwdCookieFlag: '0' }); } catch { return null; }
+    if (!accepted(attempt) && /empty/i.test(attempt.reply.body)) {
+      const preSession = cookieValue(preCookie, 'preSession');
+      try { attempt = await send({ usr: user, pwd: pass, forcelogoff: 0, preSession }); } catch { return null; }
     }
-    // Builds differ in the session cookie's name (userid on most). Any new
-    // cookie counts only if index.htm then opens instead of going to login.
-    const newCookie = cookieValue(attempt.cookie, 'userid') || mergeCookies(attempt.reply.cookieHeader).split(';').some(part => part.trim() && !part.trim().startsWith('preSession='));
-    if (!newCookie || /login\.htm/i.test(attempt.reply.location || '')) return 'denied';
+    // What the router said, for the error (its reply only, never the request).
+    const routerSaid = String(attempt.reply.body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!accepted(attempt) || /login\.htm/i.test(attempt.reply.location || '')) return { denied: true, routerSaid };
     const session = { api: 'web', base, cookie: attempt.cookie, csrf: '', endpoints: { read: null, write: null, devices: null, logout: null } };
     // Discover the Device Filter page names from the admin's own pages.
     const texts = [];
@@ -565,7 +569,7 @@ function createHitron({ post: rawPost }) {
       let text = '';
       try {
         const reply = await get(`${base}${page}`, { Cookie: session.cookie });
-        if (reply.status >= 300) { if (page === '/index.htm') return 'denied'; continue; }
+        if (reply.status >= 300) { if (page === '/index.htm') return { denied: true, routerSaid: 'signed in, but the admin page went back to login' }; continue; }
         text = reply.body;
       } catch { continue; }
       texts.push(text);
@@ -585,9 +589,9 @@ function createHitron({ post: rawPost }) {
   async function login(target, user, pass) {
     const base = `http://${hostFor(target.ip)}${target.port ? `:${target.port}` : ''}`;
     const app = await loginApp(base, user, pass);
-    if (app && app !== 'denied') return app;
+    if (app && !app.denied) return app;
     const web = await loginWeb(base, user, pass);
-    if (web === null && app === 'denied') return 'denied';
+    if (web === null && app && app.denied) return app;
     return web;
   }
 
@@ -620,7 +624,7 @@ function createHitron({ post: rawPost }) {
   }
 
   const unreachable = () => failure('hitron', 'ROUTER_UNREACHABLE', 'Lights Out could not reach the Hitron gateway. Nothing was changed.', { mutationAttempted: false });
-  const denied = () => failure('hitron', 'ROUTER_LOGIN_FAILED', 'The Hitron gateway did not accept the admin user name (usually cusadmin) or password. Nothing was changed.', { mutationAttempted: false });
+  const denied = said => failure('hitron', 'ROUTER_LOGIN_FAILED', `The Hitron gateway did not accept the admin user name (usually cusadmin) or password${said ? ` (it said: "${said}")` : ''}. Nothing was changed.`, { mutationAttempted: false, routerSaid: said || null });
   const unsupported = why => failure('hitron', 'ROUTER_UNSUPPORTED', `${why} Nothing was changed. Use Check router to see what Lights Out found, or use the Custom webhook.`, { mutationAttempted: false });
 
   async function setDevices(target, user, pass, rawMacs, block) {
@@ -628,7 +632,7 @@ function createHitron({ post: rawPost }) {
     if (!macs.length) return failure('hitron', 'NO_DEVICES', 'Choose at least one device for Wi-Fi Guard.', { mutationAttempted: false });
     const session = await login(target, user, pass);
     if (session === null) return unreachable();
-    if (session === 'denied') return denied();
+    if (session.denied) return denied(session.routerSaid);
     try {
       if (!session.endpoints.read || !session.endpoints.write) return unsupported('Lights Out could not find this Hitron gateway\'s Device Filter settings.');
       let before;
@@ -686,7 +690,7 @@ function createHitron({ post: rawPost }) {
   async function probe(target, user, pass) {
     const session = await login(target, user, pass);
     if (session === null) return unreachable();
-    if (session === 'denied') return denied();
+    if (session.denied) return denied(session.routerSaid);
     try {
       let filter = null;
       try { filter = await read(session); } catch { filter = null; }

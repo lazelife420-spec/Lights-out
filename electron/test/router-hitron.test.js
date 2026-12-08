@@ -34,21 +34,39 @@ function listen(handler) {
 const json = (res, value, headers = {}) => { res.writeHead(200, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(value)); };
 const redirect = (res, to, headers = {}) => { res.writeHead(302, { Location: to, ...headers }); res.end(); };
 
-function fakeWebGateway({ password = 'pw', rules = [], type = 'Allow All', ignoreWrite = false, loginRedirects = false, hideFilter = false } = {}) {
-  const state = { type, rules: rules.map(rule => ({ ...rule })), writes: 0, posts: [], logouts: 0, bodies: [] };
-  const signedIn = req => /(^|;\s*)userid=u42/.test(String(req.headers.cookie || ''));
+// login: 'cgnm' (CGNM-2250 login.htm: user/pwd/rememberMe/pwdCookieFlag,
+// reply "index.htm"), 'cgnm-nocookie' (same, session by address only) or
+// 'legacy' (usr/pwd/forcelogoff/preSession, userid cookie).
+function fakeWebGateway({ password = 'pw', rules = [], type = 'Allow All', ignoreWrite = false, loginRedirects = false, hideFilter = false, login = 'cgnm' } = {}) {
+  const state = { type, rules: rules.map(rule => ({ ...rule })), writes: 0, posts: [], logouts: 0, bodies: [], logins: 0, session: false };
+  const signedIn = req => (login === 'cgnm-nocookie' ? state.session : /(^|;\s*)userid=u42/.test(String(req.headers.cookie || '')));
   const handler = (req, res, body) => {
     state.bodies.push(body);
     const path = req.url.split('?')[0];
     if (req.method === 'POST') state.posts.push(path);
     if (path === '/1/Device/Users/Login') return json(res, { errCode: '998', errMsg: 'App feature is not enabled!' });
-    if (path === '/login.htm') { res.writeHead(200, { 'Set-Cookie': 'preSession=p7; Path=/' }); res.end('<html>login</html>'); return; }
+    if (path === '/login.htm') {
+      res.writeHead(200, login === 'legacy' ? { 'Set-Cookie': 'preSession=p7; Path=/' } : {});
+      res.end('<html>login</html>');
+      return;
+    }
     if (path === '/goform/login') {
+      state.logins += 1;
       const form = new URLSearchParams(body);
-      const ok = form.get('usr') === 'cusadmin' && form.get('pwd') === password && form.get('preSession') === 'p7' && /preSession=p7/.test(String(req.headers.cookie || ''));
-      if (!ok) { res.writeHead(200); res.end('Username or password is wrong'); return; }
-      if (loginRedirects) return redirect(res, '/index.htm', { 'Set-Cookie': 'userid=u42; Path=/' });
-      res.writeHead(200, { 'Set-Cookie': 'userid=u42; Path=/' }); res.end('success'); return;
+      if (login === 'legacy') {
+        if (!form.get('usr')) { res.writeHead(200); res.end('Username or password must not be empty'); return; }
+        const ok = form.get('usr') === 'cusadmin' && form.get('pwd') === password && form.get('preSession') === 'p7' && /preSession=p7/.test(String(req.headers.cookie || ''));
+        if (!ok) { res.writeHead(200); res.end('Username or password is wrong'); return; }
+        if (loginRedirects) return redirect(res, '/index.htm', { 'Set-Cookie': 'userid=u42; Path=/' });
+        res.writeHead(200, { 'Set-Cookie': 'userid=u42; Path=/' }); res.end('success'); return;
+      }
+      if (!form.get('user') || !form.get('pwd')) { res.writeHead(200); res.end('Username or password must not be empty'); return; }
+      const ok = form.get('user') === 'cusadmin' && form.get('pwd') === password && form.get('rememberMe') === '0' && form.get('pwdCookieFlag') === '0';
+      if (!ok) { res.writeHead(200); res.end('Wrong Password'); return; }
+      state.session = true;
+      res.writeHead(200, login === 'cgnm-nocookie' ? {} : { 'Set-Cookie': 'userid=u42; Path=/' });
+      res.end('index.htm');
+      return;
     }
     if (!signedIn(req)) return redirect(res, '/login.htm');
     if (path === '/index.htm') { res.writeHead(200); res.end('<html><script src="lib/thirdparty/jquery-1.8.3.js"></script><script src="js/menu.js"></script><a href="security.htm">Security</a></html>'); return; }
@@ -106,8 +124,8 @@ async function withGateway(fake, fn) {
 }
 
 test('web admin: finds Device Filter itself, blocks with its own rule, confirms, then gives Wi-Fi back', async () => {
-  for (const loginRedirects of [false, true]) {
-    const fake = fakeWebGateway({ loginRedirects });
+  for (const options of [{ login: 'cgnm' }, { login: 'cgnm-nocookie' }, { login: 'legacy' }, { login: 'legacy', loginRedirects: true }]) {
+    const fake = fakeWebGateway(options);
     const hitron = drivers.createHitron({ post });
     await withGateway(fake, async target => {
       const blocked = await hitron.block(target, 'cusadmin', 'pw', [PHONE, TABLET]);
@@ -164,6 +182,10 @@ test('a wrong password or a missing Device Filter changes nothing', async () => 
     const result = await drivers.createHitron({ post }).block(target, 'cusadmin', 'wrong', [PHONE]);
     assert.equal(result.code, 'ROUTER_LOGIN_FAILED');
     assert.equal(result.mutationAttempted, false);
+    assert.equal(result.routerSaid, 'Wrong Password', 'the router\'s own reply is shown');
+    assert.match(result.error, /it said: "Wrong Password"/);
+    assert.doesNotMatch(result.error, /wrong"|pwd=/, 'never the request');
+    assert.equal(fake.state.logins, 1, 'a password is tried once');
     assert.equal(fake.state.writes, 0);
   });
   const hidden = fakeWebGateway({ hideFilter: true });
@@ -191,6 +213,7 @@ test('Check router signs in and reads, changes nothing, and reports no MAC or pa
     assert.equal(fake.state.writes, 0);
     const text = JSON.stringify(report);
     assert.doesNotMatch(text, /pw"|cusadmin|u42|p7/);
+    assert.equal(fake.state.logins, 1);
   });
   const owned = fakeWebGateway({ rules: [{ hostName: 'Kids iPad', macAddr: OWNER_DEVICE, managed: 'YES' }] });
   await withGateway(owned, async target => {

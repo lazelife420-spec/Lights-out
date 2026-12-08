@@ -55,9 +55,13 @@ and one switch for the whole list, **Allow All**, **Allow Listed** or
   (`{Type, Rules_List: [{hostName, macAddr, managed, blockAllTime, ...}]}`).
   Many ISP builds switch it off and answer `errCode 998, "App feature is not
   enabled!"`; then Lights Out uses the web admin.
-- **Web admin** (GoAhead): `GET /login.htm` sets `preSession`;
-  `POST /goform/login` (`usr`, `pwd`, `forcelogoff`, `preSession`) sets the
-  `userid` cookie. Reads are `data/*.asp`, writes `goform/*`, and the names
+- **Web admin** (GoAhead): `POST /goform/login` with `user`, `pwd`,
+  `rememberMe=0`, `pwdCookieFlag=0` (plain form fields, as the CGNM-2250's
+  login page sends them); success is a reply naming `index.htm`. Older CGN
+  builds use `usr`, `forcelogoff` and a `preSession` cookie from
+  `/login.htm`; Lights Out tries that only when the router says the fields
+  were empty. GoAhead ends header lines with a bare LF and drops kept-alive
+  connections, so Hitron requests parse leniently on a fresh connection. Reads are `data/*.asp`, writes `goform/*`, and the names
   vary by ISP build and are not public. After signing in, Lights Out reads
   `index.htm` and the admin pages and scripts it loads (this router only, at
   most 24) and takes the Device Filter read and write names from them.

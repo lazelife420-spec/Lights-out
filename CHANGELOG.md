@@ -14,6 +14,11 @@
 - Hitron: reads the gateway's GoAhead replies (bare-LF header lines, no
   kept-alive), found on the owner's CGNM-2250. Only Hitron requests parse
   leniently.
+- Hitron: signs in the way the CGNM-2250's own login page does (user, pwd,
+  rememberMe, pwdCookieFlag; success is a reply naming index.htm), with the
+  older usr/preSession form only when the router says the fields were empty,
+  so a password is never tried twice. A refused sign-in now shows what the
+  router said (for example "Wrong Password").
 - Fix: the calendar sign-in box no longer stops the app window from
   loading (the import choices looked for the panel's Check button and found
   the sign-in button inside the new box). Night Modes proof now expects
