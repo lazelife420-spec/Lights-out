@@ -87,65 +87,40 @@
   .clock-choice { margin-bottom: 10px; }
 }
 
-/* Phone UI refresh (v11.8): Material-style nav. The active tab gets a pill
-   behind its icon; the bar sits on the gesture area's own inset. */
+/* Phone UI (v11.8): the desktop sidebar (.ns-sidebar / .ns-nav-item) as a
+   bottom bar. The current tab is the desktop's active tile: violet glow from
+   the top, hairline and lift. */
 .home-tabs,
 .bottomnav {
-  gap: 0;
-  padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid #ffffff10;
-  background: #0e1017eb;
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  gap: 4px;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(100, 255, 240, 0.14);
+  background: linear-gradient(rgba(6, 9, 13, 0.86), rgba(5, 7, 11, 0.94));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 .home-tabs button,
 .bottomnav button {
-  gap: 4px;
-  min-height: 60px;
-  padding: 4px 2px;
-  border-radius: 16px;
-  color: var(--muted);
+  gap: 5px;
+  min-height: 56px;
+  padding: 6px 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  color: #8f9cab;
   font-size: 0.75rem;
-  font-weight: 600;
-  transition: color .18s;
+  font-weight: 500;
+  letter-spacing: .04em;
+  transition: color .18s, background-color .2s;
 }
 .home-tabs button svg,
-.bottomnav button svg {
-  box-sizing: content-box;
-  width: 22px;
-  height: 22px;
-  padding: 5px 20px;
-  border-radius: 999px;
-  transition: background-color .22s cubic-bezier(.2, .8, .2, 1), color .18s;
-}
+.bottomnav button svg { width: 22px; height: 22px; stroke-width: 1.6; }
 .home-tabs [aria-current="page"],
 .bottomnav [aria-current="page"] {
-  background: none;
-  color: var(--text);
+  color: #f6f9fa;
+  border-color: rgba(155, 147, 214, 0.4);
+  background:
+    radial-gradient(110% 90% at 50% 0%, rgba(155, 147, 214, 0.3), rgba(155, 147, 214, 0.06) 72%),
+    linear-gradient(rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.1)),
+    rgba(8, 11, 17, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 28px -14px rgba(155, 147, 214, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
-.home-tabs [aria-current="page"] svg,
-.bottomnav [aria-current="page"] svg {
-  background: #b8a6ff2e;
-  color: #d9cfff;
-  stroke-width: 2;
-}
-.home-tabs button:active svg,
-.bottomnav button:active svg { background: #ffffff14; }
-
-/* v11.8 nav, matched to the desktop sidebar: the current tab is a raised
-   slate tile with a hairline, the rest are quiet. */
-.home-tabs,
-.bottomnav { background: #0b1015f2; border-top-color: #263746; }
-.home-tabs button svg,
-.bottomnav button svg { padding: 3px 0; background: none !important; }
-.home-tabs button,
-.bottomnav button { margin: 0 3px; border: 1px solid transparent; color: #91a0af; }
-.home-tabs [aria-current="page"],
-.bottomnav [aria-current="page"] {
-  background: linear-gradient(180deg, #1e2930, #172027);
-  border-color: #2f4356;
-  color: #f4f7f8;
-  box-shadow: 0 1px 0 #ffffff0d inset, 0 6px 16px #00000059;
-}
-.home-tabs [aria-current="page"] svg,
-.bottomnav [aria-current="page"] svg { color: #f4f7f8; }
