@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="light-rules.css">
   <link rel="stylesheet" href="hero.css">
   <link rel="stylesheet" href="proof-timeline.css">
+  <link rel="stylesheet" href="house-modes.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -616,6 +617,18 @@
         <div class="nm-library">
           <div class="nm-library-body">
             <div class="nm-tiers">
+              <!-- Whole-house Modes (renderer-house-modes.js, houseModes.js):
+                   one tap starts the timer and sets lights and Wi-Fi Guard
+                   for that run. Hidden in a browser preview. -->
+              <section class="hm-section" id="house-modes-section" aria-labelledby="house-modes-title" hidden>
+                <div class="nm-tier-head">
+                  <span class="nm-tier-eyebrow" id="house-modes-title">Whole house</span>
+                  <button type="button" class="btn-quiet btn-compact" id="btn-add-house-mode">New house mode</button>
+                </div>
+                <p class="hm-sub">One tap sets the lights, blocks Wi-Fi if you choose, and starts the timer. Wi-Fi comes back when the timer ends or you cancel.</p>
+                <ul class="hm-list" id="house-modes-list"></ul>
+                <p class="hm-empty" id="house-modes-empty" hidden>No house modes yet.</p>
+              </section>
               <div class="nm-tier-head">
                 <span class="nm-tier-eyebrow">Ready</span>
                 <span class="nm-tier-count" id="nm-ready-count" hidden></span>
@@ -818,6 +831,19 @@
             <span class="sch-arm-text"><strong>Run light rules</strong><small id="lr-arm-hint">Off: light rules are listed but never change a light.</small></span>
             <input type="checkbox" id="chk-run-light-rules" aria-describedby="lr-arm-hint">
           </label>
+          <div class="lr-sun" id="lr-sun">
+            <p class="lr-sun-text" id="lr-sun-text"></p>
+            <button class="btn-quiet btn-compact" id="btn-lr-sun-change" type="button" aria-controls="lr-sun-form">Set location</button>
+          </div>
+          <form class="lr-sun-form" id="lr-sun-form" hidden novalidate aria-label="Location for sunset">
+            <label class="lr-field"><span class="lr-label">Latitude</span><input type="number" id="lr-sun-lat" min="-90" max="90" step="0.01" placeholder="51.5"></label>
+            <label class="lr-field"><span class="lr-label">Longitude</span><input type="number" id="lr-sun-lon" min="-180" max="180" step="0.01" placeholder="-0.1"></label>
+            <div class="lr-sun-actions">
+              <button class="btn-primary btn-compact" type="submit">Save location</button>
+              <button class="btn-quiet btn-compact" id="btn-lr-sun-clear" type="button" hidden>Use time zone guess</button>
+            </div>
+            <p class="help-text lr-help">Two decimals is enough (about a kilometre). It stays on this PC and is used only to work out sunset and sunrise.</p>
+          </form>
           <p class="lr-status" id="lr-status" role="status" hidden></p>
           <ul class="lr-list" id="lr-list" aria-label="Light rules" hidden></ul>
           <p class="lr-empty" id="lr-empty" hidden>No light rules yet. Add one to turn lights on, dim them or switch them off at set times, on the days you choose.</p>
@@ -825,7 +851,9 @@
             <h4 class="lr-form-title" id="lr-form-title">New light rule</h4>
             <div class="lr-grid">
               <label class="lr-field"><span class="lr-label">Name</span><input type="text" id="lr-name" maxlength="40" placeholder="e.g. Wake light" autocomplete="off" spellcheck="false"></label>
-              <label class="lr-field"><span class="lr-label">Time</span><input type="time" id="lr-time" value="07:00"></label>
+              <label class="lr-field"><span class="lr-label">When</span><select id="lr-timing"><option value="time">At a set time</option><option value="sunset">At sunset</option><option value="sunrise">At sunrise</option></select></label>
+              <label class="lr-field" id="lr-offset-field" hidden><span class="lr-label">Offset</span><select id="lr-offset"></select></label>
+              <label class="lr-field"><span class="lr-label" id="lr-time-label">Time</span><input type="time" id="lr-time" value="07:00"></label>
               <label class="lr-field"><span class="lr-label">Repeat</span><select id="lr-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
               <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="lr-date" min="2000-01-01" max="2199-12-31"></label>
             </div>
@@ -3193,6 +3221,7 @@
   <script src="renderer-lastlight-alarm.js"></script>
   <script src="renderer-onboarding-updater.js"></script>
   <script src="renderer-night-modes.js"></script>
+  <script src="renderer-house-modes.js"></script>
   <script src="renderer-signature.js"></script>
   <script src="tonightDial.js"></script>
   <script src="renderer.js"></script>

@@ -21,7 +21,9 @@ const lightCues = require('./lightCues');
 const wizLights = require('./wizLights');
 const lightControl = require('./lightControl');
 const lightScenes = require('./lightScenes');
+const houseModes = require('./houseModes');
 const lightRules = require('./lightRules');
+const sunTimes = require('./sunTimes');
 const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
 const calendar = require('./calendar');
@@ -3711,6 +3713,8 @@ ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   // Light rules and their switch change only through their own checked calls.
   delete patch.lightRules;
   delete patch.runLightRules;
+  delete patch.lightRuleSun;
+  delete patch.sunLocation;
   // An imported calendar's choice: known calendars and values only.
   if (Object.prototype.hasOwnProperty.call(patch, 'importedEvents')) patch.importedEvents = calProviders.sanitizeImportedEvents(patch.importedEvents);
   if (Array.isArray(calSettings?.builtin?.rules)) {
@@ -4097,6 +4101,88 @@ ipcMain.handle('use-night-mode-tonight', async (e, nightModeId) => {
   };
 });
 
+// Whole-house Modes (houseModes.js): one tap starts the timer, then sets the
+// lights and Wi-Fi Guard for that run. The run is the owner: nothing else
+// changes unless the run really started, and the run's end restores Wi-Fi.
+function savedHouseModes() {
+  return houseModes.validateLibrary(settingsStore.getSection(houseModes.SETTINGS_SECTION));
+}
+function houseModeContext() {
+  const lights = smartLights.getConfig();
+  return {
+    wifiConfig: settingsStore.getSection('wifiGuard'),
+    lightsReady: Boolean(lights.enabled && lights.provider && lights.provider !== 'none'),
+    dryRun: Boolean((settingsStore.getSection('app') || {}).dryRun),
+    qaLaunch: Boolean(QA_POWER_LOCK || INSTALLER_QA_MODE)
+  };
+}
+ipcMain.handle('list-house-modes', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW', modes: [] };
+  const ctx = houseModeContext();
+  const sceneNames = Object.fromEntries(savedLightScenes().map(scene => [scene.id, scene.name]));
+  return {
+    success: true,
+    modes: savedHouseModes().map(mode => ({ ...mode, summary: houseModes.describe(mode, sceneNames), plan: houseModes.planStart(mode, ctx) })),
+    wifiReady: houseModes.wifiReady(ctx.wifiConfig),
+    lightsReady: ctx.lightsReady,
+    dryRun: ctx.dryRun,
+    max: houseModes.MAX_MODES
+  };
+});
+ipcMain.handle('save-house-modes', async (event, modes) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  const checked = houseModes.checkForSave(modes);
+  if (!checked.ok) return { success: false, code: 'INVALID', message: checked.error };
+  try {
+    settingsStore.updateSection(houseModes.SETTINGS_SECTION, { modes: checked.modes }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your house modes. Nothing was changed.' };
+  }
+  return { success: true, modes: checked.modes };
+});
+ipcMain.handle('start-house-mode', async (event, id) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  const mode = savedHouseModes().find(item => item.id === id);
+  if (!mode) return { success: false, code: 'UNKNOWN_MODE', message: 'That house mode no longer exists. Nothing was changed.' };
+  if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it before starting another.' };
+  const ctx = houseModeContext();
+  const plan = houseModes.planStart(mode, ctx);
+  // 1. The timer first: a refused start changes nothing else.
+  const started = startTimer({ ...plan.timer, origin: 'this-pc', startOrigin: 'house-mode' });
+  if (!started || !started.success) {
+    return { success: false, code: (started && started.code) || 'NOT_STARTED', message: (started && (started.error || started.message)) || 'The timer did not start. Nothing was changed.' };
+  }
+  const steps = { timer: { status: 'done' }, lights: { status: 'skipped', reason: plan.lights.reason }, wifi: { status: 'skipped', reason: plan.wifi.reason } };
+  // 2. Wi-Fi on the run's own session, so the run's end restores it. A run
+  // that began with a guided ritual has no countdown yet; its dim phase still
+  // blocks as Wi-Fi Guard is set up to.
+  if (plan.wifi.run) {
+    const session = windDownChanges.wifiSession;
+    if (timerState.running && session && !session.closed && !session.dryRun) {
+      steps.wifi = { status: 'pending' };
+      wifiLifecycle.block(session, settingsStore.getSection('wifiGuard')).then(result => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('house-mode-wifi', { id: mode.id, success: Boolean(result && result.success), skipped: Boolean(result && result.skipped) });
+        }
+      }).catch(() => {});
+    } else {
+      steps.wifi = { status: 'skipped', reason: 'the run has not reached its countdown yet' };
+    }
+  }
+  // 3. Lights, with the usual QA rule.
+  if (plan.lights.run) {
+    try {
+      const result = await lightControl.applyScene(plan.lights.ref, savedLightScenes(), { realLightsAllowed: !ctx.qaLaunch });
+      steps.lights = result && (result.success || result.code === 'NOTHING_TO_CHANGE')
+        ? { status: 'done', reason: result.message || null }
+        : { status: 'failed', reason: (result && result.message) || 'the lights did not confirm' };
+    } catch {
+      steps.lights = { status: 'failed', reason: 'the light command failed' };
+    }
+  }
+  return { success: true, id: mode.id, name: mode.name, dryRun: ctx.dryRun, steps };
+});
+
 // Override Tax IPC.
 ipcMain.handle('assess-snooze-cost', async () => {
   return timerState.dryRun ? { allowed: true, cost: 'free', level: 0, consequences: [] } : overrideTax.assessSnoozeCost();
@@ -4283,18 +4369,43 @@ ipcMain.handle('get-light-rules', async (event) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL, rules: [], runLightRules: false, max: lightRules.MAX_RULES };
   const calendar = settingsStore.getSection('calendar') || {};
   const { rules, dropped } = lightRules.validateRules(calendar.lightRules);
-  return { success: true, code: 'OK', rules, dropped, runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES };
+  const sun = lightRules.validateSunMap(calendar.lightRuleSun, rules);
+  return { success: true, code: 'OK', rules: rules.map(rule => (sun[rule.id] ? { ...rule, sun: sun[rule.id] } : rule)), dropped,
+    runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES, ...sunLocationFacts(calendar) };
+});
+// Where sunset is computed, and today's times there, for the Schedule page.
+function sunLocationFacts(calendar) {
+  const location = lightRules.effectiveLocation(calendar);
+  const today = new Date();
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const events = location ? sunTimes.sunEvents(day, location) : null;
+  return { sunLocation: location, sunToday: events ? { sunrise: events.sunrise, sunset: events.sunset } : null };
+}
+ipcMain.handle('save-sun-location', async (event, location) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const clean = location === null ? null : lightRules.validateLocation(location);
+  if (location !== null && !clean) return { success: false, code: 'INVALID_REQUEST', message: 'Enter a latitude from -90 to 90 and a longitude from -180 to 180. Nothing was changed.' };
+  try {
+    settingsStore.updateSection('calendar', { sunLocation: clean }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
+  }
+  return { success: true, code: 'OK', ...sunLocationFacts(settingsStore.getSection('calendar') || {}) };
 });
 ipcMain.handle('save-light-rules', async (event, rules) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
-  const checked = lightRules.checkRulesForSave(rules);
+  // Sunset timing travels with each rule from the editor and is stored
+  // beside the rules (calendar.lightRuleSun), so older builds keep the rule.
+  const checked = lightRules.splitSunForSave(rules);
   if (!checked.ok) return { success: false, code: 'INVALID_RULES', message: checked.error };
   try {
-    settingsStore.updateSection('calendar', { lightRules: checked.rules }, { requireSave: true });
+    // The whole map is replaced: deepMerge would keep a removed rule's entry.
+    // settings.js replaces lightRuleSun whole, so a removed rule's entry goes.
+    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun }, { requireSave: true });
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your light rules. Nothing was changed.' };
   }
-  return { success: true, code: 'OK', rules: checked.rules };
+  return { success: true, code: 'OK', rules: checked.rules.map(rule => (checked.sun[rule.id] ? { ...rule, sun: checked.sun[rule.id] } : rule)) };
 });
 ipcMain.handle('set-run-light-rules', async (event, enabled) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };

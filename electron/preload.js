@@ -122,6 +122,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getLightRules: () => ipcRenderer.invoke('get-light-rules'),
   saveLightRules: (rules) => ipcRenderer.invoke('save-light-rules', rules),
   setRunLightRules: (enabled) => ipcRenderer.invoke('set-run-light-rules', enabled),
+  saveSunLocation: (location) => ipcRenderer.invoke('save-sun-location', location),
   onLightRuleOutcome: (cb) => ipcRenderer.on('light-rule-outcome', () => cb()),
   getWifiTimers: () => ipcRenderer.invoke('get-wifi-timers'),
   saveWifiTimers: (timers) => ipcRenderer.invoke('save-wifi-timers', timers),
@@ -318,6 +319,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getNightMode: (id) => ipcRenderer.invoke('get-night-mode', id),
   resolveNightMode: (id) => ipcRenderer.invoke('resolve-night-mode', id),
   useNightModeTonight: (id) => ipcRenderer.invoke('use-night-mode-tonight', id),
+  listHouseModes: () => ipcRenderer.invoke('list-house-modes'),
+  saveHouseModes: (modes) => ipcRenderer.invoke('save-house-modes', modes),
+  startHouseMode: (id) => ipcRenderer.invoke('start-house-mode', id),
+  onHouseModeWifi: (callback) => ipcRenderer.on('house-mode-wifi', (_event, data) => callback(data)),
 
   // Idle Detection
   getIdleSeconds: () => ipcRenderer.invoke('get-idle-seconds'),

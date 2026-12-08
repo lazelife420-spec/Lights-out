@@ -52,6 +52,25 @@
   faces move between the PC and the phone both ways. Closing or pressing Back
   with unsaved edits asks first. Faces are appearance only and stay on this
   phone; they never touch the reminder, lights or routines.
+- Sunset-aware light rules: a light rule can run **at sunset or sunrise**,
+  up to 3 hours before or after, so lights warm as it gets dark all year.
+  Sunset is worked out on this PC with no network, for a place you enter
+  (latitude and longitude) or, until then, a guess from the PC's time zone
+  (shown on the Schedule page with today's times). A day the sun does not set
+  has no occurrence. The timing is stored beside the rules
+  (`calendar.lightRuleSun`), so an older build keeps the rule and runs it at
+  its set time. All other light-rule rules (Run light rules off by default,
+  5-minute lateness bound, ledger claim, QA loopback only) are unchanged.
+- Whole-house Modes: a **Whole house** section at the top of Modes. One tap
+  starts the timer and, for that run, sets a light scene and (if you choose)
+  blocks the Wi-Fi Guard devices. Wi-Fi comes back when the timer ends or is
+  cancelled, through the run's own Wi-Fi Guard session, so the power action
+  still waits for a confirmed restore. Three starting presets (Quiet Evening,
+  Movie Night, All Off), editable, up to 8. The timer starts first: a refused
+  start changes nothing. Test Mode and QA launches never block Wi-Fi; QA
+  launches reach only loopback lights. Wi-Fi blocking needs a router or
+  webhook provider (not this PC's own Wi-Fi adapter). The Quiet House preset
+  on the "Not available yet" shelf now points to Whole house.
 
 - Engineering audit follow-up (see
   [docs/audit/ENGINEERING_AUDIT_2026-12-08.md](docs/audit/ENGINEERING_AUDIT_2026-12-08.md)):
