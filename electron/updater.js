@@ -42,6 +42,13 @@ const DISTRIBUTIONS = Object.freeze({
     userAgent: 'LightsOut-InstallerUpdate',
     savedCode: 'VERIFIED_INSTALLER_SAVED',
     instructions: 'Quit Lights Out, then run the saved installer to upgrade this installed copy in place.'
+  }),
+  'mac-dmg': Object.freeze({
+    label: 'Mac disk image',
+    noun: 'disk image',
+    userAgent: 'LightsOut-MacUpdate',
+    savedCode: 'VERIFIED_MAC_DMG_SAVED',
+    instructions: 'Quit Lights Out, open the saved disk image and drag Lights Out to Applications, replacing the old copy.'
   })
 });
 
@@ -125,7 +132,7 @@ async function checkForUpdate() {
       lastCheckResult = { available: false, error: 'Proof Foundry returned malformed release truth', code: 'INVALID_RELEASE_METADATA' };
       return lastCheckResult;
     }
-    lastCheckResult = policy.resolveTruth(data, currentVersion, { installKind: await kindPromise });
+    lastCheckResult = policy.resolveTruth(data, currentVersion, { installKind: await kindPromise, platform: process.platform, arch: process.arch });
     return lastCheckResult;
   } catch (error) {
     lastCheckResult = {

@@ -444,7 +444,7 @@
               <button class="action-chip" data-action="sleep" aria-pressed="false">Sleep</button>
               <button class="action-chip" data-action="shutdown" aria-pressed="false">Shutdown</button>
               <button class="action-chip" data-action="restart" aria-pressed="false">Restart</button>
-              <button class="action-chip" data-action="hibernate" aria-pressed="false">Hibernate</button>
+              <button class="action-chip windows-only" data-action="hibernate" aria-pressed="false">Hibernate</button>
               <button class="action-chip" data-action="lock" aria-pressed="false">Lock</button>
               <button class="action-chip" data-action="none" aria-pressed="false" title="No PC action: the timer just ends. Lights still dim and switch off if set up.">None</button>
             </div>
@@ -787,7 +787,7 @@
               <select id="rule-action">
                 <option value="shutdown">Shutdown</option>
                 <option value="sleep">Sleep</option>
-                <option value="hibernate">Hibernate</option>
+                <option value="hibernate" class="windows-only">Hibernate</option>
                 <option value="none">No PC action (lights only)</option>
               </select>
             </div>
@@ -1526,7 +1526,7 @@
             <option value="shutdown">Shutdown</option>
             <option value="restart">Restart</option>
             <option value="sleep">Sleep</option>
-            <option value="hibernate">Hibernate</option>
+            <option value="hibernate" class="windows-only">Hibernate</option>
             <option value="lock">Lock</option>
             <option value="logout">Log Out</option>
             <option value="none">No PC action</option>
@@ -1627,7 +1627,7 @@
         <!-- Wind-down System Actions -->
         <div class="option-section" data-settings-category="wind-down">
           <h3>While a timer runs</h3>
-          <div class="option-group">
+          <div class="option-group windows-only">
             <label class="checkbox-label">
               <input type="checkbox" id="chk-nightlight-dim">
               Turn on Windows Night Light (blue-light filter) while a timer runs
@@ -1857,7 +1857,7 @@
         </div>
 
         <!-- First Light Section -->
-        <div class="option-section alarm-section" data-settings-category="automations">
+        <div class="option-section alarm-section windows-only" data-settings-category="automations">
           <h3>First Light</h3>
 
           <!-- Applied by Set First Light / Remove, never by Save or Cancel. -->
@@ -2001,7 +2001,7 @@
               <label for="sel-wifi-provider">Provider</label>
               <select id="sel-wifi-provider">
                 <option value="firewall" disabled>Windows Firewall — unavailable for other devices</option>
-                <option value="adapter">WiFi Adapter (disable entirely)</option>
+                <option value="adapter" class="windows-only">WiFi Adapter (disable entirely)</option>
                 <option value="tplink">TP-Link Router</option>
                 <option value="asus">ASUS Router</option>
                 <option value="netgear">Netgear Router</option>
@@ -2068,7 +2068,7 @@
         </div>
 
         <!-- Content Blocker Section -->
-        <div class="option-section content-blocker-section" data-settings-category="protection">
+        <div class="option-section content-blocker-section windows-only" data-settings-category="protection">
           <details class="advanced-settings-group"><summary><h3>Content Blocker <span class="tag-pill">Hosts file</span></h3></summary>
           <p class="help-text">Edits the Windows hosts file and may require administrator approval. Secure DNS, VPNs, and cached browser connections can bypass it.</p>
 

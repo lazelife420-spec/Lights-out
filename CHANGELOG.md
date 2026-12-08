@@ -2,6 +2,20 @@
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
+- macOS preview build (not released; see [docs/MACOS.md](docs/MACOS.md)):
+  the desktop app now runs on a Mac. Sleep uses `pmset sleepnow`; Shut Down,
+  Restart and Log Out ask System Events (apps can still stop them over unsaved
+  work); Lock turns the display off. Hibernate, Night Light, First Light, the
+  website blocker, screen time and the Wi-Fi adapter mode are hidden on a Mac
+  and refused with a reason. Battery, Low Power Mode, media pause/resume,
+  volume, Focus mode quitting apps, the companion's port check and default
+  route all have Mac versions. A Mac login start is minimized and idle. The
+  updater on a Mac offers only a Mac disk image, never a Windows file. New CI
+  job builds an ad-hoc signed app and disk image with published SHA-256 sums
+  and an app tree hash, runs the unit tests on macOS and launch-tests the app
+  with the QA power lock. No Apple Developer ID, no notarization: Gatekeeper
+  warns on first open, and the doc says why and how to check the hash.
+
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
   (Android, installs over 11.6.0). Release notes in
   [docs/RELEASE_NOTES_11.7.0.md](docs/RELEASE_NOTES_11.7.0.md); the one

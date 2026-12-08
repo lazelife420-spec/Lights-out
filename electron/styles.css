@@ -13664,3 +13664,6 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
    instead of twelve full-width bars. */
 #sch-rules #schedule-rule-form .rule-month-grid { display: flex; flex-wrap: wrap; gap: 4px; }
 #sch-rules #schedule-rule-form .rule-month-grid .day-toggle { min-width: 44px; min-height: 30px; padding: 0 10px; font-size: 11.5px; }
+
+/* macOS build: features that exist only on Windows today (docs/MACOS.md). */
+.platform-darwin .windows-only { display: none !important; }

@@ -7,9 +7,18 @@ const DESKTOP_UX_PROOF = process.argv.includes('--lo-qa-proof=1') && (process.ar
 // The Windows regional format main passed in (validated BCP 47, or '').
 const REGION_LOCALE = ((process.argv.find(a => a.startsWith('--lo-region-locale=')) || '').slice('--lo-region-locale='.length).match(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,4}$/) || [''])[0];
 
+// The OS this copy runs on. html.platform-darwin lets styles.css hide what a
+// Mac build does not offer (class windows-only in index.html).
+const PLATFORM = process.platform;
+const markPlatform = () => { const root = globalThis.document?.documentElement; if (root) { root.dataset.platform = PLATFORM; root.classList.add(`platform-${PLATFORM}`); } };
+markPlatform();
+globalThis.addEventListener?.('DOMContentLoaded', markPlatform);
+
 // Secure IPC bridge
 contextBridge.exposeInMainWorld('electronAPI', {
   regionLocale: REGION_LOCALE,
+  platform: PLATFORM,
+  getPlatformCapabilities: () => ipcRenderer.invoke('get-platform-capabilities'),
   // Timer control
   startTimer: (options, action) => ipcRenderer.invoke('start-timer', options, action),
   cancelTimer: () => ipcRenderer.invoke('cancel-timer'),

@@ -52,7 +52,7 @@ function fakeChild() {
 
 function sandbox(extra = {}) {
   const spawned = [];
-  const context = vm.createContext({
+  const context = vm.createContext({ IS_MAC: false, OS_NAME: 'Windows',
     setTimeout, clearTimeout, Promise, Error, Object, Math, Date,
     spawn: (file, args, options) => { const child = fakeChild(); spawned.push({ file, args, options, child }); return child; },
     ...extra
@@ -110,7 +110,7 @@ test('the default deadline is bounded', () => {
 function systemInfoSandbox({ clients }) {
   const calls = [];
   const pending = [];
-  const context = vm.createContext({
+  const context = vm.createContext({ IS_MAC: false, OS_NAME: 'Windows',
     Promise, Date,
     systemInfoCache: null, systemInfoCachedAt: 0, systemInfoRefresh: null,
     companion: { getStatus: () => ({ clients }) },

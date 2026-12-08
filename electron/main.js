@@ -11,11 +11,20 @@ try {
   process.exit(1);
 }
 const { spawn } = require('child_process');
-const dispatchPowerAction = require('./powerActionDispatcher').createDispatcher({ spawn,
-  suspend: require('./windowsSuspend').createSuspendDispatcher({ spawn,
+const IS_MAC = process.platform === 'darwin';
+const { platformCapabilities } = require('./macSystem');
+const PLATFORM = platformCapabilities(process.platform);
+const OS_NAME = PLATFORM.osName;
+// macOS sleeps with pmset and has no hibernate; Windows suspends through the
+// typed WindowsSuspend.exe helper (docs/MACOS.md).
+const macSystem = IS_MAC ? require('./macSystem').createMacSystem({ spawn }) : null;
+const dispatchPowerAction = require('./powerActionDispatcher').createDispatcher({ spawn, platform: process.platform,
+  suspend: IS_MAC ? undefined : require('./windowsSuspend').createSuspendDispatcher({ spawn,
     helperPath: path.join(__dirname, 'native', 'WindowsSuspend.exe') }) });
-const probeSuspendCapabilities = require('./windowsSuspend').createSuspendProber({ spawn,
-  helperPath: path.join(__dirname, 'native', 'WindowsSuspend.exe') });
+const probeSuspendCapabilities = IS_MAC
+  ? () => Promise.resolve({ ok: true, known: true, platform: 'darwin', capabilities: { sleep: true, hibernate: false } })
+  : require('./windowsSuspend').createSuspendProber({ spawn,
+    helperPath: path.join(__dirname, 'native', 'WindowsSuspend.exe') });
 const smartLights = require('./smartLights');
 const lightCues = require('./lightCues');
 const wizLights = require('./wizLights');
@@ -37,7 +46,7 @@ const companion = require('./companion');
 const companionNetwork = require('./companionNetwork');
 const companionFirewall = require('./companionFirewall');
 const capabilityTruth = require('./capabilityTruth');
-const media = require('./media');
+const media = IS_MAC ? macSystem.mediaFacade() : require('./media');
 const unsavedGuard = require('./unsavedGuard');
 const family = require('./family');
 const remoteControl = require('./remoteControl');
@@ -79,7 +88,15 @@ const wifiLifecycle = require('./wifiGuardLifecycle').createLifecycle({
     if (status.recoveryRequired) showNativeNotification('Lights Out', status.error);
   }
 });
-const contentBlocker = require('./contentBlocker');
+// The hosts-file blocker is Windows-only for now; on a Mac its schedule
+// helpers stay, and block and unblock report that nothing was changed.
+const contentBlocker = IS_MAC ? {
+  ...require('./contentBlocker'),
+  blockSites: async () => ({ success: false, sites: 0, provider: 'hosts', code: 'UNSUPPORTED_ON_MACOS', error: PLATFORM.unsupported.contentBlocker }),
+  unblockSites: async () => ({ success: true, provider: 'hosts', error: '' }),
+  isBlocked: () => false,
+  getActiveBlocklist: () => []
+} : require('./contentBlocker');
 const accountability = require('./accountability');
 const focusSessions = require('./focusSessions');
 const screenTime = require('./screenTime');
@@ -496,6 +513,14 @@ function parseLaunchOptions(argv) {
     if (lower === '--test-quit-after-start' || lower.startsWith('--test-quit-after-start=')) {
       options.quitAfterStart = lower === '--test-quit-after-start' ? 1000 : Number(lower.split('=')[1]) || 1000;
     }
+  }
+  // macOS login items take no arguments, so a Mac login launch is recognised
+  // here and given the same minimized, idle start as Windows' --minimized
+  // --no-auto-start Run entry.
+  if (IS_MAC) {
+    try {
+      if (app.getLoginItemSettings().wasOpenedAtLogin) { options.minimized = true; options.noAutoStart = true; }
+    } catch { /* unknown: open normally */ }
   }
 
   return options;
@@ -1349,8 +1374,8 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
     try { routineLedger.timerStarted(timerState.routineOccurrenceKey, activeReceiptId); }
     catch (error) { console.error('[routine-timer-correlation]', error); }
   }
-  // Send screen time reality check to renderer.
-  screenTime.getScreenTimeToday().then(st => {
+  // Send screen time reality check to renderer (Windows reads process runtimes).
+  if (!IS_MAC) screenTime.getScreenTimeToday().then(st => {
     const msg = screenTime.getRealityCheckMessage(st);
     if (msg && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('reality-check', { message: msg, screenTime: st });
@@ -1668,7 +1693,7 @@ async function completeTimer() {
   showNativeNotification('Lights Out', completionOptions.dryRun
     ? (noPcAction ? 'Test Mode complete: the timer ended.' : `Test Mode complete: ${formatAction(completionOptions.action)} skipped.`)
     : noPcAction ? 'Timer finished. No PC action.'
-      : `Timer finished. Preparing ${formatAction(completionOptions.action)} request; Windows outcome is unverified.`);
+      : `Timer finished. Preparing ${formatAction(completionOptions.action)} request; ${OS_NAME} outcome is unverified.`);
 
   let rec = null;
   try { rec = activeReceiptId ? runReceipts.getReceiptById(activeReceiptId) : null; } catch { /* best-effort */ }
@@ -1712,7 +1737,9 @@ async function completeTimer() {
     const guardController = new globalThis.AbortController();
     completionGuardController = guardController;
     try {
-      const unsaved = await unsavedGuard.scanUnsavedWork({ signal: guardController.signal });
+      // macOS has no window-title scan; a graceful Shut Down or Log Out lets
+      // each app raise its own save prompt, and Sleep or Lock closes nothing.
+      const unsaved = IS_MAC ? [] : await unsavedGuard.scanUnsavedWork({ signal: guardController.signal });
       if (completingReceiptId && activeReceiptId !== completingReceiptId) return;
       if (unsaved.length > 0) {
         const titles = unsaved.map(w => `"${w.title}" (${w.process})`).join(', ');
@@ -1725,7 +1752,7 @@ async function completeTimer() {
       }
     } catch (error) {
       if (guardController.signal.aborted || (completingReceiptId && activeReceiptId !== completingReceiptId)) return;
-      const message = `Power action blocked: unsaved-work scan unavailable (${error.code || 'UNKNOWN'}). No Windows action was requested.`;
+      const message = `Power action blocked: unsaved-work scan unavailable (${error.code || 'UNKNOWN'}). No ${OS_NAME} action was requested.`;
       const receipt = completingReceiptId ? runReceipts.recordActionEvent(completingReceiptId, {
         state: 'blocked', at: new Date().toISOString(), reason: 'unsaved-scan-unavailable', errorCode: error.code || 'UNKNOWN'
       }) : null;
@@ -1795,7 +1822,7 @@ function finishWithoutPowerAction(action, receiptId) {
     const receipt = runReceipts.updateRunReceipt(receiptId, {
       result: 'completed',
       endedAt: new Date().toISOString(),
-      notes: 'No PC action: the timer ended; Windows was not asked to do anything.'
+      notes: `No PC action: the timer ended; ${OS_NAME} was not asked to do anything.`
     });
     saved = receipt?.persistence?.saved;
   }
@@ -1913,7 +1940,7 @@ function applyDimPhase(remainingSeconds, totalSeconds, { dryRun = typeof timerSt
     return;
   }
   const appSettings = settingsStore.getSection('app') || {};
-  if (appSettings.nightLightOnDim === true && !windDownChanges.nightLightAttempt) {
+  if (!IS_MAC && appSettings.nightLightOnDim === true && !windDownChanges.nightLightAttempt) {
     // Enable Windows Night Light (blue-light filter) during dim phase using a
     // single-quoted PowerShell path (so $windows is never expanded) and capture
     // any pre-existing Data bytes so restoreAfterTimer puts them back rather than
@@ -1993,6 +2020,8 @@ function applyFocusMode(enable) {
     const safe = blocklist
       .filter(proc => typeof proc === 'string' && /^[A-Za-z0-9 ._-]+$/.test(proc));
     if (!safe.length) return;
+    // A Mac asks each app to quit, as Cmd+Q would; its own save prompt still shows.
+    if (IS_MAC) { macSystem.quitApps(safe).catch(() => {}); return; }
     const cmd = safe.map(proc =>
       `Get-Process -Name '${proc}' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne '' } | ForEach-Object { $_.CloseMainWindow() | Out-Null }`
     ).join('; ');
@@ -2758,7 +2787,8 @@ function refreshSystemInfo() {
   if (systemInfoRefresh) return systemInfoRefresh;
   systemInfoRefresh = (async () => {
     let info;
-    try {
+    if (IS_MAC) info = await macSystem.systemInfo();
+    else try {
       const battery = await executePowerShell('(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue).EstimatedChargeRemaining', { timeoutMs: 10000 });
       const powerPlan = await executePowerShell('(Get-CimInstance -Namespace "root\\cimv2\\power" -ClassName Win32_PowerPlan | Where-Object { $_.IsActive }).ElementName', { timeoutMs: 10000 });
       info = { battery: battery || 'N/A', powerPlan: powerPlan || 'Unknown' };
@@ -2970,6 +3000,15 @@ function broadcastRemoteControlState() {
 let firewallRulesOpenedByThisProcess = false;
 
 async function configureFirewallRules(open, port = companion.PWA_PORT) {
+  // The macOS application firewall asks the user itself the first time the
+  // companion listens; Lights Out writes no firewall rule on a Mac.
+  if (IS_MAC) {
+    firewallRulesOpenedByThisProcess = false;
+    companionFirewallState = { configured: false, error: '', guidance: open
+      ? 'If macOS asks whether Lights Out may accept incoming network connections, choose Allow so your phone can reach it. Lights Out changes no firewall setting itself.'
+      : '' };
+    return { ...companionFirewallState };
+  }
   try {
     if (open) {
       await executePowerShell(companionFirewall.configureOwnedRulesCommand(process.execPath, normalizeCompanionPort(port)));
@@ -3001,6 +3040,7 @@ async function stopRemoteControl() {
 
 async function findCompanionPortOwner(port) {
   const safePort = normalizeCompanionPort(port);
+  if (IS_MAC) return macSystem.portOwner(safePort);
   try {
     const raw = await executePowerShell(
       `$connection = Get-NetTCPConnection -LocalPort ${safePort} -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1; if ($connection) { $process = Get-Process -Id $connection.OwningProcess -ErrorAction SilentlyContinue; [pscustomobject]@{ pid = $connection.OwningProcess; name = $process.ProcessName; path = $process.Path } | ConvertTo-Json -Compress }`
@@ -3033,7 +3073,7 @@ async function startRemoteControl() {
   // Route-table truth, not an Internet probe: no packet is emitted, and an
   // isolated LAN with no default route simply yields no hint — the LAN
   // candidates still apply.
-  const routedIp = await companionNetwork.getDefaultRouteLanIp();
+  const routedIp = IS_MAC ? await macSystem.defaultRouteLanIp() : await companionNetwork.getDefaultRouteLanIp();
   const network = companionNetwork.selectLanIp(assignedIps, rc.lanIp, routedIp);
   const lanIp = network.lanIp;
   companionNetworkFingerprint = companionNetwork.networkFingerprint(assignedIps, routedIp);
@@ -3186,6 +3226,7 @@ async function getOpenBrowsers() {
     { process: 'opera', name: 'Opera' },
     { process: 'vivaldi', name: 'Vivaldi' }
   ];
+  if (IS_MAC) return macSystem.openBrowsers();
   const results = [];
   const cmd = browsers.map(b =>
     `$p = Get-Process -Name '${b.process}' -ErrorAction SilentlyContinue; if ($p) { '${b.name}:' + $p.Count }`
@@ -3262,14 +3303,14 @@ async function executePowerAction(options = {}) {
       const receipt = receiptId ? runReceipts.recordActionEvent(receiptId, event) : null;
       writeStartupLog('Power command evidence', { receiptId, ...event, proofSaved: receipt?.persistence?.saved === true });
       const messages = {
-        action_requested: `${formatAction(action)} requested; Windows outcome unverified.`,
-        command_spawned: `${formatAction(action)} command started; Windows outcome unverified.`,
+        action_requested: `${formatAction(action)} requested; ${OS_NAME} outcome unverified.`,
+        command_spawned: `${formatAction(action)} command started; ${OS_NAME} outcome unverified.`,
         command_returned_success: event.api === 'SetSuspendState'
           ? `Windows accepted the ${formatAction(action)} API request; physical power state unverified.`
-          : `${formatAction(action)} command returned code 0; Windows outcome unverified.`,
+          : `${formatAction(action)} command returned code 0; ${OS_NAME} outcome unverified.`,
         command_returned_failure: event.api === 'SetSuspendState'
           ? `${formatAction(action)} API request failed (Windows error ${event.errorCode}); power state unverified.`
-          : `${formatAction(action)} command returned code ${event.exitCode}; Windows outcome unverified.`,
+          : `${formatAction(action)} command returned code ${event.exitCode}; ${OS_NAME} outcome unverified.`,
         spawn_failed: `${formatAction(action)} command could not start (${event.errorCode}).`,
         outcome_unverified: `${formatAction(action)} outcome unknown; inspect the receipt for the last observed event.`,
         cancelled: 'Power request cancelled before dispatch.',
@@ -3277,7 +3318,7 @@ async function executePowerAction(options = {}) {
       };
       const proofSaved = receipt?.persistence?.saved === true;
       emitTimerUpdate('action-status', { receiptId, actionStatus: event.state, proofSaved,
-        message: (messages[event.state] || 'Windows outcome unverified.') + (proofSaved ? '' : ' Receipt save unavailable.') });
+        message: (messages[event.state] || `${OS_NAME} outcome unverified.`) + (proofSaved ? '' : ' Receipt save unavailable.') });
       if (event.state === 'blocked' || event.state === 'spawn_failed' || event.state === 'command_returned_failure') {
         showNativeNotification('Lights Out', messages[event.state]);
       }
@@ -3367,6 +3408,7 @@ function refreshSuspendCapabilities({ force = false } = {}) {
 }
 
 ipcMain.handle('get-system-info', () => refreshSystemInfo());
+ipcMain.handle('get-platform-capabilities', () => ({ ...PLATFORM, unsupported: { ...PLATFORM.unsupported } }));
 ipcMain.handle('get-suspend-capabilities', (event, options) =>
   refreshSuspendCapabilities(options && typeof options === 'object' ? { force: options.force === true } : {})
 );
@@ -3536,16 +3578,20 @@ const FIRST_LIGHT_QA_REFUSAL = Object.freeze({ success: false, code: 'QA_LAUNCH'
 function firstLightHostIsolated() {
   return QA_POWER_LOCK || INSTALLER_QA_MODE;
 }
+const MAC_REFUSAL = key => ({ success: false, code: 'UNSUPPORTED_ON_MACOS', error: PLATFORM.unsupported[key] });
 ipcMain.handle('schedule-wake-alarm', async (event, alarmTime) => {
+  if (IS_MAC) return MAC_REFUSAL('firstLight');
   if (firstLightHostIsolated()) return { ...FIRST_LIGHT_QA_REFUSAL };
   const appExePath = process.execPath;
   return alarm.scheduleWakeAlarm(alarmTime, appExePath, app.getPath('userData'));
 });
 ipcMain.handle('remove-wake-alarm', async () => {
+  if (IS_MAC) return { success: true };
   if (firstLightHostIsolated()) return { ...FIRST_LIGHT_QA_REFUSAL };
   return alarm.removeWakeAlarm();
 });
 ipcMain.handle('get-wake-alarm-status', async () => {
+  if (IS_MAC) return { active: false, code: 'UNSUPPORTED_ON_MACOS', error: PLATFORM.unsupported.firstLight };
   return alarm.getWakeAlarmStatus();
 });
 
@@ -4009,12 +4055,15 @@ ipcMain.handle('get-wifi-guard-settings', async () => {
   return { ...settingsStore.getSection('wifiGuard'), blockingAvailable: wifiLifecycle.blockingAvailable };
 });
 ipcMain.handle('content-block', async (e, blocklist) => {
+  if (IS_MAC) return { ...MAC_REFUSAL('contentBlocker'), sites: 0, provider: 'hosts' };
   return contentBlocker.blockSites(blocklist);
 });
 ipcMain.handle('content-unblock', async () => {
+  if (IS_MAC) return { success: true, provider: 'hosts', error: '' };
   return contentBlocker.unblockSites();
 });
 ipcMain.handle('content-block-status', async () => {
+  if (IS_MAC) return { blocked: false, sites: [], unsupported: PLATFORM.unsupported.contentBlocker };
   return { blocked: contentBlocker.isBlocked(), sites: contentBlocker.getActiveBlocklist() };
 });
 // A save may carry only part of the section (the Schedules editor sends just
@@ -4065,9 +4114,11 @@ ipcMain.handle('focus-state', async () => {
 
 // Screen Time IPC.
 ipcMain.handle('get-screen-time', async () => {
+  if (IS_MAC) return null;
   try { return await screenTime.getScreenTimeToday(); } catch { return null; }
 });
 ipcMain.handle('get-reality-check', async () => {
+  if (IS_MAC) return null;
   try {
     const st = await screenTime.getScreenTimeToday();
     return screenTime.getRealityCheckMessage(st);

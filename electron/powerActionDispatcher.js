@@ -2,8 +2,11 @@
 
 // Subprocess evidence only. This module has no native executor of its own:
 // production explicitly supplies spawn; qualification supplies a non-actuating fake.
-// None of these events establishes that Windows changed its power state.
-function commandForAction(action, forceShutdown = false) {
+// None of these events establishes that the OS (Windows or macOS) changed its power state.
+const macPlatform = require('./macPlatform');
+
+function commandForAction(action, forceShutdown = false, platform = process.platform) {
+  if (platform === 'darwin') return macPlatform.powerCommand(action, forceShutdown);
   switch (action) {
     case 'shutdown': return { file: 'shutdown.exe', args: forceShutdown ? ['/s', '/f', '/t', '0'] : ['/s', '/t', '0'] };
     case 'restart': return { file: 'shutdown.exe', args: forceShutdown ? ['/r', '/f', '/t', '0'] : ['/r', '/t', '0'] };
@@ -17,16 +20,18 @@ function commandForAction(action, forceShutdown = false) {
 }
 
 function createDispatcher({ spawn, suspend, now = () => new Date().toISOString(), observationMs = 3000,
-  schedule = setTimeout, unschedule = clearTimeout } = {}) {
+  schedule = setTimeout, unschedule = clearTimeout, platform = process.platform } = {}) {
   if (typeof spawn !== 'function') throw new TypeError('An explicit command executor is required');
   if (!Number.isFinite(observationMs) || observationMs <= 0 || observationMs > 30000) throw new TypeError('Bounded observation window required');
   return function dispatch({ action, forceShutdown = false, signal, onEvidence = () => {}, onDiagnostic = () => {} } = {}) {
-    if (action === 'sleep' || action === 'hibernate') {
+    // On a Mac, sleep is a plain pmset command and hibernate is unsupported;
+    // only Windows routes suspend through the typed native adapter.
+    if (platform !== 'darwin' && (action === 'sleep' || action === 'hibernate')) {
       if (typeof suspend === 'function') return suspend({ action, signal, onEvidence, onDiagnostic });
       onEvidence({ state: 'blocked', at: now(), systemOutcome: 'unverified', reason: 'native-suspend-adapter-unavailable' });
       return Promise.resolve({ success: false, status: 'blocked', systemOutcome: 'not_requested', reason: 'native-suspend-adapter-unavailable' });
     }
-    const command = commandForAction(action, forceShutdown);
+    const command = commandForAction(action, forceShutdown, platform);
     const record = (state, details = {}) => {
       try { return onEvidence({ state, at: now(), systemOutcome: 'unverified', ...details }); }
       catch (error) {
@@ -34,6 +39,11 @@ function createDispatcher({ spawn, suspend, now = () => new Date().toISOString()
         return null;
       }
     };
+    if (!command && platform === 'darwin' && macPlatform.UNSUPPORTED_POWER_ACTIONS[action]) {
+      record('blocked', { reason: 'unsupported-on-macos' });
+      return Promise.resolve({ success: false, status: 'blocked', systemOutcome: 'not_requested', reason: 'unsupported-on-macos',
+        error: macPlatform.UNSUPPORTED_POWER_ACTIONS[action] });
+    }
     if (!command) {
       record('blocked', { reason: 'unknown-action' });
       return Promise.resolve({ success: false, status: 'blocked', systemOutcome: 'not_requested', error: `Unknown action: ${action}` });
@@ -67,7 +77,7 @@ function createDispatcher({ spawn, suspend, now = () => new Date().toISOString()
         resolve({ success: status === 'command_returned_success' || (status === 'outcome_unverified' && observedSpawn),
           status, commandSpawned: observedSpawn, systemOutcome: 'unverified', ...details });
       };
-      const onAbort = () => finish('outcome_unverified', { reason: 'cancellation-after-dispatch; Windows action cannot be recalled here' });
+      const onAbort = () => finish('outcome_unverified', { reason: `cancellation-after-dispatch; ${platform === 'darwin' ? 'macOS' : 'Windows'} action cannot be recalled here` });
       const returned = (code, signalName, event) => {
         const exitCode = Number.isInteger(code) ? code : null;
         const terminal = signalName || exitCode === null ? 'outcome_unverified'

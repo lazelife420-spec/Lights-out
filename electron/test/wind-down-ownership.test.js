@@ -55,7 +55,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 function createSandbox({ app = {}, pausedCount = 0, holdPause = false, failNightLight = false, priorNightLightBase64 = null, nightLightStdout = '' } = {}) {
   const calls = { resume: 0, pause: 0, ps: [], sent: [] };
   let releasePause = null;
-  const sandbox = {
+  const sandbox = { IS_MAC: false, OS_NAME: 'Windows',
     console: { warn: () => {}, log: () => {}, error: () => {} },
     Date,
     miniMode: false,

@@ -6,7 +6,7 @@ const parser = require('espree');
 const source = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
 const ast = parser.parse(source, { ecmaVersion: 'latest', sourceType: 'script', range: true });
 function load(names, values) {
-  const context = vm.createContext({ console, Date, ...values });
+  const context = vm.createContext({ IS_MAC: false, OS_NAME: 'Windows', console, Date, ...values });
   const functions = names.map(name => {
     const node = ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === name);
     if (!node) throw Error('Missing function: ' + name);

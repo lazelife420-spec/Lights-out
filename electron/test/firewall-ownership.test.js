@@ -45,7 +45,7 @@ function extractFunction(source, name) {
 
 function createSandbox({ failRemoval = false } = {}) {
   const commands = [];
-  const sandbox = {
+  const sandbox = { IS_MAC: false, OS_NAME: 'Windows',
     console: { warn: () => {}, log: () => {}, error: () => {} },
     process: { execPath: 'C:\\Lights Out\\Lights Out.exe' },
     companionFirewallState: null,

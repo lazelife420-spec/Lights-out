@@ -147,6 +147,8 @@
       "proof-timeline.css",
       "receiptPersistence.js",
       "powerActionDispatcher.js",
+      "macPlatform.js",
+      "macSystem.js",
       "windowsSuspend.js",
       "native/WindowsSuspend.cs",
       "ambientVisuals.js",

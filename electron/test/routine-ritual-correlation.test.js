@@ -17,7 +17,7 @@ function runtime({ failStep = false, steps, dryRun = !failStep } = {}) {
   });
   const context = require('../profileRitualContext'); context.clear();
   const receipts = [];
-  const sandbox = { console: { error() {} }, Date, Math, Boolean, Number, settingsStore, routineLedger: ledger,
+  const sandbox = { IS_MAC: false, OS_NAME: 'Windows', console: { error() {} }, Date, Math, Boolean, Number, settingsStore, routineLedger: ledger,
     timerState: {}, activeReceiptId: null, completionGuardController: null, quitRequested: false, timerInterval: null, mainWindow: null,
     ritualMode: module.exports, profileRitualContext: context,
     windDownChanges: { wifiSession: null },
@@ -64,7 +64,7 @@ test('a ritual without a timer is failed, never completed', () => {
 
 test('the actual recovery snapshot retains occurrence identity alongside its timer receipt', () => {
   let saved;
-  const sandbox = { Date, activeReceiptId: 'receipt', timerState: { running: true, routineOccurrenceKey: 'v1:windows:local:night:2026-10-19' },
+  const sandbox = { IS_MAC: false, OS_NAME: 'Windows', Date, activeReceiptId: 'receipt', timerState: { running: true, routineOccurrenceKey: 'v1:windows:local:night:2026-10-19' },
     settingsStore: { setActiveTimer: value => { saved = value; } } };
   vm.runInNewContext(source.match(/function persistActiveTimer\([^]*?\n\}/)[0]+';persistActiveTimer();', sandbox);
   assert.equal(saved.routineOccurrenceKey, sandbox.timerState.routineOccurrenceKey);

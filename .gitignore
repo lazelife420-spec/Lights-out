@@ -42,3 +42,5 @@ replay_pid*.log
 
 # Pro license signing key (owner PC only, never commit)
 *license-private*.pem
+dist-mac/
+dist-mac-*/

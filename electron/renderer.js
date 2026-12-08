@@ -4007,9 +4007,10 @@ function suspendActionWarning({ action, suspendCapabilities, dryRun } = {}) {
   if (suspendCapabilities?.known !== true) return '';
   if (suspendCapabilities.capabilities?.[action] !== false) return '';
   const label = action === 'hibernate' ? 'Hibernate' : 'Sleep';
+  const mac = suspendCapabilities.platform === 'darwin';
   return dryRun
-    ? `This PC reports ${label} is unavailable. Test Mode runs safely anyway.`
-    : `This PC reports ${label} is unavailable; Windows will block it when the timer ends.`;
+    ? `This ${mac ? 'Mac' : 'PC'} reports ${label} is unavailable. Test Mode runs safely anyway.`
+    : `This ${mac ? 'Mac' : 'PC'} reports ${label} is unavailable; ${mac ? 'Lights Out' : 'Windows'} will block it when the timer ends.`;
 }
 
 let suspendCapsSeq = 0;
