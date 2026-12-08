@@ -122,6 +122,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getLightRules: () => ipcRenderer.invoke('get-light-rules'),
   saveLightRules: (rules) => ipcRenderer.invoke('save-light-rules', rules),
   setRunLightRules: (enabled) => ipcRenderer.invoke('set-run-light-rules', enabled),
+  saveSunLocation: (location) => ipcRenderer.invoke('save-sun-location', location),
   onLightRuleOutcome: (cb) => ipcRenderer.on('light-rule-outcome', () => cb()),
   // A timer rule's outcome was recorded (started, skipped or missed).
   onRoutineOutcome: (cb) => ipcRenderer.on('routine-outcome', () => cb()),

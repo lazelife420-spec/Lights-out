@@ -126,6 +126,8 @@ const fallbackApi = (() => {
       message: 'Light rules need the Lights Out app. Nothing was saved.' }),
     setRunLightRules: async () => ({ success: false, code: 'PREVIEW',
       message: 'Light rules need the Lights Out app. Nothing was changed.' }),
+    saveSunLocation: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Light rules need the Lights Out app. Nothing was changed.' }),
     onLightRuleOutcome: () => {},
     onRoutineOutcome: () => {},
     // The static preview never touches lights.

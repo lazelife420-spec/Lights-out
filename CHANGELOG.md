@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Sunset-aware light rules: a light rule can run **at sunset or sunrise**,
+  up to 3 hours before or after, so lights warm as it gets dark all year.
+  Sunset is worked out on this PC with no network, for a place you enter
+  (latitude and longitude) or, until then, a guess from the PC's time zone
+  (shown on the Schedule page with today's times). A day the sun does not set
+  has no occurrence. The timing is stored beside the rules
+  (`calendar.lightRuleSun`), so an older build keeps the rule and runs it at
+  its set time. All other light-rule rules (Run light rules off by default,
+  5-minute lateness bound, ledger claim, QA loopback only) are unchanged.
 - Whole-house Modes: a **Whole house** section at the top of Modes. One tap
   starts the timer and, for that run, sets a light scene and (if you choose)
   blocks the Wi-Fi Guard devices. Wi-Fi comes back when the timer ends or is

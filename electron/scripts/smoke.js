@@ -1637,7 +1637,7 @@ check('light rules: off by default, primary-window IPC, checked saves, own switc
     assert(at > 0, `${channel} handler missing`);
     assert(/fromPrimaryWindow\(event\)/.test(mainSrc.slice(at, at + 200)), `${channel} must be primary-window only`);
   }
-  assertMatch(mainSrc, /ipcMain\.handle\('save-light-rules'[\s\S]{0,200}lightRules\.checkRulesForSave\(rules\)/, 'light rules must be checked before they are saved');
+  assertMatch(mainSrc, /ipcMain\.handle\('save-light-rules'[\s\S]{0,400}lightRules\.splitSunForSave\(rules\)/, 'light rules must be checked before they are saved');
   assertMatch(mainSrc, /ipcMain\.handle\('set-run-light-rules'[\s\S]{0,200}typeof enabled !== 'boolean'/, 'the switch must take a boolean only');
   assertMatch(mainSrc, /ipcMain\.handle\('save-calendar-settings'[\s\S]{0,300}delete patch\.lightRules;\s*delete patch\.runLightRules;/, 'the calendar save must not reach light rules');
   assertMatch(mainSrc, /realLightsAllowed: \(\) => !\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\)/, 'light rules must be loopback-only in QA launches');

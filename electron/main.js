@@ -23,6 +23,7 @@ const lightControl = require('./lightControl');
 const lightScenes = require('./lightScenes');
 const houseModes = require('./houseModes');
 const lightRules = require('./lightRules');
+const sunTimes = require('./sunTimes');
 const profiles = require('./profiles');
 const profileIdentity = require('./profileIdentity');
 const calendar = require('./calendar');
@@ -3610,6 +3611,8 @@ ipcMain.handle('save-calendar-settings', async (event, calSettings) => {
   // Light rules and their switch change only through their own checked calls.
   delete patch.lightRules;
   delete patch.runLightRules;
+  delete patch.lightRuleSun;
+  delete patch.sunLocation;
   // An imported calendar's choice: known calendars and values only.
   if (Object.prototype.hasOwnProperty.call(patch, 'importedEvents')) patch.importedEvents = calProviders.sanitizeImportedEvents(patch.importedEvents);
   if (Array.isArray(calSettings?.builtin?.rules)) {
@@ -4231,18 +4234,43 @@ ipcMain.handle('get-light-rules', async (event) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL, rules: [], runLightRules: false, max: lightRules.MAX_RULES };
   const calendar = settingsStore.getSection('calendar') || {};
   const { rules, dropped } = lightRules.validateRules(calendar.lightRules);
-  return { success: true, code: 'OK', rules, dropped, runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES };
+  const sun = lightRules.validateSunMap(calendar.lightRuleSun, rules);
+  return { success: true, code: 'OK', rules: rules.map(rule => (sun[rule.id] ? { ...rule, sun: sun[rule.id] } : rule)), dropped,
+    runLightRules: calendar.runLightRules === true, max: lightRules.MAX_RULES, ...sunLocationFacts(calendar) };
+});
+// Where sunset is computed, and today's times there, for the Schedule page.
+function sunLocationFacts(calendar) {
+  const location = lightRules.effectiveLocation(calendar);
+  const today = new Date();
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const events = location ? sunTimes.sunEvents(day, location) : null;
+  return { sunLocation: location, sunToday: events ? { sunrise: events.sunrise, sunset: events.sunset } : null };
+}
+ipcMain.handle('save-sun-location', async (event, location) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const clean = location === null ? null : lightRules.validateLocation(location);
+  if (location !== null && !clean) return { success: false, code: 'INVALID_REQUEST', message: 'Enter a latitude from -90 to 90 and a longitude from -180 to 180. Nothing was changed.' };
+  try {
+    settingsStore.updateSection('calendar', { sunLocation: clean }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save that. Nothing was changed.' };
+  }
+  return { success: true, code: 'OK', ...sunLocationFacts(settingsStore.getSection('calendar') || {}) };
 });
 ipcMain.handle('save-light-rules', async (event, rules) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
-  const checked = lightRules.checkRulesForSave(rules);
+  // Sunset timing travels with each rule from the editor and is stored
+  // beside the rules (calendar.lightRuleSun), so older builds keep the rule.
+  const checked = lightRules.splitSunForSave(rules);
   if (!checked.ok) return { success: false, code: 'INVALID_RULES', message: checked.error };
   try {
-    settingsStore.updateSection('calendar', { lightRules: checked.rules }, { requireSave: true });
+    // The whole map is replaced: deepMerge would keep a removed rule's entry.
+    // settings.js replaces lightRuleSun whole, so a removed rule's entry goes.
+    settingsStore.updateSection('calendar', { lightRules: checked.rules, lightRuleSun: checked.sun }, { requireSave: true });
   } catch {
     return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save your light rules. Nothing was changed.' };
   }
-  return { success: true, code: 'OK', rules: checked.rules };
+  return { success: true, code: 'OK', rules: checked.rules.map(rule => (checked.sun[rule.id] ? { ...rule, sun: checked.sun[rule.id] } : rule)) };
 });
 ipcMain.handle('set-run-light-rules', async (event, enabled) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };

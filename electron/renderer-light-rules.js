@@ -31,6 +31,11 @@ const LightRulesModel = (() => {
   const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
   const LIGHT_ID = /^[A-Za-z0-9._-]{1,64}$/;
   const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  // Sunset-aware rules (lightRules.js validateSun): sunset or sunrise, up to
+  // 3 hours before or after.
+  const SUN_EVENTS = Object.freeze(['sunset', 'sunrise']);
+  const SUN_OFFSETS = Object.freeze([-120, -90, -60, -45, -30, -15, 0, 15, 30, 45, 60, 90, 120]);
+  const MAX_SUN_OFFSET = 180;
 
   const isInt = value => Number.isInteger(value);
   const clampTo = (value, [min, max]) => Math.max(min, Math.min(max, Math.round(Number(value))));
@@ -63,7 +68,7 @@ const LightRulesModel = (() => {
       label: '', repeat: 'weekly', time: '07:00', date: today || '',
       days: DAYS.slice(), monthDays: [1], months: ALL_MONTHS.slice(),
       mode: 'on', look: 'level', level: 60, white: 3000, scene: '',
-      scope: 'all', room: '', ids: []
+      scope: 'all', room: '', ids: [], timing: 'time', offset: 0
     };
   }
 
@@ -76,6 +81,10 @@ const LightRulesModel = (() => {
     form.repeat = ['weekly', 'monthly', 'once'].includes(rule.repeat) ? rule.repeat : 'weekly';
     form.time = TIME.test(rule.time || '') ? rule.time : form.time;
     if (rule.date) form.date = rule.date;
+    if (rule.sun && SUN_EVENTS.includes(rule.sun.event)) {
+      form.timing = rule.sun.event;
+      form.offset = isInt(rule.sun.offset) ? rule.sun.offset : 0;
+    }
     if (Array.isArray(rule.days)) form.days = DAYS.filter(day => rule.days.includes(day));
     if (Array.isArray(rule.monthDays)) form.monthDays = rule.monthDays.slice();
     if (Array.isArray(rule.months)) form.months = ALL_MONTHS.filter(month => rule.months.includes(month));
@@ -103,6 +112,11 @@ const LightRulesModel = (() => {
     if (!TIME.test(form.time || '')) return fail('Choose a time.', 'time');
     const repeat = ['weekly', 'monthly', 'once'].includes(form.repeat) ? form.repeat : 'weekly';
     const rule = { id, label, repeat, time: form.time, enabled: enabled !== false };
+    if (SUN_EVENTS.includes(form.timing)) {
+      const offset = Math.round(Number(form.offset) || 0);
+      if (Math.abs(offset) > MAX_SUN_OFFSET) return fail('Keep the offset within 3 hours of the sun.', 'offset');
+      rule.sun = { event: form.timing, offset };
+    }
     if (repeat === 'weekly') {
       const days = DAYS.filter(day => (form.days || []).includes(day));
       if (!days.length) return fail('Choose at least one day.', 'days');
@@ -151,6 +165,19 @@ const LightRulesModel = (() => {
       rule.change.lights = lights;
     }
     return { ok: true, rule };
+  }
+
+  // "Sunset", "30 min before sunset", "1 h 30 min after sunrise".
+  function sunText(sun) {
+    if (!sun || !SUN_EVENTS.includes(sun.event)) return '';
+    const name = sun.event === 'sunrise' ? 'sunrise' : 'sunset';
+    const off = isInt(sun.offset) ? sun.offset : 0;
+    if (!off) return name.charAt(0).toUpperCase() + name.slice(1);
+    const abs = Math.abs(off);
+    const h = Math.floor(abs / 60);
+    const m = abs % 60;
+    const length = h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
+    return `${length} ${off < 0 ? 'before' : 'after'} ${name}`;
   }
 
   function listText(items) {
@@ -238,7 +265,7 @@ const LightRulesModel = (() => {
   return Object.freeze({
     DAYS, DAY_SHORT, MONTH_SHORT, ALL_MONTHS, LEVEL_RANGE, WHITE_RANGE, WARMTH_PRESETS, MAX_LABEL,
     cleanLabel, dateKey, validDate, newRuleId, blankForm, formFromRule, ruleFromForm,
-    daysText, whenText, whatText, lookText, nextRun
+    daysText, whenText, whatText, lookText, nextRun, sunText, SUN_EVENTS, SUN_OFFSETS
   });
 })();
 
@@ -263,6 +290,12 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   const formTitle = $('lr-form-title');
   const nameInput = $('lr-name');
   const timeInput = $('lr-time');
+  const timeLabel = $('lr-time-label');
+  const timingSelect = $('lr-timing');
+  const offsetSelect = $('lr-offset');
+  const offsetField = $('lr-offset-field');
+  const sunText = $('lr-sun-text');
+  const sunForm = $('lr-sun-form');
   const repeatSelect = $('lr-repeat');
   const dateInput = $('lr-date');
   const levelInput = $('lr-level');
@@ -280,6 +313,8 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   const btnCancel = $('btn-lr-cancel');
 
   let rules = [];
+  let sunPlace = null;
+  let sunToday = null;
   let runOn = false;
   let maxRules = 32;
   let loaded = false;
@@ -368,15 +403,21 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
 
     const time = el('div', 'lr-card-time');
     time.setAttribute('aria-hidden', 'true');
-    const [hm, ampm] = clock(rule.time).split(' ');
-    time.append(el('span', 'lr-card-hm', hm));
-    if (ampm) time.append(el('small', 'lr-card-ampm', ampm));
+    if (rule.sun) {
+      time.classList.add('lr-card-time--sun');
+      time.append(el('span', 'lr-card-hm', rule.sun.event === 'sunrise' ? 'Sunrise' : 'Sunset'));
+      if (rule.sun.offset) time.append(el('small', 'lr-card-ampm', `${rule.sun.offset > 0 ? '+' : '−'}${Math.abs(rule.sun.offset)} min`));
+    } else {
+      const [hm, ampm] = clock(rule.time).split(' ');
+      time.append(el('span', 'lr-card-hm', hm));
+      if (ampm) time.append(el('small', 'lr-card-ampm', ampm));
+    }
 
     const info = el('div', 'lr-card-info');
     const name = el('div', 'lr-card-name', rule.label);
     if (off) name.append(el('span', 'lr-card-off', 'Off'));
     // The time column is drawn for the eye; screen readers hear it here.
-    info.append(el('span', 'sr-only', `At ${clock(rule.time)}: `), name, el('div', 'lr-card-what', M.whatText(rule, { sceneName, lightName, sceneOnlyOn })));
+    info.append(el('span', 'sr-only', rule.sun ? `${M.sunText(rule.sun)}: ` : `At ${clock(rule.time)}: `), name, el('div', 'lr-card-what', M.whatText(rule, { sceneName, lightName, sceneOnlyOn })));
     const when = el('div', 'lr-card-when', M.whenText(rule));
     when.append(el('span', 'lr-card-next', nextLabel(rule)));
     info.append(when);
@@ -429,6 +470,45 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     }
   }
 
+  // ── Where sunset is computed ─────────────────────────────────────────────
+  const timeOf = ms => {
+    const d = new Date(ms);
+    return clock(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+  };
+  function sunPlaceText() {
+    if (!sunPlace) return ' (no location set: it runs at its time)';
+    return sunToday && sunToday.sunset ? ` (today ${timeOf(sunToday.sunset)} sunset)` : '';
+  }
+  function renderSun() {
+    sunText.replaceChildren();
+    if (!sunPlace) {
+      sunText.textContent = 'Sunset and sunrise: no location set. Rules timed to the sun run at their time until you set one.';
+    } else {
+      const where = sunPlace.label || `${sunPlace.lat}, ${sunPlace.lon}`;
+      const today = sunToday && sunToday.sunset
+        ? ` Today: sunrise ${sunToday.sunrise ? timeOf(sunToday.sunrise) : '—'}, sunset ${timeOf(sunToday.sunset)}.` : ' The sun does not set here today.';
+      sunText.textContent = `Sunset and sunrise for ${where}${sunPlace.source === 'time-zone' ? ' (a guess from your time zone)' : ''}, worked out on this PC.${today}`;
+    }
+    const lat = $('lr-sun-lat');
+    const lon = $('lr-sun-lon');
+    if (sunPlace && sunPlace.source === 'saved') { lat.value = String(sunPlace.lat); lon.value = String(sunPlace.lon); }
+    $('btn-lr-sun-clear').hidden = !(sunPlace && sunPlace.source === 'saved');
+  }
+  async function saveSun(location) {
+    let result;
+    try { result = await api.saveSunLocation(location); } catch { result = null; }
+    if (!result || !result.success) {
+      showStatus((result && result.message) || 'That could not be saved. Nothing was changed.', 'error');
+      return;
+    }
+    sunPlace = result.sunLocation || null;
+    sunToday = result.sunToday || null;
+    sunForm.hidden = true;
+    renderSun();
+    showStatus(location ? 'Saved your location for sunset.' : 'Sunset now uses a guess from your time zone.');
+    if (!form.hidden) syncForm();
+  }
+
   function render() {
     disarmDelete();
     syncRunSwitch();
@@ -453,6 +533,9 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     }
     loaded = true;
     rules = Array.isArray(result.rules) ? result.rules : [];
+    sunPlace = result.sunLocation || null;
+    sunToday = result.sunToday || null;
+    renderSun();
     runOn = result.runLightRules === true;
     maxRules = Number.isInteger(result.max) ? result.max : maxRules;
     render();
@@ -647,7 +730,9 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
       scene: sceneSelect.value,
       scope: radioValue('lr-scope'),
       room: roomSelect.value,
-      ids: [...lightList.querySelectorAll('input:checked')].map(input => input.value)
+      ids: [...lightList.querySelectorAll('input:checked')].map(input => input.value),
+      timing: timingSelect.value,
+      offset: Number(offsetSelect.value)
     };
   }
 
@@ -655,6 +740,15 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     nameInput.value = values.label;
     repeatSelect.value = values.repeat;
     timeInput.value = values.time;
+    timingSelect.value = M.SUN_EVENTS.includes(values.timing) ? values.timing : 'time';
+    offsetSelect.querySelectorAll('option[data-custom]').forEach(option => option.remove());
+    if (!M.SUN_OFFSETS.includes(values.offset)) {
+      const option = el('option', '', `${values.offset} min`);
+      option.value = String(values.offset);
+      option.dataset.custom = '1';
+      offsetSelect.append(option);
+    }
+    offsetSelect.value = String(values.offset || 0);
     dateInput.value = values.date;
     dateInput.min = today();
     press('lr-days', values.days);
@@ -681,6 +775,9 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   function syncForm() {
     const values = readForm();
     form.querySelectorAll('[data-repeat]').forEach(field => { field.hidden = !field.dataset.repeat.split(' ').includes(values.repeat); });
+    const sunTimed = M.SUN_EVENTS.includes(values.timing);
+    offsetField.hidden = !sunTimed;
+    timeLabel.textContent = sunTimed ? 'Time with no location' : 'Time';
     const off = values.mode === 'off';
     const scene = !off && values.look === 'scene';
     $('lr-look-set').hidden = off;
@@ -695,7 +792,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
     // The line does not show the name, so it shows before one is typed.
     const built = M.ruleFromForm({ ...values, label: values.label.trim() ? values.label : 'Light rule' }, { id: editingId || 'light-preview', today: today() });
     preview.textContent = built.ok
-      ? `${M.whenText(built.rule)}, at ${clock(built.rule.time)}: ${M.whatText(built.rule, { sceneName, lightName, sceneOnlyOn })}.`
+      ? `${M.whenText(built.rule)}, ${built.rule.sun ? `${M.sunText(built.rule.sun).toLowerCase()}${sunPlaceText()}` : `at ${clock(built.rule.time)}`}: ${M.whatText(built.rule, { sceneName, lightName, sceneOnlyOn })}.`
         + (runOn ? '' : ' Run light rules is off, so this will not change a light until you turn it on.')
       : '';
   }
@@ -707,7 +804,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   }
 
   const FIELD_FOCUS = {
-    name: () => nameInput, time: () => timeInput, date: () => dateInput, days: () => $('lr-days').querySelector('button'),
+    name: () => nameInput, time: () => timeInput, offset: () => offsetSelect, date: () => dateInput, days: () => $('lr-days').querySelector('button'),
     monthdays: () => $('lr-monthdays').querySelector('button'), months: () => $('lr-months').querySelector('button'),
     mode: () => radios('lr-mode')[0], scene: () => sceneSelect, room: () => roomSelect,
     lights: () => lightList.querySelector('input'), level: () => levelInput
@@ -784,6 +881,23 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   whiteSelect.replaceChildren(keepWhite);
   for (const preset of M.WARMTH_PRESETS) { const option = el('option', '', `${preset.name} · ${preset.white} K`); option.value = String(preset.white); whiteSelect.append(option); }
 
+  for (const offset of M.SUN_OFFSETS) {
+    const option = el('option', '', offset === 0 ? 'Right at it' : `${Math.abs(offset)} min ${offset < 0 ? 'before' : 'after'}`);
+    option.value = String(offset);
+    offsetSelect.append(option);
+  }
+  $('btn-lr-sun-change').addEventListener('click', () => { sunForm.hidden = !sunForm.hidden; if (!sunForm.hidden) $('lr-sun-lat').focus(); });
+  $('btn-lr-sun-clear').addEventListener('click', () => { void saveSun(null); });
+  sunForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const lat = Number($('lr-sun-lat').value);
+    const lon = Number($('lr-sun-lon').value);
+    if ($('lr-sun-lat').value.trim() === '' || $('lr-sun-lon').value.trim() === '' || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      showStatus('Enter a latitude and a longitude, for example 51.5 and -0.1.', 'error');
+      return;
+    }
+    void saveSun({ lat, lon });
+  });
   btnAdd.addEventListener('click', () => { if (form.hidden || editingId) openForm(null, btnAdd); else nameInput.focus(); });
   btnCancel.addEventListener('click', closeForm);
   form.addEventListener('submit', event => { event.preventDefault(); void saveForm(); });

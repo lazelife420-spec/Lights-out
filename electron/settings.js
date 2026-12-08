@@ -275,6 +275,8 @@ function importableSection(section, value) {
     if (calendar && typeof calendar === 'object' && !Array.isArray(calendar)) {
       calendar.runLightRules = false;
       if (Object.prototype.hasOwnProperty.call(calendar, 'lightRules')) calendar.lightRules = lightRules.validateRules(calendar.lightRules).rules;
+      if (Object.prototype.hasOwnProperty.call(calendar, 'lightRuleSun')) calendar.lightRuleSun = lightRules.validateSunMap(calendar.lightRuleSun, calendar.lightRules || []);
+      if (Object.prototype.hasOwnProperty.call(calendar, 'sunLocation')) calendar.sunLocation = lightRules.validateLocation(calendar.sunLocation);
       // An imported calendar's Test Mode / List only / ending come in; a real
       // countdown is chosen on this PC only, so 'real' keeps this PC's value.
       if (Object.prototype.hasOwnProperty.call(calendar, 'importedEvents')) {
@@ -461,7 +463,12 @@ const DEFAULTS = {
     // They run only while runLightRules is on (off by default, separate from
     // Auto-start).
     runLightRules: false,
-    lightRules: []
+    lightRules: [],
+    // Sunset-aware light rules: { [ruleId]: { event, offset } } beside the
+    // rules (an older build keeps the rule and runs it at its time), and the
+    // place sunset is computed for (null: a guess from the time zone).
+    lightRuleSun: {},
+    sunLocation: null
   },
   smartLights: {
     enabled: false,
@@ -1090,6 +1097,10 @@ function updateSection(section, patch, options = {}) {
     // The per-mode map replaces whole (deepMerge would keep removed keys).
     if (effectivePatch && Object.prototype.hasOwnProperty.call(effectivePatch, 'clockFaceByMode')) cache.app.clockFaceByMode = clone(effectivePatch.clockFaceByMode);
     syncClockFace(cache.app, effectivePatch || {});
+  }
+  // Sunset timing per light rule replaces whole, like clockFaceByMode.
+  if (section === 'calendar' && effectivePatch && Object.prototype.hasOwnProperty.call(effectivePatch, 'lightRuleSun')) {
+    cache.calendar.lightRuleSun = clone(effectivePatch.lightRuleSun);
   }
   dropDetachedLocks(section);
   if (!save(options) && (options.requireSave || secretEdited || lastSaveErrorCode === 'CREDENTIAL_STORAGE_UNAVAILABLE')) {
