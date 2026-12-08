@@ -209,3 +209,47 @@ test('the light rules page hands the planner a copy and redraws it after each ch
   const render = source.slice(source.indexOf('  function render() {'), source.indexOf('  async function load() {'));
   assert.match(render, /if \(typeof renderMonthPlanner === 'function'\) renderMonthPlanner\(\);/);
 });
+
+// Plan by date: a day sheet lists timers, light rules and Wi-Fi timers for
+// the chosen date and opens the right editor on that date.
+test('the planner day sheet lists all three kinds on a date and adds each kind on that date', () => {
+  const vm = require('node:vm');
+  const calendarSource = fs.readFileSync(path.join(__dirname, '..', 'renderer-calendar.js'), 'utf8');
+  const planner = calendarSource.slice(calendarSource.indexOf('function renderMonthPlanner'), calendarSource.indexOf('function updateRuleRepeatFields'));
+  const calls = [];
+  const box = {
+    window: {
+      plannerLightRules: () => [{ id: 'light-1', label: 'Lights off at 11', repeat: 'once', date: '2026-12-24', time: '23:00', enabled: true }],
+      plannerWifiTimers: () => [
+        { id: 'wifi-1', label: 'School nights', repeat: 'weekly', days: ['thu'], start: '21:00', end: '07:00', enabled: true },
+        { id: 'wifi-2', label: 'Weekend', repeat: 'weekly', days: ['sat'], start: '23:00', end: '08:00', enabled: true }],
+      plannerOpenLightRule: (id, date) => { calls.push(['light', id, date]); return true; },
+      plannerOpenWifiTimer: (id, date) => { calls.push(['wifi', id, date]); return true; }
+    },
+    document: { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
+    CalendarRecurrence: require('../calendarRecurrence'), String, Date,
+    scheduleRules: [{ id: 'rule-fri', label: 'Friday timer', repeat: 'weekly', time: '01:00', days: ['fri'], enabled: true },
+      { id: 'rule-eve', label: 'Christmas Eve', repeat: 'once', date: '2026-12-24', time: '22:30', enabled: true }],
+    openRuleForm: (id, date) => calls.push(['timer', id, date]),
+    notify() {}
+  };
+  vm.runInNewContext(`${planner}\nthis.items = plannerItemsFor; this.open = openPlannerEditor; this.select = k => { plannerSelectedDate = k; };`, box);
+  const items = box.items(new Date(2026, 11, 24)); // a Thursday
+  assert.deepEqual(JSON.parse(JSON.stringify(items.map(i => [i.kind, i.label]))), [
+    ['wifi', 'School nights'], ['timer', 'Christmas Eve'], ['light', 'Lights off at 11']]);
+  assert.deepEqual(JSON.parse(JSON.stringify(box.items(new Date(2026, 11, 25)).map(i => i.label))), ['Friday timer']);
+  box.select('2026-12-24');
+  for (const kind of ['timer', 'light', 'wifi']) box.open(kind, null);
+  box.open('light', 'light-1');
+  assert.deepEqual(calls, [['timer', null, '2026-12-24'], ['light', null, '2026-12-24'], ['wifi', null, '2026-12-24'], ['light', 'light-1', '2026-12-24']]);
+});
+
+test('the light rule and Wi-Fi timer editors open on a planner date as a one-date rule', () => {
+  const light = fs.readFileSync(path.join(__dirname, '..', 'renderer-light-rules.js'), 'utf8');
+  assert.match(light, /if \(!rule && M\.validDate\(onDate\)\) \{ values\.repeat = 'once'; values\.date = onDate; \}/);
+  const wifi = fs.readFileSync(path.join(__dirname, '..', 'renderer-wifi-timers.js'), 'utf8');
+  assert.match(wifi, /if \(M\.validDate\(preset\.date\)\) \{ values\.repeat = 'once'; values\.date = preset\.date; \}/);
+  assert.match(wifi, /window\.plannerWifiTimers = \(\) =>/);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  for (const id of ['planner-day-sheet', 'planner-add-timer', 'planner-add-light', 'planner-add-wifi']) assert.ok(html.includes(`id="${id}"`), id);
+});

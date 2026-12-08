@@ -1031,7 +1031,7 @@
         </section>
 
         <section class="sch-section month-planner" aria-labelledby="month-planner-title">
-          <div class="sch-section-head"><div><h3 class="sch-eyebrow" id="month-planner-title">Plan by date</h3><p class="planner-hint">Choose any date to add a routine and countdown. Saved rules and light rules appear on the calendar.</p></div></div>
+          <div class="sch-section-head"><div><h3 class="sch-eyebrow" id="month-planner-title">Plan by date</h3><p class="planner-hint">Choose any date to plan a timer, a light change or a Wi-Fi timer for that day. Everything you save shows on the calendar.</p></div></div>
           <div class="planner-toolbar">
             <button type="button" class="btn-secondary" id="planner-prev" aria-label="Previous month">‹</button>
             <label class="sr-only" for="planner-month">Month</label><select id="planner-month"></select>
@@ -1041,6 +1041,20 @@
           </div>
           <div class="planner-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
           <div class="planner-grid" id="planner-grid" aria-label="Calendar dates"></div>
+          <section class="planner-day-sheet" id="planner-day-sheet" hidden aria-labelledby="planner-day-title">
+            <div class="pds-head">
+              <h4 class="pds-title" id="planner-day-title">Day</h4>
+              <button type="button" class="btn-quiet btn-compact" id="planner-day-close">Close</button>
+            </div>
+            <ul class="pds-list" id="planner-day-list" aria-label="Planned on this day"></ul>
+            <p class="pds-empty" id="planner-day-empty" hidden>Nothing planned on this day yet.</p>
+            <div class="pds-add" role="group" aria-label="Add to this day">
+              <button type="button" class="btn-secondary btn-compact pds-add-btn" id="planner-add-timer" data-kind="timer"><span class="pds-dot pds-dot-timer" aria-hidden="true"></span>Add timer</button>
+              <button type="button" class="btn-secondary btn-compact pds-add-btn" id="planner-add-light" data-kind="light"><span class="pds-dot pds-dot-light" aria-hidden="true"></span>Add light change</button>
+              <button type="button" class="btn-secondary btn-compact pds-add-btn" id="planner-add-wifi" data-kind="wifi"><span class="pds-dot pds-dot-wifi" aria-hidden="true"></span>Add Wi-Fi timer</button>
+            </div>
+            <p class="planner-hint" id="planner-day-hint">New items start on this date only. Change Repeat in the editor to run them every week or month.</p>
+          </section>
           <p class="planner-hint">Planning does not start a timer. Auto-start above must be on for scheduled runs.</p>
         </section>
 
