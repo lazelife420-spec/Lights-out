@@ -89,16 +89,16 @@ async function main() {
 
   // 1. First run, as a new user sees it.
   await page.waitForSelector('#onboarding', { state: 'visible' });
-  mark('welcome', 'New install. Three quick choices.');
+  mark('welcome', 'New install. Two quick choices.');
   await wait(3800);
-  await click('.onboard-choice[data-bed="22:00"]', 700);
-  await click('#onboard-next', 900);
-  await click('.onboard-choice[data-focus=""]', 600);
+  await click('.onboard-seg[data-onboard-field="action"] [data-value="sleep"]', 700);
+  await click('.onboard-seg[data-onboard-field="minutes"] [data-value="30"]', 900);
   await click('#onboard-next', 900);
   mark('test-mode', 'Test Mode: the whole run plays out, nothing powers off.');
   await click('.onboard-mode-choice[data-run-mode="test"]', 2200);
-  await click('.onboard-ritual[data-seq="ClassicFade"]', 700);
   await click('#onboard-next', 1500);
+  mark('one-tap', 'One tap puts the whole house to bed.');
+  await wait(3000);
 
   // 2. A whole-house Mode: lights, Wi-Fi and the PC in one tap.
   mark('modes', 'One Mode for the whole house: lights, Wi-Fi, PC.');

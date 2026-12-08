@@ -184,7 +184,7 @@ test('F01: Dawn gets a warm dialog scrim and a one-colour dark frame', () => {
 // ---- F03 / F10 / F11 / F12: Settings ---------------------------------------
 
 test('F03: the Clock Face hint is styled help text across the whole row', () => {
-  assert.match(html, /<p class="set-hint">The clock appears while idle\. Running timers always show time remaining\.<\/p>/);
+  assert.match(html, /<p class="set-hint">The clock appears while idle\. Running timers always show time remaining\.[^<]*<\/p>/);
   const r = findTop('#ns-panel-set .settings-categories .set-hint')[0];
   assert.ok(r, '.set-hint has a Settings rule');
   assert.equal(decl(r.body, 'grid-column'), '1 / -1');
