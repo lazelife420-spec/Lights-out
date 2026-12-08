@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in Lights Out did not do what it said. No account data or tracking needed.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Lights Out has no analytics or crash reporter, so this form is how we find out.
+        **Before you paste anything, read it.** Everything you post here is public.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: "I started a 30-minute timer in Test Mode, and at zero the lights did not dim..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Open Lights
+        2. ...
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        In Lights Out, open Settings › Advanced › **Copy diagnostics**, then paste here.
+        It lists the app and Windows version, whether Test Mode is on, which features are on and how the last run ended.
+        It contains no addresses, keys, logins, names or file paths.
+      render: text
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part?
+      options:
+        - Timer or power action (shutdown, sleep, ...)
+        - Lights (WiZ, Hue, webhook)
+        - Schedules or calendar
+        - Wi-Fi Guard
+        - Phone (Android app or companion)
+        - Modes
+        - Receipts or proof
+        - Install or update
+        - First-run setup
+        - Something else
+    validations:
+      required: true
+  - type: checkboxes
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - label: This happened in Test Mode
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I read what I pasted and removed anything I do not want public (IP addresses, device names, router details).
+          required: true

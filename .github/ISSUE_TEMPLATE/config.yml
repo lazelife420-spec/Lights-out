@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: What Lights Out does to your network and power
+    url: https://github.com/lazelife420-spec/Lights-out/blob/main/docs/TRUST.md
+    about: Every connection and power action, checked against the source.
+  - name: Beta welcome guide
+    url: https://github.com/lazelife420-spec/Lights-out/blob/main/docs/BETA_WELCOME.md
+    about: How to install, try a safe first run and send feedback.

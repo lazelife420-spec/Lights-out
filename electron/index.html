@@ -51,6 +51,8 @@
             </g>
           </svg>
         </div>
+        <p class="onboarding-eyebrow">Welcome to Lights Out</p>
+        <p class="onboarding-story">One tap puts the house to bed: this PC, your lights and your Wi-Fi. Every run leaves a receipt you can check. Three quick choices, and nothing powers off unless you say so.</p>
         <h2>When should Lights Out check in?</h2>
         <p class="onboarding-sub">Pick a time for a daily reminder to start a timer. You can change it in Settings.</p>
         <div class="onboarding-choice-grid">
@@ -96,7 +98,8 @@
           </legend>
           <button type="button" class="onboard-mode-choice" data-run-mode="test" aria-pressed="false">
             <span class="onboard-mode-label"><span class="onboard-mode-dot" aria-hidden="true"></span>Try it in Test Mode</span>
-            <span class="onboard-mode-sub">Nothing powers off. Switch any time in Settings.</span>
+            <span class="onboard-mode-badge">Recommended for a first run</span>
+            <span class="onboard-mode-sub">The whole run plays out, with a receipt, but nothing powers off and no lights or Wi-Fi change. Switch any time in Settings.</span>
           </button>
           <button type="button" class="onboard-mode-choice" data-run-mode="real" aria-pressed="false">
             <span class="onboard-mode-label"><span class="onboard-mode-dot" aria-hidden="true"></span><span id="onboard-mode-real-label">Real: Shutdown when the timer ends</span></span>
@@ -135,6 +138,8 @@
 
       <div class="onboarding-nav">
         <button class="btn-secondary" id="onboard-back" style="visibility:hidden">Back</button>
+        <span class="onboarding-step-count" id="onboard-step-count" aria-live="polite">Step 1 of 3</span>
+        <button type="button" class="onboarding-skip" id="onboard-skip">Skip, start in Test Mode</button>
         <button class="btn-primary" id="onboard-next">Continue</button>
       </div>
     </div>
@@ -1621,6 +1626,15 @@
           <label for="focus-blocklist">Focus Mode - Apps to close during wind-down</label>
           <input type="text" id="focus-blocklist" placeholder="e.g. chrome,discord,spotify">
           <span class="help-text">Comma-separated process names. Closed gracefully during the dim phase.</span>
+        </div>
+        <div class="option-group" id="report-problem-group">
+          <label>Report a problem</label>
+          <span class="help-text" id="report-problem-help">Copy diagnostics puts a short, readable summary on your clipboard: version, Windows version and which features are on. No addresses, keys, logins, names or file paths. Nothing is sent; you paste it into the bug form yourself.</span>
+          <div class="set-row-actions">
+            <button type="button" class="btn-secondary" id="btn-copy-diagnostics" aria-describedby="report-problem-help">Copy diagnostics</button>
+            <button type="button" class="btn-secondary" id="btn-open-bug-report">Open bug form on GitHub</button>
+          </div>
+          <span class="help-text" id="diagnostics-status" role="status" aria-live="polite"></span>
         </div>
         </div>
 
