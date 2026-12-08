@@ -1337,6 +1337,32 @@ function renderScheduleRules() {
 // Persists the in-memory rule list as a targeted patch (builtin.rules only),
 // re-renders the list, and refreshes the upcoming-events view so the Schedule
 // page immediately reflects what will actually fire.
+// First run (screen map follow-up 3): the starter "Lights out" rule (22:30,
+// Shutdown) follows the ending picked in first run, so a new user who chose
+// Lock or Sleep never finds a leftover Shutdown rule. Rules have no Lock
+// ending, so Lock clears the untouched starter instead. A rule the user has
+// changed in any way is never touched.
+function isUntouchedStarterRule(rule) {
+  return Boolean(rule) && rule.id === 'default' && rule.label === 'Lights out' && rule.time === '22:30' &&
+    rule.action === 'shutdown' && Number(rule.durationMinutes) === 60 && rule.enabled !== false &&
+    Array.isArray(rule.days) && rule.days.length === 7 && !rule.profileId && !rule.testMode &&
+    (!rule.repeat || rule.repeat === 'weekly');
+}
+
+async function adoptFirstRunEnding(action) {
+  try {
+    const cal = await api.getCalendarSettings?.();
+    const rules = Array.isArray(cal?.builtin?.rules) ? cal.builtin.rules : null;
+    if (!rules || rules.length !== 1 || !isUntouchedStarterRule(rules[0])) return false;
+    if (action === 'shutdown') return false;
+    scheduleRules = action === 'sleep' ? [{ ...rules[0], action: 'sleep' }] : [];
+    return await persistScheduleRules();
+  } catch {
+    return false;
+  }
+}
+if (typeof window !== 'undefined') window.adoptFirstRunEnding = adoptFirstRunEnding;
+
 async function persistScheduleRules() {
   const next = JSON.parse(JSON.stringify(scheduleRules));
   const revision = ++scheduleSaveRevision;

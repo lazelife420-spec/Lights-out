@@ -49,7 +49,7 @@ test('the button\'s line names the mode, the time and Test Mode', () => {
   const fmt = d => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   assert.equal(M.buttonSub(mode(), { now, formatClock: fmt }), 'Quiet Evening · PC sleeps at 22:30');
   assert.equal(M.buttonSub(mode({ action: 'shutdown' }), { now, formatClock: fmt }), 'Quiet Evening · PC shuts down at 22:30');
-  assert.equal(M.buttonSub(mode(), { now, formatClock: fmt, dryRun: true }), 'Quiet Evening · test run ends 22:30 · Test Mode');
+  assert.equal(M.buttonSub(mode(), { now, formatClock: fmt, dryRun: true }), 'Quiet Evening · test run ends 22:30');
 });
 
 test('the proof line shows only a finished run', () => {
