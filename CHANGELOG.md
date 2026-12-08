@@ -2,6 +2,12 @@
 
 ## Unreleased (after v11.7.0)
 
+- Wi-Fi Guard: a device with a **private Wi-Fi address** (a made-up MAC that
+  the phone or PC can change) is marked in Settings › Wi-Fi Guard and under
+  Wi-Fi timers › By device, with how to turn it off on iPhone, Android and
+  Windows. A changed address makes the router see a new device, which is the
+  most common way around router parental controls. Warning only; nothing is
+  blocked because of it. See docs/WIFI_GUARD_ROUTERS.md.
 - Phone: the finished-timer notification now reads "Timer finished" and the
   finished screen says "Timer finished." instead of "Lights out. Stars up.";
   the foreground-service description says "phone timers", not "bedtime timers".

@@ -104,6 +104,30 @@ Lights Out POSTs JSON: `{"action": "block" | "unblock", "macs": ["AA:BB:..."]}`.
   `{"blocked": ["AA:BB:CC:DD:EE:FF", ...]}` listing every device. For a
   restore, `{"blocked": false}`.
 
+## Private Wi-Fi addresses
+
+Every router block goes by the device's hardware (MAC) address. iPhone,
+Android and Windows can use a made-up "private" address for each network and
+change it (iOS 18 can rotate it; some Android builds use a new one per
+connection). A device that changes its address rejoins as a new device and the
+block no longer applies. This is the most common way kids get around router
+parental controls.
+
+Lights Out spots a private address (the "locally administered" bit: the second
+hex digit of the first byte is 2, 6, A or E) and marks it in both device
+lists: **Private Wi-Fi address** in Settings › Wi-Fi Guard, and "the block may
+not hold" under Schedule › Wi-Fi timers › By device, with the steps to turn it
+off:
+
+- iPhone/iPad: Settings › Wi-Fi › (i) next to the network › Private Wi-Fi
+  Address › Off.
+- Android: Settings › Wi-Fi › the network › Privacy › Use device MAC.
+- Windows: Settings › Network › Wi-Fi › the network › Random hardware
+  addresses › Off.
+
+Then add the device again so Lights Out has its real address. The mark is a
+warning only; nothing is blocked or changed because of it.
+
 ## What the app shows
 
 - **Blocked, confirmed by the router**: every device confirmed.
