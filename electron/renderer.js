@@ -561,6 +561,7 @@ const els = {
   chkCalendarAutostart: document.getElementById('chk-calendar-autostart'),
   chkNightlightDim: document.getElementById('chk-nightlight-dim'),
   chkPauseMediaDim: document.getElementById('chk-pausemedia-dim'),
+  chkFadeVolumeDim: document.getElementById('chk-fadevolume-dim'),
   chkLockoutDim: document.getElementById('chk-lockout-dim'),
   chkClockMode: document.getElementById('chk-clock-mode'),
   ambientCanvas: document.getElementById('ambient-canvas'),

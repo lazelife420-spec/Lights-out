@@ -55,6 +55,15 @@
   Home/End and Esc work. While a timer runs, a soft glow breathes behind the
   O (opacity only; still under reduced motion and when the window is not in
   front). Works in Midnight and Dawn.
+- Wind-down: **Turn the PC volume down slowly** (Settings › Wind-down, off
+  by default). Through the dim phase the master volume steps down to 30% of
+  where it was, at most once every 30 seconds, and only ever down. Turning
+  it up by hand stops the fade. Cancel (or a missed or blocked run) puts the
+  starting volume back, only while it is still the one Lights Out set. Sleep,
+  Hibernate, Shut down and Restart put it back just before the power request
+  so the PC does not wake up quiet; Lock and No PC action keep it low. Test
+  Mode and QA launches never touch the volume. Windows Core Audio through
+  PowerShell (volumeFade.js); not yet tried on real speakers.
 - Android: the live Timer notification's status-bar icon is the Lights Out
   ring, emptying in eight steps as the run passes, with pause bars when
   paused.
