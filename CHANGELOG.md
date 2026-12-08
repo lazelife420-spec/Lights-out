@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (after v11.7.0)
+
+- Light rules: **Fade** (5 to 60 minutes). A brightness-and-warmth rule
+  moves each light from its own level to the rule's look a little every 15
+  seconds; Turn off dims to 10% and then switches off. A light you change by
+  hand is left alone, and a timer run taking the lights ends the fade.
+  Scenes still change at once. Not yet tried on a real bulb.
+
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
 - Release prep: version 11.7.0 (desktop) and 11.7.0 / versionCode 6
