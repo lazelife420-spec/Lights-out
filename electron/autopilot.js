@@ -14,6 +14,13 @@ let mainWindowRef = null;
 // Module-level (not a schedule() argument): the internal re-arms pass only
 // the window. Called once per armed warning with { fireAt, bedtime }.
 let warningListener = null;
+// The armed fire: kept so resync() can re-arm the same fire after the PC wakes
+// or its clock or time zone changes. Node timers count on their own clock,
+// which can drift from the wall clock across sleep or a clock change.
+let armed = null;
+const RESYNC_DRIFT_MS = 60 * 1000;
+const WARNING_LEAD_MS = 5 * 60 * 1000;
+const monoNow = () => Number(process.hrtime.bigint() / 1000000n);
 
 function onWarning(fn) {
   warningListener = typeof fn === 'function' ? fn : null;
@@ -151,7 +158,8 @@ function schedule(startTimerFn, win) {
   watchdog.sync(target);
 
   // Warning notification.
-  warningTimeout = setTimeout(() => {
+  const warn = () => {
+    if (armed) armed.warned = true;
     if (Date.now() - targetMs > MAX_FIRE_LATENESS_MS) return;
     if (mainWindowRef && !mainWindowRef.isDestroyed()) {
       mainWindowRef.webContents.send('autopilot-warning', {
@@ -161,10 +169,12 @@ function schedule(startTimerFn, win) {
       });
     }
     try { if (warningListener) warningListener({ fireAt: targetIso, bedtime: targetBedtime }); } catch { /* never breaks the arm */ }
-  }, warningMs);
+  };
+  warningTimeout = setTimeout(warn, warningMs);
 
   // Auto-start timer.
-  autopilotTimeout = setTimeout(() => {
+  const fire = () => {
+    armed = null;
     const fireSettings = settingsStore.getSection('app') || {};
     // If the laptop slept past bedtime and woke up hours later (e.g. 08:00 AM),
     // never fire a stale real shutdown — record an honest 'missed' receipt and
@@ -209,7 +219,9 @@ function schedule(startTimerFn, win) {
     // Re-arm for the next night. Without this the first fire (or a refused
     // start) leaves autopilot permanently spent while the app keeps running.
     schedule(startTimerFn, mainWindowRef);
-  }, msUntilTarget);
+  };
+  autopilotTimeout = setTimeout(fire, msUntilTarget);
+  armed = { targetMs, h: th, m: tm, startTimerFn, fire, warn, warned: false, wallAt: Date.now(), monoAt: monoNow() };
 
   return {
     targetBedtime,
@@ -220,7 +232,47 @@ function schedule(startTimerFn, win) {
   };
 }
 
+// Next occurrence of a local HH:MM after `now`, the same rule schedule() uses.
+function nextLocalTarget(h, m, now) {
+  const target = new Date(now);
+  target.setHours(h, m, 0, 0);
+  if (target <= now) target.setDate(target.getDate() + 1);
+  return target.getTime();
+}
+
+// Keep the armed start on the wall clock. main.js calls this every
+// minute. A time zone change re-plans the start for the new local time; a
+// wake, or a wall clock that moved away from the timers' clock, re-arms the
+// same start with a fresh delay. An overdue start fires now, and the fire
+// itself decides between starting (up to 5 min late) and recording a miss.
+function resync(reason = 'check', now = Date.now()) {
+  const current = armed;
+  if (!current) return { action: 'none', reason };
+  if (now < current.targetMs) {
+    const local = new Date(current.targetMs);
+    if (local.getHours() !== current.h || local.getMinutes() !== current.m) {
+      const next = nextLocalTarget(current.h, current.m, new Date(now));
+      if (next !== current.targetMs) {
+        schedule(current.startTimerFn, mainWindowRef);
+        return { action: 'rescheduled', reason };
+      }
+    }
+  }
+  const driftMs = Math.abs((now - current.wallAt) - (monoNow() - current.monoAt));
+  const overdueMs = now - current.targetMs;
+  if (reason === 'tick' && driftMs < RESYNC_DRIFT_MS && overdueMs < RESYNC_DRIFT_MS) return { action: 'none', reason };
+  if (autopilotTimeout) clearTimeout(autopilotTimeout);
+  if (warningTimeout) { clearTimeout(warningTimeout); warningTimeout = null; }
+  if (now >= current.targetMs) current.warned = true;
+  if (!current.warned) warningTimeout = setTimeout(current.warn, Math.max(0, current.targetMs - now - WARNING_LEAD_MS));
+  autopilotTimeout = setTimeout(current.fire, Math.max(0, current.targetMs - now));
+  current.wallAt = now;
+  current.monoAt = monoNow();
+  return { action: 'rearmed', reason, driftMs };
+}
+
 function cancel() {
+  armed = null;
   if (autopilotTimeout) { clearTimeout(autopilotTimeout); autopilotTimeout = null; }
   if (warningTimeout) { clearTimeout(warningTimeout); warningTimeout = null; }
   try {
@@ -251,6 +303,7 @@ function getStatus() {
 module.exports = {
   learnBedtime,
   schedule,
+  resync,
   cancel,
   getStatus,
   onWarning,
