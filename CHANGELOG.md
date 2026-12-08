@@ -43,6 +43,9 @@
   light rules, fades and a run's dim and off work the same for every brand.
   WiZ presets stay WiZ only. Govee needs LAN Control on in the Govee Home
   app. Tested against simulated lights only, not real LIFX or Govee bulbs.
+- The v11.7.0 release commit is pinned:
+  [docs/release/RELEASE_COMMIT_11.7.0.md](docs/release/RELEASE_COMMIT_11.7.0.md)
+  (`1abb054`). Tag that commit, not the tip of `main`.
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
