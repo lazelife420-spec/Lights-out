@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Whole-house Modes: a **Whole house** section at the top of Modes. One tap
+  starts the timer and, for that run, sets a light scene and (if you choose)
+  blocks the Wi-Fi Guard devices. Wi-Fi comes back when the timer ends or is
+  cancelled, through the run's own Wi-Fi Guard session, so the power action
+  still waits for a confirmed restore. Three starting presets (Quiet Evening,
+  Movie Night, All Off), editable, up to 8. The timer starts first: a refused
+  start changes nothing. Test Mode and QA launches never block Wi-Fi; QA
+  launches reach only loopback lights. Wi-Fi blocking needs a router or
+  webhook provider (not this PC's own Wi-Fi adapter). The Quiet House preset
+  on the "Not available yet" shelf now points to Whole house.
+
 - Engineering audit follow-up (see
   [docs/audit/ENGINEERING_AUDIT_2026-12-08.md](docs/audit/ENGINEERING_AUDIT_2026-12-08.md)):
   - Autopilot keeps its start on the wall clock. It used to set one timer

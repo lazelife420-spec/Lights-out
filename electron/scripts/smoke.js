@@ -1654,6 +1654,24 @@ check('light rules: off by default, primary-window IPC, checked saves, own switc
   for (const file of ['lightRules.js', 'renderer-light-rules.js', 'light-rules.css']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
 });
 
+check('whole-house modes: primary-window IPC, checked saves, timer first, run-owned Wi-Fi, QA loopback lights, ships', () => {
+  const pageSrc = fs.readFileSync(path.join(root, 'renderer-house-modes.js'), 'utf8');
+  assertMatch(mainSrc, /const houseModes = require\('\.\/houseModes'\);/, 'main must load houseModes');
+  for (const channel of ['list-house-modes', 'save-house-modes', 'start-house-mode']) {
+    const at = mainSrc.indexOf(`ipcMain.handle('${channel}'`);
+    assert(at > 0, `${channel} handler missing`);
+    assert(/fromPrimaryWindow\(event\)/.test(mainSrc.slice(at, at + 200)), `${channel} must be primary-window only`);
+  }
+  assertMatch(mainSrc, /ipcMain\.handle\('save-house-modes'[\s\S]{0,200}houseModes\.checkForSave\(modes\)/, 'house modes must be checked before they are saved');
+  assertMatch(mainSrc, /qaLaunch: Boolean\(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\)/, 'QA launches must never block Wi-Fi from a house mode');
+  for (const name of ['listHouseModes', 'saveHouseModes', 'startHouseMode']) assert(new RegExp(`${name}: \\(`).test(preloadSrc), `preload ${name} bridge missing`);
+  assert(/typeof api\.listHouseModes === 'function'/.test(pageSrc), 'the browser preview must hide house modes');
+  assert(!/innerHTML|insertAdjacentHTML/.test(pageSrc), 'house modes write user text with textContent only');
+  assert(htmlSrc.includes('id="house-modes-section"') && htmlSrc.includes('<script src="renderer-house-modes.js"></script>'), 'Whole house must be on the Modes page');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  for (const file of ['houseModes.js', 'renderer-house-modes.js', 'house-modes.css']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
+});
+
 check('receipts: export-receipts IPC handler and preload bridge wired', () => {
   assertMatch(mainSrc, /ipcMain\.handle\('export-receipts'.*\n.*runReceipts\.getAllReceiptsForExport\(\)/, 'export-receipts IPC handler missing or not wired to runReceipts.getAllReceiptsForExport');
   assertMatch(preloadSrc, /exportReceipts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\('export-receipts'\)/, 'preload exportReceipts bridge missing');
@@ -3900,7 +3918,7 @@ check('night-modes: six built-in modes with unique IDs', () => {
 check('night-modes: disabled modes have honest unavailability reasons', () => {
   assertMatch(nightModesSrc, /quiet-house[\s\S]*?status: 'coming_soon'/s, 'quiet-house not marked coming_soon');
   assertMatch(nightModesSrc, /school-night[\s\S]*?status: 'needs_router_setup'/s, 'school-night not marked needs_router_setup');
-  assertMatch(nightModesSrc, /house-wide mode[\s\S]*not built yet/, 'quiet-house reason missing');
+  assertMatch(nightModesSrc, /Use Whole house at the top of Modes/, 'quiet-house reason must point to Whole house');
   assertMatch(nightModesSrc, /router-level Wi-Fi control/, 'school-night reason missing');
   // UI-R3 Fire 08: the browser-preview fallback catalogue carries the same
   // reasons word for word (the two catalogues cannot drift apart).

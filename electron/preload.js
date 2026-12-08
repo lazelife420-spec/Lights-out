@@ -309,6 +309,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getNightMode: (id) => ipcRenderer.invoke('get-night-mode', id),
   resolveNightMode: (id) => ipcRenderer.invoke('resolve-night-mode', id),
   useNightModeTonight: (id) => ipcRenderer.invoke('use-night-mode-tonight', id),
+  listHouseModes: () => ipcRenderer.invoke('list-house-modes'),
+  saveHouseModes: (modes) => ipcRenderer.invoke('save-house-modes', modes),
+  startHouseMode: (id) => ipcRenderer.invoke('start-house-mode', id),
+  onHouseModeWifi: (callback) => ipcRenderer.on('house-mode-wifi', (_event, data) => callback(data)),
 
   // Idle Detection
   getIdleSeconds: () => ipcRenderer.invoke('get-idle-seconds'),

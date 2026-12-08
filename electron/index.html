@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="light-experience.css">
   <link rel="stylesheet" href="lights-panel.css">
   <link rel="stylesheet" href="light-rules.css">
+  <link rel="stylesheet" href="house-modes.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -614,6 +615,18 @@
         <div class="nm-library">
           <div class="nm-library-body">
             <div class="nm-tiers">
+              <!-- Whole-house Modes (renderer-house-modes.js, houseModes.js):
+                   one tap starts the timer and sets lights and Wi-Fi Guard
+                   for that run. Hidden in a browser preview. -->
+              <section class="hm-section" id="house-modes-section" aria-labelledby="house-modes-title" hidden>
+                <div class="nm-tier-head">
+                  <span class="nm-tier-eyebrow" id="house-modes-title">Whole house</span>
+                  <button type="button" class="btn-quiet btn-compact" id="btn-add-house-mode">New house mode</button>
+                </div>
+                <p class="hm-sub">One tap sets the lights, blocks Wi-Fi if you choose, and starts the timer. Wi-Fi comes back when the timer ends or you cancel.</p>
+                <ul class="hm-list" id="house-modes-list"></ul>
+                <p class="hm-empty" id="house-modes-empty" hidden>No house modes yet.</p>
+              </section>
               <div class="nm-tier-head">
                 <span class="nm-tier-eyebrow">Ready</span>
                 <span class="nm-tier-count" id="nm-ready-count" hidden></span>
@@ -3106,6 +3119,7 @@
   <script src="renderer-lastlight-alarm.js"></script>
   <script src="renderer-onboarding-updater.js"></script>
   <script src="renderer-night-modes.js"></script>
+  <script src="renderer-house-modes.js"></script>
   <script src="renderer-signature.js"></script>
   <script src="tonightDial.js"></script>
   <script src="renderer.js"></script>

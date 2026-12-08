@@ -554,6 +554,10 @@ const DEFAULTS = {
   lightScenes: {
     scenes: []
   },
+  // Whole-house Modes (houseModes.js): one-tap presets for lights, Wi-Fi
+  // Guard, the timer and the PC ending. No modes key means "never saved",
+  // which shows the built-in presets; validated on every read.
+  houseModes: {},
   // Persisted running-timer snapshot for crash/quit recovery. null when idle.
   activeTimer: null
 };

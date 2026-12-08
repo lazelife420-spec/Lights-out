@@ -1,0 +1,110 @@
+'use strict';
+// Whole-house Modes (houseModes.js, renderer-house-modes.js, main.js wiring).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const H = require('../houseModes');
+const M = require('../renderer-house-modes.js');
+
+const good = { id: 'house-a', name: 'Quiet', lights: { kind: 'builtin', id: 'night' }, wifi: 'block', minutes: 30, action: 'sleep' };
+const router = { enabled: true, provider: 'tplink' };
+
+test('a valid mode round-trips; unknown keys, bad scenes, endings and lengths are refused', () => {
+  assert.deepEqual(H.validateMode(good), { ok: true, mode: good });
+  assert.equal(H.validateMode({ ...good, script: 'x' }).ok, false);
+  assert.equal(H.validateMode({ ...good, lights: { kind: 'builtin', id: 'nope' } }).ok, false);
+  assert.equal(H.validateMode({ ...good, lights: { kind: 'saved', id: 'Bad ID' } }).ok, false);
+  assert.equal(H.validateMode({ ...good, action: 'restart' }).ok, false, 'restart is not a house ending');
+  assert.equal(H.validateMode({ ...good, action: 'logout' }).ok, false);
+  assert.equal(H.validateMode({ ...good, minutes: 0 }).ok, false);
+  assert.equal(H.validateMode({ ...good, minutes: 1441 }).ok, false);
+  assert.equal(H.validateMode({ ...good, minutes: 2.5 }).ok, false);
+  assert.equal(H.validateMode({ ...good, wifi: 'adapter' }).ok, false);
+  assert.equal(H.validateMode({ ...good, id: 'light-a' }).ok, false);
+  assert.equal(H.validateMode({ ...good, name: '   ' }).ok, false);
+  assert.equal(H.validateMode({ ...good, lights: null }).mode.lights, null);
+  assert.equal(H.validateMode({ ...good, name: 'a\u2028b' }).mode.name, 'a b');
+});
+
+test('never-saved shows the defaults; a saved empty list stays empty; bad entries are dropped', () => {
+  assert.equal(H.validateLibrary(undefined).length, H.DEFAULT_MODES.length);
+  assert.equal(H.validateLibrary({}).length, H.DEFAULT_MODES.length);
+  assert.deepEqual(H.validateLibrary({ modes: [] }), []);
+  const lib = H.validateLibrary({ modes: [good, { ...good }, { ...good, id: 'house-b', action: 'restart' }] });
+  assert.deepEqual(lib.map(m => m.id), ['house-a']);
+  for (const mode of H.DEFAULT_MODES) assert.ok(H.validateMode(mode).ok, `${mode.id} default is valid`);
+});
+
+test('save is all or nothing: duplicates, too many or one bad mode save nothing', () => {
+  assert.equal(H.checkForSave([good]).ok, true);
+  assert.equal(H.checkForSave([good, { ...good }]).ok, false);
+  assert.equal(H.checkForSave([good, { ...good, id: 'house-b', name: 'quiet' }]).ok, false, 'names are unique ignoring case');
+  assert.equal(H.checkForSave([good, { ...good, id: 'house-b', name: 'B', minutes: -1 }]).ok, false);
+  const many = Array.from({ length: H.MAX_MODES + 1 }, (_, i) => ({ ...good, id: `house-${i}`, name: `M${i}` }));
+  assert.equal(H.checkForSave(many).ok, false);
+  assert.equal(H.checkForSave('x').ok, false);
+});
+
+test('Wi-Fi blocks only with a router or webhook, never in Test Mode or a QA launch', () => {
+  assert.equal(H.wifiReady(router), true);
+  assert.equal(H.wifiReady({ enabled: true, provider: 'webhook' }), true);
+  assert.equal(H.wifiReady({ enabled: true, provider: 'adapter' }), false, 'this PC\'s own Wi-Fi is left out');
+  assert.equal(H.wifiReady({ enabled: false, provider: 'tplink' }), false);
+  assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true }).wifi.run, true);
+  assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true, dryRun: true }).wifi.run, false);
+  assert.equal(H.planStart(good, { wifiConfig: router, lightsReady: true, qaLaunch: true }).wifi.run, false);
+  assert.equal(H.planStart({ ...good, wifi: 'leave' }, { wifiConfig: router }).wifi.run, false);
+});
+
+test('the plan carries the timer and skips lights that are not set up', () => {
+  const plan = H.planStart(good, { wifiConfig: router, lightsReady: false });
+  assert.deepEqual(plan.timer, { durationSeconds: 1800, action: 'sleep' });
+  assert.equal(plan.lights.run, false);
+  assert.match(plan.lights.reason, /not set up/);
+  assert.deepEqual(H.planStart(good, { lightsReady: true }).lights, { run: true, ref: { kind: 'builtin', id: 'night' } });
+});
+
+test('describe says what the mode sets', () => {
+  assert.equal(H.describe(good), 'Lights: Night · Wi-Fi blocked · 30 min, then sleep');
+  assert.equal(H.describe({ ...good, lights: null, wifi: 'leave', minutes: 90, action: 'shutdown' }), 'Wi-Fi left on · 1 h 30 min, then shut down');
+  assert.equal(H.describe({ ...good, lights: { kind: 'saved', id: 'mine' } }, { mine: 'Reading' }).split(' · ')[0], 'Lights: Reading');
+});
+
+test('editor fields become a mode main accepts', () => {
+  const mode = M.fromFields({ id: 'house-x', name: '  Late  film ', scene: 'builtin:dim', wifi: 'block', minutes: '95', action: 'hibernate' });
+  assert.deepEqual(mode, { id: 'house-x', name: 'Late film', lights: { kind: 'builtin', id: 'dim' }, wifi: 'block', minutes: 95, action: 'hibernate' });
+  assert.ok(H.validateMode(mode).ok);
+  assert.equal(M.fromFields({ id: 'house-x', name: 'a', scene: '', minutes: '5', action: 'restart' }).action, 'sleep');
+  assert.equal(M.fromFields({ id: 'house-x', name: 'a', scene: '<img>', minutes: '5' }).lights, null);
+  assert.match(M.newId([]), H.MODE_ID_PATTERN);
+});
+
+test('the start notice is honest about what happened', () => {
+  assert.match(M.startMessage({ success: false, message: 'A Lights Out run is already active.' }), /already active/);
+  const msg = M.startMessage({ success: true, name: 'Quiet', dryRun: true, steps: { lights: { status: 'done' }, wifi: { status: 'skipped', reason: 'Test Mode keeps Wi-Fi on' } } });
+  assert.match(msg, /Test Mode, nothing will power off/);
+  assert.match(msg, /Lights set/);
+  assert.match(msg, /Wi-Fi not blocked: Test Mode keeps Wi-Fi on/);
+  assert.match(M.startMessage({ success: true, name: 'Q', steps: { wifi: { status: 'pending' } } }), /until the timer ends/);
+});
+
+test('main starts the timer before lights or Wi-Fi, and Wi-Fi uses the run\'s own session', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  const start = src.indexOf("ipcMain.handle('start-house-mode'");
+  const body = src.slice(start, src.indexOf('\n});', start));
+  assert.ok(start > 0);
+  assert.match(body, /fromPrimaryWindow\(event\)/);
+  assert.match(body, /isRunActive\(\)/);
+  const timerAt = body.indexOf('startTimer(');
+  assert.ok(timerAt > 0 && timerAt < body.indexOf('wifiLifecycle.block(') && timerAt < body.indexOf('lightControl.applyScene('));
+  assert.match(body, /windDownChanges\.wifiSession/);
+  assert.match(body, /!session\.dryRun/);
+  assert.match(body, /realLightsAllowed: !ctx\.qaLaunch/);
+  assert.doesNotMatch(body, /wifiLifecycle\.begin\(/, 'a house mode never opens a Wi-Fi session of its own');
+});
+
+test('renderer writes user text with textContent only', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-house-modes.js'), 'utf8');
+  assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|outerHTML/);
+});
