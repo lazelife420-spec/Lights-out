@@ -75,10 +75,9 @@
       $('countdown').classList.toggle('selected', !analog);
       $('countdown').setAttribute('aria-pressed', String(!analog));
     }
-    const now = new Date();
-    if ($('hour')) $('hour').style.transform = `rotate(${now.getHours() * 30 + now.getMinutes() / 2}deg)`;
-    if ($('minute')) $('minute').style.transform = `rotate(${now.getMinutes() * 6 + now.getSeconds() / 10}deg)`;
-    if ($('second')) $('second').style.transform = `rotate(${now.getSeconds() * 6}deg)`;
+    document.body.dataset.clockFace = analog ? 'analog' : 'countdown';
+    // Clock Studio draws the analog face (clock-studio.js).
+    window.clockStudioUI?.refresh();
     if (state.exact !== undefined) {
       if ($('permissions')) $('permissions').hidden = state.exact && state.alerts;
       if ($('exact')) $('exact').hidden = state.exact;
@@ -133,8 +132,14 @@
   if ($('pc-top')) $('pc-top').onclick = () => send('pc');
   if ($('exact')) $('exact').onclick = () => send('exact');
   if ($('alerts')) $('alerts').onclick = () => send('alerts');
-  if ($('clock')) $('clock').onclick = () => { analog = true; localStorage.setItem('phone_clock', 'analog'); render(); };
-  if ($('countdown')) $('countdown').onclick = () => { analog = false; localStorage.setItem('phone_clock', 'countdown'); render(); };
+  function clockChoice(face) {
+    analog = face === 'analog';
+    localStorage.setItem('phone_clock', analog ? 'analog' : 'countdown');
+    render();
+  }
+  window.phoneClockChoice = clockChoice; // Clock Studio's Use this face picks the analog clock
+  if ($('clock')) $('clock').onclick = () => clockChoice('analog');
+  if ($('countdown')) $('countdown').onclick = () => clockChoice('countdown');
   let taps = 0, lastTap = 0;
   if ($('brand')) {
     $('brand').onclick = () => {

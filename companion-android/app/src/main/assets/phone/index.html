@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="handoff.css">
   <link rel="stylesheet" href="light-experience.css">
   <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="clock-studio.css">
   <script src="phone.js" defer></script>
   <script src="routine-model.js" defer></script>
   <script src="routine-transfer-ui.js" defer></script>
@@ -16,6 +17,8 @@
   <script src="light-experience.js" defer></script>
   <script src="light-experience-ui.js" defer></script>
   <script src="home.js" defer></script>
+  <script src="clock-faces.js" defer></script>
+  <script src="clock-studio.js" defer></script>
 </head>
 <body data-state="idle" data-tab="timer">
   <div class="stars" aria-hidden="true"></div>
@@ -44,17 +47,13 @@
             <strong id="time" role="timer" aria-live="off">30:00</strong>
             <span class="end-label" id="end">Ends with a reminder</span>
           </div>
-          <div class="analog" id="analog" aria-label="Current time" hidden>
-            <div class="hour" id="hour"></div>
-            <div class="minute" id="minute"></div>
-            <div class="second" id="second"></div>
-            <i></i>
-          </div>
+          <div class="analog" id="analog" hidden><svg class="face-clock" id="analog-face" viewBox="0 0 100 100" role="img" aria-label="Current time"></svg></div>
         </div>
 
         <div class="clock-choice" role="group" aria-label="Idle clock face">
           <button id="countdown" type="button" class="selected" aria-pressed="true">Countdown</button>
           <button id="clock" type="button" aria-pressed="false">Analog clock</button>
+          <button id="btn-clock-studio" class="studio-link" type="button" aria-haspopup="dialog">Clock Studio</button>
         </div>
 
         <div id="setup">
@@ -364,5 +363,152 @@
     <button type="button" data-tab="routines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6M5 20h14"/></svg><span>Routines</span></button>
     <button type="button" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Schedule</span></button>
   </nav>
+
+  <!-- ======= CLOCK STUDIO (clock-studio.js) ======= -->
+  <section class="clock-studio" id="clock-studio" role="dialog" aria-modal="true" aria-labelledby="cs-title" hidden>
+    <header class="cs-head">
+      <h2 id="cs-title" tabindex="-1">Clock Studio</h2>
+      <button type="button" class="cs-close" id="cs-close" aria-label="Close Clock Studio">×</button>
+    </header>
+    <div class="cs-preview-wrap" id="cs-preview-wrap">
+      <svg class="face-clock cs-preview" id="cs-preview" viewBox="0 0 100 100" role="img" aria-label="Preview of this face"></svg>
+      <div class="cs-time">
+        <div class="cs-range-head"><label for="cs-time">Preview time</label><span id="cs-time-val">Live time</span></div>
+        <div class="cs-time-row">
+          <input type="range" id="cs-time" min="0" max="1435" step="5" aria-describedby="cs-time-val">
+          <button type="button" class="cs-small" id="cs-time-now" disabled>Live</button>
+        </div>
+      </div>
+      <p class="cs-contrast" id="cs-contrast" hidden></p>
+      <p class="cs-status" id="cs-status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="cs-body" id="cs-body">
+      <div class="cs-field">
+        <label for="cs-name">Name</label>
+        <input type="text" id="cs-name" maxlength="60" spellcheck="false" autocomplete="off" placeholder="My face">
+      </div>
+
+      <h3 class="cs-section">Start from</h3>
+      <div class="cs-faces" id="cs-starters"></div>
+
+      <h3 class="cs-section">My faces <small id="cs-library-count"></small></h3>
+      <p class="cs-hint" id="cs-library-empty">Faces you save appear here, on this phone.</p>
+      <div class="cs-library" id="cs-library" role="list"></div>
+
+      <h3 class="cs-section">Look</h3>
+      <div class="cs-field">
+        <label for="cs-style">Style</label>
+        <select id="cs-style">
+          <option value="modern">Modern</option>
+          <option value="bold">Bold</option>
+          <option value="minimal">Minimal</option>
+          <option value="neon">Neon</option>
+          <option value="classic">Classic</option>
+        </select>
+      </div>
+      <div class="cs-field">
+        <label for="cs-dial">Numbers</label>
+        <select id="cs-dial">
+          <option value="bars">Hour ticks</option>
+          <option value="minutes">Minute ticks</option>
+          <option value="arabic">1 to 12</option>
+          <option value="roman">Roman numerals</option>
+          <option value="auto">Match the style</option>
+        </select>
+      </div>
+      <div class="cs-field">
+        <div class="cs-range-head"><label for="cs-scale">Size</label><span id="cs-scale-val">100%</span></div>
+        <input type="range" id="cs-scale" min="0.8" max="1.35" step="0.05">
+      </div>
+      <label class="cs-check"><input type="checkbox" id="cs-show-date"> Show the date</label>
+
+      <h3 class="cs-section">Colours</h3>
+          <div class="cs-color-row">
+            <label for="cs-color-hour">Hour hand</label>
+            <input type="color" id="cs-color-hour">
+            <button type="button" class="cs-color-reset" data-part="hour" aria-label="Hour hand: Theme">Theme</button>
+          </div>
+          <div class="cs-color-row">
+            <label for="cs-color-minute">Minute hand</label>
+            <input type="color" id="cs-color-minute">
+            <button type="button" class="cs-color-reset" data-part="minute" aria-label="Minute hand: Default">Default</button>
+          </div>
+          <div class="cs-color-row">
+            <label for="cs-color-second">Second hand</label>
+            <input type="color" id="cs-color-second">
+            <button type="button" class="cs-color-reset" data-part="second" aria-label="Second hand: Theme">Theme</button>
+          </div>
+          <div class="cs-color-row">
+            <label for="cs-color-markers">Ticks and numbers</label>
+            <input type="color" id="cs-color-markers">
+            <button type="button" class="cs-color-reset" data-part="markers" aria-label="Ticks and numbers: Style">Style</button>
+          </div>
+          <div class="cs-color-row">
+            <label for="cs-color-dial">Dial fill</label>
+            <input type="color" id="cs-color-dial">
+            <button type="button" class="cs-color-reset" data-part="dial" aria-label="Dial fill: No fill">No fill</button>
+          </div>
+
+      <h3 class="cs-section">Second hand</h3>
+      <label class="cs-check"><input type="checkbox" id="cs-second-show"> Show the second hand</label>
+      <div class="cs-field">
+        <label for="cs-second-motion">Motion</label>
+        <select id="cs-second-motion">
+          <option value="sweep">Smooth sweep</option>
+          <option value="tick">Tick each second</option>
+        </select>
+      </div>
+      <div class="cs-field">
+        <label for="cs-second-shape">Shape</label>
+        <select id="cs-second-shape">
+          <option value="lollipop">Lollipop</option>
+          <option value="needle">Needle</option>
+          <option value="counterweight">Counterweight</option>
+        </select>
+      </div>
+
+      <h3 class="cs-section">Dim at night</h3>
+      <label class="cs-check"><input type="checkbox" id="cs-dim"> Dim the clock at night</label>
+      <div class="cs-field">
+        <label for="cs-dim-after">From</label>
+        <input type="time" id="cs-dim-after" aria-describedby="cs-dim-hint">
+      </div>
+      <div class="cs-field">
+        <div class="cs-range-head"><label for="cs-dim-level">Brightness while dimmed</label><span id="cs-dim-level-val">45%</span></div>
+        <input type="range" id="cs-dim-level" min="0.2" max="1" step="0.05">
+      </div>
+      <p class="cs-hint" id="cs-dim-hint">Dimming ends at 6 AM, as on the desktop app.</p>
+
+      <h3 class="cs-section">Share</h3>
+      <p class="cs-hint">Face files open in Lights Out on Windows too.</p>
+      <div class="cs-share" role="group" aria-label="Share faces">
+        <button type="button" class="cs-small" id="cs-share">Share…</button>
+        <button type="button" class="cs-small" id="cs-copy">Copy face</button>
+        <button type="button" class="cs-small" id="cs-export">Save file</button>
+        <button type="button" class="cs-small" id="cs-import">Open file</button>
+        <button type="button" class="cs-small" id="cs-paste-toggle" aria-expanded="false" aria-controls="cs-paste">Paste face</button>
+      </div>
+      <div class="cs-paste" id="cs-paste" hidden>
+        <label for="cs-paste-text">Paste a face here</label>
+        <textarea id="cs-paste-text" rows="3" maxlength="8192" spellcheck="false"></textarea>
+        <button type="button" class="cs-small" id="cs-paste-open">Open pasted face</button>
+      </div>
+      <button type="button" class="cs-revert" id="cs-revert">Back to the face in use</button>
+    </div>
+    <footer class="cs-footer">
+      <div class="cs-discard" id="cs-discard" role="alertdialog" aria-labelledby="cs-discard-text" hidden>
+        <p id="cs-discard-text">Close without saving? Your changes are not saved or in use.</p>
+        <div class="cs-discard-buttons">
+          <button type="button" class="cs-small" id="cs-discard-keep">Keep editing</button>
+          <button type="button" class="cs-small cs-danger" id="cs-discard-close">Discard</button>
+        </div>
+      </div>
+      <div class="cs-actions">
+        <button type="button" class="secondary" id="cs-save" hidden>Save changes</button>
+        <button type="button" class="secondary" id="cs-save-as">Save to My faces</button>
+        <button type="button" class="primary" id="cs-use">Use this face</button>
+      </div>
+    </footer>
+  </section>
 </body>
 </html>

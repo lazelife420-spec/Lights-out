@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Android (standalone app, separate release train): **Clock Studio** comes to
+  the phone. Tap **Clock Studio** under the Timer clock to design the analog
+  clock: start from the six desktop starter faces (shown as small clock
+  previews), pick a style, numbers, size, the date, five colours, the second
+  hand's shape and motion, and night dimming, with a live preview that stays
+  in view and a preview time to check how it looks at night. Save faces to
+  **My faces** (up to 24), open one to edit and **Save changes** or rename
+  it, delete with a second tap, and **Use this face** to put it on the Timer
+  page (it switches the Timer clock to Analog if the countdown ring was
+  showing). Share a face with Android's share sheet, copy it, save or open a
+  `.lightsout-face.json` file, or paste one: it is the desktop's face format,
+  checked by the same code (`clockFaces.js` is bundled byte-for-byte), so
+  faces move between the PC and the phone both ways. Closing or pressing Back
+  with unsaved edits asks first. Faces are appearance only and stay on this
+  phone; they never touch the reminder, lights or routines.
+
 - Android (standalone app, separate release train): the phone uses the same
   names as the desktop. The **Tonight** tab is now **Timer**, its heading is
   **Phone reminder**, and the lights strip on it is **Quick lights**. The

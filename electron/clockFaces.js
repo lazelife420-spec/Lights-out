@@ -12,7 +12,16 @@
 // can open a newer face and the user can see what was skipped. Only text that
 // is not a face at all (too large, not JSON, not an object, wrong marker) is
 // refused.
+//
+// The same file is bundled byte-for-byte with the Android phone app
+// (companion-android/app/src/main/assets/phone/clock-faces.js), so a face
+// saved, shared or opened on either side passes the same checks.
 
+(function (root, factory) {
+  const model = factory();
+  if (typeof module === 'object' && module.exports) module.exports = model;
+  else root.ClockFaces = model;
+})(typeof globalThis === 'object' ? globalThis : this, function () {
 'use strict';
 
 const FACE_FORMAT_VERSION = 1;
@@ -222,7 +231,7 @@ function validateFace(input) {
 // before JSON.parse ever runs.
 function parseFaceText(text) {
   if (typeof text !== 'string') return { ok: false, error: 'NOT_TEXT' };
-  if (Buffer.byteLength(text, 'utf8') > MAX_IMPORT_BYTES) return { ok: false, error: 'TOO_LARGE' };
+  if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) return { ok: false, error: 'TOO_LARGE' };
   let parsed;
   try {
     parsed = JSON.parse(text.replace(/^\ufeff/, ''));
@@ -338,7 +347,7 @@ function serializeFace(face) {
   return JSON.stringify(result.face);
 }
 
-module.exports = {
+return {
   FACE_FORMAT_VERSION,
   MAX_IMPORT_BYTES,
   MAX_TEXT_LENGTH,
@@ -361,3 +370,4 @@ module.exports = {
   parseFaceText,
   serializeFace
 };
+});
