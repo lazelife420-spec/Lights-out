@@ -132,6 +132,8 @@ const fallbackApi = (() => {
       message: 'Wi-Fi timers need the Lights Out app.' }),
     saveWifiTimers: async () => ({ success: false, code: 'PREVIEW',
       message: 'Wi-Fi timers need the Lights Out app. Nothing was saved.' }),
+    saveWifiDeviceNames: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Wi-Fi timers need the Lights Out app. Nothing was saved.' }),
     setRunWifiTimers: async () => ({ success: false, code: 'PREVIEW',
       message: 'Wi-Fi timers need the Lights Out app. Nothing was changed.' }),
     onWifiTimerOutcome: () => {},

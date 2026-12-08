@@ -238,3 +238,17 @@ body[data-theme="dawn"] .lr-section .lr-delete.is-confirming {
   background: var(--accent-amber);
   box-shadow: 0 0 6px color-mix(in srgb, var(--accent-amber) 80%, transparent);
 }
+
+/* Wi-Fi timers, By device (renderer-wifi-timers.js): each Wi-Fi Guard device
+   and the times it is off. */
+.wt-by-device { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 4px; }
+.wt-by-device[hidden] { display: none; }
+.wt-by-device .lr-form-title, .wt-by-device .lr-help { margin: 0; }
+.wt-device {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 12px; background: rgba(255, 255, 255, 0.02);
+}
+.wt-device-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.wt-device-mac { font: 500 11px var(--font-mono); color: var(--text-muted); }
+.wt-device-name-input { max-width: 260px; min-height: 32px; }
+.wt-device .lr-card-actions { display: flex; gap: 6px; }

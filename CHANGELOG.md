@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Wi-Fi timers, By device: under the Wi-Fi timers list, each Wi-Fi Guard
+  device and the times its Wi-Fi is off, on one line. Give a device a name
+  ("Sam's tablet"; display only, stored in `wifiGuard.deviceNames`, never
+  used to block) or press **Add off-time** to open a new Wi-Fi timer for just
+  that device. Blocking still goes by MAC through the same Wi-Fi timer engine.
+
 - Wi-Fi timers (not yet qualified on a real router): a **Wi-Fi timers** section on
   the Schedule page blocks chosen Wi-Fi Guard devices for a window, through
   your router or webhook, and gives Wi-Fi back at the end. **Run Wi-Fi timers**

@@ -4266,12 +4266,27 @@ function wifiTimersView() {
     success: true, code: 'OK', timers, dropped, runTimers: config.runTimers === true, max: wifiTimers.MAX_TIMERS,
     setupProblem: wifiTimers.setupProblem(config), provider: config.provider || null,
     devices,
+    deviceNames: wifiTimers.validateDeviceNames(config.deviceNames, config.deviceMacs || []),
     held: wifiTimerEngine.held().map(w => ({ key: w.key, timerId: w.timerId, label: w.label, endsAt: w.endsAt, devices: w.macs.length, restoreFailed: w.restoreFailed })),
     qaLaunch: Boolean(QA_POWER_LOCK || INSTALLER_QA_MODE)
   };
 }
 ipcMain.handle('get-wifi-timers', async (event) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL, timers: [], runTimers: false, max: wifiTimers.MAX_TIMERS };
+  return wifiTimersView();
+});
+// Names for Wi-Fi Guard devices, shown in the By device list. Display only.
+ipcMain.handle('save-wifi-device-names', async (event, names) => {
+  if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
+  const config = settingsStore.getSection('wifiGuard') || {};
+  const clean = wifiTimers.validateDeviceNames(names, config.deviceMacs || []);
+  try {
+    // Set to null first: deepMerge would keep a cleared name.
+    settingsStore.updateSection('wifiGuard', { deviceNames: null }, { requireSave: true });
+    settingsStore.updateSection('wifiGuard', { deviceNames: clean }, { requireSave: true });
+  } catch {
+    return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save the device names. Nothing was changed.' };
+  }
   return wifiTimersView();
 });
 ipcMain.handle('save-wifi-timers', async (event, timers) => {
