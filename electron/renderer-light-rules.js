@@ -949,4 +949,60 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
   window.plannerLightRules = () => rules.map(rule => ({ ...rule }));
   setInterval(() => { if (!document.hidden) refreshNextLabels(); }, 30000);
   void load();
+  wireHueBridge();
+
+  // ── Also on the Hue Bridge ───────────────────────────────────────────────
+  // What the bridge confirmed, never what was sent (hueBridgeRules.js).
+  function wireHueBridge() {
+    const bridgeSwitch = $('chk-hue-bridge-rules');
+    const bridgeStatus = $('lr-bridge-status');
+    if (!bridgeSwitch || !bridgeStatus || typeof api.getHueBridgeRules !== 'function') return;
+    const show = (status, enabled, hueReady) => {
+      bridgeSwitch.checked = enabled === true;
+      bridgeSwitch.disabled = !hueReady && !enabled;
+      const text = describeHueBridgeStatus(status, enabled, hueReady, runOn);
+      bridgeStatus.textContent = text;
+      bridgeStatus.hidden = !text;
+      bridgeStatus.dataset.tone = status && status.success === false ? 'warn' : 'info';
+    };
+    let enabledNow = false;
+    let readyNow = false;
+    const read = async () => {
+      let result;
+      try { result = await api.getHueBridgeRules(); } catch { result = null; }
+      if (!result || !result.success) return;
+      enabledNow = result.enabled === true;
+      readyNow = result.hueReady === true;
+      show(result.status, enabledNow, readyNow);
+    };
+    bridgeSwitch.addEventListener('change', async () => {
+      const wanted = bridgeSwitch.checked;
+      bridgeSwitch.disabled = true;
+      bridgeStatus.hidden = false;
+      bridgeStatus.textContent = wanted ? 'Putting your light rules on the Hue Bridge...' : 'Taking Lights Out rules off the Hue Bridge...';
+      let result;
+      try { result = await api.setHueBridgeRules(wanted); } catch { result = null; }
+      if (result && result.success) { enabledNow = result.enabled === true; show(result.status, enabledNow, true); }
+      else { bridgeSwitch.checked = enabledNow; show(null, enabledNow, readyNow); showStatus((result && result.message) || 'That could not be saved. Nothing was changed.', 'error'); }
+    });
+    if (typeof api.onHueBridgeRulesStatus === 'function') api.onHueBridgeRulesStatus(status => show(status, enabledNow, readyNow));
+    void read();
+  }
 })();
+
+// One line for the Hue Bridge status under the switch. Pure, for tests.
+function describeHueBridgeStatus(status, enabled, hueReady, runOn) {
+  if (!enabled) return hueReady ? '' : 'Set up a Hue Bridge in Settings › Smart lights to use this.';
+  if (!runOn) return 'Run light rules is off, so the bridge holds no Lights Out rules.';
+  if (!status) return 'On. The bridge is brought in line when you save a rule.';
+  if (status.removedOnly) return status.success ? 'Lights Out rules are off the Hue Bridge.' : (status.message || 'The Hue Bridge did not confirm the removal.');
+  const parts = [];
+  if (status.success) parts.push(`${status.onBridge} light rule${status.onBridge === 1 ? '' : 's'} on the Hue Bridge, confirmed by the bridge.`);
+  else parts.push(status.message || 'The Hue Bridge did not confirm the rules.');
+  if (Array.isArray(status.skipped) && status.skipped.length) {
+    parts.push(`On this PC only: ${status.skipped.slice(0, 3).map(item => `${item.label} (${item.reason})`).join('; ')}${status.skipped.length > 3 ? ` and ${status.skipped.length - 3} more` : ''}.`);
+  }
+  if (status.timeZoneWarning) parts.push(status.timeZoneWarning);
+  return parts.join(' ');
+}
+if (typeof module === 'object' && module && module.exports) module.exports = { ...module.exports, describeHueBridgeStatus };

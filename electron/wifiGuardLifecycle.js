@@ -1,7 +1,7 @@
 'use strict';
 
 const RECOVERY_SCHEMA = 'lights-out.wifi-guard-recovery/v1';
-const RECOVERY_PROVIDERS = new Set(['adapter', 'tplink', 'asus', 'netgear', 'webhook']);
+const RECOVERY_PROVIDERS = new Set(['adapter', 'tplink', 'asus', 'netgear', 'hitron', 'webhook']);
 const GUID = /^\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}?$/i;
 
 // Durable record of a timer-owned Wi-Fi block, so a crash, forced quit or power
@@ -60,8 +60,14 @@ function createLifecycle({ block, unblock, onStatus = () => {}, blockingAllowed 
     else persist(() => journal.record({ provider: owned.config?.provider, adapterId: owned.config?.adapterId || null, retainedByChoice: retained.has(owned) }));
   };
   const report = (session, result, blocked) => {
+    // A block counts as blocked only when the provider confirmed it. A router
+    // that accepted a block it could not show for every device, or a webhook
+    // that did not say so, reports blocked: null and unconfirmed: true.
+    const unconfirmed = result.success === true && blocked === true && result.confirmed === false;
     if (session === current || result.success !== true) onStatus({
-      blocked: result.success ? blocked : null,
+      blocked: result.success ? (unconfirmed ? null : blocked) : null,
+      unconfirmed,
+      note: typeof result.note === 'string' ? result.note : null,
       success: result.success === true,
       recoveryRequired: (pending.size > 0 || retained.size > 0) && !result.success,
       provider: session.config?.provider,

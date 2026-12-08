@@ -613,6 +613,26 @@ async function hueApi(bridgeIp, username, method, subpath, body, timeoutMs = 500
   return hueRequest(bridgeIp, method, `/api/${safeUser}${subpath}`, body, timeoutMs, { credential: String(username).trim() });
 }
 
+// One call to the configured Hue Bridge's own API, for Hue Bridge rules
+// (hueBridgeRules.js): the same HTTPS pinning and private-address rules as
+// every other Hue call. -> { ok, status, data }. Throws { code } when Hue is
+// not set up or the bridge cannot be reached.
+async function hueBridgeCall(method, subpath, body) {
+  if (config.provider !== 'hue' || !config.hueBridgeIp || !config.hueUsername) {
+    throw Object.assign(new Error('Hue is not set up'), { code: 'HUE_NOT_SET_UP' });
+  }
+  if (!['GET', 'POST', 'PUT', 'DELETE'].includes(method) || typeof subpath !== 'string' || !/^\/[A-Za-z0-9/_-]*$/.test(subpath)) {
+    throw Object.assign(new Error('Invalid Hue call'), { code: 'INVALID_INPUT' });
+  }
+  const r = await hueApi(config.hueBridgeIp, config.hueUsername, method, subpath, body === undefined ? null : body, 8000);
+  return { ok: r.ok, status: r.status, data: r.data };
+}
+
+function hueBridgeIdentity() {
+  return config.provider === 'hue' && config.hueBridgeIp && config.hueUsername
+    ? { bridgeIp: config.hueBridgeIp, username: String(config.hueUsername).trim() } : null;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Hue Bridge Discovery & Registration
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1892,6 +1912,8 @@ module.exports = {
   discoverWizLights: options => wizLights.discoverAll(options),
 
   // Hue functions
+  hueBridgeCall,
+  hueBridgeIdentity,
   findHueBridge,
   discoverHueBridgeLocal,
   registerHueBridge,

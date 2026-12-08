@@ -146,15 +146,15 @@ windowReady.then(async mainWindow => {
     assert(loaded.api === 'object', 'preload bridge missing');
     assert(loaded.start, 'start button missing');
     assert(loaded.cards === 6, 'expected 6 rendered cards, got ' + loaded.cards);
-    assert(loaded.readyCards === 4, 'expected 4 ready scene cards, got ' + loaded.readyCards);
-    assert(loaded.laterCards === 2, 'expected 2 Not available yet rows, got ' + loaded.laterCards);
+    assert(loaded.readyCards === 5, 'expected 5 ready scene cards, got ' + loaded.readyCards);
+    assert(loaded.laterCards === 1, 'expected 1 Not available yet row, got ' + loaded.laterCards);
     assert(!loaded.running, 'timer auto-started');
   });
 
   await check('catalogue crosses renderer-preload-IPC-main boundary', async () => {
     const catalogue = await evaluate('window.electronAPI.getNightModesCatalogue()');
     assert(Array.isArray(catalogue) && catalogue.length === 6, 'catalogue IPC failed');
-    assert(catalogue.filter(mode => mode.status === 'ready').length === 4, 'ready-mode count changed');
+    assert(catalogue.filter(mode => mode.status === 'ready').length === 5, 'ready-mode count changed');
   });
 
   await check('Quick Sleep arms through real DOM without auto-start', async () => {
@@ -234,7 +234,7 @@ windowReady.then(async mainWindow => {
     await armMode('quick-sleep');
     const unavailable = await evaluate(\`(async () => {
       document.querySelector('[data-ns-tab="modes"]').click();
-      document.querySelector('.nm-card[data-mode-id="quiet-house"]').click();
+      document.querySelector('.nm-card[data-mode-id="school-night"]').click();
       await new Promise(resolve => setTimeout(resolve, 50));
       return {
         armed: state.armedNightMode,
@@ -244,7 +244,7 @@ windowReady.then(async mainWindow => {
     })()\`);
     assert(unavailable.armed === null, 'prior ready mode stayed armed');
     assert(unavailable.disabled === true, 'unavailable action is enabled');
-    assert(unavailable.status.includes('Whole house'), 'honest reason missing');
+    assert(unavailable.status.includes('Wi-Fi timers'), 'honest reason missing');
   });
 
   await cancelEverything();

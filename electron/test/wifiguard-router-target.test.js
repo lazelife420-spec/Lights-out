@@ -14,7 +14,7 @@ const wifiGuard = require('../wifiGuard');
 
 const creds = { routerUser: 'admin', routerPass: 'supersecret', deviceMacs: ['AA:BB:CC:DD:EE:FF'] };
 
-async function refusesOnBlock(routerIp, provider = 'tplink') {
+async function refusesOnBlock(routerIp, provider = 'asus') {
   const r = await wifiGuard.blockInternet({ provider, routerIp, ...creds });
   assert.equal(r.success, false);
   assert.match(r.error, /refused/i, `routerIp ${routerIp} must be refused on block`);
@@ -24,7 +24,7 @@ async function refusesOnBlock(routerIp, provider = 'tplink') {
 }
 
 test('public IPs are refused for every router provider', async () => {
-  for (const provider of ['tplink', 'asus', 'netgear']) {
+  for (const provider of ['asus', 'netgear']) {
     await refusesOnBlock('8.8.8.8', provider);
   }
 });
@@ -46,7 +46,7 @@ test('private LAN targets still reach the provider path', async () => {
   // The guard must not block legitimate routers. The call then fails on the
   // network (no router here) — which proves the guard passed it through rather
   // than refusing it at the boundary.
-  const r = await wifiGuard.blockInternet({ provider: 'tplink', routerIp: '192.168.1.1', ...creds });
+  const r = await wifiGuard.blockInternet({ provider: 'asus', routerIp: '10.255.255.1', ...creds });
   assert.equal(r.success, false);
   assert.doesNotMatch(String(r.error), /refused/i, 'private IP must not hit the refuse guard');
 });

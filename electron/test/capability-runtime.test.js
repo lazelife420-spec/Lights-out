@@ -29,7 +29,7 @@ async function withServer(statusCode, callback) {
 test('WiFi Guard webhook reports real configured success and HTTP failure', async () => {
   await withServer(204, async url => {
     const result = await wifiGuard.blockInternet({ provider: 'webhook', webhookUrl: url, deviceMacs: [] });
-    assert.deepEqual(result, { success: true, provider: 'webhook' });
+    assert.deepEqual(result, { success: true, provider: 'webhook', confirmed: false }, 'a webhook that does not say "blocked" is accepted, never confirmed');
   });
   await withServer(500, async url => {
     const result = await wifiGuard.blockInternet({ provider: 'webhook', webhookUrl: url, deviceMacs: [] });
