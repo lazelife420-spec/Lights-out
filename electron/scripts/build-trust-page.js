@@ -9,7 +9,7 @@ const out = path.join(root, 'docs', 'trust.html');
 const title = 'What Lights Out does to your network and power | Proof Foundry';
 const desc = 'Every connection Lights Out can make and every power action it can take, checked against the source. No account, no telemetry.';
 const check = process.argv.includes('--check');
-const md = fs.readFileSync(src, 'utf8').split('\n');
+const md = fs.readFileSync(src, 'utf8').split(/\r?\n/);
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
 let html = []; let i = 0;
@@ -65,7 +65,7 @@ const page = `<!DOCTYPE html>
 </html>
 `;
 if (check) {
-  if (fs.readFileSync(out, 'utf8') !== page) { console.error('docs/trust.html is out of date: run node electron/scripts/build-trust-page.js'); process.exit(1); }
+  if (fs.readFileSync(out, 'utf8').replace(/\r\n/g, '\n') !== page) { console.error('docs/trust.html is out of date: run node electron/scripts/build-trust-page.js'); process.exit(1); }
   console.log('docs/trust.html matches docs/TRUST.md');
 } else {
   fs.writeFileSync(out, page);
