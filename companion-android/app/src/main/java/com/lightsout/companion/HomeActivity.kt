@@ -110,7 +110,7 @@ class HomeActivity : AppCompatActivity() {
     private fun createBundledWebView(): WebView {
         pageReady = false
         val view = WebView(this)
-        view.setBackgroundColor(0xff0d0e14.toInt())
+        view.setBackgroundColor(0xff05070a.toInt())
         ViewCompat.setOnApplyWindowInsetsListener(view) { target, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             target.setPadding(bars.left, bars.top, bars.right, bars.bottom)

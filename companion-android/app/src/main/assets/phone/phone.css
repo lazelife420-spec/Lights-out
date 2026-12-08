@@ -668,3 +668,410 @@ footer {
   font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap;
 }
 .analog-time[hidden] { display: none; }
+
+/* ==========================================================================
+   Phone UI (v11.8): the desktop app's look, ported from its computed styles
+   (electron v11.7.0, midnight theme): the night cockpit background and the
+   lamp beam, the header wordmark, the Timer hero (bezel, inner ring, scale
+   ticks, the logo's broken O, aura and badge), glass cards with the teal
+   edge, violet chips and the violet Start button, and the sidebar's active
+   tile for the tab bar. The Timer tab is one screen: hero, lengths, one
+   thumb-reach button. Sized for a 360x780 dp phone with gesture navigation;
+   the WebView is already inset by the native system bars, so nothing here
+   adds a second bottom inset. Motion stops under Remove animations.
+   ========================================================================== */
+:root {
+  --bg: #05070a; /* desktop body; HomeActivity paints the same behind the WebView */
+  --bg-elev: rgba(11, 16, 23, 0.68);
+  --bg-raised: rgba(9, 13, 19, 0.86);
+  --line: #1a2430;
+  --line-strong: rgba(170, 196, 224, 0.16);
+  --text: #eef5f6;
+  --muted: #a3b1be;
+  --faint: #87949f;
+  --label: #aab7c3;
+  --accent: #9b93d6;
+  --accent-hi: #c9c3f5;
+  --accent-ink: #14101f;
+  --teal: #00d1b2;
+  --neon: #00ffd1;
+  --cyan: #64fff0;
+  --amber: #f5b83d;
+  --hero-tint: 155, 147, 214;
+  --font-ui: Bahnschrift, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --glass:
+    radial-gradient(120% 90% at 0% 0%, rgba(100, 255, 240, 0.075), rgba(100, 255, 240, 0.024) 34%, transparent 62%) padding-box,
+    linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008) 38%, rgba(0, 0, 0, 0.14)) padding-box,
+    linear-gradient(rgba(11, 16, 23, 0.68), rgba(11, 16, 23, 0.68)) padding-box,
+    linear-gradient(138deg, rgba(100, 255, 240, 0.5) 0%, rgba(100, 255, 240, 0.16) 12%, rgba(170, 196, 224, 0.1) 30%, rgba(170, 196, 224, 0.06) 64%, rgba(170, 196, 224, 0.12) 100%) border-box;
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.055) inset, 0 1px 0 rgba(0, 0, 0, 0.55), 0 34px 70px -36px #000, 0 14px 30px -20px rgba(0, 0, 0, 0.85);
+  --chip-bg: linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01) 55%, rgba(0, 0, 0, 0.12)), rgba(9, 13, 19, 0.86);
+  --chip-shadow: 0 1px 0 rgba(255, 255, 255, 0.055) inset, 0 1px 0 rgba(0, 0, 0, 0.6), 0 8px 16px -12px rgba(0, 0, 0, 0.95);
+  --well-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.3), 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ease: cubic-bezier(.22, .8, .24, 1);
+}
+html, body { font-family: var(--font-ui); }
+body {
+  background:
+    radial-gradient(70% 60% at 6% 0%, rgba(0, 255, 209, 0.1), transparent 64%),
+    radial-gradient(60% 55% at 100% 8%, rgba(70, 96, 170, 0.15), transparent 70%),
+    radial-gradient(55% 40% at 28% 96%, rgba(0, 255, 209, 0.043), transparent 72%),
+    linear-gradient(170deg, #0a0f18 0%, #070a11 46%, #04060a 100%),
+    var(--bg);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+/* The desktop's lamp beam (.night-beam), from the lens of the wordmark lamp. */
+.stars {
+  z-index: 0;
+  background:
+    conic-gradient(from 124deg at 62px 32px, transparent 0deg, rgba(0, 255, 209, 0.06) 7deg, rgba(100, 255, 240, 0.19) 15deg, rgba(100, 255, 240, 0.24) 19deg, rgba(0, 255, 209, 0.13) 25deg, rgba(0, 255, 209, 0.04) 33deg, transparent 40deg),
+    conic-gradient(from 104deg at 62px 32px, transparent 0deg, rgba(100, 255, 240, 0.03) 12deg, rgba(100, 255, 240, 0.055) 34deg, rgba(100, 255, 240, 0.03) 58deg, transparent 72deg);
+  -webkit-mask-image: radial-gradient(circle at 62px 32px, #000 0%, rgba(0, 0, 0, 0.82) 22%, rgba(0, 0, 0, 0.4) 52%, rgba(0, 0, 0, 0.12) 78%, transparent 100%);
+          mask-image: radial-gradient(circle at 62px 32px, #000 0%, rgba(0, 0, 0, 0.82) 22%, rgba(0, 0, 0, 0.4) 52%, rgba(0, 0, 0, 0.12) 78%, transparent 100%);
+  filter: brightness(1.35) saturate(1.1);
+}
+/* Grain and vignette (.night-env::after). */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.12 0 0 0 -0.04'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(140% 110% at 30% 28%, transparent 48%, rgba(0, 0, 0, 0.62) 100%);
+}
+main { z-index: 1; padding-top: 0; padding-inline: 18px; }
+
+/* ---- Header: the desktop wordmark --------------------------------------- */
+.topbar {
+  position: sticky; top: 0; z-index: 8;
+  margin: 0 -18px 0; padding: 4px 14px 4px 18px;
+  flex-wrap: nowrap;
+  background: linear-gradient(rgba(6, 9, 14, 0.9) 55%, rgba(6, 9, 14, 0));
+}
+.brand { min-height: 52px; padding: 0; display: flex; align-items: center; }
+.brand-wordmark { position: relative; display: block; width: 200px; height: 41.7px; }
+.brand-wordmark > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; display: block; }
+.brand-wordmark svg.wm-static { filter: drop-shadow(0 0 1px rgba(0, 255, 209, 0.45)) drop-shadow(0 0 10px rgba(0, 255, 209, 0.34)); }
+.brand-wordmark::after {
+  content: ""; position: absolute; top: -29px; left: -3px; width: 100px; height: 100px; pointer-events: none;
+  border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(100, 255, 240, 0.62) 0%, rgba(0, 255, 209, 0.22) 18%, rgba(0, 255, 209, 0.06) 38%, transparent 64%);
+}
+.brand-wordmark .wm-o-live, .brand-wordmark .wm-o-halo {
+  fill: none; stroke: var(--neon);
+  stroke-dasharray: 33.1 5.1 28 3.8 16.6 22.3; stroke-dashoffset: 6.4;
+}
+.brand-wordmark .wm-o-live { stroke-width: 6; }
+.brand-wordmark .wm-o-halo { stroke-width: 11; stroke-opacity: 0.18; }
+.brand-star { display: none; }
+.scope-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 11px; font-size: 0.6875rem; font-weight: 600; letter-spacing: .12em;
+  color: var(--label); background: var(--chip-bg); border: 1px solid var(--line-strong);
+  box-shadow: var(--chip-shadow);
+}
+.scope-pill::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 6px var(--neon); }
+
+/* ---- Page titles (ns-hero-label / ns-hero-title) ------------------------ */
+.hero { margin: 10px 2px 18px; }
+.hero .eyebrow, .card-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--label);
+}
+.hero .eyebrow::before, .card-eyebrow::before {
+  content: ""; flex: none; width: 22px; height: 1.5px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(100, 255, 240, 0.95), rgba(0, 255, 209, 0));
+  box-shadow: 0 0 9px rgba(0, 255, 209, 0.75);
+}
+.hero .eyebrow { margin-bottom: 8px; }
+.hero-title, .home-view h1 { font-size: 2rem; font-weight: 300; letter-spacing: -0.01em; line-height: 1.1; margin-bottom: 8px; color: #f4f9fa; text-shadow: 0 0 34px rgba(100, 255, 240, 0.12); }
+.truth { font-size: 0.875rem; line-height: 1.5; color: var(--muted); max-width: 36ch; }
+
+.home-view:not([hidden]) { animation: lo-in .34s var(--ease) both; }
+@keyframes lo-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- Timer: one screen ------------------------------------------------- */
+#view-timer:not([hidden]) { display: flex; flex-direction: column; }
+#view-timer .hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); margin: 0; }
+#view-timer .timer-panel,
+#view-timer #setup { display: contents; }
+#view-timer .dial { order: 1; }
+#view-timer .presets { order: 2; }
+#view-timer .duration-label { order: 3; }
+#view-timer .duration-row { order: 4; }
+#view-timer .one-tap-card { order: 5; }
+#view-timer #start { order: 6; }
+#view-timer #active { order: 7; }
+#view-timer #finished { order: 8; }
+#view-timer .scope { order: 9; }
+#view-timer .alert-card { order: 10; }
+#view-timer .clock-choice { order: 11; }
+#view-timer .pc-card { order: 12; }
+#view-timer .lights-strip { order: 13; }
+
+/* The desktop hero ring (.ring-container + hero.css), in proportion:
+   306px on the desktop, 272px here. */
+.dial.ring-container {
+  position: relative; z-index: 1;
+  width: min(76vw, 272px);
+  margin: 26px auto 34px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 26% 14%, rgba(100, 255, 240, 0.15), transparent 40%),
+    repeating-conic-gradient(rgba(255, 255, 255, 0.075) 0deg 0.55deg, rgba(0, 0, 0, 0.32) 0.85deg 1.7deg, rgba(255, 255, 255, 0.075) 2deg),
+    conic-gradient(from 205deg, #10161e, #1f2834 9%, #0c1016 23%, #18202a 40%, #0a0d12 57%, #1a222d 75%, #0d1117 90%, #10161e);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.14), inset 0 -2px 4px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(0, 0, 0, 0.75), 0 0 0 2px rgba(255, 255, 255, 0.03), 0 3px 0 rgba(0, 0, 0, 0.6),
+    0 64px 96px -42px #000, 0 0 110px -28px rgba(0, 255, 209, 0.26);
+  transition: width .4s var(--ease), margin .4s var(--ease);
+}
+body:is([data-state="running"], [data-state="paused"], [data-state="finished"]) .dial.ring-container { width: min(84vw, 300px); margin: 34px auto 38px; }
+.dial.ring-container::before {
+  content: ""; position: absolute; inset: 3.5%; z-index: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 27% 16%, rgba(100, 255, 240, 0.18), rgba(100, 255, 240, 0.04) 18%, transparent 32%),
+    radial-gradient(circle closest-side, transparent 0, transparent 75.8%, rgba(0, 0, 0, 0.92) 76.4%, rgba(1, 2, 4, 0.97) 78%, rgba(4, 6, 9, 0.96) 85.6%, rgba(255, 255, 255, 0.18) 86.8%, rgba(255, 255, 255, 0.04) 88.4%, transparent 89.6%, transparent 97.6%, rgba(255, 255, 255, 0.12) 98.6%, rgba(0, 0, 0, 0.55) 99.4%, rgba(0, 0, 0, 0.7) 100%),
+    conic-gradient(from 205deg, #0e131a, #1c242f 9%, #0b0f15 23%, #161d27 40%, #090c11 57%, #18202a 75%, #0c1016 90%, #0e131a);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.7), inset 10px 12px 20px -14px rgba(100, 255, 240, 0.26);
+}
+.dial.ring-container::after { content: none; }
+.hero-aura {
+  position: absolute; inset: -9%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(var(--hero-tint), 0) 52%, rgba(var(--hero-tint), 0.55) 63%, rgba(var(--hero-tint), 0) 74%);
+  filter: blur(10px); opacity: .38;
+  animation: lo-aura 6s ease-in-out infinite;
+}
+@keyframes lo-aura { 50% { opacity: .46; transform: scale(1.01); } }
+.dial.ring-container svg.timer-ring {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
+  border-radius: 50%;
+  transform: rotate(-90deg) scale(.84);
+  box-shadow: 0 0 54px -16px rgba(0, 255, 209, 0.16), inset 0 0 40px -24px rgba(0, 255, 209, 0.16);
+}
+.timer-ring circle { fill: none; }
+.ring-bg { stroke: rgba(0, 0, 0, 0.6); stroke-width: 5.5; }
+.ring-ticks { stroke: rgba(214, 228, 240, 0.22); stroke-width: 3.4; stroke-dasharray: 0.4 7.9776; stroke-dashoffset: 0.2; }
+.ring-ticks-major { stroke: rgba(232, 242, 250, 0.7); stroke-width: 6.4; stroke-dasharray: 1.15 124.51; stroke-dashoffset: 0.575; }
+.ring-segments { stroke: rgba(0, 255, 209, 0.12); stroke-width: 1; stroke-dasharray: 187 29 158 22 94 76; stroke-dashoffset: 36; transition: opacity .42s; }
+.ring-o { stroke: rgba(100, 255, 240, 0.16); stroke-width: 0.8; stroke-dasharray: 199.5 30.9 168.5 23.5 100.3 80.49; stroke-dashoffset: 38.4; opacity: 0; transition: opacity .42s; }
+.timer-ring #arc.ring-progress {
+  stroke: rgb(46, 230, 201); stroke-width: 3.6; stroke-linecap: round;
+  stroke-dasharray: 100; filter: none; opacity: 0;
+  transition: stroke-dashoffset .3s var(--ease), stroke .42s, opacity .42s;
+}
+body:is([data-state="running"], [data-state="paused"]) .timer-ring #arc.ring-progress { opacity: 1; }
+body:is([data-state="running"], [data-state="paused"]) .ring-o { opacity: 1; }
+body:is([data-state="running"], [data-state="paused"]) .ring-segments { opacity: 0; }
+body[data-state="paused"] .timer-ring #arc.ring-progress { stroke: var(--amber); }
+.hero-badge {
+  position: absolute; z-index: 4; left: 50%; top: 17.5%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  padding: 3px 10px 3px 8px; border-radius: 999px;
+  border: 1px solid rgba(var(--hero-tint), 0.35); background: rgba(var(--hero-tint), 0.08);
+  color: rgba(var(--hero-tint), 0.95);
+  font-size: 0.65625rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+.hero-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--hero-tint)); box-shadow: 0 0 6px rgb(var(--hero-tint)); }
+body[data-state="running"] .hero-badge { --hero-tint: 46, 230, 201; }
+body[data-state="paused"] .hero-badge { --hero-tint: 245, 184, 61; }
+.dial .dial-inner { z-index: 2; padding: 9% 13% 0; gap: 0; }
+.dial-phase {
+  margin: 0 0 6px; font-size: 0.625rem; font-weight: 600; letter-spacing: .18em; line-height: 1.3; white-space: nowrap;
+  text-transform: uppercase; text-wrap: balance; color: var(--faint);
+}
+#time {
+  font-size: min(2.875rem, 13vw); font-weight: 300; letter-spacing: 0.01em; line-height: 1;
+  color: #dbe5eb; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 22px rgba(100, 255, 240, 0.16);
+}
+body:is([data-state="running"], [data-state="paused"]) #time { font-size: min(3.25rem, 14.5vw); }
+.end-label { margin-top: 10px; font-size: 0.8125rem; letter-spacing: .04em; color: var(--muted); line-height: 1.3; }
+.dial .analog { z-index: 3; }
+
+/* ---- Lengths: the desktop action-chip row ------------------------------- */
+.presets {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
+  padding: 2px; margin: 0 0 12px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--line);
+  box-shadow: var(--well-shadow);
+}
+.presets button {
+  min-height: 44px; border: 0; border-radius: 999px; background: none;
+  color: #a9b6c2; font-size: 0.875rem; font-weight: 500; letter-spacing: .03em;
+}
+.presets button.selected { background: rgba(155, 147, 214, 0.16); color: var(--text); box-shadow: inset 0 0 0 1px rgba(155, 147, 214, 0.55); }
+
+/* Custom length: round stepper buttons and a dark value well. */
+#view-timer .duration-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); margin: 0; }
+.duration-row { justify-content: center; align-items: center; gap: 10px; margin: 0 0 22px; }
+.duration-row button {
+  width: 46px; min-width: 46px; min-height: 46px; border-radius: 50%;
+  background: var(--chip-bg); border: 1px solid var(--line-strong); box-shadow: var(--chip-shadow);
+  color: var(--text); font-size: 1.25rem; font-weight: 400;
+}
+.duration-row input {
+  flex: 0 0 5rem; width: 5rem; min-height: 46px; border-radius: 12px;
+  background: rgba(3, 5, 8, 0.62); border: 1px solid var(--line-strong); box-shadow: var(--well-shadow);
+  font-size: 1.375rem; font-weight: 300; color: var(--text); font-variant-numeric: tabular-nums;
+}
+
+/* ---- The one big button: the desktop Start button (.ns-play-btn) --------- */
+.one-tap-card { margin: 0; }
+.one-tap-btn {
+  min-height: 74px; padding: 12px 18px 12px 12px; gap: 14px;
+  border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--accent-ink);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(#b1abdf 0%, #9b93d6 52%, #857eb8 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(20, 16, 31, 0.22),
+    0 0 0 1px rgba(0, 0, 0, 0.5), 0 18px 40px -16px rgba(155, 147, 214, 0.85), 0 0 60px -20px rgba(155, 147, 214, 0.55);
+  transition: transform .14s var(--ease), filter .14s;
+}
+.one-tap-btn:active { transform: scale(.98); filter: brightness(1.06); }
+.one-tap-moon { width: 48px; height: 48px; box-shadow: 0 0 18px rgba(0, 209, 178, 0.35), inset 0 0 0 1px rgba(100, 255, 240, 0.18); }
+.one-tap-text strong { font-size: 1.125rem; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+.one-tap-text span { font-size: 0.8125rem; font-weight: 500; color: rgba(20, 16, 31, 0.72); letter-spacing: .01em; }
+.one-tap-scope { margin: 12px 8px 0; text-align: center; font-size: 0.75rem; line-height: 1.45; color: var(--faint); }
+
+/* Reminder only: a quiet text button under the main one. */
+#setup #start {
+  width: auto; align-self: center; margin: 6px auto 0;
+  min-height: 48px; padding: 10px 18px;
+  background: none; box-shadow: none; border: 0; border-radius: 12px;
+  color: var(--accent-hi); font-size: 0.9375rem; font-weight: 600; letter-spacing: .03em;
+}
+#setup #start:active { background: rgba(155, 147, 214, 0.12); }
+#setup #start .start-min { color: var(--muted); font-weight: 500; opacity: 1; }
+
+/* ---- Buttons ------------------------------------------------------------ */
+.primary, .secondary, .btn-secondary, .cancel, .chip, .clock-choice button, .duration-row button, .presets button {
+  transition: transform .12s var(--ease), background-color .2s, filter .12s;
+}
+.primary:active, .secondary:active, .btn-secondary:active, .cancel:active, .chip:active, .duration-row button:active { transform: scale(.96); }
+.primary {
+  min-height: 50px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--accent-ink); font-weight: 600; letter-spacing: .06em;
+  background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 48%), linear-gradient(#b1abdf 0%, #9b93d6 52%, #857eb8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(20, 16, 31, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 18px 40px -16px rgba(155, 147, 214, 0.85);
+}
+.secondary, .btn-secondary {
+  min-height: 48px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--chip-bg); box-shadow: var(--chip-shadow); color: var(--text); font-weight: 500;
+}
+.active-buttons { gap: 10px; }
+.active-buttons .primary { flex: 1.6; min-height: 52px; }
+.active-buttons .secondary { flex: 1; min-height: 52px; border-radius: 14px; }
+.cancel { border: 0; background: none; color: var(--muted); margin-top: 6px; }
+.finish-copy { font-size: 1.25rem; font-weight: 300; color: var(--cyan); text-shadow: 0 0 22px rgba(100, 255, 240, 0.25); }
+#view-timer .scope { margin: 14px 0 0; text-align: center; font-size: 0.75rem; color: var(--faint); }
+body[data-state="idle"] #view-timer .scope { display: none; }
+
+/* ---- Glass cards (.ns-hero-card / .readiness-strip) ---------------------- */
+.control-card, .item, .r-card, .up-card, .rule-card, .lamp, .lights-strip, .first-light-card, .pc-card {
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+.control-card { padding: 16px 18px; margin: 12px 0; }
+.control-card h2, .item h2 { font-size: 1.125rem; font-weight: 400; color: #f4f9fa; }
+.state-pill, .badge { background: var(--chip-bg); border: 1px solid var(--line-strong); color: var(--muted); font-weight: 600; }
+.state-pill.on, .badge.ok { background: rgba(0, 209, 178, 0.1); border-color: rgba(0, 209, 178, 0.35); color: var(--cyan); }
+
+/* Face choice: the desktop clock-face pill. */
+.clock-choice {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; align-items: center;
+  margin: 32px auto 6px; padding: 3px; width: 100%;
+  border-radius: 22px; background: linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01) 55%, rgba(0, 0, 0, 0.12)), rgba(6, 9, 13, 0.78);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.055) inset, 0 16px 30px -18px rgba(0, 0, 0, 0.95);
+}
+.clock-choice button { min-height: 44px; padding: 6px 4px; border: 0; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; letter-spacing: .04em; color: var(--muted); }
+.clock-choice button.selected { background: linear-gradient(rgba(155, 147, 214, 0.32), rgba(155, 147, 214, 0.14)); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(155, 147, 214, 0.45); }
+.clock-choice .studio-link { grid-column: 1 / -1; color: var(--accent-hi); }
+
+/* Alerts may be late: the desktop's amber Test Mode banner style. */
+.alert-card {
+  margin: 18px 0 0; padding: 14px 16px; border-radius: 18px;
+  border: 1px solid rgba(245, 184, 61, 0.55);
+  background: linear-gradient(rgba(245, 184, 61, 0.1), rgba(245, 184, 61, 0.04)), rgba(11, 16, 23, 0.8);
+  box-shadow: 0 0 24px -8px rgba(245, 184, 61, 0.35);
+}
+.alert-card .card-head { margin-bottom: 4px; }
+.alert-card .card-eyebrow { color: var(--amber); }
+.alert-card .card-eyebrow::before { background: linear-gradient(90deg, var(--amber), transparent); box-shadow: 0 0 9px rgba(245, 184, 61, 0.75); }
+.alert-card .muted { color: #e3d6bd; font-size: 0.8125rem; line-height: 1.45; margin: 0; }
+.alert-card .permission-actions { margin-top: 10px; gap: 8px; }
+.alert-card .permission-actions button { min-height: 44px; padding: 10px 14px; font-size: 0.875rem; border-radius: 999px; background: rgba(245, 184, 61, 0.12); border-color: rgba(245, 184, 61, 0.5); color: #ffd98a; box-shadow: none; }
+
+/* PC row. */
+.pc-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pc-card .card-head { flex: 1 1 100%; margin-bottom: 0; }
+.pc-card .pc-body { flex: 1 1 150px; min-width: 0; }
+.pc-card .pc-body strong { font-size: 1rem; font-weight: 400; color: #f4f9fa; }
+.pc-card .pc-body .muted { font-size: 0.8125rem; margin: 0; line-height: 1.45; }
+.pc-card #pc { flex: 1 0 auto; width: auto; margin: 0; padding: 10px 18px; min-height: 46px; white-space: nowrap; border-radius: 999px; }
+
+/* Quick lights: desktop chips; no dead buttons before a light is saved. */
+.chip { border-radius: 999px; border: 1px solid var(--line-strong); color: #c3ced8; background: var(--chip-bg); box-shadow: var(--chip-shadow); font-weight: 500; letter-spacing: .04em; }
+.chip.link { color: var(--accent-hi); }
+.lights-strip:has(#strip-warm:disabled) #strip-warm,
+.lights-strip:has(#strip-warm:disabled) #strip-off { display: none; }
+.lights-strip:has(#strip-warm:disabled) .card-head .muted::after { content: " · set up to use"; }
+
+/* ---- Other tabs --------------------------------------------------------- */
+.phone-room-controls:has(#light-on:disabled) { display: none; }
+.lamp { padding: 16px; }
+.lamp .dot { width: 12px; height: 12px; box-shadow: 0 0 0 4px rgba(232, 185, 111, 0.12), 0 0 14px rgba(232, 185, 111, 0.5); }
+.empty-copy { padding: 20px 18px; border: 1px dashed var(--line-strong); border-radius: 18px; text-align: center; color: var(--muted); background: rgba(6, 9, 13, 0.5); }
+.outcome:empty { min-height: 0; margin: 0; }
+
+details > summary { list-style: none; position: relative; padding-right: 32px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after {
+  content: ""; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px;
+  border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint);
+  transform: translateY(-70%) rotate(45deg); transition: transform .2s var(--ease);
+}
+details[open] > summary::after { transform: translateY(-30%) rotate(-135deg); }
+details[open] > summary + * { animation: lo-in .26s var(--ease) both; }
+
+.control-card input:not([type=checkbox]):not([type=radio]):not([type=range]),
+.control-card textarea,
+.control-card select { background: rgba(3, 5, 8, 0.62); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--well-shadow); transition: border-color .15s, box-shadow .15s; }
+.control-card input:focus, .control-card textarea:focus, .control-card select:focus { border-color: rgba(100, 255, 240, 0.5); box-shadow: var(--well-shadow), 0 0 0 3px rgba(0, 209, 178, 0.15); outline: none; }
+.step { border-left-color: var(--line-strong); }
+.step::before { background: rgba(9, 13, 19, 0.9); border-color: var(--line-strong); color: var(--cyan); }
+.check input[type=checkbox], .check input[type=radio] { accent-color: var(--accent); }
+
+.month-header h2 { font-size: 1.125rem; font-weight: 400; }
+.month-header button, .week-head button { color: var(--cyan); }
+.day { border-radius: 10px; transition: background-color .15s; }
+.day:active { background: rgba(155, 147, 214, 0.16); }
+.day.today { border-color: rgba(155, 147, 214, 0.55); background: rgba(155, 147, 214, 0.16); color: #fff; font-weight: 600; }
+.cal-toggle { padding: 2px; gap: 2px; border-radius: 999px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--line); box-shadow: var(--well-shadow); width: max-content; }
+.cal-toggle button { border: 0; min-height: 40px; border-radius: 999px; }
+.cal-toggle button.selected { background: rgba(155, 147, 214, 0.16); border: 0; color: var(--text); box-shadow: inset 0 0 0 1px rgba(155, 147, 214, 0.55); }
+.up-card .tag, .r-card .r-next { color: var(--cyan); }
+.fl-next { color: var(--amber); }
+
+.phone-event { border-radius: 16px; background: rgba(0, 209, 178, 0.08); border-color: rgba(0, 209, 178, 0.3); color: #b9f5ea; }
+.error { border-radius: 16px; }
+footer { justify-content: center; gap: 12px; margin-top: 30px; opacity: .6; font-size: 0.6875rem; }
+
+@media (max-height: 740px) {
+  .dial.ring-container { width: min(64vw, 232px); margin: 16px auto 24px; }
+  .one-tap-btn { min-height: 66px; }
+}
+@media (max-width: 340px) {
+  main { padding-inline: 14px; }
+  .topbar { margin-inline: -14px; padding-inline: 14px 10px; }
+  .brand-wordmark { width: 168px; height: 35px; }
+  .one-tap-text strong { font-size: 1rem; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-view:not([hidden]), details[open] > summary + *, .hero-aura { animation: none; }
+  .dial.ring-container { transition: none; }
+}
