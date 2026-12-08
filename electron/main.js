@@ -105,6 +105,8 @@ function sealProofTimeline() {
   }
 }
 const idleDetection = require('./idleDetection');
+const stillHere = require('./stillHere');
+const weeklyRecap = require('./weeklyRecap');
 const bedtimeReminder = require('./bedtimeReminder');
 const overrideTax = require('./overrideTax');
 const autopilot = require('./autopilot');
@@ -1309,6 +1311,7 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
     : Number.isFinite(graceSetting) ? Math.min(60, Math.max(0, graceSetting)) : 2;
   timerState.origin = typeof options.origin === 'string' ? options.origin : 'this-pc';
   timerState.snoozesUsed = 0;
+  timerState.stillHereUsed = false;
   timerState.routineOccurrenceKey = options.routineOccurrenceKey || null;
   timerState.profileId = identity.profileId;
   timerState.profileName = identity.profileName;
@@ -1431,12 +1434,38 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
       }).catch(() => {});
     }
 
+    // "Still here?" pause (opt-in, once per run): you are using the PC as the
+    // countdown enters its last minute, so pause instead of ending under you.
+    if (maybeStillHerePause(previousRemaining)) return;
+
     if (timerState.remainingSeconds <= 0) {
       completeTimer();
     }
   }, 1000);
 
   return { success: true, state: { ...timerState } };
+}
+
+function maybeStillHerePause(previousRemaining) {
+  if (timerState.stillHereUsed || timerState.remainingSeconds > stillHere.WINDOW_SECONDS) return false;
+  const app = settingsStore.getSection('app') || {};
+  if (app.stillHerePause !== true) return false;
+  const decide = {
+    enabled: true, running: timerState.running, paused: timerState.paused, action: timerState.action,
+    remainingSeconds: timerState.remainingSeconds, previousRemaining, alreadyUsed: timerState.stillHereUsed
+  };
+  // Cheap checks first; read the OS idle time only when everything else agrees.
+  if (!stillHere.shouldPause({ ...decide, idleSeconds: 0 })) return false;
+  const idleSeconds = idleDetection.getIdleSecondsSync();
+  if (idleSeconds === null || !stillHere.shouldPause({ ...decide, idleSeconds })) return false;
+  timerState.stillHereUsed = true;
+  const result = pauseTimer();
+  if (!result.success) return false;
+  if (activeReceiptId) runReceipts.updateRunReceipt(activeReceiptId, { stillHerePaused: true, notes: stillHere.RECEIPT_NOTE });
+  const message = stillHere.pauseMessage({ dryRun: timerState.dryRun });
+  emitTimerUpdate('still-here', { message, idleSeconds });
+  try { showNativeNotification('Still here?', message); } catch { /* best effort */ }
+  return true;
 }
 
 function pauseTimer() {
@@ -3419,12 +3448,54 @@ ipcMain.handle('get-streaks', async () => {
 ipcMain.handle('get-achievements-catalog', async () => {
   try { return streaks.getAchievementCatalog(); } catch { return []; }
 });
+// The Routine report plus the weekly recap (missed runs, light schedules,
+// snoozes, Still here? pauses), from receipts and the routine ledger.
+function buildWeeklyReport(receipts) {
+  let entries = [];
+  try { entries = routineLedger.list(); } catch { /* recap still counts receipts */ }
+  return streaks.getWeeklyReport({
+    receipts,
+    recap: win => weeklyRecap.summarize({ receipts, entries, ...win }),
+    recapLines: weeklyRecap.recapLines
+  });
+}
+
+// Opt-in (app.weeklyRecapNotify): one native notification a week, Sunday
+// from 10:00, with the week's headline. Checked with the bedtime reminder's
+// half-hourly cadence; never in QA or installer-verification launches.
+let weeklyRecapInterval = null;
+function localDayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function startWeeklyRecapChecks() {
+  if (weeklyRecapInterval) clearInterval(weeklyRecapInterval);
+  weeklyRecapInterval = setInterval(() => checkWeeklyRecapNotification(), 30 * 60 * 1000);
+  setTimeout(() => checkWeeklyRecapNotification(), 60 * 1000);
+}
+function checkWeeklyRecapNotification(now = new Date()) {
+  try {
+    if (QA_POWER_LOCK || INSTALLER_QA_MODE) return;
+    const appSettings = settingsStore.getSection('app') || {};
+    const today = localDayKey(now);
+    if (!weeklyRecap.notificationDue({ enabled: appSettings.weeklyRecapNotify === true, now, today,
+      lastSentDay: appSettings.weeklyRecapLastSent || null })) return;
+    let receipts = [];
+    try { receipts = runReceipts.getAllReceiptsForExport(); } catch { /* counts what it can */ }
+    const report = buildWeeklyReport(receipts);
+    if (!report) return;
+    settingsStore.updateSection('app', { weeklyRecapLastSent: today });
+    showNativeNotification('Your week in Lights Out', weeklyRecap.headline(report, report.recap));
+  } catch (error) {
+    writeStartupLog('Weekly recap notification failed', { message: error && error.message });
+  }
+}
+
 ipcMain.handle('get-weekly-report', async () => {
   // Receipts let the report acknowledge Test Mode runs that never count.
   try {
     let receipts = [];
     try { receipts = runReceipts.getAllReceiptsForExport(); } catch { /* report still works without them */ }
-    return streaks.getWeeklyReport({ receipts });
+    return buildWeeklyReport(receipts);
   } catch { return null; }
 });
 ipcMain.handle('get-sleep-score', async () => {
@@ -5210,6 +5281,9 @@ app.whenReady().then(async () => {
     }
   });
 
+  // Weekly recap notification (opt-in): checked every 30 minutes.
+  startWeeklyRecapChecks();
+
   // Bedtime Reminder: gentle nudge 15 min before bedtime.
   bedtimeReminder.startReminder({
     minutesBefore: appSettings.bedtimeReminderEnabled === false ? 0 : (appSettings.bedtimeReminderMinutes || 15),
@@ -5383,5 +5457,6 @@ app.on('before-quit', (event) => {
   globalShortcut.unregisterAll();
   stopRemoteControl();
   idleDetection.stopMonitoring();
+  if (weeklyRecapInterval) { clearInterval(weeklyRecapInterval); weeklyRecapInterval = null; }
   bedtimeReminder.stopReminder();
 });

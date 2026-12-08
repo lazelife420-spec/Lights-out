@@ -151,6 +151,8 @@
       "native/WindowsSuspend.cs",
       "ambientVisuals.js",
       "idleDetection.js",
+      "stillHere.js",
+      "weeklyRecap.js",
       "bedtimeReminder.js",
       "overrideTax.js",
       "autopilot.js",

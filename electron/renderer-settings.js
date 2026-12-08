@@ -322,6 +322,8 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   setAction(state.action);
   // Restore persisted toggle states for new features.
   if (els.chkIdleDetect) els.chkIdleDetect.checked = !!app.idleDetectionEnabled;
+  if (els.chkStillHere) els.chkStillHere.checked = app.stillHerePause === true;
+  if (els.chkWeeklyRecap) els.chkWeeklyRecap.checked = app.weeklyRecapNotify === true;
   if (els.chkBedtimeReminder) els.chkBedtimeReminder.checked = app.bedtimeReminderEnabled !== false;
   // #chk-calendar-autostart is not an app-section field: it mirrors
   // calendar.autoStartFromEvents, synced with Schedule's #cal-auto-start by
@@ -1017,6 +1019,12 @@ function setupCustomizeHandlers() {
     api.setIdleThreshold?.(els.chkIdleDetect.checked ? 300 : 0);
     // Persist only the changed key; saveAppSettings deep-merges on the main side.
     api.saveAppSettings?.({ app: { idleDetectionEnabled: els.chkIdleDetect.checked } });
+  });
+  els.chkStillHere?.addEventListener('change', () => {
+    api.saveAppSettings?.({ app: { stillHerePause: els.chkStillHere.checked } });
+  });
+  els.chkWeeklyRecap?.addEventListener('change', () => {
+    api.saveAppSettings?.({ app: { weeklyRecapNotify: els.chkWeeklyRecap.checked } });
   });
   els.chkBedtimeReminder?.addEventListener('change', () => {
     api.setBedtimeReminder?.(els.chkBedtimeReminder.checked ? 15 : 0);
