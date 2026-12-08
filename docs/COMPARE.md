@@ -22,7 +22,7 @@ Be clear-eyed about these before you choose:
 ## Where Lights Out is different
 
 - **The PC is part of the evening.** The countdown ends in Sleep, Shut down or no action, after the lights and Wi-Fi steps, with Cancel available until Windows is asked.
-- **Nothing goes on the kids' devices.** Wi-Fi Guard asks your router, from the PC, to pause chosen devices by their hardware address, the same way router parental controls work. Phones, tablets and consoles need no app and no account. (Monitoring apps such as Qustodio work through an app on each child's device.)
+- **Nothing goes on the kids' devices.** Wi-Fi Guard asks your router, from the PC, to pause chosen devices by their hardware address, the same way router parental controls work. Phones, tablets and consoles need no app and no account. Most routers already have Wi-Fi timers, but they sit behind the router's admin page. With Lights Out, the router is connected once in setup, and after that pausing a device or setting its off-times is a tap in the app. (Monitoring apps such as Qustodio work through an app on each child's device.)
 - **It keeps a record.** Each night gets a signed record of what ran: lights confirmed off (or not, and which try), Wi-Fi blocked and given back, PC action requested. You can check the signature yourself with `ssh-keygen`.
 - **It checks before it says done.** Wi-Fi shows "blocked" only when the router confirms it. Lights get a second try if one does not confirm.
 - **No account, no subscription.** Nothing is sent to a Lights Out server, because there is none. See [What it does to your network and power](trust.html).
