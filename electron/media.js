@@ -290,6 +290,7 @@ function executePS(command, timeoutMs = PS_TIMEOUT_MS, extraEnv = null) {
 }
 
 module.exports = {
+  executePS,
   detectMediaSessions,
   pauseAllMedia,
   pauseAppByName,

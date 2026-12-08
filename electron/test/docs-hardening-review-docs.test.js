@@ -132,7 +132,7 @@ test('POWER_ACTION_TRUTH splits the tick and pre-dispatch missed paths', () => {
   }
   // The lights go off only after the stale check, just before dispatch; a
   // missed completion restores them instead.
-  const off = complete.indexOf('await switchRunLightsOff()');
+  const off = complete.indexOf('await lightsOffSecondTry.lightsOffWithSecondTry(() => switchRunLightsOff()');
   assert.ok(off > stale && off < complete.indexOf('await executePowerAction('), 'lights off after the stale check, before dispatch');
   assert.match(complete.slice(stale, off), /restoreRunLights\('missed'\)/);
 });

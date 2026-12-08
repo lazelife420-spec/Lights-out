@@ -83,7 +83,7 @@ function journalEvents(event) {
   const at = iso(event.at);
   if (!at) return [];
   const out = { at, kind: event.kind };
-  if (event.kind === 'lights.off') { out.confirmed = event.confirmed === true; out.code = clip(event.code, 40); out.source = clip(event.source, 20); }
+  if (event.kind === 'lights.off') { out.confirmed = event.confirmed === true; out.code = clip(event.code, 40); out.source = clip(event.source, 20); if (event.attempts === 2) out.attempts = 2; }
   if (event.kind.startsWith('wifi.')) out.provider = clip(event.provider, 30);
   return [out];
 }

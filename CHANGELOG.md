@@ -9,10 +9,33 @@
   starts as a one-date rule; switch Repeat to make it weekly or monthly. Wi-Fi
   timers now show on the calendar too (green outline chips). A past day can't
   get new items, and Add Wi-Fi timer waits until Wi-Fi Guard is set up.
+- Android phone app: redesigned to look like the desktop app, ported from
+  its own styles. The top bar carries the desktop wordmark (the lamp,
+  LIGHTS and the broken O) with the lamp's teal beam across the page, over
+  the desktop's night background. The Timer tab is one screen, sized for a
+  360×780 dp phone with gesture navigation, led by the desktop Timer hero:
+  the knurled bezel, inner ring, scale ticks, the logo's broken O, the aura
+  and a badge, with the teal arc while a reminder runs. Under it: the
+  lengths as the desktop's chip row, a round − / + stepper, then one big
+  violet **Put the house to bed** button (the desktop Start button's look);
+  **Start reminder** sits under it as a quiet text button. Cards use the
+  desktop's glass with the teal edge and teal-dash labels, and the bottom bar
+  marks the current tab with the desktop sidebar's active tile. Quick lights
+  and the Lights tab hide light controls until a light is saved instead of
+  showing disabled buttons. Motion turns off with Android's Remove
+  animations setting. No change to what any button does.
 - The Android launcher icon is now the same mark as the Windows app icon
   (the lamp over the teal broken O on the night badge), rendered from the
   same master by electron/scripts/make-android-icons.js, with a one-colour
   layer for Android 13+ themed icons.
+- Lights: **second try at lights off.** When the final light-off of a real
+  run does not confirm every light (a lost Wi-Fi or Zigbee command), Lights
+  Out sends the same off once more before the power request. A timeout is
+  never tried again, and there is never a third try, so the power request
+  waits at most one more bounded light-off. The run receipt and the nightly
+  proof say "confirmed on the second try" or "not confirmed after a second
+  try". Other smart-home apps' users often report a routine that "leaves one
+  lamp on"; see /mnt/project-files/research/COMPETITORS_2026-12.md.
 - Live logo. The tray icon is now the Lights Out ring drawn live: the full
   teal ring when idle, and while a timer runs a bright arc for the time left,
   amber in Test Mode and rose for a REAL action. Pause splits the notch into
@@ -23,6 +46,14 @@
   fails. The tray menu gains **Put the house to bed**, which runs your first
   whole-house Mode on the same path as the home button and says in a
   notification what happened (Test Mode included).
+- Wi-Fi Guard: a device with a **private Wi-Fi address** (a made-up MAC that
+  the phone or PC may change) is marked in Settings › Wi-Fi Guard and under
+  Wi-Fi timers › By device. Nothing is installed on the device: the block runs
+  on the router, from the PC. A private address that stays the same blocks
+  fine; only a changing one lets the device rejoin as new. The mark says how to
+  add the new entry or set the address to stay the same (iPhone, Android,
+  Windows). Warning only; nothing is blocked because of it. See
+  docs/WIFI_GUARD_ROUTERS.md.
 - The header wordmark is a button. It opens a quick menu: **Put the house to
   bed** (or Set up a whole-house Mode), Custom timer and Proof when idle;
   Pause or Resume and Cancel session while a timer runs; and a status line
@@ -31,6 +62,15 @@
   Home/End and Esc work. While a timer runs, a soft glow breathes behind the
   O (opacity only; still under reduced motion and when the window is not in
   front). Works in Midnight and Dawn.
+- Wind-down: **Turn the PC volume down slowly** (Settings › Wind-down, off
+  by default). Through the dim phase the master volume steps down to 30% of
+  where it was, at most once every 30 seconds, and only ever down. Turning
+  it up by hand stops the fade. Cancel (or a missed or blocked run) puts the
+  starting volume back, only while it is still the one Lights Out set. Sleep,
+  Hibernate, Shut down and Restart put it back just before the power request
+  so the PC does not wake up quiet; Lock and No PC action keep it low. Test
+  Mode and QA launches never touch the volume. Windows Core Audio through
+  PowerShell (volumeFade.js); not yet tried on real speakers.
 - Android: the live Timer notification's status-bar icon is the Lights Out
   ring, emptying in eight steps as the run passes, with pause bars when
   paused.

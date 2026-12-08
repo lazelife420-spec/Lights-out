@@ -1,4 +1,4 @@
-/* global api, loGlyph, schClockFromHHMM, renderRoutineOutcomes */
+/* global api, loGlyph, schClockFromHHMM, renderRoutineOutcomes, PrivateWifiAddress */
 // Wi-Fi timers on the Schedule page (docs/WIFI_TIMERS_V1.md): block chosen
 // devices for a window, then give Wi-Fi back.
 //
@@ -302,6 +302,11 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
         info.append(el('div', 'lr-card-name', row.name || row.mac.toUpperCase()));
       }
       if (row.name) info.append(el('div', 'wt-device-mac', row.mac.toUpperCase()));
+      if (typeof PrivateWifiAddress !== 'undefined' && PrivateWifiAddress.isPrivate(row.mac)) {
+        const warn = el('details', 'wt-device-private');
+        warn.append(el('summary', '', `${PrivateWifiAddress.SHORT}: check it stays the same`), el('p', '', PrivateWifiAddress.WHY), el('p', '', PrivateWifiAddress.FIX));
+        info.append(warn);
+      }
       const times = row.timers.filter(t => t.enabled !== false);
       info.append(el('div', 'lr-card-what', times.length
         ? times.map(t => `${M.whenText(t)}, ${M.spanText(t, clock)}`).join(' · ')
