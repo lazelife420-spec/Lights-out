@@ -94,7 +94,9 @@ async function main() {
     await send('Runtime.enable');
     await send('Input.setIgnoreInputEvents', { ignore: true });
     await send('Emulation.setDeviceMetricsOverride', { width: 1180, height: 820, deviceScaleFactor: 1, mobile: false });
-    await until(() => evaluate(`typeof api !== 'undefined' && state.settingsLoaded === true`), 'Settings did not load');
+    // Settings can load while the page is still parsing; Clock Studio wires its
+    // buttons on DOMContentLoaded, so wait for the whole page before driving it.
+    await until(() => evaluate(`typeof api !== 'undefined' && state.settingsLoaded === true && document.readyState === 'complete'`), 'Settings did not load', 60000);
 
     // 1. Load: the old file gets a face in memory, derived from its clock keys.
     const face = await evaluate('state.clockStudioFace');
