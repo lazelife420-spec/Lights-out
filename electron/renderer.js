@@ -564,6 +564,7 @@ const els = {
   chkPauseMediaDim: document.getElementById('chk-pausemedia-dim'),
   chkBusyGuard: document.getElementById('chk-busy-guard'),
   selBusyGuardMax: document.getElementById('sel-busy-guard-max'),
+  chkFadeVolumeDim: document.getElementById('chk-fadevolume-dim'),
   chkLockoutDim: document.getElementById('chk-lockout-dim'),
   chkClockMode: document.getElementById('chk-clock-mode'),
   ambientCanvas: document.getElementById('ambient-canvas'),

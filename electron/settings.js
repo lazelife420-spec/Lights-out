@@ -421,6 +421,7 @@ const DEFAULTS = {
     // Busy guard (busyGuard.js): wait while a download or heavy job runs. Off by default.
     busyGuard: false,
     busyGuardMaxMinutes: 60,
+    fadeVolumeOnDim: false,
     lockoutOnDim: false,
     // Clock Mode: show current time when idle instead of countdown input.
     clockMode: true,
