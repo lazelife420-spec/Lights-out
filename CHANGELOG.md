@@ -83,6 +83,13 @@
   [docs/release/OWNER_HARDWARE_CHECK_11.7.0.md](docs/release/OWNER_HARDWARE_CHECK_11.7.0.md).
   `docs/ROADMAP.md` and `docs/ANDROID_STANDALONE_ROADMAP.md` are refreshed.
 
+- Whole-house Modes now count in the nightly proof: a Mode whose light scene
+  turns the lights off (the built-in Off scene, or a saved scene with every
+  light off) records `lights.off` (source `house-mode`) in tonight's proof,
+  confirmed only when the lights confirmed. Before this, a Mode turned the
+  real lights off but the proof still said no lights went off. Found on the
+  owner's real WiZ bulb during the v11.7.0 hardware check.
+
 - Production pass audit of the release candidate
   ([docs/audit/PRODUCTION_PASS_AUDIT_11.7.0.md](docs/audit/PRODUCTION_PASS_AUDIT_11.7.0.md)):
   no Critical or High findings. `npm test` now runs only `test/**/*.test.js`,

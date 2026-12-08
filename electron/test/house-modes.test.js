@@ -118,3 +118,21 @@ test('renderer-house-modes.js loads after renderer.js, which declares api', () =
   assert.ok(at('renderer.js') >= 0 && at('renderer-house-modes.js') >= 0);
   assert.ok(at('renderer-house-modes.js') > at('renderer.js'), 'renderer-house-modes.js must load after renderer.js');
 });
+
+test('a Mode that turns the lights off is recorded in the nightly proof', () => {
+  assert.equal(H.sceneTurnsLightsOff({ kind: 'builtin', id: 'off' }), true);
+  for (const id of ['night', 'dim', 'bright']) assert.equal(H.sceneTurnsLightsOff({ kind: 'builtin', id }), false);
+  const saved = [
+    { id: 'all-dark', lights: [{ light: '192.168.0.2', on: false }, { light: '192.168.0.3', on: false }] },
+    { id: 'one-lamp', lights: [{ light: '192.168.0.2', on: false }, { light: '192.168.0.3', on: true, level: 10 }] }
+  ];
+  assert.equal(H.sceneTurnsLightsOff({ kind: 'saved', id: 'all-dark' }, saved), true);
+  assert.equal(H.sceneTurnsLightsOff({ kind: 'saved', id: 'one-lamp' }, saved), false);
+  assert.equal(H.sceneTurnsLightsOff({ kind: 'saved', id: 'missing' }, saved), false);
+  assert.equal(H.sceneTurnsLightsOff(null), false);
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  const handler = main.slice(main.indexOf("ipcMain.handle('start-house-mode'"), main.indexOf('// Override Tax IPC.'));
+  assert.match(handler, /houseModes\.sceneTurnsLightsOff\(plan\.lights\.ref, savedLightScenes\(\)\)/);
+  assert.match(handler, /recordProofEvent\(\{ kind: 'lights\.off', source: 'house-mode', confirmed/);
+  assert.match(handler, /!ctx\.qaLaunch && houseModes\.sceneTurnsLightsOff/);
+});
