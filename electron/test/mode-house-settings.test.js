@@ -34,8 +34,18 @@ const READY_WIFI = { enabled: true, provider: 'netgear', deviceMacs: ['AA:BB:CC:
 function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provider: 'wiz' }, qa = false, blockSites = { success: true, sites: 40 } } = {}) {
   const sections = { wifiGuard: JSON.parse(JSON.stringify(wifi)), app, contentBlocker: {} };
   const calls = { scenes: [], sites: 0, saves: [], sent: [] };
+  // A fixed evening clock (21:30 local) for `new Date()` inside main.js code, so
+  // School Night's "Wi-Fi off until 07:00" is a real 9.5 h window whatever time
+  // the tests run. With the real clock this failed before 07:00 (window too
+  // short) and from 07:00 to 15:00 (more than 16 hours away).
+  const evening = new Date(2026, 0, 14, 21, 30, 0).getTime();
+  class FixedDate extends Date {
+    constructor(...args) { if (args.length) super(...args); else super(evening); }
+    static now() { return evening; }
+  }
   const sandbox = {
     console,
+    Date: FixedDate,
     nightModes: require('../nightModes'),
     houseModes: require('../houseModes'),
     wifiTimers: require('../wifiTimers'),
