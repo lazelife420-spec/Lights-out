@@ -97,6 +97,15 @@ own. If Pro ever gates the store, it gates Publish only (docs/PRICING.md, PR 62)
   is plain and drawn with `textContent`. Fonts come from a fixed list of
   names, never files. Drawing uses `createElementNS` and `setAttribute` only,
   and nothing is parsed as markup (a unit test enforces this).
+- **Fonts are names, not files.** The 14 fonts are fonts that ship with
+  Windows, each with a generic fallback (serif, sans-serif, monospace). A
+  share never carries a font file, so on Android, a Mac or a PC without that
+  font, a face falls back and its text can look different from the maker's
+  screen. Layout, colours, pictures and live data are the same everywhere.
+- **Self-contained.** No field outside plain text (names, text layers) can
+  hold a web address, and text is drawn as words, never followed. Installing
+  or showing a share never fetches anything (a unit test checks every
+  built-in item and a hostile share).
 - **Pictures** are embedded PNG, JPEG or WebP data whose magic bytes must
   match the type. Each is at most 64 KB, with at most 4 per face. Main
   re-encodes every picture through Electron's `nativeImage`, which drops

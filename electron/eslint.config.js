@@ -89,7 +89,7 @@ module.exports = [
   // false positive of this split-file architecture, not dead code — check the
   // sibling file for a call site before "cleaning up" one of these warnings.
   {
-    files: ['renderer.js', 'renderer-signature.js', 'calendarRecurrence.js', 'renderer-utils.js', 'renderer-profiles.js', 'renderer-calendar.js', 'renderer-receipts.js', 'renderer-family-remote.js', 'renderer-ritual-focus.js', 'renderer-settings.js', 'renderer-clock-studio.js', 'renderer-store.js', 'renderer-light-looks.js', 'renderer-lastlight-alarm.js', 'renderer-onboarding-updater.js', 'renderer-night-modes.js', 'renderer-handoff.js', 'renderer-light-experience.js', 'renderer-lights.js', 'renderer-light-rules.js', 'renderer-wifi-timers.js', 'renderer-proof-timeline.js', 'renderer-house-modes.js', 'renderer-one-tap.js', 'renderer-after-video.js', 'ambientVisuals.js', 'lastLight.js', 'widget.js'],
+    files: ['renderer.js', 'renderer-signature.js', 'calendarRecurrence.js', 'renderer-utils.js', 'renderer-profiles.js', 'renderer-calendar.js', 'renderer-receipts.js', 'renderer-family-remote.js', 'renderer-ritual-focus.js', 'renderer-settings.js', 'renderer-clock-studio.js', 'renderer-store.js', 'renderer-light-looks.js', 'renderer-lastlight-alarm.js', 'renderer-onboarding-updater.js', 'renderer-night-modes.js', 'renderer-handoff.js', 'renderer-light-experience.js', 'renderer-lights.js', 'renderer-light-rules.js', 'renderer-wifi-timers.js', 'renderer-proof-timeline.js', 'renderer-house-modes.js', 'renderer-one-tap.js', 'renderer-after-video.js', 'ambientVisuals.js', 'lastLight.js', 'widget.js', 'renderer-logo.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'script',
