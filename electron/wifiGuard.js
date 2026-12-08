@@ -341,7 +341,7 @@ async function scanDevices() {
 // reserved for LAN router endpoints (which commonly ship self-signed certs) and
 // is NOT applied to user-supplied webhook URLs, where a forged cert would let a
 // MITM capture router credentials.
-function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = false, method = 'POST', acceptRedirect = false } = {}) {
+function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = false, method = 'POST', acceptRedirect = false, lenient = false } = {}) {
   return new Promise((resolve, reject) => {
     let urlObj;
     try { urlObj = new URL(url); } catch { reject(new Error('Invalid URL')); return; }
@@ -372,7 +372,12 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
         ...safeExtra,
         'Content-Length': Buffer.byteLength(data)
       },
-      rejectUnauthorized: !allowSelfSigned
+      rejectUnauthorized: !allowSelfSigned,
+      // Hitron's GoAhead server ends header lines with a bare LF and drops
+      // kept-alive connections: parse leniently and open a fresh connection
+      // per request. Only router drivers ask for this, and router targets are
+      // already limited to private addresses.
+      ...(lenient ? { insecureHTTPParser: true, agent: false } : {})
     };
     let settled = false;
     const done = (err, value) => {

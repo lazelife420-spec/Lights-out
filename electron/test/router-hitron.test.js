@@ -238,3 +238,20 @@ test('Wi-Fi Guard sends Hitron credentials only to a private router address', as
   const probe = await wifiGuard.probeRouter({ provider: 'netgear', routerIp: '192.168.0.1' });
   assert.match(probe.error, /Hitron/);
 });
+
+test('a GoAhead reply with bare-LF header lines and a dropped connection still reads (Hitron only)', async () => {
+  const net = require('node:net');
+  const server = net.createServer(socket => {
+    socket.once('data', () => {
+      socket.end('HTTP/1.0 200 OK\nServer: GoAhead-Webs\nContent-Type: text/html\nSet-Cookie: userid=u42; path=/\n\n{"errCode":"998","errMsg":"App feature is not enabled!"}');
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/1/Device/Users/Login`;
+  try {
+    await assert.rejects(post(url, 'x=1', {}), 'the strict parser is still the default');
+    const reply = await post(url, 'x=1', {}, { lenient: true });
+    assert.match(reply.body, /998/);
+    assert.equal(reply.cookieHeader, 'userid=u42');
+  } finally { server.close(); }
+});

@@ -511,7 +511,10 @@ function findHitronPages(text) {
   return [...new Set(pages)].sort((a, b) => Number(/filter|secur|parent|firewall/i.test(b)) - Number(/filter|secur|parent|firewall/i.test(a)));
 }
 
-function createHitron({ post }) {
+function createHitron({ post: rawPost }) {
+  // Every Hitron request: lenient header parsing, no kept-alive connection
+  // (GoAhead), and redirects handed back rather than followed.
+  const post = (url, body, headers, options = {}) => rawPost(url, body, headers, { ...options, lenient: true });
   const get = (url, headers) => post(url, '', headers, { method: 'GET', acceptRedirect: true });
 
   async function loginApp(base, user, pass) {
@@ -546,7 +549,10 @@ function createHitron({ post }) {
     if (!cookieValue(attempt.cookie, 'userid') && /log(ged)?\s*(in|on)|another|forcelogoff|already/i.test(attempt.reply.body)) {
       try { attempt = await tryLogin(1); } catch { return null; }
     }
-    if (!cookieValue(attempt.cookie, 'userid')) return 'denied';
+    // Builds differ in the session cookie's name (userid on most). Any new
+    // cookie counts only if index.htm then opens instead of going to login.
+    const newCookie = cookieValue(attempt.cookie, 'userid') || mergeCookies(attempt.reply.cookieHeader).split(';').some(part => part.trim() && !part.trim().startsWith('preSession='));
+    if (!newCookie || /login\.htm/i.test(attempt.reply.location || '')) return 'denied';
     const session = { api: 'web', base, cookie: attempt.cookie, csrf: '', endpoints: { read: null, write: null, devices: null, logout: null } };
     // Discover the Device Filter page names from the admin's own pages.
     const texts = [];

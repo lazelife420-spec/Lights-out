@@ -11,6 +11,9 @@
   app API where it is on. New **Check router** button signs in and reads,
   changes nothing. Wi-Fi timers and Modes accept Hitron. See
   docs/WIFI_GUARD_ROUTERS.md.
+- Hitron: reads the gateway's GoAhead replies (bare-LF header lines, no
+  kept-alive), found on the owner's CGNM-2250. Only Hitron requests parse
+  leniently.
 - Fix: the calendar sign-in box no longer stops the app window from
   loading (the import choices looked for the panel's Check button and found
   the sign-in button inside the new box). Night Modes proof now expects
