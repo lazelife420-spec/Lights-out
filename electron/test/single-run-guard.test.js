@@ -162,6 +162,7 @@ function startSandbox({ timerState = baseTimerState(), ritualActive = false, rit
     resolveTimerProfileIdentity: () => ({ profileId: null, profileName: null }),
     profiles: { getById: () => null },
     resolveNightModeStart: () => ({ nightModeId: null, nightModeTitle: null, nightModeVersion: null }),
+    afterModeStart: () => {},
     startDecision: { resolveStartDecision: () => ({ useRitualGateway: false }) },
     beginValidatedCountdown: options => { calls.begin.push(options); return { success: true, state: { dryRun: options.dryRun } }; }
   };

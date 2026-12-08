@@ -22,6 +22,25 @@ offline. The Android app moves to 11.7.0 as well.
   Wi-Fi back at the end. **By device** lists each device with its off-times;
   give it a name ("Sam's tablet") or add an off-time for just that device.
 
+- **Quiet House and School Night Modes are ready.** Quiet House sets night
+  lights, turns the house's Wi-Fi Guard devices off until 07:00, then sleeps
+  the PC after 30 minutes. School Night adds the guided wind-down and blocks
+  distracting websites for the run, then shuts down; its Wi-Fi block lives on
+  the router and ends by itself at 07:00, even with the PC off.
+- **Routers that confirm.** Wi-Fi Guard says "blocked" only when the router
+  confirms it. New: **Hitron gateways** (Shaw, Rogers and other ISPs), using
+  the gateway's own Device Filter without touching rules you made. Netgear
+  and ASUS are rebuilt on their real local APIs and read back every change.
+  **Check router** signs in and reads, changing nothing. TP-Link has no
+  local API that can confirm a block, so use a webhook there.
+- **Hue Bridge rules** (off by default). **Also on the Hue Bridge** keeps
+  simple weekly and one-time light rules on the bridge itself, so Hue lights
+  go out on time with the PC off.
+- **Calendar sign-in.** **Sign in with Google** and **Sign in with
+  Microsoft** read your own calendar and stay signed in. It switches on once
+  the app IDs are registered (docs/CALENDAR_SIGN_IN_SETUP.md); iCal links
+  work meanwhile.
+
 ## Proof you can check yourself
 
 - **Nightly proof.** The Proof page keeps one signed receipt per night: timer
@@ -51,8 +70,10 @@ offline. The Android app moves to 11.7.0 as well.
 - **Secure pairing.** The phone no longer carries the PC's master pairing
   secret. It gets its own derived key and answers a challenge to log in;
   short codes are single use and last 10 minutes. A paired phone moves to the
-  new key the next time it opens the control page. An old pairing link shows
-  an "update or re-pair" notice.
+  new key the next time it opens the control page. An old pairing link or an
+  older Android app still works, but it sends the old secret once more, so
+  Phone Companion settings on the PC then ask you to update or re-pair that
+  phone.
 - **Android: Timer on the lock screen.** A running Timer shows in full on the
   lock screen with Pause/Resume, +5 min and Cancel, on a silent channel.
 - **Android: Clock Studio.** Design the Timer clock on the phone, save up to
@@ -64,16 +85,15 @@ offline. The Android app moves to 11.7.0 as well.
   **Save changes**, and asks before discarding edits.
 - First-run setup, the Timer page and wording polished; sentence case
   throughout.
-- Calendar setup says honestly what Google API keys and Outlook tokens can do,
-  and points to iCal links instead.
 - Autopilot keeps its start on the wall clock across sleep and time zone
   changes. Electron 43.9.1 with security fixes; `npm audit` is clean.
+- Update downloads no longer fail on a slow disk: only waiting on the
+  network counts toward the stall limit.
 
 ## Known limits
 
-- Wi-Fi Guard and Wi-Fi timers have not been proven on a real router. The
-  TP-Link, ASUS and Netgear drivers are written from public docs; webhook is
-  the safest choice for now.
+- Hitron support was built against a real CGNM-2250 gateway. Netgear and ASUS are built on their documented local APIs but not yet
+  tried on a real router. TP-Link: use a webhook.
 - Sleep and Hibernate results depend on Windows and the PC's firmware.
 - The Android app is a debug-signed build until production signing is done.
 

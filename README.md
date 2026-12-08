@@ -48,7 +48,11 @@ cancel.
 ### Free. Local. No account.
 
 - **No account.** Nothing to sign up for.
-- **No subscription.** The whole app is free.
+- **No subscription.** Everything in v11.7.0 is free. After it, whole-house
+  Modes, the nightly proof timeline, Wi-Fi off-times by device and sunset light
+  rules become Lights Out Pro, a one-time $19 key, for new users; if you use
+  v11.7.0 before Pro opens, you keep them with a free founder key. The core
+  stays free for everyone ([pricing](docs/PRICING.md)).
 - **No ads. No telemetry.** Your data stays on your machine.
 - **No cloud.** Receipts and settings live in `AppData`, never a server.
 
@@ -67,6 +71,9 @@ and told that the installed copy stays on its current version. Lights Out never
 opens or runs what it downloads. No personal data. No usage analytics.
 Smart-light, calendar, webhook and Wi-Fi Guard features only reach out when you
 configure them.
+
+Every connection the app can make and every power action it can take is listed
+in [What Lights Out does to your network and power](docs/TRUST.md).
 
 ### Standalone phone app
 
@@ -174,6 +181,42 @@ system calls from the Electron main process, not as a separate app.) See
   Appearance, or under Show as in Clock Studio; your choice is remembered. Active timers always show time remaining, with a clear
   end time or paused label. Clock size, 12/24-hour format, analog styles, hand
   color, and an optional second hand remain customizable.
+- **Clock Studio** - design your own analog clock face (Settings > Appearance &
+  Sound > **Open Clock Studio**). **Use this face** switches the Timer to the
+  analog clock so the face shows, **Save changes** updates a saved face, and
+  closing with unsaved edits asks first. *(On `main`, coming in v11.7.0.)*
+- **Live Timer ring** - the ring shows the next Schedule or Autopilot start
+  within 12 hours and offers quick actions on hover or Tab. Drag the next
+  Schedule start around the ring to move it for **Tonight only** or **Every
+  time** (up to 6 hours, never into the past). Reduced motion turns the
+  animation off. *(On `main`, coming in v11.7.0.)*
+- **Whole-house Modes** - one tap sets lights, Wi-Fi Guard and the timer
+  together. **Quiet House** (night lights, the house's Wi-Fi Guard devices off
+  until 07:00, then this PC sleeps) and **School Night** (guided wind-down,
+  distracting sites blocked, the kids' Wi-Fi off until 07:00, then shut down)
+  are built in. Test Mode never changes Wi-Fi or the hosts file.
+  *(v11.7.0.)*
+- **Wi-Fi timers** (off by default, not yet qualified on a real router) - block
+  chosen devices for a window through your router or webhook and give Wi-Fi back
+  at the end, even with this PC off. **By device** lists each device's off-times
+  under a name you choose. Wi-Fi Guard says "blocked" only when the router
+  confirms it (Netgear, ASUS, Hitron, or a webhook that answers
+  `{"blocked": true}`). See [docs/WIFI_TIMERS_V1.md](docs/WIFI_TIMERS_V1.md) and
+  [docs/WIFI_GUARD_ROUTERS.md](docs/WIFI_GUARD_ROUTERS.md). *(v11.7.0.)*
+- **Nightly proof** - one signed, chained receipt per night (timer runs, lights
+  off, Wi-Fi blocked and restored, rules run or missed) that anyone can check
+  offline. It states its limits: Windows power outcomes stay unverified. See
+  [docs/NIGHTLY_PROOF_V1.md](docs/NIGHTLY_PROOF_V1.md). *(v11.7.0.)*
+- **Still here? and weekly recap** - an optional pause when you are still using
+  the PC as a run enters its last minute, and a weekly recap of nights, missed
+  runs and streak. On Android the running Timer shows on the lock screen.
+  *(v11.7.0.)*
+- **Hue Bridge rules and calendar sign-in** - **Also on the Hue Bridge** keeps
+  weekly and one-time light rules on the bridge so Hue lights go out with the PC
+  off. **Sign in with Google / Microsoft** reads your own calendar read-only once
+  the owner registers the app IDs
+  ([docs/CALENDAR_SIGN_IN_SETUP.md](docs/CALENDAR_SIGN_IN_SETUP.md)).
+  *(v11.7.0.)*
 - **Wind-down phase** - ambient visuals (fireplace, rain, starfield, aurora),
   warm color shift, and optional Night Light / media pause.
 - **Stateful settings** - everything persists to `userData\settings.json` and is
@@ -243,6 +286,11 @@ system calls from the Electron main process, not as a separate app.) See
   is back.
 - **Imminent-action warning** - a grace-period dialog with Snooze / Cancel.
 - **Crash recovery** - an interrupted countdown offers Resume / Dismiss on restart.
+- **Report a problem without being tracked** - Settings > Advanced > **Copy
+  diagnostics** copies an allow-listed plain-text summary (versions, Test Mode,
+  which features are on, how the last run ended; no addresses, keys, names or
+  paths) and nothing is sent. **Open bug form on GitHub** opens the bug report
+  form. *(On `main`, coming in v11.7.0.)*
 
 <img src="docs/release/screenshots/v10.0.2/03_winddown_ambient.png" width="520" alt="Wind-down phase with fireplace ambient visuals">
 

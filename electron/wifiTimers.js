@@ -52,7 +52,7 @@ const DAY_NAMES = Object.freeze(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const MAC = /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/;
 // Providers a Wi-Fi timer may use. Not 'adapter' (decision 2).
-const TIMER_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'webhook']);
+const TIMER_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'hitron', 'webhook']);
 const JOURNAL_SCHEMA = 'lights-out.wifi-timer-recovery/v1';
 
 function isPlainObject(value) {
@@ -225,6 +225,7 @@ function isLoopbackWebhook(config) {
 function setupProblem(wifiGuard) {
   const config = wifiGuard || {};
   if (config.provider === 'adapter') return 'Wi-Fi timers need a router or webhook in Wi-Fi Guard, not this PC\u2019s Wi-Fi adapter';
+  if (config.provider === 'tplink') return 'TP-Link routers cannot confirm a block; use the Custom webhook in Wi-Fi Guard';
   if (!TIMER_PROVIDERS.includes(config.provider)) return 'Wi-Fi Guard has no router or webhook set up';
   if (config.configured === false) return 'Wi-Fi Guard is not set up';
   return null;

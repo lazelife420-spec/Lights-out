@@ -12,7 +12,7 @@ function provider(replies) {
     const reply = replies.shift() || {};
     queueMicrotask(() => { child.stdout.write(reply.output || ''); child.emit('close', reply.code || 0, null); });
     return child;
-  } } : request === './boundedProcess' ? require('../boundedProcess') : require(request);
+  } } : request === './boundedProcess' ? require('../boundedProcess') : request === './routerDrivers' ? require('../routerDrivers') : require(request);
   m._compile(fs.readFileSync(file, 'utf8'), file); return { api: m.exports, commands };
 }
 test('adapter restoration refuses to select an arbitrary previously disabled adapter', async () => {

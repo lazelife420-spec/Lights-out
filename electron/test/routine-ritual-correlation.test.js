@@ -25,7 +25,7 @@ function runtime({ failStep = false, steps, dryRun = !failStep } = {}) {
     restoreAfterTimer: async () => ({ success: true }),
     smartLights: { resetSmartLightState() {}, getConfig: () => ({ enabled: false }), isDrivingLights: () => false },
     profiles: { getById: () => ({ id: 'profile', ritualId: 'standard' }) },
-    resolveTimerProfileIdentity: () => ({ profileId: 'profile', profileName: 'Night' }), resolveNightModeStart: () => ({}),
+    resolveTimerProfileIdentity: () => ({ profileId: 'profile', profileName: 'Night' }), resolveNightModeStart: () => ({}), afterModeStart: () => {},
     startDecision: { resolveStartDecision: () => ({ useRitualGateway: true }) },
     overrideTax: { resetSession() {}, consumeDebt: () => 0 }, clearTimerInterval() {}, emitTimerUpdate() {},
     runReceipts: { getReceiptById: id => receipts.find(r => r.id === id), createRunReceipt: state => {

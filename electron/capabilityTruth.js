@@ -93,7 +93,7 @@ function formatHostForUrl(ip) {
 
 function sanitizeWifiGuard(input = {}) {
   const value = input && typeof input === 'object' ? input : {};
-  const provider = ['adapter', 'tplink', 'asus', 'netgear', 'webhook'].includes(value.provider) ? value.provider : 'webhook';
+  const provider = ['adapter', 'tplink', 'asus', 'netgear', 'hitron', 'webhook'].includes(value.provider) ? value.provider : 'webhook';
   const deviceMacs = Array.isArray(value.deviceMacs)
     ? value.deviceMacs.filter(m => typeof m === 'string' && VALID_MAC.test(m.trim())).map(m => m.trim())
     : [];
