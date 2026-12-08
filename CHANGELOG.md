@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Wi-Fi timers (not yet qualified on a real router): a **Wi-Fi timers** section on
+  the Schedule page blocks chosen Wi-Fi Guard devices for a window, through
+  your router or webhook, and gives Wi-Fi back at the end. **Run Wi-Fi timers**
+  is off by default. A start the PC sleeps through is missed, never started
+  late; an end always happens, at the next launch or wake if it has to (a
+  block is kept if Lights Out quits or the PC shuts down in the window). A
+  timer never starts a countdown, never touches power or lights, and never
+  uses this PC's Wi-Fi adapter. A bedtime run in the window can still shut
+  the PC down, and never undoes a timer's block. See
+  [docs/WIFI_TIMERS_V1.md](docs/WIFI_TIMERS_V1.md).
 - **Clock Studio** is easier to find and safer to use. **Open Clock Studio**
   now shows in Settings → Appearance & Sound even when the Timer page uses
   the countdown ring, and **Use this face** switches it to the analog clock

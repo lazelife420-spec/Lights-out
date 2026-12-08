@@ -102,6 +102,14 @@ The important behavior is:
   after a confirmed restore; startup restores a block a crashed session left, and
   quit restores first (bounded). It is unit-tested only — never claim physical
   router/adapter qualification from it
+- Wi-Fi timers (`wifiTimers.js`, `docs/WIFI_TIMERS_V1.md`) block chosen Wi-Fi
+  Guard devices for a window through a router or webhook, never the adapter.
+  **Run Wi-Fi timers** (`wifiGuard.runTimers`) is off by default. Starts are
+  never late; ends always happen, at the next launch or wake if needed. They
+  keep their own credential-free record (`userData/wifi-timer-recovery.json`),
+  separate from the run's, so a run's power gate never waits on them; devices
+  are owned one by one. Quitting keeps a timer's block. QA launches reach only
+  a loopback webhook. Unit-tested and proven against a simulated webhook only
 - QA/proof/installer-verification launches (`LIGHTS_OUT_QA_POWER_LOCK=1` or
   `LIGHTS_OUT_INSTALLER_QA=1`) never create or delete the per-user autopilot
   watchdog task, and a disarm only deletes the task when it launches this exe
@@ -208,6 +216,10 @@ These are intentional product constraints. Do not casually remove them.
      loopback, the Lights page, scenes, a light rule firing at its real minute
      (about 2.5 minutes), a restart and a v11.5.2 settings downgrade. Never a
      real bulb.
+   - `wifi-timers-electron-proof` is required: a simulated webhook on loopback,
+     a QA refusal of a LAN webhook, a Wi-Fi timer blocking at its minute, a
+     restart inside the window, and Wi-Fi given back at its end (about 9
+     minutes). Never a real router.
    - `npm run test:packaged-local` — Packaged IPC, navigation, timer controls,
      occupied-port recovery and cleanup on loopback, with existing firewall rules
      preserved. It can run alongside an existing app instance. This is not the

@@ -197,6 +197,9 @@ function createLifecycle({ block, unblock, onStatus = () => {}, blockingAllowed 
         return { success: pending.size === 0 };
       });
     },
+    // The configs of blocks this lifecycle still owns (a run's), so a Wi-Fi
+    // timer's restore can leave the run's devices alone (wifiTimers.js).
+    heldConfigs: () => [...pending, ...retained].filter(session => session.attempted).map(session => JSON.parse(JSON.stringify(session.config || {}))),
     hasPending: () => pending.size > 0 || retained.size > 0 || Boolean(current?.queued),
     hasUnretainedPending: () => pending.size > 0 || Boolean(current?.queued)
   };

@@ -127,6 +127,14 @@ const fallbackApi = (() => {
     setRunLightRules: async () => ({ success: false, code: 'PREVIEW',
       message: 'Light rules need the Lights Out app. Nothing was changed.' }),
     onLightRuleOutcome: () => {},
+    // The static preview never touches the network.
+    getWifiTimers: async () => ({ success: false, code: 'PREVIEW', timers: [], runTimers: false, max: 16, devices: [], held: [],
+      message: 'Wi-Fi timers need the Lights Out app.' }),
+    saveWifiTimers: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Wi-Fi timers need the Lights Out app. Nothing was saved.' }),
+    setRunWifiTimers: async () => ({ success: false, code: 'PREVIEW',
+      message: 'Wi-Fi timers need the Lights Out app. Nothing was changed.' }),
+    onWifiTimerOutcome: () => {},
     onRoutineOutcome: () => {},
     // The static preview never touches lights.
     previewLightCue: async name => ({ cue: name, code: 'SKIPPED_NOT_CONFIGURED', preview: true, touched: 0, skippedOff: 0, restored: 0 }),
@@ -2252,6 +2260,7 @@ function applyMainPanelVisibility(panel) {
   }
   // Light rules re-read their list (settings only) each time Schedule opens.
   if (panel === 'sch' && typeof window === 'object' && typeof window.refreshLightRules === 'function') window.refreshLightRules();
+  if (panel === 'sch' && typeof window === 'object' && typeof window.refreshWifiTimers === 'function') window.refreshWifiTimers();
   // The Devices peer refresh runs only while Devices is the visible panel.
   // typeof-guarded: navigation sandboxes extract this without the Devices code.
   if (panel === 'devices') {
