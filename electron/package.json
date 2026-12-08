@@ -34,7 +34,9 @@
     "electron:verify-provision": "npm run electron:verify",
     "check-node": "node scripts/check-node.js",
     "preflight": "npm run check-node && npm run electron:verify",
-    "test": "node --test --test-timeout=30000"
+    "test": "node --test --test-timeout=30000",
+    "demo:capture": "node scripts/demo-capture.js",
+    "trust:build": "node scripts/build-trust-page.js"
   },
   "engines": {
     "node": ">=22.13.0"
