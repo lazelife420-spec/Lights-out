@@ -11,6 +11,22 @@
   Studio with edits you have not saved or put in use asks first (**Keep
   editing** or **Close without saving**). The colour reset buttons all read
   **Reset** and say what they reset to.
+- Android (standalone app, separate release train): **Clock Studio** comes to
+  the phone. Tap **Clock Studio** under the Timer clock to design the analog
+  clock: start from the six desktop starter faces (shown as small clock
+  previews), pick a style, numbers, size, the date, five colours, the second
+  hand's shape and motion, and night dimming, with a live preview that stays
+  in view and a preview time to check how it looks at night. Save faces to
+  **My faces** (up to 24), open one to edit and **Save changes** or rename
+  it, delete with a second tap, and **Use this face** to put it on the Timer
+  page (it switches the Timer clock to Analog if the countdown ring was
+  showing). Share a face with Android's share sheet, copy it, save or open a
+  `.lightsout-face.json` file, or paste one: it is the desktop's face format,
+  checked by the same code (`clockFaces.js` is bundled byte-for-byte), so
+  faces move between the PC and the phone both ways. Closing or pressing Back
+  with unsaved edits asks first. Faces are appearance only and stay on this
+  phone; they never touch the reminder, lights or routines.
+
 - Engineering audit follow-up (see
   [docs/audit/ENGINEERING_AUDIT_2026-12-08.md](docs/audit/ENGINEERING_AUDIT_2026-12-08.md)):
   - Autopilot keeps its start on the wall clock. It used to set one timer

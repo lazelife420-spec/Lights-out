@@ -483,6 +483,7 @@
     const requestId = newId(), timer = setTimeout(() => { transfers.delete(requestId); reject(Error('The file operation timed out. Reopen it when ready.')); }, 120000);
     transfers.set(requestId, { resolve, reject, timer }); window.phoneNative.postMessage(JSON.stringify({ action, requestId, ...data }));
   }); }
+  window.phoneTransferRequest = transfer; // Clock Studio's face files use the same reply channel.
   window.phoneTransferReply = (id, reply) => { const request = transfers.get(id); if (!request) return; transfers.delete(id); clearTimeout(request.timer); reply.ok ? request.resolve(reply.result) : request.reject(Error(reply.error || 'File operation failed.')); };
   window.phoneTransfer = RoutineTransferUI.mount($('routine-transfer-body'), {
     platform: 'android', list: () => transfer('routineFileList'), exportFile: selection => transfer('routineFileExport', { selection }),

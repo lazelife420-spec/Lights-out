@@ -95,6 +95,24 @@ hardware testing. The broader platform roadmap is in [docs/ROADMAP.md](../docs/R
   pairing credentials are not copied into device backups. WebView debugging is
   enabled only for debug builds.
 
+## Clock Studio (phone)
+
+- **Clock Studio**, under the Timer page clock, designs the analog clock the
+  Timer page shows while no reminder runs. It offers the desktop's starters,
+  styles, numbers, colours, second hand, date, size and night dimming
+  (dimming ends at 6 AM, as on the desktop).
+- Faces use the desktop face format. `assets/phone/clock-faces.js` is
+  `electron/clockFaces.js` byte-for-byte (checked by
+  `electron/test/phone-clock-studio.test.js` and `ClockFaceFilesTest`), and it
+  validates every face the page saves, reads back, opens or pastes.
+- The face in use and **My faces** live in the WebView's local storage on this
+  phone. They are not synchronized with the PC; share a face to move it.
+  Clearing app data removes them.
+- Native code only moves face text: the share sheet, the clipboard and
+  Android's open/save file pickers (8 KB limit, strict UTF-8,
+  `ClockFaceFiles.kt`). A face never reaches the timer, lights or routines.
+- Back closes Clock Studio, asking first if there are unsaved edits.
+
 ## PC connection
 
 The desktop app serves the companion over **plain HTTP on your LAN**
