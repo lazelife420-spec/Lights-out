@@ -45,6 +45,15 @@ const DAY_NAMES = Object.freeze(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'
 // time, instead of dropping a rule with a field it does not know.
 const SUN_EVENTS = Object.freeze(['sunset', 'sunrise']);
 const MAX_SUN_OFFSET = 180;
+// Slow fades (docs/LIGHT_CONTROL_V1.md v1.1): a brightness-and-warmth or
+// Turn off rule can reach its look over minutes instead of at once. Stored
+// beside the rules too, in calendar.lightRuleFade ({ [ruleId]: minutes }).
+// WiZ has no transition time, so the runner steps the lights itself.
+const FADE_MINUTES = Object.freeze([5, 10, 15, 20, 30, 45, 60]);
+const FADE_STEP_MS = 15 * 1000;
+// A light whose level moved this far from the last step was changed by hand:
+// the fade leaves it alone from then on.
+const FADE_HAND_TOLERANCE = 8;
 
 function isPlainObject(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -141,6 +150,26 @@ function validateSunMap(input, rules) {
   return out;
 }
 
+// minutes -> the clean value, or null (no fade).
+function validateFade(input) {
+  return FADE_MINUTES.includes(input) ? input : null;
+}
+
+// Only a rule that sets a level (or switches lights off) can fade: a scene
+// sets its own look at once.
+const canFade = rule => Boolean(rule && rule.change && !rule.change.scene);
+
+function validateFadeMap(input, rules) {
+  const out = {};
+  if (!isPlainObject(input)) return out;
+  const byId = new Map((rules || []).map(rule => [rule.id, rule]));
+  for (const [id, value] of Object.entries(input)) {
+    const minutes = canFade(byId.get(id)) ? validateFade(value) : null;
+    if (minutes) out[id] = minutes;
+  }
+  return out;
+}
+
 // { lat, lon, label? } -> clean, rounded to about a kilometre, or null.
 function validateLocation(input) {
   if (!isPlainObject(input) || Object.keys(input).some(key => !['lat', 'lon', 'label'].includes(key))) return null;
@@ -158,21 +187,68 @@ function validateLocation(input) {
 function splitSunForSave(input) {
   if (!Array.isArray(input)) return { ok: false, error: 'The light rules are not valid. Nothing was saved.' };
   const sun = {};
+  const fade = {};
   const plain = [];
   for (const raw of Array.from(input)) {
-    if (isPlainObject(raw) && Object.prototype.hasOwnProperty.call(raw, 'sun')) {
-      const { sun: value, ...rest } = raw;
+    if (isPlainObject(raw) && (Object.prototype.hasOwnProperty.call(raw, 'sun') || Object.prototype.hasOwnProperty.call(raw, 'fade'))) {
+      const { sun: value, fade: minutes, ...rest } = raw;
       if (value !== null && value !== undefined) {
         const clean = validateSun(value);
         if (!clean) return { ok: false, error: 'Choose sunset or sunrise and an offset of at most 3 hours. Nothing was saved.' };
         if (typeof rest.id === 'string') sun[rest.id] = clean;
+      }
+      if (minutes !== null && minutes !== undefined && minutes !== 0) {
+        const clean = validateFade(minutes);
+        if (!clean) return { ok: false, error: 'Choose a fade of 5 to 60 minutes. Nothing was saved.' };
+        if (typeof rest.id === 'string') fade[rest.id] = clean;
       }
       plain.push(rest);
     } else plain.push(raw);
   }
   const checked = checkRulesForSave(plain);
   if (!checked.ok) return checked;
-  return { ok: true, rules: checked.rules, sun: validateSunMap(sun, checked.rules) };
+  for (const id of Object.keys(fade)) {
+    if (!canFade(checked.rules.find(rule => rule.id === id))) return { ok: false, error: 'A scene changes its lights at once and cannot fade. Nothing was saved.' };
+  }
+  return { ok: true, rules: checked.rules, sun: validateSunMap(sun, checked.rules), fade: validateFadeMap(fade, checked.rules) };
+}
+
+// ── Slow fades (pure) ───────────────────────────────────────────────────────
+// The fade for one rule against the lights as listed now. Each light starts
+// from its own level (a light that is off starts at 10% when the rule may
+// switch it on; otherwise it is left out) and ends at the rule's level, or at
+// 10% and then off for Turn off. Warmth moves too when both ends are known.
+// -> { lights: [{ id, from, to, fromWhite, toWhite }], off, switchOn: [ids] }
+function planFade(rule, rows, ids) {
+  const c = rule.change;
+  const byId = new Map((Array.isArray(rows) ? rows : []).map(row => [row.id, row]));
+  const off = c.mode === 'off';
+  const lights = [];
+  const switchOn = [];
+  for (const id of ids) {
+    const row = byId.get(id);
+    if (!row || !row.reachable || !row.stateKnown || row.readOnly) continue;
+    const level = Number.isFinite(row.level) ? Math.max(10, Math.min(100, Math.round(row.level))) : null;
+    if (!row.on) {
+      if (c.mode !== 'on') continue;
+      switchOn.push(id);
+      lights.push({ id, from: 10, to: c.level, fromWhite: Number.isInteger(c.white) ? c.white : null, toWhite: Number.isInteger(c.white) ? c.white : null });
+      continue;
+    }
+    if (level === null) continue;
+    const toWhite = off ? null : (Number.isInteger(c.white) ? c.white : null);
+    const fromWhite = toWhite !== null && Number.isInteger(row.white) ? row.white : toWhite;
+    lights.push({ id, from: level, to: off ? 10 : c.level, fromWhite, toWhite });
+  }
+  return { lights, off, switchOn };
+}
+
+// The look for one light at fraction f (0..1) of the fade.
+function fadeStep(light, f) {
+  const t = Math.max(0, Math.min(1, f));
+  const change = { level: Math.round(light.from + (light.to - light.from) * t) };
+  if (light.toWhite !== null && light.fromWhite !== null) change.white = Math.round(light.fromWhite + (light.toWhite - light.fromWhite) * t);
+  return change;
 }
 
 function localDay(date) {
@@ -293,6 +369,63 @@ function createRunner(deps) {
     try { deps.saveCheckedThrough(value); } catch { /* the next check saves again */ }
   }
 
+  // Fades in progress, by rule ID: { rule, lights, off, startAt, endAt, sent: { id: level } }.
+  const fades = new Map();
+  let fadeBusy = false;
+
+  async function startFade(rule, minutes, listed, plan, realLightsAllowed) {
+    const fade = planFade(rule, listed.lights, plan.ids);
+    if (!fade.lights.length) return { status: 'skipped', reason: rule.change.mode === 'adjust' ? 'no chosen light was on' : 'no chosen light could be read' };
+    const startAt = deps.now();
+    if (fade.switchOn.length) {
+      const first = { on: true, level: 10 };
+      if (Number.isInteger(rule.change.white)) first.white = rule.change.white;
+      const result = await deps.lightControl.setLights({ ids: fade.switchOn, change: first }, { realLightsAllowed, refuseWhileRunHolds: true });
+      const outcome = outcomeFor(result);
+      if (outcome.status !== 'done' && outcome.status !== 'partial') return outcome;
+    }
+    const sent = {};
+    for (const light of fade.lights) sent[light.id] = light.from;
+    fades.set(rule.id, { rule, lights: fade.lights, off: fade.off, startAt, endAt: startAt + minutes * 60000, sent, realLightsAllowed });
+    const n = fade.lights.length;
+    return { status: 'done', reason: `fading ${n === 1 ? '1 light' : `${n} lights`} over ${minutes} min` };
+  }
+
+  // One step of every fade in progress (main calls this every 15 s). A run
+  // that takes the lights ends every fade; a light changed by hand is left
+  // alone; the last step sets the rule's look exactly (or switches off).
+  async function tickFades() {
+    if (!fades.size || fadeBusy) return { active: fades.size };
+    fadeBusy = true;
+    try {
+      if (deps.runHoldsLights()) { fades.clear(); return { active: 0, ended: 'run' }; }
+      const listed = await deps.lightControl.listLights();
+      const rows = new Map((listed && listed.success && Array.isArray(listed.lights) ? listed.lights : []).map(row => [row.id, row]));
+      const now = deps.now();
+      for (const [id, fade] of [...fades]) {
+        const f = (now - fade.startAt) / Math.max(1, fade.endAt - fade.startAt);
+        const done = f >= 1;
+        fade.lights = fade.lights.filter(light => {
+          const row = rows.get(light.id);
+          if (!row || !row.stateKnown) return true;
+          if (!row.on) return false;
+          return !(Number.isFinite(row.level) && Math.abs(row.level - fade.sent[light.id]) > FADE_HAND_TOLERANCE);
+        });
+        if (!fade.lights.length) { fades.delete(id); continue; }
+        const requests = fade.lights.map(light => ({ ids: [light.id], change: done && fade.off ? { on: false } : fadeStep(light, done ? 1 : f) }));
+        const result = await deps.lightControl.setLightsBatch(requests, { realLightsAllowed: fade.realLightsAllowed, refuseWhileRunHolds: true });
+        if (result && (result.code === 'RUN_HOLDS_LIGHTS' || result.code === 'RUN_HOLDS_WEBHOOK' || result.code === 'QA_LAUNCH')) { fades.delete(id); continue; }
+        for (const r of requests) if (r.change.level !== undefined) fade.sent[r.ids[0]] = r.change.level;
+        if (done) fades.delete(id);
+      }
+      return { active: fades.size };
+    } catch {
+      return { active: fades.size, error: true };
+    } finally {
+      fadeBusy = false;
+    }
+  }
+
   async function runOne(occurrence) {
     const { rule } = occurrence;
     if (deps.runHoldsLights()) return { status: 'skipped', reason: 'a run was using the lights' };
@@ -308,6 +441,8 @@ function createRunner(deps) {
     }
     const plan = planRule(rule, listed.lights);
     if (plan.kind === 'none') return { status: 'skipped', reason: plan.reason };
+    const minutes = validateFade((deps.getCalendar() || {}).lightRuleFade?.[rule.id]);
+    if (minutes && typeof deps.lightControl.setLightsBatch === 'function') return startFade(rule, minutes, listed, plan, realLightsAllowed);
     // Checked again at the write itself: a slow read can let a run start.
     const outcome = outcomeFor(await deps.lightControl.setLights({ ids: plan.ids, change: plan.change }, { realLightsAllowed, refuseWhileRunHolds: true }));
     if (plan.notFound && outcome.status !== 'blocked') {
@@ -383,7 +518,7 @@ function createRunner(deps) {
     return { ran, missed };
   }
 
-  return { check, _state: () => ({ checkedThrough, busy }) };
+  return { check, tickFades, activeFades: () => fades.size, _state: () => ({ checkedThrough, busy }) };
 }
 
 // A new rule's ID: light- plus a random suffix, unique in the list.
@@ -404,6 +539,12 @@ module.exports = {
   RULE_BUILT_IN_SCENES,
   SUN_EVENTS,
   MAX_SUN_OFFSET,
+  FADE_MINUTES,
+  FADE_STEP_MS,
+  validateFade,
+  validateFadeMap,
+  planFade,
+  fadeStep,
   validateRule,
   validateSun,
   validateSunMap,
