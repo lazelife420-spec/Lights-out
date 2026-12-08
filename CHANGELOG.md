@@ -2,6 +2,9 @@
 
 ## Unreleased (after v11.7.0)
 
+- Tests: the Quiet House and School Night tests run at a fixed 22:00. With
+  the real clock they failed every day between 07:00 and 15:00 (the Wi-Fi
+  block "until 07:00" was then more than 16 hours away). Tests only.
 - Phone: the finished-timer notification now reads "Timer finished" and the
   finished screen says "Timer finished." instead of "Lights out. Stars up.";
   the foreground-service description says "phone timers", not "bedtime timers".

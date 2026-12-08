@@ -29,6 +29,15 @@ function extractFunction(source, name) {
   return source.slice(header.index, i);
 }
 
+// Every apply runs at 22:00 local time. With the real clock the Wi-Fi block
+// "until 07:00" is more than 16 hours away between 07:00 and 15:00, so these
+// tests failed every morning (UTC) in CI.
+const EVENING = new Date(2026, 11, 8, 22, 0, 0).getTime();
+class EveningDate extends Date {
+  constructor(...args) { super(...(args.length ? args : [EVENING])); }
+  static now() { return EVENING; }
+}
+
 const READY_WIFI = { enabled: true, provider: 'netgear', deviceMacs: ['AA:BB:CC:DD:EE:01'], runTimers: true, timers: [] };
 
 function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provider: 'wiz' }, qa = false, blockSites = { success: true, sites: 40 } } = {}) {
@@ -36,6 +45,7 @@ function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provid
   const calls = { scenes: [], sites: 0, saves: [], sent: [] };
   const sandbox = {
     console,
+    Date: EveningDate,
     nightModes: require('../nightModes'),
     houseModes: require('../houseModes'),
     wifiTimers: require('../wifiTimers'),
