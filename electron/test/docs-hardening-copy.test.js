@@ -216,8 +216,7 @@ test('site and landing name the clock faces and Night Modes that exist', () => {
   assert.doesNotMatch(site, /Mission complete/, 'the app never says "Mission complete"');
   assert.doesNotMatch(indexHtml, /Mission complete/);
   const faces = [...(indexHtml.match(/<select id="cz-clockface"[\s\S]*?<\/select>/) || [''])[0].matchAll(/<option value="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(faces, ['digital', 'analog']);
-  assert.doesNotMatch(landing, /digital, analog, or hybrid clock face/);
+  assert.deepEqual(faces, ['digital', 'analog', 'hybrid'], 'v11.8: Digital, Analog and Hybrid all exist');
 });
 
 // --------------------------------------------------------------- docs-truth-14

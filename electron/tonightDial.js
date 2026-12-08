@@ -1,6 +1,8 @@
 /* Tonight dial: the idle instrument (countdown ring or analog face) doubles
    as a slider for tonight's duration. Drag up = longer, down = shorter; the
-   wheel and the keyboard step it too.
+   wheel and the keyboard step it too. The two halves set different units
+   (v11.8): the left half of the dial sets minutes (1 per step), the right
+   half sets hours (60 per step), so 7 h 45 is two short drags.
 
    It owns no plan state. Every change goes through the caller's apply(),
    which in renderer.js is the duration stepper's own update path
@@ -17,6 +19,8 @@
   const MIN_MINUTES = 1;
   const MAX_MINUTES = 480;
   const PX_PER_STEP = 6;            // about 1 minute per 6 px of travel
+  const PX_PER_HOUR = 22;           // right half: one hour per 22 px of travel
+  const HOUR = 60;
   const COARSE_STEP = 5;            // Shift (drag, wheel, arrows) and PageUp/PageDown
   const DRAG_THRESHOLD_PX = 3;      // less travel than this is a click, not a drag
   const WHEEL_PIXELS_PER_STEP = 50; // a mouse notch (100-120 px) is one step; a touchpad accumulates
@@ -34,14 +38,27 @@
 
   // Up (a negative deltaY) is longer. Whole steps of PX_PER_STEP toward zero,
   // so a 1-5 px tremor never changes the value.
-  function dragMinutes(anchorMinutes, deltaY, coarse = false) {
+  // unit: 1 (left half, minutes) or 60 (right half, hours; Shift does not
+  // change an hour step).
+  function dragMinutes(anchorMinutes, deltaY, coarse = false, unit = 1) {
+    if (unit === HOUR) {
+      const hours = Math.trunc(-(Number(deltaY) || 0) / PX_PER_HOUR);
+      return clampMinutes(clampMinutes(anchorMinutes) + hours * HOUR);
+    }
     const steps = Math.trunc(-(Number(deltaY) || 0) / PX_PER_STEP);
     return clampMinutes(clampMinutes(anchorMinutes) + steps * (coarse ? COARSE_STEP : 1));
   }
 
-  function startDrag(minutes, y) {
+  // Which half of the dial a point is on: right sets hours, left minutes.
+  function sideOf(x, rect) {
+    if (!rect || !(rect.width > 0)) return 'minutes';
+    return Number(x) > rect.left + rect.width / 2 ? 'hours' : 'minutes';
+  }
+  const unitOf = side => (side === 'hours' ? HOUR : 1);
+
+  function startDrag(minutes, y, side = 'minutes') {
     const start = clampMinutes(minutes);
-    return { startMinutes: start, minutes: start, anchorMinutes: start, anchorY: Number(y) || 0, startY: Number(y) || 0, coarse: null, moved: false };
+    return { startMinutes: start, minutes: start, anchorMinutes: start, anchorY: Number(y) || 0, startY: Number(y) || 0, coarse: null, moved: false, side: side === 'hours' ? 'hours' : 'minutes' };
   }
 
   // Pressing or releasing Shift mid-drag re-anchors at the current value and
@@ -57,7 +74,7 @@
       next.coarse = nextCoarse;
     }
     next.moved = next.moved || Math.abs(pointerY - next.startY) >= DRAG_THRESHOLD_PX;
-    if (next.moved) next.minutes = dragMinutes(next.anchorMinutes, pointerY - next.anchorY, next.coarse);
+    if (next.moved) next.minutes = dragMinutes(next.anchorMinutes, pointerY - next.anchorY, next.coarse, unitOf(next.side));
     return next;
   }
 
@@ -173,12 +190,17 @@
 
     function renderReadout(minutes) {
       const facts = opts.describe(minutes * 60) || {};
+      setText(readout.side, drag && drag.side === 'hours' ? 'Setting hours' : 'Setting minutes');
       setText(readout.value, facts.duration || '');
       setText(readout.ends, facts.target ? `Ends ${facts.target}` : '');
     }
 
     function setDragging(active) {
       container.classList.toggle('is-dragging', active);
+      if (container.dataset) {
+        if (active && drag) container.dataset.dialSide = drag.side;
+        else delete container.dataset.dialSide;
+      }
       body?.classList.toggle('dial-dragging', active);
       if (typeof opts.onDragChange === 'function') opts.onDragChange(active);
     }
@@ -214,7 +236,7 @@
       dial.setAttribute('data-pointer-focus', '');
       try { dial.focus({ preventScroll: true }); } catch {}
       try { container.setPointerCapture(event.pointerId); } catch {}
-      drag = { ...startDrag(current(), event.clientY), pointerId: event.pointerId, startSeconds: seconds() };
+      drag = { ...startDrag(current(), event.clientY, sideOf(event.clientX, container.getBoundingClientRect())), pointerId: event.pointerId, startSeconds: seconds() };
       win?.addEventListener('keydown', onEscape, true);
     }
 
@@ -257,7 +279,8 @@
       const result = wheelSteps(wheelAcc, delta, event.deltaMode);
       wheelAcc = result.accumulated;
       if (!result.steps) return;
-      commit(clampMinutes(current() + result.steps * (event.shiftKey ? COARSE_STEP : 1)) * 60);
+      const onHours = sideOf(event.clientX, container.getBoundingClientRect()) === 'hours';
+      commit(clampMinutes(current() + result.steps * (onHours ? HOUR : event.shiftKey ? COARSE_STEP : 1)) * 60);
     }
 
     function onSelectStart(event) { if (drag) event.preventDefault(); }
@@ -269,6 +292,14 @@
     container.addEventListener('pointercancel', onPointerEnd);
     container.addEventListener('lostpointercapture', onPointerEnd);
     container.addEventListener('wheel', onWheel, { passive: false });
+    // Hover shows which half sets what (no state, appearance only).
+    container.addEventListener('pointermove', event => {
+      if (drag || !container.dataset) return;
+      const over = isInteractive() && withinDial(event.clientX, event.clientY, container.getBoundingClientRect());
+      if (over) container.dataset.dialHover = sideOf(event.clientX, container.getBoundingClientRect());
+      else delete container.dataset.dialHover;
+    });
+    container.addEventListener('pointerleave', () => { if (container.dataset) delete container.dataset.dialHover; });
     container.addEventListener('selectstart', onSelectStart);
     container.addEventListener('dragstart', onDragStart);
     dial.addEventListener('keydown', onKeyDown);
@@ -301,8 +332,8 @@
   }
 
   const api = {
-    MIN_MINUTES, MAX_MINUTES, PX_PER_STEP, COARSE_STEP, DRAG_THRESHOLD_PX, WHEEL_PIXELS_PER_STEP,
-    clampMinutes, minutesFromSeconds, dragMinutes, startDrag, moveDrag, keyMinutes, wheelSteps,
+    MIN_MINUTES, MAX_MINUTES, PX_PER_STEP, PX_PER_HOUR, COARSE_STEP, DRAG_THRESHOLD_PX, WHEEL_PIXELS_PER_STEP,
+    clampMinutes, minutesFromSeconds, dragMinutes, sideOf, startDrag, moveDrag, keyMinutes, wheelSteps,
     previewRatio, durationWords, spokenEnd, valueText, withinDial, createController
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
