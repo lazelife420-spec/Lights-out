@@ -14,8 +14,23 @@ object LiveTimerNotice {
         /** How much of the run has passed, 0-100, for the progress bar. */
         val progress: Int,
         val paused: Boolean,
-        val canAddFive: Boolean
+        val canAddFive: Boolean,
+        /**
+         * Level for the live logo in the status bar (res/drawable/ic_stat_live.xml):
+         * 0-[RING_STEPS] is how much of the broken ring is left, [PAUSED_LEVEL] the
+         * paused glyph.
+         */
+        val iconLevel: Int = RING_STEPS
     )
+
+    const val RING_STEPS = 8
+    const val PAUSED_LEVEL = 9
+
+    /** Ring segments left, 0-[RING_STEPS], from how much of the run has passed (0-100). */
+    fun ringLevel(progress: Int): Int {
+        val left = 100 - progress.coerceIn(0, 100)
+        return ((left * RING_STEPS + 50) / 100).coerceIn(0, RING_STEPS)
+    }
 
     fun clock(seconds: Long): String {
         val s = seconds.coerceAtLeast(0)
@@ -34,6 +49,7 @@ object LiveTimerNotice {
         val progress = if (t.totalMs > 0) (((t.totalMs - left) * 100) / t.totalMs).toInt().coerceIn(0, 100) else 0
         val active = t.phase == "running" || t.phase == "paused"
         val canAddFive = active && left > 0 && left + PLUS_SECONDS * 1000 <= MAX_MS
-        return View(title, text, progress, paused, canAddFive)
+        val iconLevel = if (paused) PAUSED_LEVEL else ringLevel(progress)
+        return View(title, text, progress, paused, canAddFive, iconLevel)
     }
 }

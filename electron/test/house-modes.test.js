@@ -98,9 +98,13 @@ test('the start notice is honest about what happened', () => {
 test('main starts the timer before lights or Wi-Fi, and Wi-Fi uses the run\'s own session', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
   const start = src.indexOf("ipcMain.handle('start-house-mode'");
-  const body = src.slice(start, src.indexOf('\n});', start));
+  const handler = src.slice(start, src.indexOf('\n});', start));
   assert.ok(start > 0);
-  assert.match(body, /fromPrimaryWindow\(event\)/);
+  assert.match(handler, /fromPrimaryWindow\(event\)[\s\S]*startHouseModeNow\(id, 'this-pc'\)/);
+  // The window and the tray's "Put the house to bed" share one body.
+  const fnAt = src.indexOf('async function startHouseModeNow(id, origin)');
+  assert.ok(fnAt > 0);
+  const body = src.slice(fnAt, src.indexOf('\n}\n', fnAt));
   assert.match(body, /isRunActive\(\)/);
   const timerAt = body.indexOf('startTimer(');
   assert.ok(timerAt > 0 && timerAt < body.indexOf('wifiLifecycle.block(') && timerAt < body.indexOf('lightControl.applyScene('));
