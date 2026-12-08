@@ -51,6 +51,9 @@
   profile with the QA power lock: first run, the one-tap card, the rehearsal,
   one tap in Test Mode and the receipts. `scripts/demo-capture.js` follows the
   new first run.
+- The v11.7.0 release commit is pinned:
+  [docs/release/RELEASE_COMMIT_11.7.0.md](docs/release/RELEASE_COMMIT_11.7.0.md)
+  (`1abb054`). Tag that commit, not the tip of `main`.
 
 ## v11.7.0 — prepared 2026-12-08 (not tagged; waits on the owner hardware check)
 
