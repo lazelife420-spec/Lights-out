@@ -103,7 +103,7 @@ function getOverrideConsequences(timerState) {
       consequences.push({
         type: 'debt',
         severity: 'high',
-        message: `Timer history estimates a ${debt.netDebt}h bedtime deficit this week; this is not measured sleep.`,
+        message: `Timer history estimates ${debt.netDebt}h of sleep debt this week; this is not measured sleep.`,
         icon: '\u{1F4B8}'
       });
     }

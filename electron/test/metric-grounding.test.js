@@ -19,7 +19,7 @@ Module._load = originalLoad;
 
 test.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
 
-test('Estimated Bedtime Deficit is explicitly an app-timer estimate', () => {
+test('Estimated Sleep Debt is explicitly an app-timer estimate', () => {
   assert.equal(deficit.estimateSleepHours('23:30', '07:00'), 7.5);
   const entry = deficit.recordNight('23:30', '07:00', 7.5);
   assert.equal(entry.debt, 0.5);

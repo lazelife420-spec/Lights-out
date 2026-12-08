@@ -58,17 +58,19 @@ and About at the foot. The order already runs from "now" to "later" to
    dial badge (the only signal in full screen and mini mode), the one-tap row
    note, the rail and the footer badge stay: each is a safety signal pinned by
    tests on purpose.
-3. **Readiness rail vs one-tap card.** Once the one-tap card shows Lights and
-   Wi-Fi, the rail can shrink to Phone and Safety. Pinned by smoke tests.
-4. **Schedule › One time only** is a single switch that changes the Timer's
-   plan. It belongs on the Timer page's Custom timer ("End at a set time").
+3. **Done: readiness rail trimmed.** Network folded into the Phone cell's
+   tooltip (same card, same reading), and Lights hides while the one-tap card
+   lists the lights. The rail now reads Phone and Safety on the home screen.
+4. **Done: One time only moved.** It now sits in the Timer's Custom timer as
+   "<ending> at a set time", under Duration, with the same ids and behaviour.
+   The Schedule jump bar lost its One time chip.
 5. **Done (follow-up PR): the starter rule follows first run.** The untouched
    "Lights out" rule (22:30, Shutdown) becomes Sleep when first run picks
    Sleep, and is cleared when first run picks Lock (rules have no Lock
    ending). A rule the user changed is never touched.
-6. **Proof › Estimated Bedtime Deficit** uses bedtime wording; the metric and
-   its "not measured sleep" wording are pinned in `metric-grounding.test.js`.
-   Rename together with that test.
+6. **Done: Estimated Sleep Debt.** Renamed from "Estimated Bedtime Deficit".
+   It still says it comes from timer history and is not measured sleep, and
+   the smoke test now pins that pairing.
 
 ## Phone app (Android, `companion-android/.../assets/phone`)
 
