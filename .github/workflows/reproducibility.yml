@@ -1,0 +1,108 @@
+name: Reproducible build check
+
+# Builds the same commit twice on two separate Windows runners, in two different
+# output folders, and compares every artifact and packaged runtime file by SHA-256
+# (electron/scripts/compare-builds.js). Read-only: it publishes nothing.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'electron/scripts/package-native-windows.ps1'
+      - 'electron/scripts/build-windows-suspend.ps1'
+      - 'electron/scripts/pe-deterministic.js'
+      - 'electron/scripts/windows-installer.nsi'
+      - 'electron/scripts/provision-nsis.ps1'
+      - 'electron/scripts/stamp-windows-identity.ps1'
+      - 'electron/scripts/electron-fuses.js'
+      - 'electron/scripts/release-artifacts.js'
+      - 'electron/scripts/compare-builds.js'
+      - 'electron/package-lock.json'
+      - '.github/workflows/reproducibility.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lights-out-repro-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: electron
+
+jobs:
+  build:
+    name: Build ${{ matrix.lane }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: a
+            output: dist-native
+          - lane: b
+            output: dist-native-repro-b
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.1'
+      - name: Match build npm version
+        run: npm install --global npm@11.12.1
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Provision and verify locked Electron
+        run: |
+          npm run electron:provision
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run electron:verify
+      - name: Provision pinned NSIS
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/provision-nsis.ps1
+      - name: Build installer and portable ZIP
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-native-windows.ps1 -OutputRoot ..\${{ matrix.output }}
+      - name: Keep the build manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: repro-${{ matrix.lane }}
+          path: |
+            ${{ matrix.output }}/BUILD-MANIFEST.json
+            ${{ matrix.output }}/SHA256SUMS.txt
+          if-no-files-found: error
+
+  compare:
+    name: Compare builds
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.1'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: repro-a
+          path: repro/a
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: repro-b
+          path: repro/b
+      - name: Compare every artifact and runtime file
+        run: |
+          set +e
+          node scripts/compare-builds.js ../repro/a ../repro/b --json ../repro/REPRODUCIBILITY.json | tee ../repro/compare.txt
+          status=${PIPESTATUS[0]}
+          { echo '### Reproducible build check'; echo '```'; cat ../repro/compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: Keep the comparison
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: reproducibility-report
+          path: repro/
+          if-no-files-found: warn

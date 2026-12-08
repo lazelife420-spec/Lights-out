@@ -64,6 +64,11 @@ them out of release claims until each has its own evidence:
   hibernate through the deadline.
 - Phone First Light wake and WiZ sunrise on physical phones and bulbs; Android
   production signing and physical-device QA.
+- Release proof without rented trust (`docs/VERIFYING_A_RELEASE.md`): the
+  tooling is in place, but no release key is pinned, no release has a
+  `SHA256SUMS.txt.sig`, the "Reproducible build check" workflow has not passed
+  on a release tag, and no Reality Gate receipt binds a released build.
+  Authenticode stays on hold by choice.
 
 ## Product Pillars
 

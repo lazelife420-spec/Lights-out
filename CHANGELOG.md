@@ -112,6 +112,31 @@
 - Electron proofs (`clock-studio`, `suspend-probe`, `light-control`,
   `calendar`): `--out` now creates its folder before the final JSON write, so
   a failing step reports its own error instead of a masking `ENOENT`.
+- Release proof without rented trust (tooling only; nothing is signed or
+  published yet):
+  - Owner-held checksum signature: `electron/scripts/release-signature.js`
+    signs `SHA256SUMS.txt` with the owner's own Ed25519 SSH key through
+    `ssh-keygen -Y sign` (the script never reads the key) and verifies
+    `SHA256SUMS.txt.sig` against the public key pinned in
+    `electron/release-signing/allowed_signers`. The verifier accepts real
+    OpenSSH signatures and refuses tampered sums, unpinned keys and other
+    namespaces. No key is pinned yet. `release-artifacts.js verify` checks a
+    signature when one is present (`--require-signature` to insist), and the
+    Proof Foundry kit carries the signature and public key into the record.
+    This is not Authenticode: SmartScreen still sees an unsigned installer.
+  - Reproducible Windows builds: the suspend helper is compiled with
+    `/debug-` and its build time and random module id are derived from its
+    content (`pe-deterministic.js`), the one known per-build difference.
+    `compare-builds.js` compares two build manifests file by file, and the
+    new "Reproducible build check" workflow builds a commit twice on separate
+    Windows runners and compares them.
+  - Reality Gate receipts: `build-proof-foundry-kit.js --receipt <file>`
+    publishes an exported receipt that names the release's source commit and
+    both artifact hashes, and links it from the truth record (`receiptId`,
+    `receiptUrl`, `REALITY_GATE`). A receipt that does not bind the release is
+    refused.
+  - `docs/VERIFYING_A_RELEASE.md` explains all four checks for users.
+
 - Desktop UI polish:
   - Timer: the plan's end time ("11:58 PM · today") stays on one line at every
     width, and the plan card is trimmed in 800-920px-tall windows so the
