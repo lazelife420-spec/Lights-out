@@ -132,6 +132,7 @@
       "companionNetwork.js",
       "companionFirewall.js",
       "capabilityTruth.js",
+      "busyGuard.js",
       "companion.html",
       "media.js",
       "unsavedGuard.js",

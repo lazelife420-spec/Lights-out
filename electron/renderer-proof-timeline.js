@@ -47,6 +47,7 @@ function proofNightEventText(e) {
     case 'wifi.blocked': return 'Wi-Fi blocked';
     case 'wifi.restored': return 'Wi-Fi restored';
     case 'wifi.failed': return 'Wi-Fi change not confirmed';
+    case 'power.waited': return `PC action waited ${e.minutes || 0} min${e.reason ? ` (${e.reason})` : ''}${e.gaveUp ? ', then went ahead at the limit' : ''}`;
     case 'schedule.ran': return `${name} ran`;
     case 'schedule.missed': return `${name} missed${e.reason === 'missed-not-running' ? ' (Lights Out was closed)' : ''}`;
     case 'schedule.skipped': return `${name} skipped${e.reason === 'timer-active' ? ' (a timer was already running)' : ''}`;

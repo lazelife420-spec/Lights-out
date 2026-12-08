@@ -242,6 +242,7 @@ const fallbackApi = (() => {
     getMediaSessions: async () => [],
     onMediaPaused: (cb) => {},
     onUnsavedWorkWarning: (cb) => {},
+    onBusyWait: (cb) => {},
     onWifiGuardStatus: (cb) => {},
     wifiGuardScan: async () => [],
     wifiGuardBlock: async () => ({ success: true }),
@@ -561,6 +562,8 @@ const els = {
   chkCalendarAutostart: document.getElementById('chk-calendar-autostart'),
   chkNightlightDim: document.getElementById('chk-nightlight-dim'),
   chkPauseMediaDim: document.getElementById('chk-pausemedia-dim'),
+  chkBusyGuard: document.getElementById('chk-busy-guard'),
+  selBusyGuardMax: document.getElementById('sel-busy-guard-max'),
   chkFadeVolumeDim: document.getElementById('chk-fadevolume-dim'),
   chkLockoutDim: document.getElementById('chk-lockout-dim'),
   chkClockMode: document.getElementById('chk-clock-mode'),
@@ -7120,6 +7123,13 @@ api.onUnsavedWorkWarning?.(data => {
   if (data?.warnings?.length) {
     const apps = data.warnings.map(w => w.process).join(', ');
     notify(`Unsaved work in ${apps}. Save now! Shutdown delayed 10s.`, 'warning');
+  }
+});
+
+// Busy guard: the PC action waits while a download or heavy job runs.
+api.onBusyWait?.(data => {
+  if (data && typeof data.reason === 'string') {
+    notify(`Waiting: ${data.reason}. Checking again in 5 minutes (up to ${Number(data.maxMinutes) || 60} min). Cancel stops the run.`, 'info', 10000);
   }
 });
 

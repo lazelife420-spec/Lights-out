@@ -77,7 +77,7 @@ function ledgerEvents(entry) {
   return [{ at, kind, name: clip(entry.name), status: clip(entry.status, 30), reason: clip(entry.reason, 40), actions }];
 }
 
-const JOURNAL_KINDS = new Set(['lights.off', 'wifi.blocked', 'wifi.restored', 'wifi.failed', 'app.started']);
+const JOURNAL_KINDS = new Set(['power.waited', 'lights.off', 'wifi.blocked', 'wifi.restored', 'wifi.failed', 'app.started']);
 function journalEvents(event) {
   if (!event || !JOURNAL_KINDS.has(event.kind)) return [];
   const at = iso(event.at);
@@ -85,6 +85,11 @@ function journalEvents(event) {
   const out = { at, kind: event.kind };
   if (event.kind === 'lights.off') { out.confirmed = event.confirmed === true; out.code = clip(event.code, 40); out.source = clip(event.source, 20); if (event.attempts === 2) out.attempts = 2; }
   if (event.kind.startsWith('wifi.')) out.provider = clip(event.provider, 30);
+  if (event.kind === 'power.waited') {
+    out.minutes = Math.max(0, Math.min(24 * 60, Math.round(Number(event.minutes) || 0)));
+    out.reason = clip(event.reason, 60);
+    if (event.gaveUp === true) out.gaveUp = true;
+  }
   return [out];
 }
 

@@ -41,6 +41,7 @@ const companionNetwork = require('./companionNetwork');
 const companionFirewall = require('./companionFirewall');
 const capabilityTruth = require('./capabilityTruth');
 const media = require('./media');
+const busyGuard = require('./busyGuard');
 const volumeFade = require('./volumeFade');
 // The wind-down volume fade of the current run (volumeFade.js).
 const runVolumeFade = volumeFade.createFade({ executePS: media.executePS, log: (message, data) => writeStartupLog(message, data) });
@@ -1911,6 +1912,52 @@ async function completeTimer() {
       if (completionGuardController === guardController) completionGuardController = null;
       // A cancel during the scan emitted while this guard was still set.
       refreshShellSurfaces();
+    }
+  }
+
+  // Busy guard (busyGuard.js, off by default): a download, upload or heavy
+  // job still running delays the power request, checked every 5 minutes up to
+  // the user's limit. It only delays; cancel works throughout.
+  if (completingReceiptId && activeReceiptId !== completingReceiptId) return;
+  const busySettings = typeof busyGuard !== 'undefined' ? busyGuard.normalizeSettings(settingsStore.getSection('app')) : { enabled: false };
+  if (busySettings.enabled && !completionOptions.dryRun && !noPcAction && process.platform === 'win32' && !QA_POWER_LOCK && !INSTALLER_QA_MODE) {
+    const guardController = new globalThis.AbortController();
+    completionGuardController = guardController;
+    let waited = null;
+    try {
+      waited = await busyGuard.waitWhileBusy({
+        check: busyGuard.createReader(media.executePS, { ignoreFullScreen: () => Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) }),
+        maxMinutes: busySettings.maxMinutes,
+        signal: guardController.signal,
+        onWait: ({ reason, waitedMs }) => {
+          const message = `Lights Out is waiting: ${reason}. It checks again in 5 minutes (waited ${Math.round(waitedMs / 60000)} of ${busySettings.maxMinutes} min). Cancel stops the run.`;
+          showNativeNotification('Lights Out', message);
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('busy-wait', { reason, waitedMs, maxMinutes: busySettings.maxMinutes });
+        }
+      });
+    } finally {
+      if (completionGuardController === guardController) completionGuardController = null;
+      refreshShellSurfaces();
+    }
+    if (!waited || waited.aborted || (completingReceiptId && activeReceiptId !== completingReceiptId)) return;
+    if (waited.waits > 0) {
+      // The deadline moves by the wait the guard meant to spend, so a PC that
+      // slept inside the wait still ends as missed.
+      const endsAtMs = Date.parse(completionOptions.endsAt);
+      if (Number.isFinite(endsAtMs)) completionOptions.endsAt = new Date(endsAtMs + waited.plannedMs).toISOString();
+      const minutes = Math.round(waited.plannedMs / 60000);
+      const note = `Waited ${minutes} min because ${waited.reasons.join(', then ')}${waited.gaveUp ? `; went ahead at the ${busySettings.maxMinutes}-minute limit` : ''}.`;
+      recordProofEvent({ kind: 'power.waited', minutes, reason: waited.reasons[0], gaveUp: waited.gaveUp === true });
+      writeStartupLog('Busy guard delayed the power request', { receiptId: completingReceiptId, minutes, gaveUp: waited.gaveUp === true });
+      if (completingReceiptId) {
+        try {
+          const receipt = runReceipts.getReceiptById(completingReceiptId);
+          runReceipts.updateRunReceipt(completingReceiptId, { busyWait: { minutes, reasons: waited.reasons, gaveUp: waited.gaveUp === true },
+            notes: [receipt && receipt.notes, note].filter(Boolean).join(' ') });
+        } catch { /* the receipt note never blocks the power request */ }
+      }
+    } else if (waited.gaveUp) {
+      writeStartupLog('Busy guard: busy, but the limit is shorter than one check; going ahead', { receiptId: completingReceiptId });
     }
   }
 

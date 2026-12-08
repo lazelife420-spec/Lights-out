@@ -418,6 +418,9 @@ const DEFAULTS = {
     // Wind-down system actions. Default OFF so the app never touches the OS unasked.
     nightLightOnDim: false,
     pauseMediaOnDim: false,
+    // Busy guard (busyGuard.js): wait while a download or heavy job runs. Off by default.
+    busyGuard: false,
+    busyGuardMaxMinutes: 60,
     fadeVolumeOnDim: false,
     lockoutOnDim: false,
     // Clock Mode: show current time when idle instead of countdown input.
