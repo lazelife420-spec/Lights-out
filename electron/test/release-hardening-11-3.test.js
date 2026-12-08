@@ -147,7 +147,8 @@ test('importing a redacted backup keeps this PC’s credentials and never import
 });
 
 test('import-all-data skips activeTimer and sanitizes merged credential sections', () => {
-  const block = mainSource.slice(mainSource.indexOf("ipcMain.handle('import-all-data'"), mainSource.indexOf("ipcMain.handle('import-all-data'") + 3200);
+  const importStart = mainSource.indexOf("ipcMain.handle('import-all-data'");
+  const block = mainSource.slice(importStart, mainSource.indexOf('ipcMain.handle(', importStart + 1));
   assert.match(block, /section === 'activeTimer'[^\n]*continue;/);
   assert.doesNotMatch(block, /setActiveTimer\(/, 'a backup never restores a timer');
   assert.match(block, /settingsStore\.importableSection\(section, raw\)/);
