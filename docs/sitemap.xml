@@ -13,6 +13,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://theprooffoundry.com/lights-out/compare.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://theprooffoundry.com/lights-out/install.html</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>

@@ -75,6 +75,13 @@
   Analog. A leftover "hybrid" from the old default still opens as Digital;
   only a Hybrid picked in this version counts (`clockHybrid`). The phone's
   Timer page offers Countdown, Analog and Hybrid too (stored on the phone).
+- Site: **How it compares** (docs/COMPARE.md, built to docs/compare.html
+  with `node electron/scripts/build-trust-page.js --page compare`). Says first
+  where other tools are better (voice, device range, schedules with the PC
+  off, whole-network router controls, monitoring, Mac/iPhone), then what
+  Lights Out does differently (including that nothing goes on the kids'
+  devices), then other tools' prices with the date they
+  were checked. Linked from the site footer and the sitemap. Not deployed.
 - Timer dial: drag up or down on the **left half** of the idle ring to set
   minutes, on the **right half** to set whole hours (scroll works the same
   way). Hovering shows MIN and HR beside the ring, and the readout names the
