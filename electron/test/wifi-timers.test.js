@@ -107,22 +107,64 @@ test('a window blocks at its start, recorded before the request, and gives Wi-Fi
   assert.equal(h.entries()[0].status, 'wifi_restored');
 });
 
-test('a start the PC slept through is missed and blocks nothing (decision 3)', async () => {
+test('a start the PC slept through blocks on wake for the rest of the window (decision 3, 11.9)', async () => {
   const h = harness({ now: at(2026, 12, 7, 20, 59) });
   await h.engine.check();
   h.clock.now = at(2026, 12, 7, 23, 0);
   await h.engine.check();
-  assert.deepEqual(h.calls, []);
-  assert.equal(h.entries()[0].status, 'missed');
+  assert.deepEqual(h.calls, [{ op: 'block', macs: [a], provider: 'webhook', journaled: 1 }]);
+  assert.equal(h.entries()[0].status, 'wifi_blocked');
+  assert.equal(h.entries()[0].reason, 'started-late-on-wake');
+  // Only the rest of that window: the record still ends at 07:00.
+  assert.equal(h.journal.windows[0].endsAt, new Date(at(2026, 12, 8, 7, 0)).toISOString());
+  h.clock.now = at(2026, 12, 8, 7, 0);
+  await h.engine.check();
+  assert.deepEqual(h.calls[1], { op: 'unblock', macs: [a], provider: 'webhook' });
+  assert.equal(h.journal.windows.length, 0);
 });
 
-test('a start while Lights Out was closed is missed', async () => {
+test('a start while Lights Out was closed blocks at launch, marked started late', async () => {
   // The last run's checks reached 20:00; Lights Out started again at 21:02.
   const h = harness({ now: at(2026, 12, 7, 21, 2), launchedAt: at(2026, 12, 7, 21, 2), saved: at(2026, 12, 7, 20, 0) });
   await h.engine.check();
+  assert.deepEqual(h.calls.map(c => c.op), ['block']);
+  assert.equal(h.entries()[0].status, 'wifi_blocked');
+  assert.equal(h.entries()[0].reason, 'started-late-on-wake');
+});
+
+test('a window that ended while the PC slept is missed, never blocked after its end', async () => {
+  const h = harness({ now: at(2026, 12, 7, 20, 59) });
+  await h.engine.check();
+  h.clock.now = at(2026, 12, 8, 7, 30);
+  await h.engine.check();
   assert.deepEqual(h.calls, []);
   assert.equal(h.entries()[0].status, 'missed');
-  assert.equal(h.entries()[0].reason, 'missed-not-running');
+  assert.equal(h.entries()[0].reason, 'missed-late');
+});
+
+test('a late start with under 5 minutes of the window left is missed', async () => {
+  const h = harness({ now: at(2026, 12, 7, 20, 59) });
+  await h.engine.check();
+  h.clock.now = at(2026, 12, 8, 6, 56);
+  await h.engine.check();
+  assert.deepEqual(h.calls, []);
+  assert.equal(h.entries()[0].status, 'missed');
+  // At 06:55 exactly five minutes are left: that still blocks.
+  const h2 = harness({ now: at(2026, 12, 7, 20, 59) });
+  await h2.engine.check();
+  h2.clock.now = at(2026, 12, 8, 6, 55);
+  await h2.engine.check();
+  assert.equal(h2.entries()[0].status, 'wifi_blocked');
+});
+
+test('a late start in a QA launch still sends nothing', async () => {
+  const h = harness({ now: at(2026, 12, 7, 20, 59), networkAllowed: false });
+  await h.engine.check();
+  h.clock.now = at(2026, 12, 7, 23, 0);
+  await h.engine.check();
+  assert.deepEqual(h.calls, []);
+  assert.equal(h.entries()[0].status, 'blocked');
+  assert.equal(h.entries()[0].reason, 'qa-launch');
 });
 
 test('an end the PC was off for is restored at the next check, marked late (decision 4)', async () => {

@@ -510,6 +510,7 @@ function renderRoutineOutcomes(entries) {
     'block-failed': 'The router or webhook did not confirm the block',
     'block-failed-restore-pending': 'The block was not confirmed and Wi-Fi could not be given back yet; trying every minute',
     'timer-active': 'A timer was already running', 'routine-unavailable': 'Its saved routine was removed',
+    'started-late-on-wake': 'Started late, when the PC woke: blocked for the rest of the window',
     'missed-late': 'The PC was asleep or Lights Out was busy at that time',
     'missed-not-running': 'Lights Out was not running at that time' };
   renderMissedNotice(entries);

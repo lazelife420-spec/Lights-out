@@ -27,6 +27,12 @@ plus the changes below. The Android app is unchanged.
 
 ## Wi-Fi timers
 
+- **A Wi-Fi timer the PC slept through now still happens.** If the PC was
+  asleep (or Lights Out was closed) when a Wi-Fi timer should have started,
+  the block starts when the PC wakes and lasts only until the end of that
+  night's window. It never starts after the window has ended, or with less
+  than 5 minutes of it left. Recent routine outcomes and the receipt say
+  "Started late, when the PC woke". Before, the whole night was skipped.
 - If Wi-Fi Guard is not set up yet, Schedule says so and offers **Set up
   Wi-Fi Guard**, which opens the right settings. It no longer suggests adding
   a timer while Add is unavailable.

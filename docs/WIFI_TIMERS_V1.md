@@ -108,10 +108,13 @@ own record, and clear rules for when the two meet.
 - **A window that starts during a run** blocks as usual. When the run ends,
   its restore does not undo devices the timer is blocking (the same rule the
   Content Blocker uses for its schedules).
-- **Start: never late.** The same one-minute check and 5-minute bound as
-  timer and light rules. If the PC was asleep or Lights Out was closed at the
-  start, the window is recorded as missed and nothing is blocked part-way
-  through. (A surprise network cut at sign-in is worse than a missed block.)
+- **Start: on time, or late on wake (changed in 11.9).** The same one-minute
+  check as timer and light rules. If the PC was asleep or Lights Out was
+  closed at the start, the next check (wake or launch) blocks the chosen
+  devices for the rest of that window only, recorded as **started late on
+  wake**. Never after the window has ended, and never with less than 5
+  minutes of it left: that is still recorded as missed. Only the chosen
+  devices lose internet, never this PC (decision 2).
 - **End: always, even late.** Restoring is the safe direction. If the PC was
   off or asleep at the end time, the next launch or wake restores at once,
   through the existing startup recovery. A failed restore is retried every
@@ -135,7 +138,7 @@ own record, and clear rules for when the two meet.
 | --- | --- | --- |
 | 1 | While a Wi-Fi timer is blocking, may a bedtime run still shut the PC down? | **Yes.** The timer's block is kept on purpose and restored at its end (or the next launch). Only a run's own unconfirmed restore blocks its power action. |
 | 2 | May a Wi-Fi timer use the **Wi-Fi adapter** provider (turn this PC's Wi-Fi off)? | **No, not in v1.** For hours it would cut this PC's internet, the WiZ and Hue lights it drives and the phone link, and a shutdown in the window leaves the adapter off until the next launch. Routers and the webhook only. |
-| 3 | PC asleep or Lights Out closed at the start time: block when it wakes inside the window? | **No.** Record it as missed. Never block late. |
+| 3 | PC asleep or Lights Out closed at the start time: block when it wakes inside the window? | **Yes, since 11.9** (owner decision 2026-12-17, replacing "No"). Block for the rest of that window only, logged "started late on wake". Never after the window ends; under 5 minutes left is missed. |
 | 4 | PC off at the end time? | **Restore at the next launch or wake**, at once. |
 | 5 | Where does it live? | A **Wi-Fi timers** section on the Schedule page, under Light rules, with the same card grammar. Set-up (provider, devices) stays in Settings › Protection › Wi-Fi Guard. |
 

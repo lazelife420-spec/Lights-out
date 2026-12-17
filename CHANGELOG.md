@@ -12,6 +12,11 @@
   tokens `{moon}`, `{moonlit}`, `{season}` and `{greeting}`.
 - The Last Light finale shows tonight's moon and ends on "Time reclaimed.
   Goodnight."
+- **Wi-Fi timers start late on wake.** A start the PC slept through (or
+  Lights Out was closed for) now blocks at the next wake or launch for the
+  rest of that window only, recorded as "started late on wake". Never after
+  the window ends; under 5 minutes left is still missed. Decision 3 in
+  `docs/WIFI_TIMERS_V1.md` changed from No to Yes.
 - **Wi-Fi timers.** When Wi-Fi Guard is not set up, Schedule says so with a
   **Set up Wi-Fi Guard** button, and no longer invites you to add a timer you
   cannot add. The Devices page Wi-Fi Guard card lists your Wi-Fi timers (or

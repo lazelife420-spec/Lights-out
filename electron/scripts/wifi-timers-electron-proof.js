@@ -12,6 +12,8 @@
 // network is touched.
 //
 // What it proves:
+//   5. (11.9) closed through a start, the next launch blocks for the rest of
+//      that window only, logged "started late on wake".
 //   1. a QA launch with a LAN webhook records the window as blocked and calls
 //      nothing;
 //   2. a Wi-Fi timer made in the Schedule editor, with Run Wi-Fi timers
@@ -133,6 +135,13 @@ async function launch(userData) {
   await send('Input.setIgnoreInputEvents', { ignore: true });
   await send('Emulation.setDeviceMetricsOverride', { width: 1180, height: 860, deviceScaleFactor: 1, mobile: false });
   await until(() => evaluate(`typeof api !== 'undefined' && state.settingsLoaded === true && typeof window.refreshWifiTimers === 'function'`), 'Settings did not load');
+  // 11.9: a release build ignores LIGHTS_OUT_QA_POWER_LOCK and would really
+  // reach the network. Stop before anything is saved unless the app itself
+  // says this is a QA launch (use --source, or a QA build: npm run build:qa).
+  if ((await evaluate('api.getWifiTimers().then(v => v && v.qaLaunch)')) !== true) {
+    try { child.kill(); } catch {}
+    throw new Error('refusing to run: this build is not in QA mode (use --source or npm run build:qa)');
+  }
   const close = async () => {
     try { await Promise.race([send('Browser.close'), wait(2000)]); } catch {}
     try { ws.close(); } catch {}
@@ -273,6 +282,35 @@ async function main() {
     assert.equal(await app.evaluate('state.running === true || state.paused === true'), false, 'a timer started');
     pass(`the relaunched app gave Wi-Fi back ${Math.round((restoredAt - end.getTime()) / 1000)} s after ${hhmm(end)}, cleared the record and showed "Wi-Fi given back"`);
     await shot(app, 'schedule-wifi-restored');
+
+    // 5. Late on wake (11.9): Lights Out closed through a start blocks at the
+    //    next launch for the rest of that window only, and says so.
+    const lateStart = nextMinute(45000);
+    const lateEnd = new Date(lateStart.getTime() + 10 * 60000);
+    const lateDay = `${lateStart.getFullYear()}-${String(lateStart.getMonth() + 1).padStart(2, '0')}-${String(lateStart.getDate()).padStart(2, '0')}`;
+    const lateSaved = await app.evaluate(`api.saveWifiTimers([{ id: 'wifi-proof-late', label: 'Proof late', repeat: 'once', date: '${lateDay}',
+      start: '${hhmm(lateStart)}', end: '${hhmm(lateEnd)}', devices: ['${LAPTOP}'] }])`);
+    assert.equal(lateSaved.success, true, lateSaved.message);
+    await app.close(); app = null;
+    const beforeLate = hook.requests.length;
+    console.log(`  ...   Lights Out closed through ${hhmm(lateStart)}; relaunching after it (about ${Math.round((lateStart.getTime() + 75000 - Date.now()) / 1000)} s)`);
+    await wait(Math.max(0, lateStart.getTime() + 75000 - Date.now()));
+    assert.equal(hook.requests.length, beforeLate, 'a closed app sent a request');
+    app = await launch(userData);
+    await until(() => hook.requests.length > beforeLate, 'The missed window did not block at launch', 30000);
+    const lateBlockedAt = Date.now();
+    assert.ok(lateBlockedAt < lateEnd.getTime(), 'blocked after the window ended');
+    assert.deepEqual(hook.requests.slice(beforeLate).map(r => ({ action: r.action, macs: r.macs })), [{ action: 'block', macs: [LAPTOP.toLowerCase()] }]);
+    await until(() => record().length === 1 && Date.parse(record()[0].endsAt) === lateEnd.getTime(), 'The late block was not held to the window end');
+    await until(async () => (await outcomes(app, 'Proof late')).some(e => e.status === 'wifi_blocked' && e.reason === 'started-late-on-wake'), 'The outcome did not say started late on wake');
+    await app.evaluate(`handleSidebarNavigation('sch')`);
+    await until(() => app.evaluate(`/Started late, when the PC woke/.test(document.getElementById('routine-outcomes').textContent)`), 'Recent routine outcomes did not say started late', 15000);
+    await shot(app, 'schedule-wifi-late-start');
+    const off = await app.evaluate('api.setRunWifiTimers(false)');
+    assert.equal(off.runTimers, false);
+    await until(() => hook.requests.some((r, i) => i >= beforeLate && r.action === 'unblock'), 'Turning Run Wi-Fi timers off did not give Wi-Fi back', 20000);
+    await until(() => record().length === 0, 'The late record was not cleared');
+    pass(`closed through ${hhmm(lateStart)}, the relaunch blocked only the chosen device ${Math.round((lateBlockedAt - lateStart.getTime()) / 1000)} s late, held it to ${hhmm(lateEnd)} only, logged "started late on wake", and gave Wi-Fi back when switched off`);
     results.ok = true;
   } finally {
     if (app) await app.close();

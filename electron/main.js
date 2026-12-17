@@ -2691,8 +2691,9 @@ async function tickLightFades() {
 
 // Wi-Fi timers (wifiTimers.js, docs/WIFI_TIMERS_V1.md): block chosen devices
 // for a window, then give Wi-Fi back. They run only while Run Wi-Fi timers is
-// on, never start a countdown and never touch power or lights. Starts are
-// never late; ends always happen, at the next check if the PC was asleep or
+// on, never start a countdown and never touch power or lights. A start the PC
+// slept through blocks at the next check for the rest of its window only
+// (11.9); ends always happen, at the next check if the PC was asleep or
 // Lights Out was closed. Their recovery record is separate from the run's, so
 // a run's power gate never waits on a timer. QA launches never change the
 // network.
