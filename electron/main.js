@@ -358,7 +358,13 @@ let liveTrayLogo = null;
 
 function liveTrayImage(force) {
   try {
-    if (!liveTrayLogo) liveTrayLogo = liveLogoModule.createLiveLogo({ nativeImage });
+    if (!liveTrayLogo) {
+      liveTrayLogo = liveLogoModule.createLiveLogo({
+        nativeImage,
+        // 11.9: the lights-out moment, a few frames the tray shows on its own.
+        onFrame: image => { if (tray && !tray.isDestroyed() && image) tray.setImage(image); }
+      });
+    }
     if (force) liveTrayLogo.reset();
     return liveTrayLogo.update({
       running: timerState.running,
