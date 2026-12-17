@@ -140,7 +140,7 @@
       case 'ExitTheGrid': finalLine = 'You are no longer available to the system.'; break;
       case 'AntiAlgorithm': finalLine = 'The algorithm lost.'; break;
       case 'SignalSeverance': finalLine = 'Signal severed. Session secured.'; break;
-      default: finalLine = dryRun ? 'No power action will run.' : 'Time reclaimed.';
+      default: finalLine = dryRun ? 'No power action will run.' : 'Time reclaimed. Goodnight.';
     }
     const sequenceLabel = {
       ExitTheGrid: 'EXIT THE GRID',

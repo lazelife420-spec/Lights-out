@@ -433,6 +433,10 @@
              for a REAL Sleep / Hibernate / Shutdown main confirmed in the
              last 16 h; never for Test Mode or a failed run. -->
         <p class="morning-note" id="morning-note" hidden><button type="button" class="device-link morning-note-link" id="morning-note-link"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3.5 15.5h7M7 15.5l-1.5-5 4.5-4"/><path d="M9.2 3.6l5 2.1-1.5 3.4-5-2.1z"/><path d="M13 10.2l1.2 1.6"/></svg><em class="morning-note-text" id="morning-note-text"></em><span aria-hidden="true">&rsaquo;</span></button></p>
+        <!-- 11.9: the morning card's second line. A greeting for the hour,
+             the real streak, and a quiet milestone line on the one morning it
+             is reached. Written by refreshMorningNote(); hidden with the note. -->
+        <p class="morning-streak" id="morning-streak" hidden><span class="morning-greeting" id="morning-greeting"></span><span class="morning-streak-text" id="morning-streak-text"></span><span class="morning-milestone" id="morning-milestone" hidden></span></p>
         <dl class="plan-facts">
           <div class="plan-fact"><dt id="plan-out-at-label">If started now</dt><dd id="plan-out-at">--:--</dd></div>
           <div class="plan-fact plan-fact-ending"><dt>Ends with</dt><dd id="ns-meta-ending"></dd></div>
@@ -3246,6 +3250,7 @@
       <p style="font-size:13px; color: var(--text-secondary); margin-bottom: 16px;">Your timer finished. Windows outcome remains unverified.</p>
       <div class="celebration-streak-number" id="celebration-streak-number" style="font-size: 64px; font-weight: 800; color: #fff; text-shadow: 0 0 20px rgba(245,166,35,0.5); line-height: 1;">0</div>
       <div style="font-size:11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 24px;">Completion Streak</div>
+      <p class="celebration-milestone" id="celebration-milestone" hidden></p>
       <button class="btn btn-primary" id="btn-celebration-dismiss" style="width: 100%;">Done</button>
     </div>
   </div>
@@ -3384,6 +3389,7 @@
         <dl class="ll-facts">
           <div><dt>Ending</dt><dd id="ll-fact-action">—</dd></div>
           <div><dt>Smart lights</dt><dd id="ll-fact-lights">—</dd></div>
+          <div><dt>Tonight&rsquo;s moon</dt><dd id="ll-fact-moon">—</dd></div>
         </dl>
       </div>
 
@@ -3396,6 +3402,7 @@
   </div>
 
   <script src="lastLight.js"></script>
+  <script src="nightSky.js"></script>
   <script src="ambientVisuals.js"></script>
   <script src="renderer-utils.js"></script>
   <script src="renderer-profiles.js"></script>

@@ -890,6 +890,323 @@
   {
    "lightsOutCustomFace": 1,
    "for": "clock",
+   "name": "Moonrise",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "radial",
+    "angle": 0,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#18203a"
+     },
+     {
+      "at": 1,
+      "color": "#04050b"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "halo",
+     "type": "circle",
+     "x": 50,
+     "y": 31,
+     "rotate": 0,
+     "opacity": 0.55,
+     "r": 19,
+     "fill": {
+      "type": "radial",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#3a3f5c"
+       },
+       {
+        "at": 1,
+        "color": "#04050b"
+       }
+      ]
+     },
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "moon",
+     "type": "moon",
+     "x": 50,
+     "y": 31,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 11,
+     "color": {
+      "type": "radial",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#fff8e4"
+       },
+       {
+        "at": 1,
+        "color": "#d9cfae"
+       }
+      ]
+     },
+     "shadow": "#141a2c"
+    },
+    {
+     "id": "star-1",
+     "type": "circle",
+     "x": 22,
+     "y": 24,
+     "rotate": 0,
+     "opacity": 0.8,
+     "r": 0.5,
+     "fill": "#cfd6ff",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "star-2",
+     "type": "circle",
+     "x": 77,
+     "y": 19,
+     "rotate": 0,
+     "opacity": 0.6,
+     "r": 0.4,
+     "fill": "#cfd6ff",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "star-3",
+     "type": "circle",
+     "x": 81,
+     "y": 40,
+     "rotate": 0,
+     "opacity": 0.5,
+     "r": 0.4,
+     "fill": "#cfd6ff",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "star-4",
+     "type": "circle",
+     "x": 17,
+     "y": 44,
+     "rotate": 0,
+     "opacity": 0.5,
+     "r": 0.3,
+     "fill": "#cfd6ff",
+     "stroke": "",
+     "strokeWidth": 0
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 59,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{h}:{mm}",
+     "font": "segoe-light",
+     "size": 17,
+     "weight": "300",
+     "color": "#f2f0ea",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "phase",
+     "type": "text",
+     "x": 50,
+     "y": 71,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{moon} · {moonlit}",
+     "font": "system",
+     "size": 3.8,
+     "weight": "400",
+     "color": "#9aa3c4",
+     "align": "middle",
+     "spacing": 0.6,
+     "upper": true
+    },
+    {
+     "id": "date",
+     "type": "text",
+     "x": 50,
+     "y": 78,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{wd} {day} {mon}",
+     "font": "system",
+     "size": 3.4,
+     "weight": "400",
+     "color": "#5d6585",
+     "align": "middle",
+     "spacing": 0.6,
+     "upper": true
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
+   "name": "Seasons",
+   "author": "Lights Out",
+   "license": "CC0",
+   "background": {
+    "type": "linear",
+    "angle": 180,
+    "stops": [
+     {
+      "at": 0,
+      "color": "#0d1420"
+     },
+     {
+      "at": 1,
+      "color": "#05070b"
+     }
+    ]
+   },
+   "dim": {
+    "enabled": false,
+    "after": "22:00",
+    "level": 0.45
+   },
+   "images": {},
+   "layers": [
+    {
+     "id": "day",
+     "type": "arc",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 45,
+     "width": 1.2,
+     "start": 0,
+     "sweep": 360,
+     "color": {
+      "type": "linear",
+      "angle": 0,
+      "stops": [
+       {
+        "at": 0,
+        "color": "#ffcf8a"
+       },
+       {
+        "at": 0.5,
+        "color": "#9b93d6"
+       },
+       {
+        "at": 1,
+        "color": "#2f5d8a"
+       }
+      ]
+     },
+     "track": "#141c28",
+     "cap": "round",
+     "bind": "day"
+    },
+    {
+     "id": "hours",
+     "type": "ticks",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "r": 41,
+     "count": "24",
+     "length": 0.8,
+     "width": 0.3,
+     "color": "#2a3444",
+     "major": "quarters",
+     "majorLength": 2.4,
+     "majorWidth": 0.6,
+     "majorColor": "#8a96a3"
+    },
+    {
+     "id": "season",
+     "type": "text",
+     "x": 50,
+     "y": 33,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{season}",
+     "font": "georgia",
+     "size": 5.5,
+     "weight": "400",
+     "color": "#d8c9a8",
+     "align": "middle",
+     "spacing": 1.2,
+     "upper": true
+    },
+    {
+     "id": "time",
+     "type": "text",
+     "x": 50,
+     "y": 50,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{h}:{mm}",
+     "font": "georgia",
+     "size": 16,
+     "weight": "400",
+     "color": "#f4efe6",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "greeting",
+     "type": "text",
+     "x": 50,
+     "y": 63,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{greeting}",
+     "font": "georgia",
+     "size": 4.4,
+     "weight": "400",
+     "color": "#9aa7b8",
+     "align": "middle",
+     "spacing": 0,
+     "upper": false
+    },
+    {
+     "id": "date",
+     "type": "text",
+     "x": 50,
+     "y": 71,
+     "rotate": 0,
+     "opacity": 1,
+     "text": "{weekday} {day} {month}",
+     "font": "system",
+     "size": 3.2,
+     "weight": "400",
+     "color": "#5c6878",
+     "align": "middle",
+     "spacing": 0.5,
+     "upper": true
+    }
+   ]
+  },
+  {
+   "lightsOutCustomFace": 1,
+   "for": "clock",
    "name": "Aurora",
    "author": "Lights Out",
    "license": "CC0",

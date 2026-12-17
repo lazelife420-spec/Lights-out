@@ -8576,6 +8576,24 @@ body.fullscreen-clock-mode .morning-note { display: none; }
 .morning-note-text { min-width: 0; font-style: normal; }
 .morning-note-link > span { color: var(--pf-teal); }
 
+/* 11.9: the morning card. A verified night gets a soft teal glow on the
+   receipt link; the second line greets you and carries the streak. Static,
+   like the rest of P11. */
+.morning-note.is-verified .morning-note-link {
+  border-color: rgba(var(--teal-rgb), 0.55);
+  box-shadow: 0 0 0 1px rgba(var(--teal-rgb), 0.12), 0 6px 22px -10px rgba(var(--teal-rgb), 0.55);
+}
+.morning-streak { margin: 6px 0 0 2px; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.morning-streak[hidden],
+body.mini-mode .morning-streak,
+body.fullscreen-clock-mode .morning-streak { display: none; }
+.morning-greeting { color: var(--text-primary); font-weight: 600; }
+.morning-milestone { display: block; margin-top: 3px; color: var(--pf-teal); font-weight: 600; letter-spacing: 0.01em; }
+.morning-milestone[hidden] { display: none; }
+.morning-milestone::before { content: '\2726'; margin-right: 6px; font-size: 11px; opacity: 0.85; }
+.celebration-milestone { margin: -12px 0 20px; font-size: 13px; font-weight: 600; color: var(--pf-teal); }
+.celebration-milestone[hidden] { display: none; }
+
 /* Routine celebration: the seal, not an emoji; static (no pulse). */
 .celebration-seal { width: 64px; height: 64px; margin: 0 auto 12px; color: var(--pf-teal); }
 .celebration-seal .seal-check { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

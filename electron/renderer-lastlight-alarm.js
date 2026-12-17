@@ -247,6 +247,13 @@ function playLastLight(payload) {
   // Configuration only (cached by updateReadiness): never claims the lights went out.
   const llFactLights = document.getElementById('ll-fact-lights');
   if (llFactLights) llFactLights.textContent = typeof lastLightsSummary === 'string' ? lastLightsSummary : '—';
+  // 11.9: tonight's moon, a quiet personal touch. Decorative text only.
+  const llFactMoon = document.getElementById('ll-fact-moon');
+  if (llFactMoon) {
+    const moon = typeof NightSky === 'object' && NightSky ? NightSky.moonPhase(new Date()) : null;
+    llFactMoon.textContent = moon ? `${moon.name}, ${Math.round(moon.illumination * 100)}% lit` : '—';
+    if (llFactMoon.parentElement) llFactMoon.parentElement.hidden = !moon;
+  }
 
   // Reset northstar ring + UNPLUG
   if (els.llRingArc) els.llRingArc.style.strokeDashoffset = '0';

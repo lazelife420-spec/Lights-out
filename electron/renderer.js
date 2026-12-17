@@ -4529,18 +4529,45 @@ async function refreshMorningNote() {
   let receipt = null;
   try { receipt = await api.getLatestReceipt?.(); } catch { receipt = null; }
   const info = morningNoteFor(receipt, Date.now());
+  const streakLine = document.getElementById('morning-streak');
   if (!info || state.running || state.paused) {
     note.hidden = true;
+    if (streakLine) streakLine.hidden = true;
     return;
   }
   const textEl = document.getElementById('morning-note-text');
   const at = formatClock(info.endedAt);
   if (textEl) textEl.textContent = `${info.lead || 'Latest'}: ${info.action} ${info.outcomeLabel} at ${at} · receipt ${info.shortId}`;
   note.hidden = false;
+  note.classList.toggle('is-verified', /verified by Windows/.test(info.outcomeLabel) && !/unverified/.test(info.outcomeLabel));
+  renderMorningStreak(streakLine);
   if (info.id !== lastMorningNoteId) {
     lastMorningNoteId = info.id;
     if (typeof document.hasFocus === 'function' && document.hasFocus()) igniteLamp();
   }
+}
+
+// 11.9: the morning card's second line. 'Good morning.' from the clock, the
+// streak from streaks.js (real nights only; Test Mode never counts), and a
+// milestone line only on the exact night count it names. Decorative: a failed
+// read leaves the greeting alone and never blocks the note.
+async function renderMorningStreak(line) {
+  if (!line) return;
+  const sky = typeof NightSky === 'object' && NightSky ? NightSky : null;
+  const greetEl = document.getElementById('morning-greeting');
+  const textEl = document.getElementById('morning-streak-text');
+  const mileEl = document.getElementById('morning-milestone');
+  if (greetEl) greetEl.textContent = sky ? `${sky.greetingFor(new Date())}.` : '';
+  let streak = 0;
+  try { streak = Number((await api.getStreaks?.())?.streak) || 0; } catch { streak = 0; }
+  if (textEl) textEl.textContent = streak >= 2 ? ` ${streak} nights in a row.` : streak === 1 ? ' Your streak starts here.' : '';
+  const milestone = sky ? sky.milestoneFor(streak) : null;
+  if (mileEl) {
+    mileEl.hidden = !milestone;
+    mileEl.textContent = milestone ? milestone.line : '';
+  }
+  line.classList.toggle('has-milestone', Boolean(milestone));
+  line.hidden = !(greetEl?.textContent || textEl?.textContent);
 }
 
 // -- Session announcer (UI-R3 P05) --------------------------------------------
@@ -4897,6 +4924,9 @@ function showStreakCelebration(count) {
   const num = document.getElementById('celebration-streak-number');
   if (modal && num) {
     num.textContent = count;
+    const mile = document.getElementById('celebration-milestone');
+    const milestone = typeof NightSky === 'object' && NightSky ? NightSky.milestoneFor(count) : null;
+    if (mile) { mile.hidden = !milestone; mile.textContent = milestone ? milestone.line : ''; }
     modal.classList.add('active');
   }
 }
