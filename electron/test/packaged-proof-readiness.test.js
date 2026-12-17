@@ -191,6 +191,19 @@ async function acquireListener(resources) {
   return resources.blockerPort;
 }
 
+// Cleanup ends the child, but Windows can report it for a moment after
+// the kill returns (more often under a full parallel test run). Wait up to
+// 5 s for the pid to disappear before asserting, so the check is about the
+// cleanup, not about scheduler timing.
+async function processGone(pid, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try { process.kill(pid, 0); } catch { return true; }
+    if (Date.now() >= deadline) return false;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+}
+
 async function acquireChild(resources, t) {
   const ownershipToken = `lightsout-proof-owner-${randomUUID()}`;
   const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', ownershipToken], {
@@ -257,7 +270,7 @@ test('child-process failure terminates the owned process', async t => {
     failWithCleanup(resources, async () => { pid = await acquireChild(resources, t); }),
     error => error.message.startsWith('controlled primary proof error')
   );
-  assert.throws(() => process.kill(pid, 0));
+  assert.equal(await processGone(pid), true, 'the owned child process ended');
 });
 
 test('combined partial initialization cleans profile, listener, and child', async t => {
@@ -275,7 +288,7 @@ test('combined partial initialization cleans profile, listener, and child', asyn
   );
   assert.equal(fs.existsSync(profile), false);
   assert.equal(await isPortFree(port), true);
-  assert.throws(() => process.kill(pid, 0));
+  assert.equal(await processGone(pid), true, 'the owned child process ended');
 });
 
 test('owned child cleanup refuses a wrong token and accepts the original token', async t => {
@@ -287,7 +300,7 @@ test('owned child cleanup refuses a wrong token and accepts the original token',
   );
   assert.doesNotThrow(() => process.kill(pid, 0));
   await terminateOwnedProcess(resources.appProcess);
-  assert.throws(() => process.kill(pid, 0));
+  assert.equal(await processGone(pid), true, 'the owned child process ended');
 });
 
 test('cleanup errors are secondary and do not stop remaining cleanup', async () => {
