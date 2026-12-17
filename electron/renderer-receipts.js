@@ -558,8 +558,12 @@ function receiptStatsMarkup(stats) {
   const historyLine = rebuilt > 0 || archived > 0
     ? `<p class="receipt-history-line">${archived > 0 ? `${archived} older receipt${archived === 1 ? '' : 's'} kept in monthly archives` : ''}${archived > 0 && rebuilt > 0 ? ' · ' : ''}${rebuilt > 0 ? `${rebuilt} earlier night${rebuilt === 1 ? '' : 's'} reconstructed from the streak record (summary only, not counted)` : ''}</p>`
     : '';
+  // One plain line on why older runs cannot be confirmed (fixed text).
+  const tooOldLine = n('notCheckable') > 0
+    ? '<p class="receipt-history-line receipt-too-old-line">Too old to check: Windows keeps only a few weeks of its event log, so older runs cannot be confirmed either way.</p>'
+    : '';
   return `${modeLine}<div class="receipt-ratio" role="img" aria-label="${escapeHtml(label)}">${segments.map(s => `<span data-tone="${s[0]}" style="flex-grow:${s[1]}"></span>`).join('')}</div>
-    <ul class="receipt-legend">${segments.map(s => `<li data-tone="${s[0]}"><b>${s[1]}</b>${s[3]}</li>`).join('')}${legendTotal}</ul>${historyLine}`;
+    <ul class="receipt-legend">${segments.map(s => `<li data-tone="${s[0]}"><b>${s[1]}</b>${s[3]}</li>`).join('')}${legendTotal}</ul>${tooOldLine}${historyLine}`;
 }
 
 // UI-R3 Fire 02: a group is a night (start minus 6 h, nightKey), so its

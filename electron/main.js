@@ -3297,7 +3297,11 @@ async function startRemoteControl() {
   companionFailureLookupKey = '';
   companionNetworkFailure = null;
   const rc = settingsStore.getSection('remoteControl') || {};
-  const mode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+  const savedMode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+  // QA runs (power lock or installer QA) never listen on the LAN, open
+  // firewall rules or join Family LAN: Same Wi-Fi falls back to This PC only.
+  const qaNoLan = Boolean(QA_POWER_LOCK || (typeof INSTALLER_QA_MODE === 'boolean' ? INSTALLER_QA_MODE : process.env.LIGHTS_OUT_INSTALLER_QA === '1'));
+  const mode = qaNoLan && savedMode === 'wifi' ? 'local' : savedMode;
   const port = normalizeCompanionPort(rc.port);
   const assignedIps = family.getLocalIPs();
   // Route-table truth, not an Internet probe: no packet is emitted, and an
