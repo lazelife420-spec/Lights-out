@@ -358,7 +358,13 @@ let liveTrayLogo = null;
 
 function liveTrayImage(force) {
   try {
-    if (!liveTrayLogo) liveTrayLogo = liveLogoModule.createLiveLogo({ nativeImage });
+    if (!liveTrayLogo) {
+      liveTrayLogo = liveLogoModule.createLiveLogo({
+        nativeImage,
+        // 11.9: the lights-out moment, a few frames the tray shows on its own.
+        onFrame: image => { if (tray && !tray.isDestroyed() && image) tray.setImage(image); }
+      });
+    }
     if (force) liveTrayLogo.reset();
     return liveTrayLogo.update({
       running: timerState.running,
@@ -2691,8 +2697,9 @@ async function tickLightFades() {
 
 // Wi-Fi timers (wifiTimers.js, docs/WIFI_TIMERS_V1.md): block chosen devices
 // for a window, then give Wi-Fi back. They run only while Run Wi-Fi timers is
-// on, never start a countdown and never touch power or lights. Starts are
-// never late; ends always happen, at the next check if the PC was asleep or
+// on, never start a countdown and never touch power or lights. A start the PC
+// slept through blocks at the next check for the rest of its window only
+// (11.9); ends always happen, at the next check if the PC was asleep or
 // Lights Out was closed. Their recovery record is separate from the run's, so
 // a run's power gate never waits on a timer. QA launches never change the
 // network.
@@ -3149,12 +3156,23 @@ function familyCommandHandler(cmd) {
   }
 }
 
+// The mode the companion actually runs in. QA runs (power lock or installer
+// QA) never listen on the LAN, open firewall rules or join Family LAN, so a
+// saved Same Wi-Fi runs as This PC only. startRemoteControl and the state the
+// window shows both read it here, so the status, link and firewall check
+// describe the listener that is really running.
+function effectiveCompanionMode(rc) {
+  const savedMode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+  const qaNoLan = Boolean(QA_POWER_LOCK || (typeof INSTALLER_QA_MODE === 'boolean' ? INSTALLER_QA_MODE : process.env.LIGHTS_OUT_INSTALLER_QA === '1'));
+  return qaNoLan && savedMode === 'wifi' ? 'local' : savedMode;
+}
+
 function getRemoteControlState() {
   const rc = settingsStore.getSection('remoteControl') || {};
   const network = companionNetwork.selectLanIp(family.getLocalIPs(), rc.lanIp);
   const ips = network.candidates;
   const lanIp = network.lanIp;
-  const mode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+  const mode = effectiveCompanionMode(rc);
   const pcName = os.hostname();
   const port = normalizeCompanionPort(rc.port);
   const status = companion.getStatus();
@@ -3297,7 +3315,8 @@ async function startRemoteControl() {
   companionFailureLookupKey = '';
   companionNetworkFailure = null;
   const rc = settingsStore.getSection('remoteControl') || {};
-  const mode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+  // QA runs never listen on the LAN: see effectiveCompanionMode.
+  const mode = effectiveCompanionMode(rc);
   const port = normalizeCompanionPort(rc.port);
   const assignedIps = family.getLocalIPs();
   // Route-table truth, not an Internet probe: no packet is emitted, and an
@@ -3353,7 +3372,7 @@ function startCompanionNetworkMonitor() {
     companionNetworkPollActive = true;
     try {
       const rc = settingsStore.getSection('remoteControl') || {};
-      const mode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+      const mode = effectiveCompanionMode(rc);
       const assignedIps = family.getLocalIPs();
       // Fingerprint on interface truth only; route-table flaps (VPN metric
       // churn without an address change) must not churn the listener.
@@ -4549,6 +4568,28 @@ ipcMain.handle('execute-override', async (e, reason) => {
   return { ...result, timerState: overridden };
 });
 
+// Windows outcome check for receipts (see windowsOutcome.js). Never runs a
+// power action, never needs the network, and is safe in a QA launch.
+let windowsOutcomeTimer = null;
+function scheduleWindowsOutcomeCheck(delayMs) {
+  if (windowsOutcomeTimer) clearTimeout(windowsOutcomeTimer);
+  windowsOutcomeTimer = setTimeout(() => {
+    windowsOutcomeTimer = null;
+    if (process.env.LIGHTS_OUT_SKIP_OUTCOME_CHECK === '1') return;
+    try {
+      const result = runReceipts.verifyWithWindows();
+      if (result.checked) {
+        writeStartupLog('Windows outcome check', result);
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('receipts-changed', result);
+      }
+    } catch (error) {
+      writeStartupLog('Windows outcome check failed', { message: error && error.message });
+    }
+    scheduleWindowsOutcomeCheck(3 * 3600 * 1000);
+  }, delayMs);
+  if (windowsOutcomeTimer.unref) windowsOutcomeTimer.unref();
+}
+
 // Run Receipts IPC.
 ipcMain.handle('get-latest-receipt', async () => {
   return runReceipts.getLatestReceipt();
@@ -5733,7 +5774,19 @@ app.whenReady().then(async () => {
       : null;
     runReceipts.reconcileOrphanedRunningReceipts(protectedReceiptId);
     try { routineLedger.interruptPending(); } catch (error) { console.error('[routine-history-recovery]', error); }
+    // One time: nights in the streak record older than the oldest receipt
+    // (pruned by builds before 11.8.0) come back as summary-only entries,
+    // labelled reconstructed.
+    try {
+      const rebuilt = runReceipts.reconstructFromStreaks((streaks.exportData() || {}).events,
+        { nightOf: streaks.nightOfEvent, nightKeyOf: streaks.nightKey, instantOf: streaks.eventInstant });
+      if (rebuilt.created) writeStartupLog('Receipts reconstructed from streaks', rebuilt);
+    } catch (error) { writeStartupLog('Receipt reconstruction failed', { message: error && error.message }); }
   }
+  // Ask the Windows System event log what really happened to each real run
+  // still marked unverified (read-only; windowsOutcome.js). Deferred so it
+  // never slows startup; repeated every few hours for a PC left on.
+  if (typeof scheduleWindowsOutcomeCheck === 'function') scheduleWindowsOutcomeCheck(8000);
 
   // A previous process that ended with internet still blocked hands its
   // restore to this one (never blocks startup).

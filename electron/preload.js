@@ -160,6 +160,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onWifiTimerOutcome: (cb) => ipcRenderer.on('wifi-timer-outcome', () => cb()),
   // A timer rule's outcome was recorded (started, skipped or missed).
   onRoutineOutcome: (cb) => ipcRenderer.on('routine-outcome', () => cb()),
+  // Windows confirmed (or refuted) the outcome of one or more receipts.
+  onReceiptsChanged: (cb) => ipcRenderer.on('receipts-changed', (_, d) => cb(d)),
   previewLightCue: (name, action) => ipcRenderer.invoke('preview-light-cue', name, action),
   discoverHueBridge: () => ipcRenderer.invoke('discover-hue-bridge'),
   discoverWizLights: () => ipcRenderer.invoke('discover-wiz-lights'),

@@ -1,5 +1,54 @@
 # Changelog
 
+## v11.9.0
+
+### New look: Signal Set
+
+- The Lights Out mark is now Signal Set: a sun on the horizon drawn as Wi-Fi arcs. The app icon is drawn by hand at every Windows size from 16 px, the phone app icon matches, and the header, About and wordmark use the new lockup.
+- The tray icon tells the night: white arcs and the teal sun at rest; during a run the arcs set from east to west (amber in Test Mode, rose for a REAL action), pause shows pause bars, and when a run ends the arcs go out one by one before it rests on the horizon.
+- A new signature look across every tab: a night sky over a lavender horizon (the status bar sits below it), Bahnschrift headings, night-glass panels, a quieter rail with a lit horizon under the open tab, and one style of section label. Settings, About and the welcome screen match. The Dawn theme, mini mode and the full-screen clock are unchanged.
+
+### Tonight
+
+- **Tonight's sky.** New `nightSky.js`: the real moon phase, the season, a
+  time-of-day greeting and streak milestones (3, 7, 14, 21, 30, 50, 75, 100,
+  150, 200 and 365 nights).
+- **Morning card.** After a verified night the Tonight page says good
+  morning, shows the streak ("49 nights in a row.") and any milestone, and
+  glows teal when Windows verified the ending.
+- **Clock Studio faces Moonrise and Seasons**, a new **Moon** layer and the
+  tokens `{moon}`, `{moonlit}`, `{season}` and `{greeting}`.
+- The Last Light finale shows tonight's moon and ends on "Time reclaimed.
+  Goodnight."
+- **Wi-Fi timers start late on wake.** A start the PC slept through (or
+  Lights Out was closed for) now blocks at the next wake or launch for the
+  rest of that window only, recorded as "started late on wake". Never after
+  the window ends; under 5 minutes left is still missed. Decision 3 in
+  `docs/WIFI_TIMERS_V1.md` changed from No to Yes.
+- **Wi-Fi timers.** When Wi-Fi Guard is not set up, Schedule says so with a
+  **Set up Wi-Fi Guard** button, and no longer invites you to add a timer you
+  cannot add. The Devices page Wi-Fi Guard card lists your Wi-Fi timers (or
+  what is blocked right now). "WiFi Guard" is spelled "Wi-Fi Guard"
+  everywhere.
+- Schedule's jump bar marks the part you jumped to (it used to mark the one
+  above it) and stops each part just under the bar.
+- Dependencies, pinned exactly: Electron 45.8.1 (was 43.9.1), eslint
+  10.17.0, koffi 3.5.0, sharp 0.35.6, ws 8.23.3. `@peculiar/x509` stays at
+  2.2.0 until 3.x is reviewed against the pairing certificate.
+
+## v11.8.0
+
+- Receipts are checked against the Windows System event log (read-only):
+  **Verified by Windows**, **Off · not a clean shutdown**, **Did not happen**
+  or **Too old to check**, with the Windows event record numbers kept.
+- Receipts are never deleted: past 100 they move to monthly archive files.
+- Nights whose receipts earlier versions deleted come back once from the
+  streak record, labelled **Reconstructed · summary only**, never counted.
+- Fixed: **Rehearse now** left the Custom timer at 1 minute.
+- Schedule says **Won't start: Auto-start is off** instead of a countdown.
+- Everything under "Unreleased (after v11.7.0)" below ships in 11.8.0.
+  See `docs/RELEASE_NOTES_11.8.0.md`.
+
 ## Unreleased (after v11.7.0)
 
 - Clock Studio is now a place to make your own things. It opens on **My

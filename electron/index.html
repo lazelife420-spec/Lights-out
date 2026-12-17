@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="store.css">
   <link rel="stylesheet" href="page-jump.css">
   <link rel="stylesheet" href="logo.css">
+  <link rel="stylesheet" href="signature.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -35,29 +36,22 @@
            rest. The choices here edit the first whole-house Mode, which is
            what the home button runs. -->
       <div class="onboarding-panel active" id="onboard-step-1">
-        <!-- The Lights Out lamp (from assets/brand/lights-out-icon.svg, flattened:
-             no filters; one uniquely named gradient for the teal beam).
-             Static art. -->
-        <div class="onboarding-illustration onboarding-lamp">
-          <svg viewBox="36 96 200 134" aria-hidden="true" focusable="false">
-            <defs><linearGradient id="onboard-lamp-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00d1b2" stop-opacity="0.22"/><stop offset="1" stop-color="#00d1b2" stop-opacity="0"/></linearGradient></defs>
-            <polygon points="160,156 184,150 218,226 126,226" fill="url(#onboard-lamp-beam)"/>
-            <ellipse cx="68" cy="220" rx="28" ry="7" fill="#1b2430"/>
-            <rect x="54" y="208" width="28" height="12" fill="#25303d"/>
-            <line x1="68" y1="210" x2="112" y2="154" stroke="#3a4756" stroke-width="7"/>
-            <line x1="112" y1="154" x2="148" y2="106" stroke="#3a4756" stroke-width="6"/>
-            <polygon points="132,112 156,106 184,150 160,156" fill="#34414f" stroke="#0c1016" stroke-width="2"/>
-            <polygon points="138,114 154,109 174,146 158,150" fill="#4a5a6c"/>
-            <line x1="132" y1="112" x2="156" y2="106" stroke="#1f8f82" stroke-width="2.5" stroke-linecap="round"/>
-            <line x1="160" y1="156" x2="184" y2="150" stroke="#5a6b7e" stroke-width="3"/>
-            <circle cx="178" cy="149" r="40" fill="none" stroke="#00ffd1" stroke-width="7.5" stroke-dasharray="52 6 58 4 44 5 34 44" stroke-dashoffset="16"/>
-            <line x1="148" y1="108" x2="148" y2="126" stroke="#3df5da" stroke-width="7.5" stroke-linecap="round"/>
-            <g fill="#64fff0">
-              <rect x="136" y="151" width="4" height="4" transform="rotate(25 138 153)"/>
-              <rect x="202" y="120" width="3.5" height="3.5" transform="rotate(40 204 122)"/>
-              <rect x="150" y="172" width="3" height="3" transform="rotate(-15 152 174)"/>
-              <rect x="214" y="138" width="3" height="3" transform="rotate(10 216 140)"/>
+        <!-- 11.9: the Signal Set mark plays the night once: the outer arcs go
+             out one by one, the sun sinks behind the horizon and rises again
+             with the proof point. Static under reduced motion (styles.css). -->
+        <div class="onboarding-illustration onboarding-sunset">
+          <svg viewBox="0 0 200 120" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="onboard-sun-glow" cx="0.5" cy="1" r="0.75"><stop offset="0" stop-color="#00d2b4" stop-opacity="0.55"/><stop offset="1" stop-color="#00d2b4" stop-opacity="0"/></radialGradient>
+              <clipPath id="onboard-sky"><rect x="0" y="0" width="200" height="84"/></clipPath>
+            </defs>
+            <g clip-path="url(#onboard-sky)">
+              <ellipse class="os-glow" cx="100" cy="84" rx="78" ry="56" fill="url(#onboard-sun-glow)"/>
+              <path class="os-arc os-arc-2" d="M30 84A70 70 0 0 1 170 84H156A56 56 0 0 0 44 84Z"/>
+              <path class="os-arc os-arc-1" d="M52 84A48 48 0 0 1 148 84H134A34 34 0 0 0 66 84Z"/>
+              <path class="os-sun" d="M76 84A24 24 0 0 1 124 84Z"/>
             </g>
+            <rect class="os-horizon" x="22" y="92" width="156" height="14" rx="7"/>
           </svg>
         </div>
         <p class="onboarding-eyebrow">Welcome to Lights Out</p>
@@ -234,33 +228,19 @@
           <span class="brand-wordmark" id="brand-wordmark" role="img" aria-label="Lights Out">
             <svg class="wm-static" viewBox="44 88 556 116" aria-hidden="true" focusable="false">
               <defs>
-                <linearGradient id="wm-lamp" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#33404e"/>
-                  <stop offset="0.6" stop-color="#222c37"/>
-                  <stop offset="1" stop-color="#151b22"/>
+                <linearGradient id="wm-lamp" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#bdb3ff"/>
+                  <stop offset="1" stop-color="#8e7fe8"/>
                 </linearGradient>
-                <linearGradient id="wm-lamp-hl" x1="0" y1="0" x2="0.4" y2="1">
-                  <stop offset="0" stop-color="#465463"/>
-                  <stop offset="1" stop-color="#2a323c"/>
+                <linearGradient id="wm-lamp-hl" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#ffffff"/>
+                  <stop offset="1" stop-color="#d9e2ea"/>
                 </linearGradient>
               </defs>
-              <g class="wm-lamp" stroke-linejoin="miter">
-                <ellipse cx="72" cy="194" rx="26" ry="7" fill="#1a222c"/>
-                <ellipse cx="72" cy="193" rx="24" ry="5.5" fill="#27313d"/>
-                <rect x="56" y="182" width="32" height="11" fill="url(#wm-lamp)"/>
-                <line x1="56" y1="186" x2="88" y2="186" stroke="#5a6b7e" stroke-width="1.5"/>
-                <line x1="72" y1="184" x2="105" y2="140" stroke="#3d4a5a" stroke-width="8" stroke-linecap="butt"/>
-                <line x1="72" y1="184" x2="105" y2="140" stroke="#5a6b7e" stroke-width="2.5" stroke-linecap="butt"/>
-                <circle cx="105" cy="140" r="5" fill="#222c37"/>
-                <circle cx="105" cy="140" r="3" fill="#5a6b7e"/>
-                <line x1="105" y1="140" x2="130" y2="100" stroke="#3d4a5a" stroke-width="7" stroke-linecap="butt"/>
-                <line x1="105" y1="140" x2="130" y2="100" stroke="#5a6b7e" stroke-width="2" stroke-linecap="butt"/>
-                <circle cx="130" cy="100" r="4.5" fill="#222c37"/>
-                <circle cx="130" cy="100" r="2.5" fill="#5a6b7e"/>
-                <polygon points="116,111 138,104 165,146 143,153" fill="url(#wm-lamp)" stroke="#0c1016" stroke-width="1.5"/>
-                <polygon points="121,113 136,107 156,145 145,149" fill="url(#wm-lamp-hl)"/>
-                <line x1="143" y1="153" x2="165" y2="146" stroke="#52606f" stroke-width="3.5" stroke-linecap="butt"/>
-                <line x1="126" y1="116" x2="148" y2="148" stroke="#0c1016" stroke-width="1.5" opacity="0.5"/>
+              <!-- 11.9 Signal Set: the horizon and the inner arc (static). -->
+              <g class="wm-lamp">
+                <rect x="58" y="165" width="112" height="9" rx="4.5" fill="url(#wm-lamp)"/>
+                <path d="M84 158A30 30 0 0 1 144 158H135A21 21 0 0 0 93 158Z" fill="url(#wm-lamp-hl)"/>
               </g>
               <g class="wm-grid" stroke="#00FFD1" stroke-opacity="0.04" stroke-width="0.5">
                 <line x1="185" y1="97" x2="560" y2="97"/>
@@ -303,23 +283,21 @@
             </svg>
             <svg class="wm-live" viewBox="44 88 556 116" aria-hidden="true" focusable="false">
               <defs>
-                <linearGradient id="wm-beam" x1="0" y1="0.5" x2="1" y2="0.5">
-                  <stop offset="0" stop-color="#00FFD1" stop-opacity="0.25"/>
-                  <stop offset="0.15" stop-color="#00FFD1" stop-opacity="0.12"/>
-                  <stop offset="0.6" stop-color="#64FFF0" stop-opacity="0.04"/>
-                  <stop offset="1" stop-color="#00BFA6" stop-opacity="0"/>
-                </linearGradient>
+                <radialGradient id="wm-beam" cx="0.5" cy="1" r="1">
+                  <stop offset="0" stop-color="#3df0d4"/>
+                  <stop offset="1" stop-color="#00d2b4"/>
+                </radialGradient>
                 <radialGradient id="wm-lamp-glow" cx="0.5" cy="0.5" r="0.5">
-                  <stop offset="0" stop-color="#00FFD1" stop-opacity="0.18"/>
-                  <stop offset="1" stop-color="#00FFD1" stop-opacity="0"/>
+                  <stop offset="0" stop-color="#00d2b4" stop-opacity="0.32"/>
+                  <stop offset="1" stop-color="#00d2b4" stop-opacity="0"/>
                 </radialGradient>
               </defs>
-              <circle class="wm-glow" cx="150" cy="128" r="58" fill="url(#wm-lamp-glow)"/>
-              <polygon class="wm-beam" points="144,153 165,146 636,52 636,158" fill="url(#wm-beam)"/>
-              <line class="wm-rim" x1="116" y1="111" x2="138" y2="104" stroke="#22a596" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- The sun and the outer arc dim with the night (the lights level). -->
+              <circle class="wm-glow" cx="114" cy="156" r="44" fill="url(#wm-lamp-glow)"/>
+              <path class="wm-rim" d="M66 158A48 48 0 0 1 162 158H153A39 39 0 0 0 75 158Z" fill="#f0f5f7"/>
+              <path class="wm-beam" d="M100 158A14 14 0 0 1 128 158Z" fill="url(#wm-beam)"/>
               <g class="wm-lens">
-                <circle cx="165" cy="146" r="2.5" fill="#64FFF0" opacity="0.7"/>
-                <circle cx="165" cy="146" r="6" fill="#00FFD1" opacity="0.12"/>
+                <circle cx="114" cy="158" r="5" fill="#b8fff3" opacity="0.55"/>
               </g>
               <g class="wm-o" transform="translate(460, 108)">
                 <circle class="wm-o-track" cx="28" cy="30" r="25" fill="none" stroke="#00FFD1" stroke-opacity="0.08" stroke-width="4" stroke-dasharray="36 6 34 8 32 6 35 0"/>
@@ -433,6 +411,10 @@
              for a REAL Sleep / Hibernate / Shutdown main confirmed in the
              last 16 h; never for Test Mode or a failed run. -->
         <p class="morning-note" id="morning-note" hidden><button type="button" class="device-link morning-note-link" id="morning-note-link"><svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3.5 15.5h7M7 15.5l-1.5-5 4.5-4"/><path d="M9.2 3.6l5 2.1-1.5 3.4-5-2.1z"/><path d="M13 10.2l1.2 1.6"/></svg><em class="morning-note-text" id="morning-note-text"></em><span aria-hidden="true">&rsaquo;</span></button></p>
+        <!-- 11.9: the morning card's second line. A greeting for the hour,
+             the real streak, and a quiet milestone line on the one morning it
+             is reached. Written by refreshMorningNote(); hidden with the note. -->
+        <p class="morning-streak" id="morning-streak" hidden><span class="morning-greeting" id="morning-greeting"></span><span class="morning-streak-text" id="morning-streak-text"></span><span class="morning-milestone" id="morning-milestone" hidden></span></p>
         <dl class="plan-facts">
           <div class="plan-fact"><dt id="plan-out-at-label">If started now</dt><dd id="plan-out-at">--:--</dd></div>
           <div class="plan-fact plan-fact-ending"><dt>Ends with</dt><dd id="ns-meta-ending"></dd></div>
@@ -1042,7 +1024,7 @@
               <button class="btn-primary btn-sm" id="btn-wt-save" type="submit">Save Wi-Fi timer</button>
             </div>
           </form>
-          <p class="routine-owner">Runs on this PC while Lights Out is open, through your router or webhook from Wi-Fi Guard. It never starts a countdown and never touches power or lights. A start the PC sleeps through is missed, never started late; Wi-Fi always comes back, at the next launch or wake if it has to. Real router behaviour is not yet tested.</p>
+          <p class="routine-owner">Runs on this PC while Lights Out is open, through your router or webhook from Wi-Fi Guard. It never starts a countdown and never touches power or lights. If the PC sleeps through a start, the block starts when it wakes and lasts only until the end of that window; Wi-Fi always comes back, at the next launch or wake if it has to. Real router behaviour is not yet tested.</p>
         </section>
 
         <!-- One night only: not saved; it only changes what Tonight's Start counts down to. -->
@@ -1277,13 +1259,14 @@
               <span class="device-icon" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2 7.2a10 10 0 0 1 14 0M4.4 9.8a6.6 6.6 0 0 1 9.2 0M6.8 12.3a3.2 3.2 0 0 1 4.4 0"/><path d="M9 14.8h.01"/></svg></span>
               <div class="device-title-wrap">
                 <h3 class="device-title" id="device-wifi-title">Wi-Fi Guard</h3>
-                <span class="device-sub">Internet pause at wind-down</span>
+                <span class="device-sub">Internet pause at wind-down and on a timer</span>
               </div>
               <span class="device-status" role="status"><span class="dev-dot" aria-hidden="true"></span><span id="device-wifi-status">Off</span></span>
             </div>
             <div class="device-rows">
               <div class="status-row"><span>Method</span><span id="device-wifi-method">&mdash;</span></div>
               <div class="status-row" id="device-wifi-count-row"><span id="device-wifi-count-label">Devices listed</span><span id="device-wifi-count">0</span></div>
+              <div class="status-row" id="device-wifi-timers-row"><span>Wi-Fi timers</span><span id="device-wifi-timers">&mdash;</span></div>
               <div class="status-row"><span>Right now</span><span id="device-wifi-now">&mdash; (no change this session)</span></div>
             </div>
             <div class="device-note warn" id="device-wifi-adapter-note" hidden>At wind-down this turns off this PC's Wi-Fi. If this PC reaches your phone or other PCs over Wi-Fi, they disconnect until it is restored.</div>
@@ -1701,7 +1684,7 @@
 
         <h3>About &amp; updates</h3>
         <div class="option-group set-about-group" data-action-scoped="1">
-          <p class="set-version-line">Lights Out <span class="set-version" id="set-app-version">v11.7.0</span></p>
+          <p class="set-version-line">Lights Out <span class="set-version" id="set-app-version">v11.9.0</span></p>
           <div class="updater-status set-updater-status" id="set-updater-status" data-state="idle" role="status" aria-live="polite">
             <span class="updater-dot"></span>
             <span class="updater-status-text" id="set-updater-status-text">Check for the latest version</span>
@@ -2138,13 +2121,13 @@
 
         <!-- WiFi Guard Section -->
         <div class="option-section wifi-guard-section" data-settings-category="protection">
-          <details class="advanced-settings-group"><summary><h3>WiFi Guard <span class="tag-pill">Experimental</span></h3></summary>
+          <details class="advanced-settings-group"><summary><h3>Wi-Fi Guard <span class="tag-pill">Experimental</span></h3></summary>
           <p class="help-text">Requires a compatible router, your own webhook, or local Wi-Fi adapter control. Windows Firewall on this PC cannot block a different phone or tablet on the LAN. Lights Out saves a recovery note on this PC before each block (nothing is blocked if it cannot) and tries to undo a leftover block when you quit or, after a crash, the next time it opens, unless you chose to keep it.</p>
 
           <div class="option-group">
             <label class="checkbox-label">
               <input type="checkbox" id="chk-wifi-guard">
-              Enable WiFi Guard
+              Enable Wi-Fi Guard
             </label>
           </div>
 
@@ -2783,7 +2766,7 @@
         <button class="footer-action" id="btn-widget" title="Toggle desktop widget" aria-label="Toggle desktop widget"><svg class="footer-glyph" viewBox="0 0 18 18" aria-hidden="true"><rect x="2.4" y="5.4" width="13.2" height="7.2" rx="1.6"/><path d="M5.6 9h3.2"/><circle cx="12.2" cy="9" r=".9"/></svg></button>
         <button class="footer-action" id="btn-companion" title="Open companion setup" aria-label="Open companion setup"><svg class="footer-glyph" viewBox="0 0 18 18" aria-hidden="true"><rect x="5" y="1.8" width="8" height="14.4" rx="1.8"/><path d="M8 13.6h2"/></svg></button>
         <span class="badge update-badge" id="badge-update" style="display:none" title="Update available">UPDATE</span>
-        <span id="version" class="brand-secret">v11.7.0</span>
+        <span id="version" class="brand-secret">v11.9.0</span>
       </div>
     </footer>
 
@@ -3246,6 +3229,7 @@
       <p style="font-size:13px; color: var(--text-secondary); margin-bottom: 16px;">Your timer finished. Windows outcome remains unverified.</p>
       <div class="celebration-streak-number" id="celebration-streak-number" style="font-size: 64px; font-weight: 800; color: #fff; text-shadow: 0 0 20px rgba(245,166,35,0.5); line-height: 1;">0</div>
       <div style="font-size:11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 24px;">Completion Streak</div>
+      <p class="celebration-milestone" id="celebration-milestone" hidden></p>
       <button class="btn btn-primary" id="btn-celebration-dismiss" style="width: 100%;">Done</button>
     </div>
   </div>
@@ -3261,7 +3245,7 @@
       <div class="modal-body about-body">
         <div class="about-hero">
           <img class="about-wordmark" src="assets/brand/lights-out-wordmark-transparent.svg" alt="Lights Out" draggable="false">
-          <span class="about-version-chip" id="about-version">v11.7.0</span>
+          <span class="about-version-chip" id="about-version">v11.9.0</span>
         </div>
         <p class="about-tagline">Local-first control of your lights, schedules, Wi-Fi and timers, on this PC, your phone and other PCs at home. No account. No cloud sync.</p>
 
@@ -3360,9 +3344,8 @@
             <div class="ll-ring-time" id="ll-ring-time">&#x2014;</div>
             <div class="ll-ring-sub">TO DISCONNECT</div>
             <div class="ll-ring-icon" aria-hidden="true">
-              <!-- The lamp from assets/brand/lights-out-icon.svg as a line
-                   glyph (same coordinates: base, two arms, the shade). -->
-              <svg class="ll-lamp" viewBox="40 94 156 140" focusable="false"><path d="M52 220h32"/><path d="M68 214 112 154 146 108"/><path d="M132 112 156 106 184 150 160 156z"/></svg>
+              <!-- 11.9: the Signal Set mark as a line glyph: horizon, sun, arcs. -->
+              <svg class="ll-lamp" viewBox="0 0 64 44" focusable="false"><path d="M6 40h52"/><path d="M24 30a8 8 0 0 1 16 0"/><path d="M14 30a18 18 0 0 1 36 0"/><path d="M4 30a28 28 0 0 1 56 0"/></svg>
             </div>
           </div>
         </div>
@@ -3384,6 +3367,7 @@
         <dl class="ll-facts">
           <div><dt>Ending</dt><dd id="ll-fact-action">—</dd></div>
           <div><dt>Smart lights</dt><dd id="ll-fact-lights">—</dd></div>
+          <div><dt>Tonight&rsquo;s moon</dt><dd id="ll-fact-moon">—</dd></div>
         </dl>
       </div>
 
@@ -3396,6 +3380,7 @@
   </div>
 
   <script src="lastLight.js"></script>
+  <script src="nightSky.js"></script>
   <script src="ambientVisuals.js"></script>
   <script src="renderer-utils.js"></script>
   <script src="renderer-profiles.js"></script>

@@ -88,13 +88,35 @@ function receiptToneOf(result) {
   return { tone: 'neutral', glyph: 'ring', title: humanizeReceiptResult(result) };
 }
 
+// 11.8.0: what the Windows System event log says about a real run's power
+// action (main/windowsOutcome.js). Only these four answers change the
+// display; anything else keeps the command-evidence wording.
+const SYSTEM_OUTCOME_VIEW = Object.freeze({
+  verified: Object.freeze({ tone: 'done', glyph: 'check', title: 'Verified by Windows', label: 'Verified by Windows' }),
+  unexpected_shutdown: Object.freeze({ tone: 'warn', glyph: 'warn', title: 'PC went off, not a clean shutdown', label: 'Off · not a clean shutdown' }),
+  did_not_happen: Object.freeze({ tone: 'bad', glyph: 'warn', title: 'Windows says it did not happen', label: 'Did not happen' }),
+  not_checkable: Object.freeze({ tone: 'cancel', glyph: 'ring', title: 'Too old for the Windows log', label: 'Too old to check' })
+});
+const RECONSTRUCTED_VIEW = Object.freeze({ tone: 'cancel', glyph: 'ring', title: 'Reconstructed from the streak record', label: 'Reconstructed · summary only' });
+function receiptSystemOutcome(receipt) {
+  if (!receipt || receipt.dryRun !== false) return null;
+  const outcome = receipt.powerEvidence && receipt.powerEvidence.systemOutcome;
+  return Object.prototype.hasOwnProperty.call(SYSTEM_OUTCOME_VIEW, outcome) ? SYSTEM_OUTCOME_VIEW[outcome] : null;
+}
+
 function receiptDisplayTone(receipt) {
+  if (receipt?.reconstructed === true) return RECONSTRUCTED_VIEW;
   if (receipt?.persistence?.saved === false) return { tone: 'warn', glyph: 'warn', title: 'Receipt save unavailable' };
+  const system = receiptSystemOutcome(receipt);
+  if (system) return system;
   if (receipt?.dryRun === true && ['completed', 'power_executed', 'command_returned_success'].includes(receipt.result)) return RECEIPT_TONE.dry_run_completed;
   return receiptToneOf(receipt?.result);
 }
 
 function receiptResultLabel(receipt) {
+  if (receipt?.reconstructed === true) return RECONSTRUCTED_VIEW.label;
+  const system = receiptSystemOutcome(receipt);
+  if (system) return system.label + (receipt?.persistence?.saved === false ? ' · unsaved' : '');
   if (receipt?.powerEvidence?.events?.some(e => e.api === 'SetSuspendState') && receipt?.dryRun !== true) {
     const nativeLabels = { command_returned_success: 'API accepted · unverified', command_returned_failure: 'API request failed · outcome unknown' };
     if (nativeLabels[receipt.result]) return nativeLabels[receipt.result] + (receipt?.persistence?.saved === false ? ' · unsaved' : '');
@@ -121,6 +143,9 @@ function safeReceiptId(id) {
 
 function shortReceiptId(id) {
   const safe = safeReceiptId(id);
+  // A night rebuilt from the streak record (id x_YYYY-MM-DD) has no receipt
+  // of its own, so it gets no receipt number either.
+  if (/^x_\d{4}-\d{2}-\d{2}$/.test(safe)) return '';
   return safe ? `R-${safe.slice(-6)}` : '';
 }
 
@@ -199,7 +224,18 @@ function receiptTruth(receipt) {
   const result = receipt && receipt.result;
   const suffix = receipt?.persistence?.saved === false ? ' · receipt save unavailable' : '';
   let truth;
-  if (receipt?.dryRun === true) truth = { text: 'TEST MODE · PC power action skipped', kind: 'test' };
+  const system = receiptSystemOutcome(receipt);
+  const loggedAt = (() => {
+    const first = receipt?.powerEvidence?.windowsCheck?.events?.[0];
+    const t = first ? new Date(first.at) : null;
+    return t && !Number.isNaN(t.getTime()) ? t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  })();
+  if (receipt?.reconstructed === true) truth = { text: `RECONSTRUCTED · ${action} night from the streak record; no full receipt`, kind: 'real-none' };
+  else if (system && receipt.powerEvidence.systemOutcome === 'verified') truth = { text: `REAL MODE · ${action}: Windows logged it${loggedAt ? ` at ${loggedAt}` : ''}`, kind: 'real-verified' };
+  else if (system && receipt.powerEvidence.systemOutcome === 'unexpected_shutdown') truth = { text: `REAL MODE · ${action}: the PC went off, but Windows logged no clean shutdown`, kind: 'real-open' };
+  else if (system && receipt.powerEvidence.systemOutcome === 'did_not_happen') truth = { text: `REAL MODE · ${action}: Windows logged no ${action.toLowerCase()} and kept running`, kind: 'real-open' };
+  else if (system && receipt.powerEvidence.systemOutcome === 'not_checkable') truth = { text: `REAL MODE · ${action}: too old for the Windows log; outcome unverified`, kind: 'real-open' };
+  else if (receipt?.dryRun === true) truth = { text: 'TEST MODE · PC power action skipped', kind: 'test' };
   else if (receipt?.dryRun !== false) truth = { text: `MODE UNKNOWN · ${action} outcome unverified`, kind: 'real-open' };
   else if (result === 'power_executed' || result === 'completed') truth = { text: `LEGACY · ${action} outcome unverified`, kind: 'real-open' };
   else {
@@ -283,7 +319,8 @@ function morningNoteFor(receipt, nowMs = Date.now()) {
   const leads = { tonight: 'Earlier tonight', 'last-night': 'Last night', today: 'Earlier today', yesterday: 'Yesterday' };
   const lead = leads[receiptWhenFor(new Date(ended), new Date(nowMs))] || 'Latest';
   return { id, endedAt: new Date(ended), action: receiptActionName(receipt.action), shortId: shortReceiptId(id), lead,
-    outcomeLabel: receipt.result === 'power_executed' || receipt.result === 'completed' ? 'legacy outcome unverified' : 'Windows outcome unverified' };
+    outcomeLabel: receipt.powerEvidence?.systemOutcome === 'verified' ? 'verified by Windows'
+      : receipt.result === 'power_executed' || receipt.result === 'completed' ? 'legacy outcome unverified' : 'Windows outcome unverified' };
 }
 
 // UI-R3 Fire 10: an honest first page. #proof-empty ('No runs yet') shows
@@ -490,10 +527,14 @@ function receiptStatsMarkup(stats) {
   if (total <= 0) return '';
   const n = key => Math.max(0, Number(stats[key]) || 0);
   const count = key => (Number.isFinite(stats[key]) ? Math.max(0, Math.floor(stats[key])) : null);
-  const known = n('completed') + n('dryRun') + n('cancelled') + n('interrupted') + n('blocked');
+  const known = n('verified') + n('unexpected') + n('didNotHappen') + n('notCheckable') + n('completed') + n('dryRun') + n('cancelled') + n('interrupted') + n('blocked');
   const other = Number.isFinite(Number(stats.other)) ? n('other') : Math.max(0, total - known);
   const segments = [
+    ['done', n('verified'), 'verified by Windows', 'Verified by Windows'],
+    ['warn', n('unexpected'), 'off, not a clean shutdown', 'Off · not clean'],
+    ['bad', n('didNotHappen'), 'did not happen', 'Did not happen'],
     ['warn', n('completed'), 'outcome unverified', 'Unverified endings'],
+    ['cancel', n('notCheckable'), 'too old to check', 'Too old to check'],
     ['test', n('dryRun'), 'Test Mode completed', 'Test completed'],
     ['cancel', n('cancelled'), 'cancelled', 'Cancelled'],
     ['warn', n('interrupted'), 'interrupted', 'Interrupted'],
@@ -512,8 +553,17 @@ function receiptStatsMarkup(stats) {
     ? `<p class="receipt-mode-line" aria-label="${escapeHtml(modeAria)}"><b data-truth="real"${realRuns > 0 ? '' : ' data-zero'}>${realRuns}</b> real mode · <b data-truth="test">${testRuns}</b> Test Mode · ${total} on this PC${unknownRuns > 0 ? ` · <span class="receipt-mode-unknown">${unknownRuns} mode unknown</span>` : ''}${stats.persistence?.saved === false ? ' · receipt save unavailable' : ''}</p>`
     : '';
   const legendTotal = showMode ? '' : `<li class="receipt-legend-total"><b>${total}</b>on this PC</li>`;
+  const rebuilt = count('reconstructed') || 0;
+  const archived = count('archived') || 0;
+  const historyLine = rebuilt > 0 || archived > 0
+    ? `<p class="receipt-history-line">${archived > 0 ? `${archived} older receipt${archived === 1 ? '' : 's'} kept in monthly archives` : ''}${archived > 0 && rebuilt > 0 ? ' · ' : ''}${rebuilt > 0 ? `${rebuilt} earlier night${rebuilt === 1 ? '' : 's'} reconstructed from the streak record (summary only, not counted)` : ''}</p>`
+    : '';
+  // One plain line on why older runs cannot be confirmed (fixed text).
+  const tooOldLine = n('notCheckable') > 0
+    ? '<p class="receipt-history-line receipt-too-old-line">Too old to check: Windows keeps only a few weeks of its event log, so older runs cannot be confirmed either way.</p>'
+    : '';
   return `${modeLine}<div class="receipt-ratio" role="img" aria-label="${escapeHtml(label)}">${segments.map(s => `<span data-tone="${s[0]}" style="flex-grow:${s[1]}"></span>`).join('')}</div>
-    <ul class="receipt-legend">${segments.map(s => `<li data-tone="${s[0]}"><b>${s[1]}</b>${s[3]}</li>`).join('')}${legendTotal}</ul>`;
+    <ul class="receipt-legend">${segments.map(s => `<li data-tone="${s[0]}"><b>${s[1]}</b>${s[3]}</li>`).join('')}${legendTotal}</ul>${tooOldLine}${historyLine}`;
 }
 
 // UI-R3 Fire 02: a group is a night (start minus 6 h, nightKey), so its
@@ -537,10 +587,12 @@ function renderReceiptsModal(receipts, stats) {
   let lastNight;
   els.receiptsList.innerHTML = receipts.map(r => {
     const meta = receiptDisplayTone(r);
-    const startDate = new Date(r.startedAt);
+    // A reconstructed night knows only when it ended (its streak bedtime).
+    const startValue = r.reconstructed === true ? r.endedAt : r.startedAt;
+    const startDate = new Date(startValue || NaN);
     const validStart = !Number.isNaN(startDate.getTime());
     // Time only (the night header names the date), in the 12h/24h setting.
-    const start = validStart ? formatClock(startDate) : 'Unknown time';
+    const start = validStart ? `${r.reconstructed === true ? 'Ended ' : ''}${formatClock(startDate)}` : 'Unknown time';
     // Fire 10: '<1m / 25m' for a known short run, '25m' for a full one,
     // '25m planned' when the receipt cannot say how long it ran.
     const len = receiptRunLength(r);
@@ -552,7 +604,7 @@ function renderReceiptsModal(receipts, stats) {
     const origin = receiptOriginLabel(r);
 
     // Night group header (small, muted, mono) whenever the night changes.
-    const night = nightKey(r.startedAt) || 'unknown';
+    const night = (r.reconstructed === true ? r.nightKey : nightKey(r.startedAt)) || 'unknown';
     const header = night !== lastNight ? `<h4 class="receipt-night">${escapeHtml(receiptNightLabel(night === 'unknown' ? null : night))}</h4>` : '';
     lastNight = night;
     // A run after midnight sits under the evening before: say it is the next
@@ -651,7 +703,7 @@ async function confirmClearReceipts() {
   }
   // Re-render from fresh data, never from an assumption.
   try {
-    const [receipts, stats] = await Promise.all([api.listReceipts?.(100), api.getReceiptStats?.()]);
+    const [receipts, stats] = await Promise.all([api.listReceipts?.(5000), api.getReceiptStats?.()]);
     renderReceiptsModal(receipts || [], stats);
   } catch {
     renderReceiptsModal([], null);

@@ -5943,8 +5943,22 @@ body.first-light-rising .night-env::before { opacity: var(--first-light-progress
 
 /* Onboarding: the lamp, and the explicit Test Mode / Real choice (violet
    selection; the small static dot carries the mode colour). */
-.onboarding-lamp { font-size: 0; filter: none; }
-.onboarding-lamp svg { display: block; width: 116px; height: auto; margin: 0 auto; }
+.onboarding-sunset { font-size: 0; filter: none; }
+.onboarding-sunset svg { display: block; width: 168px; height: auto; margin: 0 auto; overflow: visible; }
+/* 11.9: the night plays once: outer arc, inner arc, the sun sets, then the
+   sun and arcs come back (first light). */
+.onboarding-sunset .os-arc { fill: #f0f5f7; }
+.onboarding-sunset .os-sun { fill: #00d2b4; }
+.onboarding-sunset .os-horizon { fill: #a99cf5; }
+@media (prefers-reduced-motion: no-preference) {
+  .onboarding-sunset .os-arc-2 { animation: os-arc-out 5.2s ease-in-out 0.4s 1 both; }
+  .onboarding-sunset .os-arc-1 { animation: os-arc-out 5.2s ease-in-out 0.8s 1 both; }
+  .onboarding-sunset .os-sun { animation: os-sun-set 5.2s ease-in-out 1.1s 1 both; }
+  .onboarding-sunset .os-glow { animation: os-glow 5.2s ease-in-out 1.1s 1 both; }
+}
+@keyframes os-arc-out { 0%, 8% { opacity: 1; } 26%, 62% { opacity: 0.08; } 86%, 100% { opacity: 1; } }
+@keyframes os-sun-set { 0%, 10% { transform: translateY(0); } 34%, 60% { transform: translateY(26px); } 86%, 100% { transform: translateY(0); } }
+@keyframes os-glow { 0%, 10% { opacity: 1; } 34%, 60% { opacity: 0.15; } 86%, 100% { opacity: 1; } }
 .onboard-mode {
   margin: 0 0 20px;
   padding: 0;
@@ -6614,7 +6628,7 @@ body:is(.mini-mode, .fullscreen-clock-mode) #toast-container { bottom: 12px; }
   height: 18px;
   fill: none;
   stroke: var(--brand-teal-soft);
-  stroke-width: 12;
+  stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: calc(0.3 + 0.7 * var(--ll-light, 1));
@@ -7295,7 +7309,7 @@ body.mini-mode .snooze-group #btn-snooze { height: 24px; min-height: 24px; }
 .brand-wordmark .wm-beam,
 .brand-wordmark .wm-lens,
 .brand-wordmark .wm-glow { opacity: var(--lights-level); }
-.brand-wordmark .wm-rim { opacity: calc(0.35 + 0.5 * var(--lights-level)); }
+.brand-wordmark .wm-rim { opacity: calc(0.2 + 0.8 * var(--lights-level)); }
 /* The broken O. Idle: the logo's own cadence and orientation, rescaled to
    pathLength 100 (52 8 44 6 26 35 at r=25 -> 33.1 5.1 28 3.8 16.6 22.3).
    Running / paused: renderer.js updateRing() writes the real remaining ratio
@@ -8278,6 +8292,8 @@ body.fullscreen-clock-mode .tonight-target-note { display: none; }
 .ns-proof-truth[data-truth="test"] { color: var(--accent-amber); background: rgba(var(--amber-rgb), 0.1); }
 .ns-proof-truth[data-truth="real"] { color: var(--accent-red); background: rgba(var(--red-rgb), 0.1); }
 .ns-proof-truth[data-truth="real-none"], .ns-proof-truth[data-truth="real-open"] { color: var(--accent-red); background: transparent; }
+.ns-proof-truth[data-truth="real-verified"] { color: var(--pf-teal); background: rgba(var(--teal-rgb), 0.1); }
+.receipt-history-line { margin: 6px 0 0; font-size: 12px; color: var(--text-secondary); }
 #proof-card .ns-proof-badge {
   color: var(--tone);
   border-color: rgba(var(--tone-rgb), 0.45);
@@ -8573,6 +8589,24 @@ body.fullscreen-clock-mode .morning-note { display: none; }
 .morning-note-link .chip-glyph { width: 14px; height: 14px; flex: none; color: var(--pf-teal); }
 .morning-note-text { min-width: 0; font-style: normal; }
 .morning-note-link > span { color: var(--pf-teal); }
+
+/* 11.9: the morning card. A verified night gets a soft teal glow on the
+   receipt link; the second line greets you and carries the streak. Static,
+   like the rest of P11. */
+.morning-note.is-verified .morning-note-link {
+  border-color: rgba(var(--teal-rgb), 0.55);
+  box-shadow: 0 0 0 1px rgba(var(--teal-rgb), 0.12), 0 6px 22px -10px rgba(var(--teal-rgb), 0.55);
+}
+.morning-streak { margin: 6px 0 0 2px; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.morning-streak[hidden],
+body.mini-mode .morning-streak,
+body.fullscreen-clock-mode .morning-streak { display: none; }
+.morning-greeting { color: var(--text-primary); font-weight: 600; }
+.morning-milestone { display: block; margin-top: 3px; color: var(--pf-teal); font-weight: 600; letter-spacing: 0.01em; }
+.morning-milestone[hidden] { display: none; }
+.morning-milestone::before { content: '\2726'; margin-right: 6px; font-size: 11px; opacity: 0.85; }
+.celebration-milestone { margin: -12px 0 20px; font-size: 13px; font-weight: 600; color: var(--pf-teal); }
+.celebration-milestone[hidden] { display: none; }
 
 /* Routine celebration: the seal, not an emoji; static (no pulse). */
 .celebration-seal { width: 64px; height: 64px; margin: 0 auto 12px; color: var(--pf-teal); }
@@ -13701,3 +13735,7 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
 .onboarding-skip { white-space: nowrap; background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 12px; color: rgba(226, 236, 245, 0.72); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .onboarding-skip:hover, .onboarding-skip:focus-visible { color: #fff; }
 .onboard-mode-badge { align-self: flex-start; display: inline-block; margin: 6px 0 2px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; color: #04241f; background: #3df5da; }
+
+/* 11.8.0: Auto-start off while a rule is on: say so plainly in the hero. */
+#sch-arm-hint[data-warn="true"] { color: var(--accent-amber); font-weight: 600; }
+#sch-next-in[data-state="off"] { color: var(--accent-amber); font-size: 15px; }

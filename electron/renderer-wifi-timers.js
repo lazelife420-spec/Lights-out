@@ -270,6 +270,12 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     empty.hidden = view.timers.length !== 0 || !loaded;
     btnAdd.disabled = !loaded || view.timers.length >= view.max || Boolean(view.setupProblem);
     btnAdd.title = view.setupProblem ? `${view.setupProblem}.` : '';
+    // 11.9: the empty line never says "Add one" while Add is disabled.
+    empty.textContent = view.setupProblem
+      ? 'No Wi-Fi timers yet. Once Wi-Fi Guard is set up, add one to block chosen devices for a window, such as school nights from 9 PM to 7 AM.'
+      : 'No Wi-Fi timers yet. Add one to block chosen devices for a window, such as school nights from 9 PM to 7 AM.';
+    // The Devices page shows the timers on the Wi-Fi Guard card.
+    if (typeof applyWifiGuardCard === 'function') { try { applyWifiGuardCard(); } catch { /* display only */ } }
     // The month planner shows Wi-Fi timers too.
     if (typeof renderMonthPlanner === 'function') renderMonthPlanner();
   }
@@ -346,7 +352,11 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
       return;
     }
     render();
-    if (view.setupProblem) showStatus(`${view.setupProblem}. Set it up in Settings › Protection › Wi-Fi Guard.`, 'warn');
+    if (view.setupProblem) {
+      showStatus(`${view.setupProblem}.`, 'warn', typeof openSettingsCategory === 'function'
+        ? { label: 'Set up Wi-Fi Guard', run: () => { void openSettingsCategory('protection'); } }
+        : null);
+    }
     else if (view.dropped) showStatus(`${view.dropped === 1 ? '1 Wi-Fi timer was' : `${view.dropped} Wi-Fi timers were`} not valid and will not run.`, 'warn');
     else showStatus('');
   }
@@ -506,6 +516,16 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
   // whether a new one can be added yet, and a door into this editor.
   window.plannerWifiTimers = () => (view.timers || []).map(timer => ({ ...timer }));
   window.plannerWifiReady = () => !btnAdd.disabled;
+  // One line for the Devices page Wi-Fi Guard card (11.9).
+  window.wifiTimersSummary = () => {
+    if (!loaded) return '\u2014';
+    const on = (view.timers || []).filter(t => t.enabled !== false);
+    const held = (view.held || [])[0];
+    if (held) return `Blocking now: ${held.label}, Wi-Fi back at ${clock(new Date(held.endsAt).toTimeString().slice(0, 5))}`;
+    if (!on.length) return view.timers.length ? 'All paused' : 'None';
+    if (!view.runTimers) return `${on.length === 1 ? '1 timer' : `${on.length} timers`} saved \u00b7 Run Wi-Fi timers is off`;
+    return on.length === 1 ? `${on[0].label}, ${M.spanText(on[0], clock)}` : `${on.length} timers on`;
+  };
   window.plannerWifiText = timer => `${M.spanText(timer, clock)} · ${M.devicesText(timer)}`;
   window.plannerOpenWifiTimer = (id, onDate) => {
     if (id && !(view.timers || []).some(t => t.id === id)) return false;

@@ -289,6 +289,11 @@ function startFirstNightGuide() {
       if (typeof handleSidebarNavigation === 'function') await handleSidebarNavigation('modes');
     } else if (where === 'rehearse') {
       if (!dryRun()) return;
+      // A rehearsal is one minute, but it must never become the user's plan:
+      // remember the plan and put it back when the rehearsal ends or is
+      // cancelled (applyTimerPayload in renderer.js). 11.8.0 fix: before this,
+      // the Custom timer was left at 1 min after a rehearsal.
+      if (typeof rememberPlanForRehearsal === 'function') rememberPlanForRehearsal();
       if (typeof startTimer === 'function') await startTimer(60);
     }
   }

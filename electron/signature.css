@@ -1,0 +1,309 @@
+/* Lights Out 11.9 signature layer: "the night over the horizon".
+ *
+ * Loaded last. The whole app reads as one scene built from the Signal Set
+ * mark: a night sky above, a lavender horizon at the foot of the window (the
+ * status bar sits below it), the teal sun as the one point of light, and the
+ * mark's arcs as the watermark on featured panels. Panels are night glass,
+ * not stock cards; headings are set in Bahnschrift.
+ *
+ * Scope: the default Midnight theme in the full window only. Dawn (light),
+ * mini mode and the full-screen clock keep their own looks. Colour and
+ * layout only: no truth surface (Test Mode / REAL pills, receipts) changes
+ * colour or meaning here.
+ */
+
+:root {
+  --sig-night: #070a14;
+  --sig-sky: #0d1330;
+  --sig-lav: #a99cf5;
+  --sig-lav-rgb: 169, 156, 245;
+  --sig-teal: #00d2b4;
+  --sig-teal-rgb: 0, 210, 180;
+  --sig-white: #f0f5f7;
+  --sig-glass: linear-gradient(180deg, rgba(22, 29, 56, 0.66) 0%, rgba(11, 14, 30, 0.74) 100%);
+  --sig-edge: rgba(169, 156, 245, 0.12);
+  --sig-edge-hi: rgba(169, 156, 245, 0.30);
+  --sig-radius: 18px;
+  --sig-display: 'Bahnschrift', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  /* The mark's arcs as a watermark (stroke only, drawn at 1x). */
+  --sig-arcs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 104'%3E%3Cg fill='none' stroke='%23a99cf5' stroke-opacity='.55' stroke-width='9'%3E%3Cpath d='M14.5 100a85.5 85.5 0 0 1 171 0'/%3E%3Cpath d='M44.5 100a55.5 55.5 0 0 1 111 0'/%3E%3C/g%3E%3Cpath d='M74 100a26 26 0 0 1 52 0z' fill='%2300d2b4' fill-opacity='.7'/%3E%3C/svg%3E");
+  --sig-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M3 11a9 9 0 0 1 18 0'/%3E%3Cpath d='M7.5 11a4.5 4.5 0 0 1 9 0'/%3E%3Cpath d='M2 14.5h20'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) {
+  /* -- The sky ------------------------------------------------------------- */
+  background-color: var(--sig-night);
+  background-image:
+    radial-gradient(130% 55% at 50% 118%, rgba(var(--sig-lav-rgb), calc(0.10 + 0.16 * var(--lights-level, 1))) 0%, rgba(var(--sig-lav-rgb), 0) 62%),
+    radial-gradient(70% 34% at 50% 112%, rgba(var(--sig-teal-rgb), calc(0.03 + 0.07 * var(--lights-level, 1))) 0%, rgba(var(--sig-teal-rgb), 0) 70%),
+    linear-gradient(180deg, #090d1d 0%, var(--sig-night) 70%);
+  background-attachment: fixed;
+
+  /* Stars: two sparse tiled layers, still (no motion), behind everything. */
+  & main.dashboard::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 30% 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.55;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, rgba(240, 245, 247, 0.55), transparent 60%),
+      radial-gradient(1px 1px at 37% 9%, rgba(240, 245, 247, 0.35), transparent 60%),
+      radial-gradient(1.2px 1.2px at 64% 22%, rgba(240, 245, 247, 0.45), transparent 60%),
+      radial-gradient(1px 1px at 82% 12%, rgba(169, 156, 245, 0.55), transparent 60%),
+      radial-gradient(1px 1px at 91% 31%, rgba(240, 245, 247, 0.30), transparent 60%),
+      radial-gradient(1px 1px at 23% 37%, rgba(240, 245, 247, 0.25), transparent 60%);
+    background-size: 520px 300px;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  }
+
+  /* -- Type ----------------------------------------------------------------- */
+  & .page-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--sig-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--sig-lav);
+  }
+  & .page-eyebrow::before {
+    content: '';
+    width: 20px;
+    height: 13px;
+    flex: none;
+    background: var(--sig-teal);
+    -webkit-mask: var(--sig-glyph) center / contain no-repeat;
+    mask: var(--sig-glyph) center / contain no-repeat;
+  }
+  & .page-title {
+    font-family: var(--sig-display);
+    font-weight: 600;
+    font-size: 34px;
+    line-height: 1.05;
+    font-stretch: semi-condensed;
+    letter-spacing: -0.015em;
+    color: var(--sig-white);
+    margin-top: 6px;
+    text-wrap: balance;
+  }
+  & .page-sub { color: #9aa6c4; font-size: 13.5px; max-width: 78ch; }
+
+  /* The horizon under every page title: lavender, lit from the left, with the
+     teal sun sitting on it. */
+  & .page-head {
+    position: relative;
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    background:
+      radial-gradient(circle at 5px calc(100% - 1px), var(--sig-teal) 0 3.5px, transparent 4.5px) no-repeat,
+      linear-gradient(90deg, rgba(var(--sig-lav-rgb), 0.7) 0%, rgba(var(--sig-lav-rgb), 0.18) 46%, rgba(var(--sig-lav-rgb), 0) 82%) no-repeat left calc(100% - 1px) / 100% 1.5px;
+  }
+
+  & :is(.card-title, .device-card h3, .nm-card h3, .hm-card h3, .sch-section h3, .proof-nights h3, .proof-routine h3, .settings-panel h3, .lights-scenes h3, .section-title, .sch-section-title, .set-section-title) {
+    font-family: var(--sig-display);
+    letter-spacing: 0.01em;
+  }
+
+  /* -- Night glass panels ---------------------------------------------------- */
+  & :is(.device-card, .nm-card, .hm-card, .profile-card, .sch-section, .sch-next, .proof-card, .status-card,
+        .proof-nights, .proof-routine, .readiness-strip, .lights-scenes, .light-row, .settings-panel,
+        .routine-spec, .trend-list, .cal-provider-config) {
+    background: var(--sig-glass);
+    border: 1px solid var(--sig-edge);
+    border-radius: var(--sig-radius);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 22px 44px -28px rgba(0, 0, 0, 0.9);
+    backdrop-filter: none;
+  }
+  & :is(.device-card, .nm-card, .hm-card, .profile-card, .light-row):hover { border-color: var(--sig-edge-hi); }
+  & .nm-card.disabled:hover { border-color: var(--sig-edge); }
+
+  /* Featured panels carry the mark's arcs, rising from their lower right. */
+  & :is(.device-card:first-of-type, .sch-next, .proof-card.ns-proof-hero) {
+    background:
+      var(--sig-arcs) no-repeat right 28px bottom -2px / 150px auto,
+      var(--sig-glass);
+    background-blend-mode: normal;
+  }
+  & :is(.device-card:first-of-type, .sch-next, .proof-card.ns-proof-hero, .ns-hero-card)::after {
+    content: '';
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: -1px;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(var(--sig-lav-rgb), 0), rgba(var(--sig-lav-rgb), 0.65) 50%, rgba(var(--sig-lav-rgb), 0));
+  }
+  & :is(.device-card:first-of-type, .sch-next, .proof-card.ns-proof-hero, .ns-hero-card) { position: relative; }
+
+  /* -- The room: the lamp is gone (11.9), so its beam is too. The sky and a
+     sunrise glow from the horizon take its place; both follow the light level. */
+  & .night-env {
+    background:
+      radial-gradient(120% 52% at 50% 116%, rgba(var(--sig-lav-rgb), calc(0.08 + 0.17 * var(--lights-level, 1))) 0%, rgba(var(--sig-lav-rgb), 0) 64%),
+      radial-gradient(60% 30% at 50% 108%, rgba(var(--sig-teal-rgb), calc(0.02 + 0.07 * var(--lights-level, 1))) 0%, rgba(var(--sig-teal-rgb), 0) 72%),
+      linear-gradient(180deg, #0a0f22 0%, #070a16 58%, #06070f 100%);
+  }
+  & .night-beam { display: none; }
+
+  /* -- The wordmark: LIGHTS in receipt white, OUT in horizon lavender. The
+     live O keeps tracking the run (renderer), now lavender, never red. */
+  & .brand-wordmark .wm-lights { fill: #f0f5f7; }
+  & .brand-wordmark :is(.wm-u, .wm-t) { fill: var(--sig-lav); opacity: 1; }
+  & .brand-wordmark .wm-static { filter: drop-shadow(0 0 6px rgba(var(--sig-lav-rgb), 0.35)); }
+  &:not(.is-paused) .brand-wordmark :is(.wm-o-live, .wm-o-halo) { stroke: var(--sig-lav); }
+  & .brand-wordmark .wm-o-track { stroke: var(--sig-lav); }
+  & .brand-wordmark .wm-o-sparks { fill: var(--sig-teal); }
+
+  /* -- Section labels: one voice everywhere, the mark's glyph in teal. */
+  & :is(.one-tap-eyebrow, .nm-tier-eyebrow, .sch-eyebrow, .lights-scenes-title, .proof-routine-title, .settings-nav-group, .session-eyebrow) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--sig-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--sig-lav);
+  }
+  & :is(.one-tap-eyebrow, .nm-tier-eyebrow, .sch-eyebrow, .lights-scenes-title, .proof-routine-title)::before {
+    content: '';
+    width: 16px;
+    height: 11px;
+    margin: 0;
+    border-radius: 0;
+    flex: none;
+    background: var(--sig-teal);
+    -webkit-mask: var(--sig-glyph) center / contain no-repeat;
+    mask: var(--sig-glyph) center / contain no-repeat;
+  }
+  & .nm-later .nm-tier-eyebrow::before { background: #59627e; }
+
+  /* Settings categories read like the rail: a lit horizon on the open one. */
+  & .settings-rail-btn { border: 1px solid transparent; border-radius: 12px; }
+  & .settings-rail-btn.active {
+    border-color: transparent;
+    background: linear-gradient(90deg, rgba(var(--sig-lav-rgb), 0.16), rgba(var(--sig-lav-rgb), 0.02));
+    box-shadow: inset 3px 0 0 var(--sig-lav);
+  }
+  & .settings-rail-btn.active .settings-nav-number { color: var(--sig-teal); }
+
+  /* -- Settings: the same sky, the same horizon, no teal plate. */
+  & #ns-panel-set .settings-panel {
+    background: var(--sig-glass);
+    border: 1px solid var(--sig-edge);
+    border-radius: 20px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+    overflow: hidden;
+  }
+  & #ns-panel-set .settings-panel > .modal-header {
+    background:
+      linear-gradient(90deg, rgba(var(--sig-lav-rgb), 0.7) 0%, rgba(var(--sig-lav-rgb), 0.16) 46%, rgba(var(--sig-lav-rgb), 0) 82%) no-repeat left bottom / 100% 1.5px,
+      radial-gradient(80% 140% at 0% 0%, rgba(var(--sig-lav-rgb), 0.10), transparent 60%);
+    border-bottom: 0;
+  }
+  & #ns-panel-set .settings-heading h2 { font: 600 32px/1.05 var(--sig-display); font-stretch: semi-condensed; letter-spacing: -0.015em; color: var(--sig-white); }
+  & #ns-panel-set .settings-kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: 600 11px/1.4 var(--sig-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--sig-lav);
+  }
+  & #ns-panel-set .settings-kicker::before {
+    content: ''; width: 20px; height: 13px; flex: none; background: var(--sig-teal);
+    -webkit-mask: var(--sig-glyph) center / contain no-repeat; mask: var(--sig-glyph) center / contain no-repeat;
+  }
+  & #ns-panel-set :is(.settings-rail, .modal-footer.set-footer) { background: transparent; }
+  & #ns-panel-set .settings-categories { background: rgba(4, 6, 14, 0.35); }
+  & #ns-panel-set .settings-rail { border-right: 1px solid rgba(var(--sig-lav-rgb), 0.10); }
+  & #ns-panel-set .modal-footer.set-footer { border-top: 1px solid rgba(var(--sig-lav-rgb), 0.12); }
+  & #ns-panel-set .settings-nav-group { font: 600 10.5px/1.4 var(--sig-display); letter-spacing: 0.18em; color: #7d87a8; }
+  & #ns-panel-set .settings-rail-btn { border: 1px solid transparent; border-radius: 12px; }
+  & #ns-panel-set .settings-rail-btn.active {
+    border-color: transparent;
+    color: var(--sig-white);
+    background: linear-gradient(90deg, rgba(var(--sig-lav-rgb), 0.18), rgba(var(--sig-lav-rgb), 0.02));
+    box-shadow: inset 3px 0 0 var(--sig-lav);
+  }
+  & #ns-panel-set .settings-rail-btn.active .settings-nav-icon { color: var(--sig-teal); }
+  & #ns-panel-set .settings-category-intro h3 { font: 600 24px/1.1 var(--sig-display); letter-spacing: -0.01em; }
+
+  /* -- About: the new lockup sits on the sky. */
+  & .about-modal-content {
+    background: radial-gradient(90% 40% at 50% 0%, rgba(var(--sig-lav-rgb), 0.14), transparent 70%), var(--sig-glass), var(--sig-night);
+    border: 1px solid var(--sig-edge-hi);
+    border-radius: 22px;
+  }
+
+  /* -- The rail --------------------------------------------------------------- */
+  & .ns-sidebar {
+    background: linear-gradient(180deg, rgba(13, 19, 48, 0.55), rgba(7, 10, 20, 0.2));
+    border-right: 1px solid rgba(var(--sig-lav-rgb), 0.08);
+    box-shadow: none;
+  }
+  & .ns-nav-label { font-family: var(--sig-display); font-weight: 500; font-size: 11px; letter-spacing: 0.04em; }
+  & .ns-nav-item { color: #8a95b4; border-color: transparent; }
+  & .ns-nav-item:hover { color: var(--sig-white); background: rgba(var(--sig-lav-rgb), 0.06); }
+  & .ns-nav-item::before { display: none; }
+  /* Active: the icon is the sun's teal, and a short horizon glows under it. */
+  & :is(.ns-nav-item.active, .ns-nav-item.active:hover) {
+    color: var(--sig-white);
+    border: 1px solid transparent;
+    box-shadow: none;
+    background: radial-gradient(60% 70% at 50% 100%, rgba(var(--sig-lav-rgb), 0.22), transparent 75%);
+  }
+  & .ns-nav-item.active .ns-nav-icon { color: var(--sig-teal); filter: drop-shadow(0 0 6px rgba(var(--sig-teal-rgb), 0.55)); }
+  & .ns-nav-item.active::after {
+    content: '';
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 1px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--sig-lav);
+    box-shadow: 0 0 10px rgba(var(--sig-lav-rgb), 0.8);
+  }
+
+  /* -- The footer sits below the horizon -------------------------------------- */
+  & .app-footer {
+    background: linear-gradient(180deg, rgba(20, 16, 48, 0.85), rgba(7, 10, 20, 0.95));
+    border-top: 0;
+    box-shadow: 0 -1px 0 rgba(var(--sig-lav-rgb), 0.45), 0 -10px 28px -12px rgba(var(--sig-lav-rgb), calc(0.15 + 0.3 * var(--lights-level, 1)));
+  }
+
+  /* -- Controls --------------------------------------------------------------- */
+  & :is(.btn-quiet, .btn-secondary) { border-radius: 999px; }
+  & :is(.ns-play-btn, .btn-primary) { font-family: var(--sig-display); letter-spacing: 0.04em; }
+  & .one-tap-btn {
+    background:
+      var(--sig-arcs) no-repeat right 22px bottom -4px / 92px auto,
+      linear-gradient(120deg, #c3b9ff 0%, #a99cf5 45%, #8b7ce6 100%);
+    background-blend-mode: soft-light, normal;
+    box-shadow: 0 14px 34px -14px rgba(var(--sig-lav-rgb), 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  & .one-tap-btn :is(strong, .one-tap-title) { font-family: var(--sig-display); letter-spacing: -0.005em; }
+}
+
+/* First run: the welcome sits on the same night (no theme yet on first run,
+   so this is not scoped to Midnight; Dawn users choose it later). */
+body:not([data-theme="dawn"]) .onboarding-overlay {
+  background:
+    radial-gradient(120% 50% at 50% 115%, rgba(var(--sig-lav-rgb), 0.24) 0%, rgba(var(--sig-lav-rgb), 0) 62%),
+    linear-gradient(180deg, #0a0f22 0%, #06070f 100%);
+}
+body:not([data-theme="dawn"]) .onboarding-container {
+  background: var(--sig-glass), #090c1a;
+  border: 1px solid var(--sig-edge-hi);
+  border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+body:not([data-theme="dawn"]) .onboarding-container h2 { font-family: var(--sig-display); font-size: 26px; letter-spacing: -0.01em; }
+body:not([data-theme="dawn"]) .onboarding-eyebrow { font-family: var(--sig-display); letter-spacing: 0.2em; color: var(--sig-lav); }
+
+@media (prefers-reduced-transparency: reduce) {
+  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) main.dashboard::before { display: none; }
+}

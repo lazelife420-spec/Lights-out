@@ -9,9 +9,12 @@
 // - It uses the provider set up in Wi-Fi Guard: a router (TP-Link, ASUS,
 //   Netgear) or the webhook. Never the Wi-Fi adapter (decision 2): that would
 //   cut this PC's own internet, lights and phone link for hours.
-// - Start: never late. The same one-minute check and 5-minute bound as timer
-//   and light rules. A start the PC slept through, or that came while Lights
-//   Out was closed, is recorded as missed and nothing is blocked part-way.
+// - Start: on time, or late on wake (owner decision 2026-12-17, 11.9). The
+//   same one-minute check as timer and light rules. A start the PC slept
+//   through, or that came while Lights Out was closed, blocks at the next
+//   check (launch or wake) for the rest of that window only, recorded as
+//   "started-late-on-wake". Never after the window ends, and never with less
+//   than MIN_LATE_REMAINING_MS of it left (then it is missed, as before).
 // - End: always, even late. Restoring is the safe direction. A window whose
 //   end passed while the PC was off or asleep is restored by the next check
 //   (the next launch or wake). A failed restore is tried again every minute.
@@ -46,6 +49,9 @@ const MIN_WINDOW_MINUTES = 5;
 const MAX_WINDOW_MINUTES = 16 * 60;
 const MAX_LATENESS_MS = 5 * 60 * 1000;
 const MAX_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+// A late start needs at least this much of its window left.
+const MIN_LATE_REMAINING_MS = MIN_WINDOW_MINUTES * 60 * 1000;
+const LATE_START_REASON = 'started-late-on-wake';
 const TIMER_ID_PATTERN = /^wifi-[a-z0-9-]{1,60}$/;
 const TIMER_KEYS = Object.freeze(['id', 'label', 'repeat', 'start', 'end', 'days', 'monthDays', 'months', 'date', 'enabled', 'devices']);
 const DAY_NAMES = Object.freeze(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
@@ -411,14 +417,18 @@ function createEngine(deps) {
           scheduledFor: win.startAt.toISOString(), actions: [{ id: 'wifi', type: 'wifi.block' }] });
         if (!claimed) continue;
         const beforeLaunch = win.startAt.getTime() < notRunningBefore;
+        const late = beforeLaunch || deps.now() - win.startAt.getTime() > MAX_LATENESS_MS;
         let outcome;
-        if (beforeLaunch || deps.now() - win.startAt.getTime() > MAX_LATENESS_MS) {
+        if (late && win.endAt.getTime() - deps.now() < MIN_LATE_REMAINING_MS) {
+          // Over, or nearly over: never block after (or at the very end of) the window.
           outcome = { status: 'missed', reason: beforeLaunch ? 'missed-not-running' : 'missed-late' };
           missed++;
         } else {
           try { outcome = await startWindow(win); } catch (error) {
             outcome = { status: 'failed', reason: (error && error.message) || 'block-failed' };
           }
+          // A late block that went through says so in its outcome.
+          if (late && outcome.status === 'wifi_blocked') outcome = { ...outcome, reason: outcome.reason || LATE_START_REASON };
           started++;
         }
         ledgerUpdate(win.key, { status: outcome.status, reason: outcome.reason || null, endsAt: win.endAt.toISOString(),

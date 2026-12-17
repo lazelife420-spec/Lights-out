@@ -66,7 +66,12 @@ test('renders a valid PNG at each size with the state colour', () => {
     }
     return n;
   };
-  assert.ok(colourCount(L.describe({}), L.COLORS.teal) > 40, 'idle is the teal brand ring');
+  // 11.9 Signal Set: white arcs, the teal core and the lavender horizon.
+  assert.ok(colourCount(L.describe({}), L.COLORS.white) > 40, 'idle has the white arcs');
+  assert.ok(colourCount(L.describe({}), L.COLORS.teal) > 15, 'idle has the teal proof point');
+  assert.ok(colourCount(L.describe({}), L.COLORS.lavender) > 40, 'idle has the lavender horizon');
+  assert.ok(colourCount(L.describe({ completing: true }), L.COLORS.rose) > 40, 'lights out keeps the horizon in the run colour');
+  assert.equal(colourCount(L.describe({ completing: true }), L.COLORS.white), 0, 'lights out has no arcs');
   assert.ok(colourCount(L.describe({ running: true, dryRun: true, totalSeconds: 1, remainingSeconds: 1 }), L.COLORS.amber) > 40, 'Test Mode is amber');
   assert.ok(colourCount(L.describe({ running: true, totalSeconds: 1, remainingSeconds: 1 }), L.COLORS.rose) > 40, 'REAL is rose');
   assert.equal(colourCount(L.describe({ running: true, totalSeconds: 1, remainingSeconds: 1 }), L.COLORS.amber), 0, 'REAL is never drawn amber');
@@ -177,6 +182,28 @@ test('the APK icon is the desktop app icon', () => {
   }
   // Drawn from the same master as the Windows icon, badge taken out.
   const fg = icons.foregroundSvg();
-  assert.doesNotMatch(fg, /width="240" height="240"/);
-  assert.match(fg, /class|stroke-dasharray="31 5 36 5 17 6"/);
+  assert.doesNotMatch(fg, /rx="41"/, 'the tile is the background layer, not the foreground');
+  assert.match(fg, /fill="url\(#sun\)"/, 'the foreground is the Signal Set mark');
+});
+
+test('11.9: the lights go out one by one when a run ends, then rest on the horizon', () => {
+  const shown = [];
+  const timers = [];
+  const logo = L.createLiveLogo({
+    nativeImage: { createFromBuffer: buf => ({ buf, addRepresentation() {} }) },
+    onFrame: image => shown.push(image),
+    schedule: fn => { timers.push(fn); return timers.length; },
+    cancel: () => {}
+  });
+  logo.update({ running: true, totalSeconds: 10, remainingSeconds: 1 });
+  const first = logo.update({ completing: true });
+  assert.ok(first, 'the first frame is returned at once');
+  while (timers.length) timers.shift()();
+  const frames = L.fadeLooks(L.describe({ completing: true }), 16);
+  assert.equal(shown.length, frames.length, 'every later frame, then the resting image');
+  // Not again while it stays completing.
+  assert.equal(logo.update({ completing: true }), null);
+  // Fade frames light fewer parts each time.
+  assert.deepEqual(frames.map(f => f.fade), [2, 1]);
+  assert.deepEqual(L.fadeLooks(L.describe({ completing: true }), 32).map(f => f.fade), [3, 2, 1]);
 });

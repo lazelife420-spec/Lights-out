@@ -28,10 +28,14 @@ const companionNetwork = require('../companionNetwork');
 const execFileAsync = promisify(execFile);
 
 const { executable, proofDir } = requirePackagedArtifact();
-// Exercise the packaged app alongside the owner's running instance without
-// opening LAN listeners or changing Windows Firewall. The default lane still
-// requires the full Wi-Fi/firewall contract.
-const localOnly = process.argv.includes('--local-only');
+// This smoke always launches the packaged app under the QA power lock, and
+// since 11.8.0 a QA run never listens on the LAN, opens firewall rules or joins
+// Family LAN: a saved "Same Wi-Fi" falls back to "This PC only". So every lane
+// proves the local contract. The default lane still asks for Same Wi-Fi, which
+// proves the fallback: the app must bind 127.0.0.1 only and leave the firewall
+// untouched. --local-only asks for This PC only directly.
+const requestedMode = process.argv.includes('--local-only') ? 'local' : 'wifi';
+const localOnly = true;
 const captureUiLayouts = process.argv.includes('--ui-layouts');
 const lifecycleStartedAt = Date.now();
 const lifecycle = [];
@@ -676,7 +680,7 @@ async function main() {
 
     progress('proving occupied-port failure');
     await cdp.evaluate(`electronAPI.setRemoteControlPort(${blockedPort})`);
-    await cdp.evaluate(`electronAPI.setRemoteControlMode(${JSON.stringify(localOnly ? 'local' : 'wifi')})`);
+    await cdp.evaluate(`electronAPI.setRemoteControlMode(${JSON.stringify(requestedMode)})`);
     const failed = await waitFor(async () => {
       const state = await cdp.evaluate(`electronAPI.getRemoteControl()`);
       return state.failed && state.failureDetails?.pid ? state : null;

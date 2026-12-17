@@ -62,19 +62,25 @@ test('icon.ico has a frame for every Windows icon size (16/20/24/30/32/36/40/48/
   for (const frame of frames) decodeDib(frame); // every frame a 32bpp DIB (pinned NSIS + rcedit)
 });
 
-// Owner direction 2026-11-27: the small frames carry the logo's broken O (the
-// mark people recognised), not a shrunken lamp.
-test('the small taskbar frames show the lit broken O with a dark centre', () => {
+// 11.9: the mark is Signal Set (a sun on the horizon drawn as Wi-Fi arcs).
+// Every small frame carries all three parts: white arcs, the teal sun and the
+// lavender horizon, on a rounded night tile.
+const isArcWhite = (rgba, i) => rgba[i + 3] > 200 && rgba[i] > 200 && rgba[i + 1] > 200 && rgba[i + 2] > 200;
+const isLavender = (rgba, i) => rgba[i + 3] > 200 && rgba[i + 2] > 200 && rgba[i] > 130 && rgba[i + 1] < 190 && rgba[i] < 215;
+test('the small taskbar frames show the arcs, the teal sun and the lavender horizon', () => {
   const frames = readIco(path.join(assets, 'icon.ico'));
   for (const size of [16, 20, 24, 32, 48]) {
     const { width, rgba } = decodeDib(frames.find(frame => frame.size === size));
-    let ring = 0;
-    for (let y = 0; y < width; y++) for (let x = 0; x < width; x++) if (isBrandTeal(rgba, (y * width + x) * 4)) ring++;
-    assert.ok(ring >= Math.round(width * width * 0.12), `${size}px: bright ring present (${ring} teal px)`);
-    // The centre of the O is the night badge, not teal.
-    const c = Math.floor(width / 2), ci = (c * width + c) * 4;
-    assert.ok(!isBrandTeal(rgba, ci), `${size}px: dark centre`);
-    // Rounded badge: the outermost corner pixel is not opaque.
+    let teal = 0; let white = 0; let lav = 0;
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (isBrandTeal(rgba, i)) teal++;
+      if (isArcWhite(rgba, i)) white++;
+      if (isLavender(rgba, i)) lav++;
+    }
+    assert.ok(teal >= 3, `${size}px: the teal sun (${teal} px)`);
+    assert.ok(white >= width, `${size}px: the white arcs (${white} px)`);
+    assert.ok(lav >= width, `${size}px: the lavender horizon (${lav} px)`);
+    // Rounded tile: the outermost corner pixel is not opaque.
     assert.ok(rgba[3] < 200, `${size}px: rounded corner`);
   }
 });
@@ -112,27 +118,15 @@ test('the 512/256 app PNGs are the same mark', async () => {
   assert.ok(diff / small.length < 6, 'icon-512 and icon-256 are renders of one master');
 });
 
-test('brand SVG filters never use an objectBoundingBox region on the zero-width power notch', async () => {
-  for (const name of ['lights-out-icon.svg', 'lights-out-icon-small.svg']) {
+test('the brand masters are Signal Set and keep their glow inside the tile', async () => {
+  for (const name of ['lights-out-icon.svg', path.join('app-icon', 'lights-out-app-256.svg')]) {
     const svg = fs.readFileSync(path.join(assets, 'brand', name), 'utf8');
-    assert.match(svg, /<filter id="f-ring" filterUnits="userSpaceOnUse"/, `${name}: f-ring region in user space`);
-    assert.match(svg, /<line [^>]*filter="url\(#f-ring\)"/, `${name}: the notch is still drawn with the glow`);
+    assert.match(svg, /Signal Set/, `${name}: Signal Set master`);
+    assert.match(svg, /fill="url\(#sun\)"/, `${name}: the sun`);
   }
-  for (const svg of fs.readdirSync(path.join(assets, 'brand', 'app-icon'))) {
-    const text = fs.readFileSync(path.join(assets, 'brand', 'app-icon', svg), 'utf8');
-    for (const filter of text.match(/<filter [^>]*>/g) || []) assert.match(filter, /filterUnits="userSpaceOnUse"/, `${svg}: ${filter}`);
-  }
-  // Rendered: the notch survives (bright teal in the top-centre gap of the ring).
-  const count = async (file, size, [x0, y0, x1, y1]) => {
-    const { data, info } = await sharp(path.join(assets, 'brand', file), { density: 384 }).resize(size, size).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    let bright = 0;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const i = (y * info.width + x) * 4;
-      if (data[i + 1] > 180 && data[i + 3] > 200) bright++;
-    }
-    return bright;
-  };
-  // Before the fix these regions held 10 and 166 bright pixels (the ring's glow only).
-  assert.ok(await count('lights-out-icon-small.svg', 32, [14, 3, 18, 13]) >= 20, 'small icon notch rendered');
-  assert.ok(await count('lights-out-icon.svg', 256, [140, 100, 156, 132]) >= 280, 'full icon notch rendered');
+  // Rendered: the sun is bright teal just above the horizon, the tile corner is clear.
+  const { data, info } = await sharp(path.join(assets, 'brand', 'lights-out-icon.svg'), { density: 72 }).resize(256, 256).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const at = (x, y) => (y * info.width + x) * 4;
+  assert.ok(isBrandTeal(data, at(128, 150)), 'the sun is teal');
+  assert.ok(data[at(0, 0) + 3] < 40, 'the tile corner is clear');
 });

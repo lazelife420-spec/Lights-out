@@ -204,6 +204,7 @@ test('getReceiptStats on an empty ledger is all zeros', () => {
   reset();
   assert.deepEqual(runReceipts.getReceiptStats(), { total: 0, completed: 0, cancelled: 0, dryRun: 0, blocked: 0, interrupted: 0, other: 0, testRuns: 0, realRuns: 0, unknownModeRuns: 0,
     timerFinished: 0, legacyUnverified: 0, systemOutcomesObserved: 0,
+    verified: 0, unexpected: 0, didNotHappen: 0, notCheckable: 0, reconstructed: 0, archived: 0, inMainFile: 0,
     persistence: { saved: true, pending: false, recoveredFrom: null, errorCode: null } });
 });
 

@@ -430,7 +430,7 @@ function urlsOutsideFreeText(value, key = '') {
 
 test('shares are self-contained: no valid item carries a URL outside plain text', () => {
   const builtIn = S.parseCatalogText(fs.readFileSync(path.join(__dirname, '..', 'store', 'catalog.json'), 'utf8'), { requireSigned: false, source: 'builtin' });
-  assert.equal(builtIn.items.length, 40);
+  assert.equal(builtIn.items.length, 42); // 11.9: + Moonrise and Seasons
   for (const entry of builtIn.items) {
     assert.deepEqual(urlsOutsideFreeText(entry.item), [], entry.item.name);
     assert.equal(/https?:\/\//i.test(JSON.stringify(entry.item)), false, `${entry.item.name} has no web address at all`);

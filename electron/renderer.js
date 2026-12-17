@@ -790,6 +790,7 @@ const els = {
   deviceWifiMethod: document.getElementById('device-wifi-method'),
   deviceWifiCount: document.getElementById('device-wifi-count'),
   deviceWifiNow: document.getElementById('device-wifi-now'),
+  deviceWifiTimers: document.getElementById('device-wifi-timers'),
   btnDeviceWifiRestore: document.getElementById('btn-device-wifi-restore'),
   deviceWifiRestoreResult: document.getElementById('device-wifi-restore-result'),
   btnDeviceLightsCheck: document.getElementById('btn-device-lights-check'),
@@ -1758,10 +1759,11 @@ function setSidebarSelection(tab) {
 
 async function openReceiptsLedger() {
   try {
-    // Every stored receipt (runReceipts keeps at most 100, MAX_RECEIPTS), so
-    // the list never shows fewer rows than the summary's total (Fire 10).
+    // Every stored receipt, monthly archives included (11.8.0: nothing is
+    // deleted any more), so the list never shows fewer rows than the
+    // summary's total (Fire 10).
     const [receipts, stats] = await Promise.all([
-      api.listReceipts?.(100),
+      api.listReceipts?.(5000),
       api.getReceiptStats?.()
     ]);
     // A reopened ledger never shows a leftover Delete-all confirm.
@@ -2861,6 +2863,7 @@ function applyWifiGuardCard() {
   // The label follows the provider in every path (reset unless the adapter).
   setTextIfChanged(els.deviceWifiCountLabel, adapterRow ? 'Turns off' : 'Devices listed');
   if (els.deviceWifiAdapterNote && els.deviceWifiAdapterNote.hidden !== !adapterNote) els.deviceWifiAdapterNote.hidden = !adapterNote;
+  if (els.deviceWifiTimers && typeof window.wifiTimersSummary === 'function') setTextIfChanged(els.deviceWifiTimers, window.wifiTimersSummary());
   if (els.deviceWifiNow) {
     els.deviceWifiNow.textContent = !live ? '— (no change this session)'
       : live.blocked ? `Internet paused since ${formatEndTime(new Date(live.at).toISOString())}`
@@ -3309,6 +3312,9 @@ els.statsSessionSummary?.addEventListener('click', async (event) => {
 // One refresh for every Proof surface that reads receipts: the history rows,
 // the hero, the 14-night strip and Tonight's morning note. Each piece is
 // typeof-guarded (navigation sandboxes extract parts of this file alone).
+if (typeof api !== 'undefined' && api && typeof api.onReceiptsChanged === 'function') {
+  api.onReceiptsChanged(() => refreshProofSurfaces());
+}
 function refreshProofSurfaces() {
   if (typeof renderStatusPanel === 'function') void renderStatusPanel();
   if (typeof loadMorningProof === 'function') void loadMorningProof();
@@ -4525,18 +4531,45 @@ async function refreshMorningNote() {
   let receipt = null;
   try { receipt = await api.getLatestReceipt?.(); } catch { receipt = null; }
   const info = morningNoteFor(receipt, Date.now());
+  const streakLine = document.getElementById('morning-streak');
   if (!info || state.running || state.paused) {
     note.hidden = true;
+    if (streakLine) streakLine.hidden = true;
     return;
   }
   const textEl = document.getElementById('morning-note-text');
   const at = formatClock(info.endedAt);
   if (textEl) textEl.textContent = `${info.lead || 'Latest'}: ${info.action} ${info.outcomeLabel} at ${at} · receipt ${info.shortId}`;
   note.hidden = false;
+  note.classList.toggle('is-verified', /verified by Windows/.test(info.outcomeLabel) && !/unverified/.test(info.outcomeLabel));
+  renderMorningStreak(streakLine);
   if (info.id !== lastMorningNoteId) {
     lastMorningNoteId = info.id;
     if (typeof document.hasFocus === 'function' && document.hasFocus()) igniteLamp();
   }
+}
+
+// 11.9: the morning card's second line. 'Good morning.' from the clock, the
+// streak from streaks.js (real nights only; Test Mode never counts), and a
+// milestone line only on the exact night count it names. Decorative: a failed
+// read leaves the greeting alone and never blocks the note.
+async function renderMorningStreak(line) {
+  if (!line) return;
+  const sky = typeof NightSky === 'object' && NightSky ? NightSky : null;
+  const greetEl = document.getElementById('morning-greeting');
+  const textEl = document.getElementById('morning-streak-text');
+  const mileEl = document.getElementById('morning-milestone');
+  if (greetEl) greetEl.textContent = sky ? `${sky.greetingFor(new Date())}.` : '';
+  let streak = 0;
+  try { streak = Number((await api.getStreaks?.())?.streak) || 0; } catch { streak = 0; }
+  if (textEl) textEl.textContent = streak >= 2 ? ` ${streak} nights in a row.` : streak === 1 ? ' Your streak starts here.' : '';
+  const milestone = sky ? sky.milestoneFor(streak) : null;
+  if (mileEl) {
+    mileEl.hidden = !milestone;
+    mileEl.textContent = milestone ? milestone.line : '';
+  }
+  line.classList.toggle('has-milestone', Boolean(milestone));
+  line.hidden = !(greetEl?.textContent || textEl?.textContent);
 }
 
 // -- Session announcer (UI-R3 P05) --------------------------------------------
@@ -4646,6 +4679,20 @@ function setRunFinishing(on) {
   }
 }
 
+// The plan (seconds) to restore after a one-minute rehearsal (renderer-one-tap.js).
+let rehearsalPlanSeconds = null;
+function rememberPlanForRehearsal() {
+  const seconds = Math.round(Number(inputSeconds()) || 0);
+  rehearsalPlanSeconds = seconds > 0 ? seconds : null;
+}
+function restorePlanAfterRehearsal() {
+  if (!rehearsalPlanSeconds) return false;
+  const seconds = rehearsalPlanSeconds;
+  rehearsalPlanSeconds = null;
+  setInputFromSeconds(seconds);
+  return true;
+}
+
 function applyTimerPayload(data) {
   if (!data || typeof data !== 'object') return;
 
@@ -4687,6 +4734,7 @@ function applyTimerPayload(data) {
     state.running = false;
     state.paused = false;
     state.runGraceMinutes = null;
+    restorePlanAfterRehearsal();
     state.remainingSeconds = inputSeconds();
     state.totalSeconds = state.remainingSeconds;
     state.endsAt = null;
@@ -4709,6 +4757,10 @@ function applyTimerPayload(data) {
     state.paused = false;
     state.runGraceMinutes = null;
     state.endsAt = null;
+    if (restorePlanAfterRehearsal()) {
+      state.remainingSeconds = inputSeconds();
+      state.totalSeconds = state.remainingSeconds;
+    }
     state.phase = 'idle';
     Soundscape.stop();
     hideWarningModal();
@@ -4874,6 +4926,9 @@ function showStreakCelebration(count) {
   const num = document.getElementById('celebration-streak-number');
   if (modal && num) {
     num.textContent = count;
+    const mile = document.getElementById('celebration-milestone');
+    const milestone = typeof NightSky === 'object' && NightSky ? NightSky.milestoneFor(count) : null;
+    if (mile) { mile.hidden = !milestone; mile.textContent = milestone ? milestone.line : ''; }
     modal.classList.add('active');
   }
 }
@@ -5139,7 +5194,7 @@ if (els.chkWifiGuard) {
     if (requested && !hasSetup) {
       els.chkWifiGuard.checked = false;
       els.wifiGuardConfig.style.display = '';
-      if (els.wifiTestResult) els.wifiTestResult.textContent = 'Complete provider setup before enabling WiFi Guard.';
+      if (els.wifiTestResult) els.wifiTestResult.textContent = 'Complete provider setup before enabling Wi-Fi Guard.';
       return;
     }
     els.wifiGuardConfig.style.display = requested ? '' : 'none';
@@ -5242,8 +5297,8 @@ api.onWifiGuardStatus?.(data => {
   // A real event from main: the only push source for the Devices 'Right now' row.
   if (typeof data.blocked !== 'boolean') return;
   noteWifiGuardLive(data.blocked);
-  if (data.blocked) notify('WiFi Guard: Internet blocked', 'warning');
-  else notify('WiFi Guard: Restore request accepted; connectivity unverified', 'info');
+  if (data.blocked) notify('Wi-Fi Guard: Internet blocked', 'warning');
+  else notify('Wi-Fi Guard: Restore request accepted; connectivity unverified', 'info');
 });
 
 // Bedtime Reminder notification.

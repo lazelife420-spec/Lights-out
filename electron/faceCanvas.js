@@ -28,6 +28,11 @@
   'use strict';
 
   const FORMAT_VERSION = 1;
+
+  // The moon, the season and the greeting come from nightSky.js (pure maths).
+  // A face only ever gets strings and numbers from it.
+  const Sky = (typeof module === 'object' && module.exports && typeof require === 'function') ? require('./nightSky.js')
+    : (typeof self !== 'undefined' ? self.NightSky : null);
   const MAX_LAYERS = 48;
   const MAX_IMAGES = 4;
   const MAX_IMAGE_BYTES = 64 * 1024;
@@ -143,6 +148,11 @@
       ['spacing', 'num', n(-2, 10, 0.1, 0)],
       ['upper', 'bool', { def: false }]
     ] },
+    moon: { label: 'Moon (tonight\u2019s phase)', fields: [
+      ['r', 'num', n(1, 60, 0.5, 12)],
+      ['color', 'paint', { def: '#f4ecd2' }],
+      ['shadow', 'color', { def: '#1a2030' }]
+    ] },
     image: { label: 'Picture', fields: [
       ['image', 'image', { def: '' }],
       ['w', 'num', n(1, 150, 0.5, 40)],
@@ -157,7 +167,8 @@
     '{hh}': 'Hour, 2 digits', '{h}': 'Hour', '{mm}': 'Minutes', '{ss}': 'Seconds', '{ampm}': 'AM or PM',
     '{weekday}': 'Day name', '{wd}': 'Short day', '{day}': 'Day of month', '{month}': 'Month name',
     '{mon}': 'Short month', '{year}': 'Year', '{plan}': "Timer length", '{next}': 'Next schedule', '{name}': 'Timer name',
-    '{left}': 'Time left (running timer)', '{ends}': 'Ends at (running timer)', '{ending}': 'What happens at the end', '{state}': 'Running, Paused or Ready'
+    '{left}': 'Time left (running timer)', '{ends}': 'Ends at (running timer)', '{ending}': 'What happens at the end', '{state}': 'Running, Paused or Ready',
+    '{moon}': 'Moon phase', '{moonlit}': 'Moon lit, percent', '{season}': 'Season', '{greeting}': 'Good morning, evening\u2026'
   });
   const BIND_LABELS = Object.freeze({
     none: 'Fixed', seconds: 'Seconds', minutes: 'Minutes', hours: 'Hours', day: 'Day',
@@ -501,6 +512,13 @@
       '{plan}': data.plan || '', '{next}': data.next || '', '{name}': data.name || '',
       '{left}': data.left || '', '{ends}': data.ends || '', '{ending}': data.ending || '', '{state}': data.state || ''
     };
+    if (Sky) {
+      const moon = Sky.moonPhase(now);
+      map['{moon}'] = moon.name;
+      map['{moonlit}'] = `${Math.round(moon.illumination * 100)}%`;
+      map['{season}'] = Sky.seasonFor(now);
+      map['{greeting}'] = Sky.greetingFor(now);
+    }
     return String(template).replace(/\{[a-z]+\}/g, token => (has(map, token) ? map[token] : token));
   }
 
@@ -668,6 +686,12 @@
           g.appendChild(t);
           break;
         }
+        case 'moon': {
+          g.appendChild(el(doc, 'circle', { cx: x, cy: y, r: layer.r, fill: layer.shadow || 'none' }));
+          const lit = Sky ? Sky.moonLitPath(x, y, layer.r, Sky.moonPhase(now).fraction) : '';
+          if (lit) g.appendChild(el(doc, 'path', { d: lit, fill: paint(layer.color) }));
+          break;
+        }
         case 'image':
           g.appendChild(el(doc, 'image', { href: face.images[layer.image], x: round(x - layer.w / 2, 0.01), y: round(y - layer.h / 2, 0.01), width: layer.w, height: layer.h, preserveAspectRatio: layer.fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet' }));
           break;
@@ -745,6 +769,27 @@
       layer('text', { id: 'left-time', y: 48, text: '{left}', font: 'consolas', size: 14, weight: '600', color: '#d8fffb' }),
       layer('text', { id: 'ends', y: 61, text: '{ending} {ends}', font: 'consolas', size: 3.6, weight: '400', color: '#5c8a87', upper: true }),
       layer('text', { id: 'now', y: 68, text: 'now {hh}:{mm}:{ss}', font: 'consolas', size: 3.6, weight: '400', color: '#5c8a87', upper: true })
+    ] } },
+    // 11.9: tonight's real moon, drawn from its phase, over a quiet night sky.
+    { name: 'Moonrise', face: { background: { type: 'radial', angle: 0, stops: [{ at: 0, color: '#18203a' }, { at: 1, color: '#04050b' }] }, layers: [
+      layer('circle', { id: 'halo', y: 31, r: 19, fill: { type: 'radial', angle: 0, stops: [{ at: 0, color: '#3a3f5c' }, { at: 1, color: '#04050b' }] }, opacity: 0.55 }),
+      layer('moon', { id: 'moon', y: 31, r: 11, color: { type: 'radial', angle: 0, stops: [{ at: 0, color: '#fff8e4' }, { at: 1, color: '#d9cfae' }] }, shadow: '#141a2c' }),
+      layer('circle', { id: 'star-1', x: 22, y: 24, r: 0.5, fill: '#cfd6ff', opacity: 0.8 }),
+      layer('circle', { id: 'star-2', x: 77, y: 19, r: 0.4, fill: '#cfd6ff', opacity: 0.6 }),
+      layer('circle', { id: 'star-3', x: 81, y: 40, r: 0.35, fill: '#cfd6ff', opacity: 0.5 }),
+      layer('circle', { id: 'star-4', x: 17, y: 44, r: 0.3, fill: '#cfd6ff', opacity: 0.5 }),
+      layer('text', { id: 'time', y: 59, text: '{h}:{mm}', font: 'segoe-light', size: 17, weight: '300', color: '#f2f0ea' }),
+      layer('text', { id: 'phase', y: 71, text: '{moon} \u00b7 {moonlit}', size: 3.8, weight: '400', color: '#9aa3c4', upper: true, spacing: 0.6 }),
+      layer('text', { id: 'date', y: 78, text: '{wd} {day} {mon}', size: 3.4, weight: '400', color: '#5d6585', upper: true, spacing: 0.6 })
+    ] } },
+    // 11.9: says the season and the time of day in words, with a slow day ring.
+    { name: 'Seasons', face: { background: { type: 'linear', angle: 180, stops: [{ at: 0, color: '#0d1420' }, { at: 1, color: '#05070b' }] }, layers: [
+      layer('arc', { id: 'day', r: 45, width: 1.2, color: { type: 'linear', angle: 0, stops: [{ at: 0, color: '#ffcf8a' }, { at: 0.5, color: '#9b93d6' }, { at: 1, color: '#2f5d8a' }] }, track: '#141c28', bind: 'day' }),
+      layer('ticks', { id: 'hours', r: 41, count: '24', length: 0.8, width: 0.3, color: '#2a3444', major: 'quarters', majorLength: 2.4, majorWidth: 0.6, majorColor: '#8a96a3' }),
+      layer('text', { id: 'season', y: 33, text: '{season}', font: 'georgia', size: 5.5, weight: '400', color: '#d8c9a8', upper: true, spacing: 1.2 }),
+      layer('text', { id: 'time', y: 50, text: '{h}:{mm}', font: 'georgia', size: 16, weight: '400', color: '#f4efe6' }),
+      layer('text', { id: 'greeting', y: 63, text: '{greeting}', font: 'georgia', size: 4.4, weight: '400', color: '#9aa7b8' }),
+      layer('text', { id: 'date', y: 71, text: '{weekday} {day} {month}', size: 3.2, weight: '400', color: '#5c6878', upper: true, spacing: 0.5 })
     ] } }
   ].map(s => ({ name: s.name, face: validateFace(Object.assign({ lightsOutCustomFace: 1, name: s.name, license: 'CC0', author: 'Lights Out' }, s.face)).face }));
 
