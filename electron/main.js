@@ -3156,12 +3156,23 @@ function familyCommandHandler(cmd) {
   }
 }
 
+// The mode the companion actually runs in. QA runs (power lock or installer
+// QA) never listen on the LAN, open firewall rules or join Family LAN, so a
+// saved Same Wi-Fi runs as This PC only. startRemoteControl and the state the
+// window shows both read it here, so the status, link and firewall check
+// describe the listener that is really running.
+function effectiveCompanionMode(rc) {
+  const savedMode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+  const qaNoLan = Boolean(QA_POWER_LOCK || (typeof INSTALLER_QA_MODE === 'boolean' ? INSTALLER_QA_MODE : process.env.LIGHTS_OUT_INSTALLER_QA === '1'));
+  return qaNoLan && savedMode === 'wifi' ? 'local' : savedMode;
+}
+
 function getRemoteControlState() {
   const rc = settingsStore.getSection('remoteControl') || {};
   const network = companionNetwork.selectLanIp(family.getLocalIPs(), rc.lanIp);
   const ips = network.candidates;
   const lanIp = network.lanIp;
-  const mode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+  const mode = effectiveCompanionMode(rc);
   const pcName = os.hostname();
   const port = normalizeCompanionPort(rc.port);
   const status = companion.getStatus();
@@ -3304,11 +3315,8 @@ async function startRemoteControl() {
   companionFailureLookupKey = '';
   companionNetworkFailure = null;
   const rc = settingsStore.getSection('remoteControl') || {};
-  const savedMode = rc.mode || (rc.enabled ? 'wifi' : 'off');
-  // QA runs (power lock or installer QA) never listen on the LAN, open
-  // firewall rules or join Family LAN: Same Wi-Fi falls back to This PC only.
-  const qaNoLan = Boolean(QA_POWER_LOCK || (typeof INSTALLER_QA_MODE === 'boolean' ? INSTALLER_QA_MODE : process.env.LIGHTS_OUT_INSTALLER_QA === '1'));
-  const mode = qaNoLan && savedMode === 'wifi' ? 'local' : savedMode;
+  // QA runs never listen on the LAN: see effectiveCompanionMode.
+  const mode = effectiveCompanionMode(rc);
   const port = normalizeCompanionPort(rc.port);
   const assignedIps = family.getLocalIPs();
   // Route-table truth, not an Internet probe: no packet is emitted, and an
@@ -3364,7 +3372,7 @@ function startCompanionNetworkMonitor() {
     companionNetworkPollActive = true;
     try {
       const rc = settingsStore.getSection('remoteControl') || {};
-      const mode = rc.mode || (rc.enabled ? 'wifi' : 'off');
+      const mode = effectiveCompanionMode(rc);
       const assignedIps = family.getLocalIPs();
       // Fingerprint on interface truth only; route-table flaps (VPN metric
       // churn without an address change) must not churn the listener.
