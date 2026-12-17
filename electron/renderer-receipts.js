@@ -143,6 +143,9 @@ function safeReceiptId(id) {
 
 function shortReceiptId(id) {
   const safe = safeReceiptId(id);
+  // A night rebuilt from the streak record (id x_YYYY-MM-DD) has no receipt
+  // of its own, so it gets no receipt number either.
+  if (/^x_\d{4}-\d{2}-\d{2}$/.test(safe)) return '';
   return safe ? `R-${safe.slice(-6)}` : '';
 }
 
