@@ -1,5 +1,28 @@
 # Changelog
 
+## v11.9.0
+
+- **Tonight's sky.** New `nightSky.js`: the real moon phase, the season, a
+  time-of-day greeting and streak milestones (3, 7, 14, 21, 30, 50, 75, 100,
+  150, 200 and 365 nights).
+- **Morning card.** After a verified night the Tonight page says good
+  morning, shows the streak ("49 nights in a row.") and any milestone, and
+  glows teal when Windows verified the ending.
+- **Clock Studio faces Moonrise and Seasons**, a new **Moon** layer and the
+  tokens `{moon}`, `{moonlit}`, `{season}` and `{greeting}`.
+- The Last Light finale shows tonight's moon and ends on "Time reclaimed.
+  Goodnight."
+- **Wi-Fi timers.** When Wi-Fi Guard is not set up, Schedule says so with a
+  **Set up Wi-Fi Guard** button, and no longer invites you to add a timer you
+  cannot add. The Devices page Wi-Fi Guard card lists your Wi-Fi timers (or
+  what is blocked right now). "WiFi Guard" is spelled "Wi-Fi Guard"
+  everywhere.
+- Schedule's jump bar marks the part you jumped to (it used to mark the one
+  above it) and stops each part just under the bar.
+- Dependencies, pinned exactly: Electron 45.8.1 (was 43.9.1), eslint
+  10.17.0, koffi 3.5.0, sharp 0.35.6, ws 8.23.3. `@peculiar/x509` stays at
+  2.2.0 until 3.x is reviewed against the pairing certificate.
+
 ## v11.8.0
 
 - Receipts are checked against the Windows System event log (read-only):

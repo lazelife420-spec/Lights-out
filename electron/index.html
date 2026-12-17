@@ -1281,13 +1281,14 @@
               <span class="device-icon" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2 7.2a10 10 0 0 1 14 0M4.4 9.8a6.6 6.6 0 0 1 9.2 0M6.8 12.3a3.2 3.2 0 0 1 4.4 0"/><path d="M9 14.8h.01"/></svg></span>
               <div class="device-title-wrap">
                 <h3 class="device-title" id="device-wifi-title">Wi-Fi Guard</h3>
-                <span class="device-sub">Internet pause at wind-down</span>
+                <span class="device-sub">Internet pause at wind-down and on a timer</span>
               </div>
               <span class="device-status" role="status"><span class="dev-dot" aria-hidden="true"></span><span id="device-wifi-status">Off</span></span>
             </div>
             <div class="device-rows">
               <div class="status-row"><span>Method</span><span id="device-wifi-method">&mdash;</span></div>
               <div class="status-row" id="device-wifi-count-row"><span id="device-wifi-count-label">Devices listed</span><span id="device-wifi-count">0</span></div>
+              <div class="status-row" id="device-wifi-timers-row"><span>Wi-Fi timers</span><span id="device-wifi-timers">&mdash;</span></div>
               <div class="status-row"><span>Right now</span><span id="device-wifi-now">&mdash; (no change this session)</span></div>
             </div>
             <div class="device-note warn" id="device-wifi-adapter-note" hidden>At wind-down this turns off this PC's Wi-Fi. If this PC reaches your phone or other PCs over Wi-Fi, they disconnect until it is restored.</div>
@@ -1705,7 +1706,7 @@
 
         <h3>About &amp; updates</h3>
         <div class="option-group set-about-group" data-action-scoped="1">
-          <p class="set-version-line">Lights Out <span class="set-version" id="set-app-version">v11.8.0</span></p>
+          <p class="set-version-line">Lights Out <span class="set-version" id="set-app-version">v11.9.0</span></p>
           <div class="updater-status set-updater-status" id="set-updater-status" data-state="idle" role="status" aria-live="polite">
             <span class="updater-dot"></span>
             <span class="updater-status-text" id="set-updater-status-text">Check for the latest version</span>
@@ -2142,13 +2143,13 @@
 
         <!-- WiFi Guard Section -->
         <div class="option-section wifi-guard-section" data-settings-category="protection">
-          <details class="advanced-settings-group"><summary><h3>WiFi Guard <span class="tag-pill">Experimental</span></h3></summary>
+          <details class="advanced-settings-group"><summary><h3>Wi-Fi Guard <span class="tag-pill">Experimental</span></h3></summary>
           <p class="help-text">Requires a compatible router, your own webhook, or local Wi-Fi adapter control. Windows Firewall on this PC cannot block a different phone or tablet on the LAN. Lights Out saves a recovery note on this PC before each block (nothing is blocked if it cannot) and tries to undo a leftover block when you quit or, after a crash, the next time it opens, unless you chose to keep it.</p>
 
           <div class="option-group">
             <label class="checkbox-label">
               <input type="checkbox" id="chk-wifi-guard">
-              Enable WiFi Guard
+              Enable Wi-Fi Guard
             </label>
           </div>
 
@@ -2787,7 +2788,7 @@
         <button class="footer-action" id="btn-widget" title="Toggle desktop widget" aria-label="Toggle desktop widget"><svg class="footer-glyph" viewBox="0 0 18 18" aria-hidden="true"><rect x="2.4" y="5.4" width="13.2" height="7.2" rx="1.6"/><path d="M5.6 9h3.2"/><circle cx="12.2" cy="9" r=".9"/></svg></button>
         <button class="footer-action" id="btn-companion" title="Open companion setup" aria-label="Open companion setup"><svg class="footer-glyph" viewBox="0 0 18 18" aria-hidden="true"><rect x="5" y="1.8" width="8" height="14.4" rx="1.8"/><path d="M8 13.6h2"/></svg></button>
         <span class="badge update-badge" id="badge-update" style="display:none" title="Update available">UPDATE</span>
-        <span id="version" class="brand-secret">v11.8.0</span>
+        <span id="version" class="brand-secret">v11.9.0</span>
       </div>
     </footer>
 
@@ -3266,7 +3267,7 @@
       <div class="modal-body about-body">
         <div class="about-hero">
           <img class="about-wordmark" src="assets/brand/lights-out-wordmark-transparent.svg" alt="Lights Out" draggable="false">
-          <span class="about-version-chip" id="about-version">v11.8.0</span>
+          <span class="about-version-chip" id="about-version">v11.9.0</span>
         </div>
         <p class="about-tagline">Local-first control of your lights, schedules, Wi-Fi and timers, on this PC, your phone and other PCs at home. No account. No cloud sync.</p>
 

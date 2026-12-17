@@ -43,7 +43,10 @@
       for (const chip of chips) {
         const target = targetOf(chip);
         if (!isShown(target)) continue;
-        if (target.getBoundingClientRect().top <= line) current = chip;
+        // A section scrolled to by its chip stops scroll-margin-top below the
+        // bar; count that as reached, or the chip above it stays marked.
+        const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+        if (target.getBoundingClientRect().top - margin <= line) current = chip;
       }
       mark(current || chips.find(c => isShown(targetOf(c))) || null);
       syncHidden();

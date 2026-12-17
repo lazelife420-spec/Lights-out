@@ -62,8 +62,9 @@ The important behavior is:
 - force shutdown is never the default launcher behavior; it must be chosen explicitly
 - "Run at login" means "start minimized and idle" — login startup never silently
   implies a force shutdown or an active countdown
-- the current source version is `v11.8.0`, a local Windows candidate
-  (`docs/RELEASE_NOTES_11.8.0.md`) that folds in the never-released `v11.7.0`
+- the current source version is `v11.9.0`, a local Windows candidate
+  (`docs/RELEASE_NOTES_11.9.0.md`) on top of the unreleased `v11.8.0`
+  (`docs/RELEASE_NOTES_11.8.0.md`), which folds in the never-released `v11.7.0`
   Windows + Android candidate (`docs/release/OWNER_HARDWARE_CHECK_11.7.0.md`). The published `v11.6.0`
   release is dated 2026-12-07 (tag on
   `6400112`). Verify GitHub Releases before claiming publication. CI publishes

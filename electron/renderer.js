@@ -790,6 +790,7 @@ const els = {
   deviceWifiMethod: document.getElementById('device-wifi-method'),
   deviceWifiCount: document.getElementById('device-wifi-count'),
   deviceWifiNow: document.getElementById('device-wifi-now'),
+  deviceWifiTimers: document.getElementById('device-wifi-timers'),
   btnDeviceWifiRestore: document.getElementById('btn-device-wifi-restore'),
   deviceWifiRestoreResult: document.getElementById('device-wifi-restore-result'),
   btnDeviceLightsCheck: document.getElementById('btn-device-lights-check'),
@@ -2862,6 +2863,7 @@ function applyWifiGuardCard() {
   // The label follows the provider in every path (reset unless the adapter).
   setTextIfChanged(els.deviceWifiCountLabel, adapterRow ? 'Turns off' : 'Devices listed');
   if (els.deviceWifiAdapterNote && els.deviceWifiAdapterNote.hidden !== !adapterNote) els.deviceWifiAdapterNote.hidden = !adapterNote;
+  if (els.deviceWifiTimers && typeof window.wifiTimersSummary === 'function') setTextIfChanged(els.deviceWifiTimers, window.wifiTimersSummary());
   if (els.deviceWifiNow) {
     els.deviceWifiNow.textContent = !live ? '— (no change this session)'
       : live.blocked ? `Internet paused since ${formatEndTime(new Date(live.at).toISOString())}`
@@ -5192,7 +5194,7 @@ if (els.chkWifiGuard) {
     if (requested && !hasSetup) {
       els.chkWifiGuard.checked = false;
       els.wifiGuardConfig.style.display = '';
-      if (els.wifiTestResult) els.wifiTestResult.textContent = 'Complete provider setup before enabling WiFi Guard.';
+      if (els.wifiTestResult) els.wifiTestResult.textContent = 'Complete provider setup before enabling Wi-Fi Guard.';
       return;
     }
     els.wifiGuardConfig.style.display = requested ? '' : 'none';
@@ -5295,8 +5297,8 @@ api.onWifiGuardStatus?.(data => {
   // A real event from main: the only push source for the Devices 'Right now' row.
   if (typeof data.blocked !== 'boolean') return;
   noteWifiGuardLive(data.blocked);
-  if (data.blocked) notify('WiFi Guard: Internet blocked', 'warning');
-  else notify('WiFi Guard: Restore request accepted; connectivity unverified', 'info');
+  if (data.blocked) notify('Wi-Fi Guard: Internet blocked', 'warning');
+  else notify('Wi-Fi Guard: Restore request accepted; connectivity unverified', 'info');
 });
 
 // Bedtime Reminder notification.

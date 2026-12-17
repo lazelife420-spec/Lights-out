@@ -44,3 +44,7 @@ body.mini-mode .page-jump { display: none; }
 /* Anything scrolled into view (a calendar day, a focused field) stops below
    the sticky bar instead of under it. */
 .dashboard:has(> #ns-panel-sch:not([style*="display:none"]):not([style*="display: none"])) { scroll-padding-top: 72px; }
+/* 11.9: a section a chip scrolls to stops just under the sticky bar, not
+   behind it (the spy in renderer-page-jump.js counts this margin). */
+#sch-rules, #sch-light-rules, #sch-wifi-timers, #sch-calendars,
+[aria-labelledby="month-planner-title"] { scroll-margin-top: 64px; }
