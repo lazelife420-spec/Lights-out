@@ -206,7 +206,9 @@ test('hero: shows the END (action) time of the next eligible event, unarmed in T
   assert.equal(byId['sch-next-consequence'].hidden, false);
   assert.equal(byId['sch-next-consequence'].textContent, 'Test Mode · no power action');
   assert.equal(byId['sch-next-consequence'].dataset.tone, 'test');
-  assert.match(byId['sch-next-in'].textContent, /^starts in (1h 5\dm|2h 00m)$/);
+  // 11.8.0: unarmed never shows a countdown that reads as if it will start.
+  assert.equal(byId['sch-next-in'].textContent, 'Won\u2019t start: Auto-start is off');
+  assert.equal(byId['sch-next-in'].dataset.state, 'off');
   assert.equal(sandbox.els.btnStartFromEvent.hidden, false, '3 h to the action fits the 8 h Tonight cap');
 });
 

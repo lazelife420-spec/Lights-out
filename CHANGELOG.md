@@ -1,5 +1,18 @@
 # Changelog
 
+## v11.8.0
+
+- Receipts are checked against the Windows System event log (read-only):
+  **Verified by Windows**, **Off · not a clean shutdown**, **Did not happen**
+  or **Too old to check**, with the Windows event record numbers kept.
+- Receipts are never deleted: past 100 they move to monthly archive files.
+- Nights whose receipts earlier versions deleted come back once from the
+  streak record, labelled **Reconstructed · summary only**, never counted.
+- Fixed: **Rehearse now** left the Custom timer at 1 minute.
+- Schedule says **Won't start: Auto-start is off** instead of a countdown.
+- Everything under "Unreleased (after v11.7.0)" below ships in 11.8.0.
+  See `docs/RELEASE_NOTES_11.8.0.md`.
+
 ## Unreleased (after v11.7.0)
 
 - Clock Studio is now a place to make your own things. It opens on **My

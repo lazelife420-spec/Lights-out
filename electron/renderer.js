@@ -1758,10 +1758,11 @@ function setSidebarSelection(tab) {
 
 async function openReceiptsLedger() {
   try {
-    // Every stored receipt (runReceipts keeps at most 100, MAX_RECEIPTS), so
-    // the list never shows fewer rows than the summary's total (Fire 10).
+    // Every stored receipt, monthly archives included (11.8.0: nothing is
+    // deleted any more), so the list never shows fewer rows than the
+    // summary's total (Fire 10).
     const [receipts, stats] = await Promise.all([
-      api.listReceipts?.(100),
+      api.listReceipts?.(5000),
       api.getReceiptStats?.()
     ]);
     // A reopened ledger never shows a leftover Delete-all confirm.
@@ -3309,6 +3310,9 @@ els.statsSessionSummary?.addEventListener('click', async (event) => {
 // One refresh for every Proof surface that reads receipts: the history rows,
 // the hero, the 14-night strip and Tonight's morning note. Each piece is
 // typeof-guarded (navigation sandboxes extract parts of this file alone).
+if (typeof api !== 'undefined' && api && typeof api.onReceiptsChanged === 'function') {
+  api.onReceiptsChanged(() => refreshProofSurfaces());
+}
 function refreshProofSurfaces() {
   if (typeof renderStatusPanel === 'function') void renderStatusPanel();
   if (typeof loadMorningProof === 'function') void loadMorningProof();
@@ -4646,6 +4650,20 @@ function setRunFinishing(on) {
   }
 }
 
+// The plan (seconds) to restore after a one-minute rehearsal (renderer-one-tap.js).
+let rehearsalPlanSeconds = null;
+function rememberPlanForRehearsal() {
+  const seconds = Math.round(Number(inputSeconds()) || 0);
+  rehearsalPlanSeconds = seconds > 0 ? seconds : null;
+}
+function restorePlanAfterRehearsal() {
+  if (!rehearsalPlanSeconds) return false;
+  const seconds = rehearsalPlanSeconds;
+  rehearsalPlanSeconds = null;
+  setInputFromSeconds(seconds);
+  return true;
+}
+
 function applyTimerPayload(data) {
   if (!data || typeof data !== 'object') return;
 
@@ -4687,6 +4705,7 @@ function applyTimerPayload(data) {
     state.running = false;
     state.paused = false;
     state.runGraceMinutes = null;
+    restorePlanAfterRehearsal();
     state.remainingSeconds = inputSeconds();
     state.totalSeconds = state.remainingSeconds;
     state.endsAt = null;
@@ -4709,6 +4728,10 @@ function applyTimerPayload(data) {
     state.paused = false;
     state.runGraceMinutes = null;
     state.endsAt = null;
+    if (restorePlanAfterRehearsal()) {
+      state.remainingSeconds = inputSeconds();
+      state.totalSeconds = state.remainingSeconds;
+    }
     state.phase = 'idle';
     Soundscape.stop();
     hideWarningModal();

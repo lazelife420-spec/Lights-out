@@ -8278,6 +8278,8 @@ body.fullscreen-clock-mode .tonight-target-note { display: none; }
 .ns-proof-truth[data-truth="test"] { color: var(--accent-amber); background: rgba(var(--amber-rgb), 0.1); }
 .ns-proof-truth[data-truth="real"] { color: var(--accent-red); background: rgba(var(--red-rgb), 0.1); }
 .ns-proof-truth[data-truth="real-none"], .ns-proof-truth[data-truth="real-open"] { color: var(--accent-red); background: transparent; }
+.ns-proof-truth[data-truth="real-verified"] { color: var(--pf-teal); background: rgba(var(--teal-rgb), 0.1); }
+.receipt-history-line { margin: 6px 0 0; font-size: 12px; color: var(--text-secondary); }
 #proof-card .ns-proof-badge {
   color: var(--tone);
   border-color: rgba(var(--tone-rgb), 0.45);
@@ -13701,3 +13703,7 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
 .onboarding-skip { white-space: nowrap; background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 12px; color: rgba(226, 236, 245, 0.72); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .onboarding-skip:hover, .onboarding-skip:focus-visible { color: #fff; }
 .onboard-mode-badge { align-self: flex-start; display: inline-block; margin: 6px 0 2px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; color: #04241f; background: #3df5da; }
+
+/* 11.8.0: Auto-start off while a rule is on: say so plainly in the hero. */
+#sch-arm-hint[data-warn="true"] { color: var(--accent-amber); font-weight: 600; }
+#sch-next-in[data-state="off"] { color: var(--accent-amber); font-size: 15px; }

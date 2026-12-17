@@ -749,9 +749,14 @@ function renderScheduleState() {
 // from the persisted Test Mode (calendar auto-start inherits it in main).
 function renderArmState() {
   const armed = calendarArmed();
+  const enabledRules = typeof scheduleRulesEnabledCount === 'function' ? scheduleRulesEnabledCount() : 0;
   setCalText(document.getElementById('sch-arm-hint'), armed
     ? 'On: rules, and imported events marked Will auto-start, start a countdown on this PC at their time while Lights Out is running and idle.'
-    : 'Off: rules are listed but never start a countdown.');
+    : enabledRules > 0
+      ? `Off: your ${enabledRules === 1 ? 'rule is' : `${enabledRules} rules are`} switched on but will not start a countdown until you turn on Auto-start.`
+      : 'Off: rules are listed but never start a countdown.');
+  const hint = document.getElementById('sch-arm-hint');
+  if (hint) hint.dataset.warn = !armed && enabledRules > 0 ? 'true' : 'false';
   const mode = document.getElementById('sch-arm-mode');
   if (!mode) return;
   if (!armed || !state.settingsLoaded) {
@@ -779,6 +784,11 @@ function renderArmState() {
 // the endings of the enabled rules and imported calendars that run real, and
 // how many are set to Test Mode (a rule's own, its saved routine's, or a
 // calendar's choice). Imported calendars count once set up on this page.
+// Rules switched on (Auto-start still decides whether they start anything).
+function scheduleRulesEnabledCount() {
+  return scheduleRules.filter(rule => rule && rule.enabled !== false).length;
+}
+
 function autoStartRuns() {
   const real = new Set();
   let test = 0;
@@ -876,7 +886,12 @@ function renderScheduleNext() {
   }
 
   const msToStart = start - now;
-  setCalText(inEl, msToStart < 60000 ? 'starts in under a minute' : `starts in ${schDuration(msToStart)}`);
+  // 11.8.0: with Auto-start off nothing starts by itself, so never show a
+  // countdown that reads as if it will. Say so, and offer the switch.
+  if (inEl) inEl.dataset.state = armed ? 'armed' : 'off';
+  setCalText(inEl, !armed ? 'Won\u2019t start: Auto-start is off'
+    : msToStart < 60000 ? 'starts in under a minute' : `starts in ${schDuration(msToStart)}`);
+
   if (arc) {
     const day = 24 * 3600000;
     const dash = Math.round(100 * (1 - Math.min(Math.max(msToStart, 0), day) / day));

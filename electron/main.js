@@ -4549,6 +4549,28 @@ ipcMain.handle('execute-override', async (e, reason) => {
   return { ...result, timerState: overridden };
 });
 
+// Windows outcome check for receipts (see windowsOutcome.js). Never runs a
+// power action, never needs the network, and is safe in a QA launch.
+let windowsOutcomeTimer = null;
+function scheduleWindowsOutcomeCheck(delayMs) {
+  if (windowsOutcomeTimer) clearTimeout(windowsOutcomeTimer);
+  windowsOutcomeTimer = setTimeout(() => {
+    windowsOutcomeTimer = null;
+    if (process.env.LIGHTS_OUT_SKIP_OUTCOME_CHECK === '1') return;
+    try {
+      const result = runReceipts.verifyWithWindows();
+      if (result.checked) {
+        writeStartupLog('Windows outcome check', result);
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('receipts-changed', result);
+      }
+    } catch (error) {
+      writeStartupLog('Windows outcome check failed', { message: error && error.message });
+    }
+    scheduleWindowsOutcomeCheck(3 * 3600 * 1000);
+  }, delayMs);
+  if (windowsOutcomeTimer.unref) windowsOutcomeTimer.unref();
+}
+
 // Run Receipts IPC.
 ipcMain.handle('get-latest-receipt', async () => {
   return runReceipts.getLatestReceipt();
@@ -5733,7 +5755,19 @@ app.whenReady().then(async () => {
       : null;
     runReceipts.reconcileOrphanedRunningReceipts(protectedReceiptId);
     try { routineLedger.interruptPending(); } catch (error) { console.error('[routine-history-recovery]', error); }
+    // One time: nights in the streak record older than the oldest receipt
+    // (pruned by builds before 11.8.0) come back as summary-only entries,
+    // labelled reconstructed.
+    try {
+      const rebuilt = runReceipts.reconstructFromStreaks((streaks.exportData() || {}).events,
+        { nightOf: streaks.nightOfEvent, nightKeyOf: streaks.nightKey, instantOf: streaks.eventInstant });
+      if (rebuilt.created) writeStartupLog('Receipts reconstructed from streaks', rebuilt);
+    } catch (error) { writeStartupLog('Receipt reconstruction failed', { message: error && error.message }); }
   }
+  // Ask the Windows System event log what really happened to each real run
+  // still marked unverified (read-only; windowsOutcome.js). Deferred so it
+  // never slows startup; repeated every few hours for a PC left on.
+  if (typeof scheduleWindowsOutcomeCheck === 'function') scheduleWindowsOutcomeCheck(8000);
 
   // A previous process that ended with internet still blocked hands its
   // restore to this one (never blocks startup).

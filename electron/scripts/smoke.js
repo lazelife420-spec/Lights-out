@@ -5619,8 +5619,8 @@ check('Fire 10 proof', () => {
   assert(/<b data-truth="real"/.test(stats) && /<b data-truth="test">/.test(stats) && !/style="color|\.style\.color/.test(stats), 'the mode-line numbers carry data-truth and no inline colour');
   assert(/color:\s*var\(--accent-red\)/.test((rule('.receipt-mode-line b[data-truth="real"]') || {}).body || '') && /color:\s*var\(--text-muted\)/.test((rule('.receipt-mode-line b[data-truth="real"][data-zero]') || {}).body || '') && /color:\s*var\(--accent-amber\)/.test((rule('.receipt-mode-line b[data-truth="test"]') || {}).body || ''), 'real is red only when > 0 (muted at 0); Test Mode is amber');
   assert(/Number\.isFinite/.test(stats), 'mode counts render only from finite numbers');
-  assertMatch(coreSrc, /async function openReceiptsLedger\(\) \{[\s\S]*?api\.listReceipts\?\.\(100\)/, 'the ledger lists every stored receipt (100)');
-  assertMatch(p03FnBody(receiptSrc, 'confirmClearReceipts'), /api\.listReceipts\?\.\(100\)/, 'the re-render after Delete all lists 100 too');
+  assertMatch(coreSrc, /async function openReceiptsLedger\(\) \{[\s\S]*?api\.listReceipts\?\.\(5000\)/, 'the ledger lists every stored receipt, archives included (5000)');
+  assertMatch(p03FnBody(receiptSrc, 'confirmClearReceipts'), /api\.listReceipts\?\.\(5000\)/, 'the re-render after Delete all lists the same 5000');
 
   // The page: the head meta and the honest empty state.
   const statsPanel = htmlSrc.slice(htmlSrc.indexOf('id="ns-panel-stats"'), htmlSrc.indexOf('id="ns-panel-set"'));

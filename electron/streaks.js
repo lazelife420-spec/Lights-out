@@ -642,6 +642,29 @@ function daysInMonth(yyyymm) {
   return new Date(y, m, 0).getDate();
 }
 
+// The local moment an event happened, for summary-only reconstruction
+// (runReceipts.reconstructFromStreaks). A REAL event is keyed by its night and
+// its bedTime is local: before 06:00 it falls on the next calendar day. A legacy
+// event's date is the UTC date of that same moment (see legacyNightKey).
+function eventInstant(e) {
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(e && e.date));
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(String(e && e.bedTime || ''));
+  if (!dm || !tm) return null;
+  const h = Number(tm[1]);
+  const mi = Number(tm[2]);
+  if (h > 23 || mi > 59) return null;
+  if (isRealSourced(e)) {
+    const local = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), h, mi);
+    if (h * 60 + mi < NIGHT_OFFSET_MS / 60000) local.setDate(local.getDate() + 1);
+    return local;
+  }
+  for (const k of [0, -1, 1]) {
+    const local = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]) + k, h, mi);
+    if (!Number.isNaN(local.getTime()) && local.toISOString().slice(0, 10) === String(e.date)) return local;
+  }
+  return null;
+}
+
 function exportData() {
   return clone(load());
 }
@@ -709,6 +732,8 @@ module.exports = {
   getHistory30,
   getTrend,
   exportData,
+  nightOfEvent: e => nightOf(e),
+  eventInstant,
   replaceAll,
   clearHistory,
   lastSaveSucceeded: () => lastSaveOk,
