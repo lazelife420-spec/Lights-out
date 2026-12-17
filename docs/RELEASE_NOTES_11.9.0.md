@@ -6,6 +6,11 @@ timers are easier to set up and easier to see.
 v11.9.0 includes everything in v11.8.0 (`docs/RELEASE_NOTES_11.8.0.md`),
 plus the changes below. The Android app is unchanged.
 
+
+## A new look: Signal Set
+
+Lights Out has a new mark: a sun on the horizon drawn as Wi-Fi arcs, because it puts the lights, the Wi-Fi and the PC to bed together. You will see it on the taskbar, in the tray and on your phone. The tray icon now shows the night as it runs: the arcs set while the timer counts down, and when the run ends they go out one by one. Every tab has a new look built from the same idea: a night sky over a lavender horizon.
+
 ## Good morning
 
 - After a night that ended as planned, the Tonight page opens with a

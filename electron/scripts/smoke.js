@@ -1382,7 +1382,7 @@ check('ui-r2: brand lockup uses the real wordmark and logo-derived motifs', () =
   // the tray use it.
   assert(!htmlSrc.includes('href="studio.css"'), 'the restored cockpit must not load the skin that hides the living wordmark');
   const wmAt = htmlSrc.indexOf('<span class="brand-wordmark" id="brand-wordmark" role="img" aria-label="Lights Out">');
-  assert(wmAt > 0, 'the living lamp wordmark is the accessible app identity');
+  assert(wmAt > 0, 'the living wordmark (11.9: Signal Set mark + letters) is the accessible app identity');
   const wm = htmlSrc.slice(wmAt, htmlSrc.indexOf('</span>', wmAt));
   assertMatch(wm, /<svg class="wm-static" viewBox="44 88 556 116" aria-hidden="true" focusable="false">/, 'svg.wm-static missing');
   assertMatch(wm, /<svg class="wm-live" viewBox="44 88 556 116" aria-hidden="true" focusable="false">/, 'svg.wm-live missing');

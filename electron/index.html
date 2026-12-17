@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="store.css">
   <link rel="stylesheet" href="page-jump.css">
   <link rel="stylesheet" href="logo.css">
+  <link rel="stylesheet" href="signature.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -44,8 +45,8 @@
               <radialGradient id="onboard-sun-glow" cx="0.5" cy="1" r="0.75"><stop offset="0" stop-color="#00d2b4" stop-opacity="0.55"/><stop offset="1" stop-color="#00d2b4" stop-opacity="0"/></radialGradient>
               <clipPath id="onboard-sky"><rect x="0" y="0" width="200" height="84"/></clipPath>
             </defs>
-            <ellipse class="os-glow" cx="100" cy="84" rx="70" ry="48" fill="url(#onboard-sun-glow)"/>
             <g clip-path="url(#onboard-sky)">
+              <ellipse class="os-glow" cx="100" cy="84" rx="78" ry="56" fill="url(#onboard-sun-glow)"/>
               <path class="os-arc os-arc-2" d="M30 84A70 70 0 0 1 170 84H156A56 56 0 0 0 44 84Z"/>
               <path class="os-arc os-arc-1" d="M52 84A48 48 0 0 1 148 84H134A34 34 0 0 0 66 84Z"/>
               <path class="os-sun" d="M76 84A24 24 0 0 1 124 84Z"/>
@@ -227,33 +228,19 @@
           <span class="brand-wordmark" id="brand-wordmark" role="img" aria-label="Lights Out">
             <svg class="wm-static" viewBox="44 88 556 116" aria-hidden="true" focusable="false">
               <defs>
-                <linearGradient id="wm-lamp" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#33404e"/>
-                  <stop offset="0.6" stop-color="#222c37"/>
-                  <stop offset="1" stop-color="#151b22"/>
+                <linearGradient id="wm-lamp" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#bdb3ff"/>
+                  <stop offset="1" stop-color="#8e7fe8"/>
                 </linearGradient>
-                <linearGradient id="wm-lamp-hl" x1="0" y1="0" x2="0.4" y2="1">
-                  <stop offset="0" stop-color="#465463"/>
-                  <stop offset="1" stop-color="#2a323c"/>
+                <linearGradient id="wm-lamp-hl" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#ffffff"/>
+                  <stop offset="1" stop-color="#d9e2ea"/>
                 </linearGradient>
               </defs>
-              <g class="wm-lamp" stroke-linejoin="miter">
-                <ellipse cx="72" cy="194" rx="26" ry="7" fill="#1a222c"/>
-                <ellipse cx="72" cy="193" rx="24" ry="5.5" fill="#27313d"/>
-                <rect x="56" y="182" width="32" height="11" fill="url(#wm-lamp)"/>
-                <line x1="56" y1="186" x2="88" y2="186" stroke="#5a6b7e" stroke-width="1.5"/>
-                <line x1="72" y1="184" x2="105" y2="140" stroke="#3d4a5a" stroke-width="8" stroke-linecap="butt"/>
-                <line x1="72" y1="184" x2="105" y2="140" stroke="#5a6b7e" stroke-width="2.5" stroke-linecap="butt"/>
-                <circle cx="105" cy="140" r="5" fill="#222c37"/>
-                <circle cx="105" cy="140" r="3" fill="#5a6b7e"/>
-                <line x1="105" y1="140" x2="130" y2="100" stroke="#3d4a5a" stroke-width="7" stroke-linecap="butt"/>
-                <line x1="105" y1="140" x2="130" y2="100" stroke="#5a6b7e" stroke-width="2" stroke-linecap="butt"/>
-                <circle cx="130" cy="100" r="4.5" fill="#222c37"/>
-                <circle cx="130" cy="100" r="2.5" fill="#5a6b7e"/>
-                <polygon points="116,111 138,104 165,146 143,153" fill="url(#wm-lamp)" stroke="#0c1016" stroke-width="1.5"/>
-                <polygon points="121,113 136,107 156,145 145,149" fill="url(#wm-lamp-hl)"/>
-                <line x1="143" y1="153" x2="165" y2="146" stroke="#52606f" stroke-width="3.5" stroke-linecap="butt"/>
-                <line x1="126" y1="116" x2="148" y2="148" stroke="#0c1016" stroke-width="1.5" opacity="0.5"/>
+              <!-- 11.9 Signal Set: the horizon and the inner arc (static). -->
+              <g class="wm-lamp">
+                <rect x="58" y="165" width="112" height="9" rx="4.5" fill="url(#wm-lamp)"/>
+                <path d="M84 158A30 30 0 0 1 144 158H135A21 21 0 0 0 93 158Z" fill="url(#wm-lamp-hl)"/>
               </g>
               <g class="wm-grid" stroke="#00FFD1" stroke-opacity="0.04" stroke-width="0.5">
                 <line x1="185" y1="97" x2="560" y2="97"/>
@@ -296,23 +283,21 @@
             </svg>
             <svg class="wm-live" viewBox="44 88 556 116" aria-hidden="true" focusable="false">
               <defs>
-                <linearGradient id="wm-beam" x1="0" y1="0.5" x2="1" y2="0.5">
-                  <stop offset="0" stop-color="#00FFD1" stop-opacity="0.25"/>
-                  <stop offset="0.15" stop-color="#00FFD1" stop-opacity="0.12"/>
-                  <stop offset="0.6" stop-color="#64FFF0" stop-opacity="0.04"/>
-                  <stop offset="1" stop-color="#00BFA6" stop-opacity="0"/>
-                </linearGradient>
+                <radialGradient id="wm-beam" cx="0.5" cy="1" r="1">
+                  <stop offset="0" stop-color="#3df0d4"/>
+                  <stop offset="1" stop-color="#00d2b4"/>
+                </radialGradient>
                 <radialGradient id="wm-lamp-glow" cx="0.5" cy="0.5" r="0.5">
-                  <stop offset="0" stop-color="#00FFD1" stop-opacity="0.18"/>
-                  <stop offset="1" stop-color="#00FFD1" stop-opacity="0"/>
+                  <stop offset="0" stop-color="#00d2b4" stop-opacity="0.32"/>
+                  <stop offset="1" stop-color="#00d2b4" stop-opacity="0"/>
                 </radialGradient>
               </defs>
-              <circle class="wm-glow" cx="150" cy="128" r="58" fill="url(#wm-lamp-glow)"/>
-              <polygon class="wm-beam" points="144,153 165,146 636,52 636,158" fill="url(#wm-beam)"/>
-              <line class="wm-rim" x1="116" y1="111" x2="138" y2="104" stroke="#22a596" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- The sun and the outer arc dim with the night (the lights level). -->
+              <circle class="wm-glow" cx="114" cy="156" r="44" fill="url(#wm-lamp-glow)"/>
+              <path class="wm-rim" d="M66 158A48 48 0 0 1 162 158H153A39 39 0 0 0 75 158Z" fill="#f0f5f7"/>
+              <path class="wm-beam" d="M100 158A14 14 0 0 1 128 158Z" fill="url(#wm-beam)"/>
               <g class="wm-lens">
-                <circle cx="165" cy="146" r="2.5" fill="#64FFF0" opacity="0.7"/>
-                <circle cx="165" cy="146" r="6" fill="#00FFD1" opacity="0.12"/>
+                <circle cx="114" cy="158" r="5" fill="#b8fff3" opacity="0.55"/>
               </g>
               <g class="wm-o" transform="translate(460, 108)">
                 <circle class="wm-o-track" cx="28" cy="30" r="25" fill="none" stroke="#00FFD1" stroke-opacity="0.08" stroke-width="4" stroke-dasharray="36 6 34 8 32 6 35 0"/>

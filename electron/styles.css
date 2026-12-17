@@ -7309,7 +7309,7 @@ body.mini-mode .snooze-group #btn-snooze { height: 24px; min-height: 24px; }
 .brand-wordmark .wm-beam,
 .brand-wordmark .wm-lens,
 .brand-wordmark .wm-glow { opacity: var(--lights-level); }
-.brand-wordmark .wm-rim { opacity: calc(0.35 + 0.5 * var(--lights-level)); }
+.brand-wordmark .wm-rim { opacity: calc(0.2 + 0.8 * var(--lights-level)); }
 /* The broken O. Idle: the logo's own cadence and orientation, rescaled to
    pathLength 100 (52 8 44 6 26 35 at r=25 -> 33.1 5.1 28 3.8 16.6 22.3).
    Running / paused: renderer.js updateRing() writes the real remaining ratio

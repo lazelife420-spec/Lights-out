@@ -2,6 +2,14 @@
 
 ## v11.9.0
 
+### New look: Signal Set
+
+- The Lights Out mark is now Signal Set: a sun on the horizon drawn as Wi-Fi arcs. The app icon is drawn by hand at every Windows size from 16 px, the phone app icon matches, and the header, About and wordmark use the new lockup.
+- The tray icon tells the night: white arcs and the teal sun at rest; during a run the arcs set from east to west (amber in Test Mode, rose for a REAL action), pause shows pause bars, and when a run ends the arcs go out one by one before it rests on the horizon.
+- A new signature look across every tab: a night sky over a lavender horizon (the status bar sits below it), Bahnschrift headings, night-glass panels, a quieter rail with a lit horizon under the open tab, and one style of section label. Settings, About and the welcome screen match. The Dawn theme, mini mode and the full-screen clock are unchanged.
+
+### Tonight
+
 - **Tonight's sky.** New `nightSky.js`: the real moon phase, the season, a
   time-of-day greeting and streak milestones (3, 7, 14, 21, 30, 50, 75, 100,
   150, 200 and 365 nights).
