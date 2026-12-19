@@ -4816,9 +4816,13 @@ ipcMain.handle('wifi-guard-block', async () => {
   windDownChanges.wifiSession = wifiLifecycle.begin({ dryRun: false });
   return wifiLifecycle.block(windDownChanges.wifiSession, config);
 });
+// What Wi-Fi Guard last confirmed, for a window that opened or reloaded later.
+ipcMain.handle('wifi-guard-live', async () => ({ blocked: wifiBlockedNow, held: wifiBlockedNow || wifiLifecycle.hasPending() }));
 ipcMain.handle('wifi-guard-unblock', async () => {
   const config = settingsStore.getSection('wifiGuard');
   if (!config) return { success: false };
+  // Restored by hand during a run: it stays on for the rest of that run.
+  if (isRunActive()) wifiLifecycle.leaveOn(windDownChanges.wifiSession);
   // Restore internet ends every Wi-Fi timer window now, too.
   const timers = wifiTimerEngine.held().length ? await wifiTimerEngine.restoreAll({ why: 'restored-by-user' }) : { success: true };
   if (wifiLifecycle.hasPending()) {
@@ -5250,7 +5254,8 @@ ipcMain.handle('list-house-modes', async (event) => {
   const sceneNames = Object.fromEntries(savedLightScenes().map(scene => [scene.id, scene.name]));
   return {
     success: true,
-    modes: savedHouseModes().map(mode => ({ ...mode, summary: houseModes.describe(mode, sceneNames), plan: houseModes.planStart(mode, ctx) })),
+    modes: savedHouseModes().map(mode => ({ ...mode, summary: houseModes.describe(mode, sceneNames), plan: houseModes.planStart(mode, ctx), lightIds: houseModes.sceneLightIds(mode.lights, savedLightScenes()) })),
+    wifiDevices: houseModes.wifiDevices(ctx.wifiConfig),
     wifiReady: houseModes.wifiReady(ctx.wifiConfig),
     lightsReady: ctx.lightsReady,
     dryRun: ctx.dryRun,

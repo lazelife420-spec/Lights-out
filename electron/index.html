@@ -559,6 +559,11 @@
           <span class="icon" aria-hidden="true"><svg class="chip-glyph" viewBox="0 0 18 18"><path d="M4.8 4.8l8.4 8.4M13.2 4.8l-8.4 8.4"/></svg></span>
           <span>Cancel session</span>
         </button>
+        <!-- Only while Wi-Fi Guard holds a block: give it back, keep the timer. -->
+        <div class="run-wifi" id="run-wifi" hidden>
+          <span class="run-wifi-text" id="run-wifi-text" role="status">Wi-Fi is paused for your chosen devices.</span>
+          <button type="button" class="btn-quiet btn-compact" id="btn-run-wifi-restore">Restore Wi-Fi</button>
+        </div>
       </div>
 
       <!-- Timer Ring Section: the instrument -->
@@ -2227,7 +2232,7 @@
 
             <div class="option-group set-action-row" data-action-scoped="1">
               <button type="button" id="btn-content-block-test" class="btn-secondary">Test Block</button>
-              <button type="button" id="btn-content-unblock-test" class="btn-secondary">Test Unblock</button>
+              <button type="button" id="btn-content-unblock-test" class="btn-secondary">Unblock websites now</button>
               <span id="content-test-result" style="font-size:11px;color:var(--text-muted)"></span>
               <small class="help-text set-action-note">Test Block also saves this Content Blocker setup.</small>
             </div>

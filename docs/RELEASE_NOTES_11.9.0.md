@@ -72,6 +72,8 @@ the full signed history with export.
 - A Wi-Fi timer the PC slept through starts when it wakes, for the rest of that
   night only.
 - Blocked websites no longer stay blocked after a quit, a crash or a restart.
+- You can restore Wi-Fi while a timer runs, without cancelling it. [How to put
+  anything back by hand](RECOVERY.md).
 - Damaged settings start in Test Mode with a message, and the old file is kept.
 
 ## Good to know

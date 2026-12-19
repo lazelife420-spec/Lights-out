@@ -163,6 +163,26 @@ test('tonight\'s length and ending win for one start; anything out of range star
   assert.ok(body.indexOf('if (!asked.ok)') < body.indexOf('startTimer('), 'refused before anything starts');
 });
 
+test('a mode card names the lights and devices it touches', () => {
+  const H = require('../houseModes');
+  const lights = [{ id: 'a', name: 'Desk lamp' }, { id: 'b', name: 'Ceiling' }, { id: 'c', name: 'Bedside' }, { id: 'd', name: 'Shelf' }];
+  const devices = H.wifiDevices({ provider: 'hitron', deviceMacs: ['aa:bb:cc:dd:ee:01', 'aa:bb:cc:dd:ee:02'], deviceNames: { 'aa:bb:cc:dd:ee:01': 'Xbox' } });
+  assert.deepEqual(devices, { webhook: false, names: ['Xbox'], unnamed: 1 });
+  const mode = { ...good, wifi: 'block', lights: { kind: 'builtin', id: 'night' }, lightIds: null, plan: {} };
+  const who = (m, ctx) => M.steps(m, ctx).map(s => (s.who ? s.who.text : ''));
+  assert.deepEqual(who(mode, { lights, wifiDevices: devices }), ['Desk lamp, Ceiling, Bedside and 1 more', 'Xbox and 1 unnamed device', '']);
+  assert.equal(M.steps(mode, { lights })[0].who.all, 'Desk lamp, Ceiling, Bedside and Shelf');
+  // A saved scene names only its own lights, and never claims one it cannot see.
+  const scenes = [{ id: 'read', lights: [{ light: 'b' }, { light: 'gone' }] }];
+  const saved = { ...mode, lights: { kind: 'saved', id: 'read' }, lightIds: H.sceneLightIds({ kind: 'saved', id: 'read' }, scenes) };
+  assert.equal(who(saved, { lights })[0], 'Ceiling and 1 other light');
+  assert.deepEqual(who(saved, {}).slice(0, 2), ['2 lights', '']);
+  assert.equal(who(mode, {})[0], 'Every light you set up');
+  assert.deepEqual(who({ ...mode, lights: null, wifi: 'leave' }, { lights, wifiDevices: devices }), ['', '', '']);
+  assert.equal(who(mode, { wifiDevices: H.wifiDevices({ provider: 'webhook' }) })[1], 'The devices your webhook controls');
+  assert.equal(who(mode, { wifiDevices: H.wifiDevices({}) })[1], 'No devices chosen yet');
+});
+
 test('a mode card says what it does to the lights, the Wi-Fi and the PC in three lines', () => {
   const summary = 'Lights: Night (very low, warm) · Wi-Fi blocked · Sleep after 90 min';
   const on = M.steps({ ...good, minutes: 90, summary, plan: { lights: { run: true }, wifi: { run: true } } });

@@ -503,3 +503,7 @@ body[data-theme="dawn"] .knob-chip[aria-pressed="true"] { color: #8a4b12; border
   & .ring-container .knob-plan { bottom: 31%; padding: 2px 8px 3px; border-radius: 5px; background: #0b0b0d !important; }
   & .ring-container .knob-plan-value { font-size: max(11px, 3.1cqw); }
 }
+/* While Wi-Fi Guard holds a block: one quiet line under the run's keys. */
+.run-wifi { grid-column: 1 / -1; flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; font: 500 13px/1.4 var(--font-ui); color: var(--text-secondary); }
+.run-wifi[hidden], body:is(.mini-mode, .fullscreen-clock-mode) .run-wifi { display: none; }
+.run-wifi .btn-quiet { flex: none; }

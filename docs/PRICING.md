@@ -2,8 +2,8 @@
 
 Decision record, 2026-12-08. Made by Claude on the owner's "just do it"
 instruction; every call marked **(guess)** is a best call the owner can
-overrule. Nothing here is live: there is no checkout yet, and no build checks a
-license key yet.
+overrule. v11.9.0 is the first build that checks a license key. The checkout is
+not open yet.
 
 ## The one story
 

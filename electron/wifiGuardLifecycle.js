@@ -64,7 +64,10 @@ function createLifecycle({ block, unblock, onStatus = () => {}, blockingAllowed 
     // that accepted a block it could not show for every device, or a webhook
     // that did not say so, reports blocked: null and unconfirmed: true.
     const unconfirmed = result.success === true && blocked === true && result.confirmed === false;
-    if (session === current || result.success !== true) onStatus({
+    // An older run's restore counts too once nothing is held any more, or the
+    // tray and the nightly proof would go on saying Wi-Fi is blocked.
+    const allBack = blocked === false && !pending.size && !retained.size;
+    if (session === current || result.success !== true || allBack) onStatus({
       blocked: result.success ? (unconfirmed ? null : blocked) : null,
       unconfirmed,
       note: typeof result.note === 'string' ? result.note : null,
@@ -81,7 +84,8 @@ function createLifecycle({ block, unblock, onStatus = () => {}, blockingAllowed 
     let result;
     try { result = await unblock(session.config); }
     catch { result = { success: false }; }
-    if (result?.success === true) { pending.delete(session); retained.delete(session); }
+    // Given back: a later cancel has nothing left to keep blocked.
+    if (result?.success === true) { pending.delete(session); retained.delete(session); session.blockSucceeded = false; }
     else { retained.delete(session); pending.add(session); result = { success: false, recoveryRequired: true }; }
     syncJournal();
     report(session, result, false);
@@ -176,6 +180,10 @@ function createLifecycle({ block, unblock, onStatus = () => {}, blockingAllowed 
       return session.blocking;
     },
     finish,
+    // Restored by hand during a run: the run's wind-down does not block again.
+    leaveOn(session) {
+      if (session && !session.closed && !session.blocking) session.blocking = Promise.resolve({ success: true, skipped: true });
+    },
     // A previous process left a timer-owned block behind (crash, forced quit,
     // power loss). Re-own it so Restore internet and automatic recovery work.
     // Credentials come from current settings; the record supplies only the

@@ -2863,8 +2863,22 @@ els.btnDeviceLightsCheck?.addEventListener('click', async () => {
 let devicesWifiSettings; // undefined until Devices first reads it; null = the read failed
 let wifiRestoreBusy = false;
 
+// Asked for but not confirmed counts as held: it can still be given back.
+let wifiHeld = false;
+function applyRunWifi() {
+  const row = document.getElementById('run-wifi');
+  if (!row) return;
+  const sure = Boolean(window.wifiGuardLive && window.wifiGuardLive.blocked);
+  row.hidden = !wifiHeld && !wifiRestoreBusy;
+  if (!wifiRestoreBusy && !row.hidden && row.dataset.failed !== '1') {
+    setTextIfChanged(document.getElementById('run-wifi-text'), sure ? 'Wi-Fi is paused for your chosen devices.' : 'Wi-Fi Guard asked for a pause. The router did not confirm it.');
+  }
+}
+
 function noteWifiGuardLive(blocked) {
   window.wifiGuardLive = { blocked: Boolean(blocked), at: Date.now() };
+  wifiHeld = Boolean(blocked);
+  applyRunWifi();
   applyWifiGuardCard();
 }
 
@@ -2913,15 +2927,15 @@ function applyWifiGuardCard() {
       : `Restore acknowledged ${formatEndTime(new Date(live.at).toISOString())} · connectivity unverified`;
     els.deviceWifiNow.classList.toggle('warn', blockedNow);
   }
-  // Restore only while paused AND no run is active: during a run the run
-  // owns the guard, so point to Cancel instead.
+  // Restoring during a run leaves the timer alone; main keeps Wi-Fi on for the
+  // rest of that run.
   const runActive = Boolean(state.running || state.paused);
-  if (els.btnDeviceWifiRestore) els.btnDeviceWifiRestore.hidden = !blockedNow || runActive;
+  if (els.btnDeviceWifiRestore) els.btnDeviceWifiRestore.hidden = !blockedNow;
   if (els.deviceWifiRestoreResult && blockedNow && runActive && !wifiRestoreBusy) {
     // Normal completion restores; the unchecked option retains only on cancel.
     els.deviceWifiRestoreResult.textContent = wifi && wifi.enabled && wifi.unblockOnCancel !== false
-      ? 'A run is active. Cancelling it, or its end, restores internet.'
-      : 'A run is active. Its end restores internet; cancelling retains the block until you restore it.';
+      ? 'The end of this run, or cancelling it, restores internet too.'
+      : 'The end of this run restores internet too. Cancelling keeps the block until you restore it.';
     els.deviceWifiRestoreResult.dataset.tone = 'muted';
   } else if (els.deviceWifiRestoreResult && els.deviceWifiRestoreResult.dataset.tone === 'muted') {
     els.deviceWifiRestoreResult.textContent = '';
@@ -2929,11 +2943,10 @@ function applyWifiGuardCard() {
   }
 }
 
-els.btnDeviceWifiRestore?.addEventListener('click', async () => {
+async function restoreWifiNow(btn, out) {
   if (wifiRestoreBusy) return;
   wifiRestoreBusy = true;
-  const btn = els.btnDeviceWifiRestore;
-  const out = els.deviceWifiRestoreResult;
+  const label = btn.textContent;
   btn.setAttribute('aria-disabled', 'true');
   btn.textContent = 'Restoring…';
   if (out) { out.textContent = ''; out.dataset.tone = ''; }
@@ -2953,13 +2966,30 @@ els.btnDeviceWifiRestore?.addEventListener('click', async () => {
   } catch {
     // text/tone stay at the failure reading
   }
-  btn.textContent = 'Restore internet now';
+  btn.textContent = label;
   btn.setAttribute('aria-disabled', 'false');
   wifiRestoreBusy = false;
   // Never optimistic: the live state changes only on a real success.
   if (restored) noteWifiGuardLive(false);
   if (out) { out.textContent = text; out.dataset.tone = tone; }
+  return { restored, text };
+}
+els.btnDeviceWifiRestore?.addEventListener('click', () => void restoreWifiNow(els.btnDeviceWifiRestore, els.deviceWifiRestoreResult));
+document.getElementById('btn-run-wifi-restore')?.addEventListener('click', async event => {
+  const row = document.getElementById('run-wifi');
+  const text = document.getElementById('run-wifi-text');
+  row.dataset.failed = '';
+  const result = await restoreWifiNow(event.currentTarget || document.getElementById('btn-run-wifi-restore'), null);
+  if (!result) return;
+  if (!result.restored) { row.dataset.failed = '1'; text.textContent = `${result.text}. Try again, or restore it on your router.`; }
+  applyRunWifi();
 });
+// A window that opened or reloaded during a block learns about it here.
+api.wifiGuardLive?.().then(live => {
+  if (!live) return;
+  if (live.blocked) noteWifiGuardLive(true);
+  else if (live.held) { wifiHeld = true; applyRunWifi(); }
+}).catch(() => {});
 
 els.btnDevicesRefresh?.addEventListener('click', () => { void renderDevicesPanel(); });
 // Live: re-read when the companion broadcasts a change while Devices is open.
@@ -5278,6 +5308,8 @@ api.onWifiGuardStatus?.(data => {
   // The router took the block but could not show it for every device (or a
   // webhook did not say so): never presented as blocked.
   if (data.unconfirmed) {
+    wifiHeld = true;
+    applyRunWifi();
     notify(data.note || 'Wi-Fi Guard: the block was accepted but not confirmed for every device.', 'warning');
     return;
   }

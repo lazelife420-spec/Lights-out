@@ -70,7 +70,30 @@ const HouseModesModel = (() => {
   function why(step) {
     return /^Test Mode/.test(step.reason || '') ? 'Skipped in Test Mode' : /QA launch/.test(step.reason || '') ? 'Skipped' : 'Not set up, skipped';
   }
-  function steps(mode) {
+  // "Desk lamp, Ceiling, Bedside and 2 more". all: every name, for the tooltip.
+  function nameList(names, unnamed = 0, one = 'unnamed device') {
+    const shown = names.slice(0, 3);
+    const more = names.length - shown.length;
+    const parts = more ? [...shown, `${more} more`] : [...shown];
+    if (unnamed) parts.push(`${unnamed} ${one}${unnamed === 1 ? '' : 's'}`);
+    const join = list => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
+    return { text: join(parts), all: join([...names, ...(unnamed ? [`${unnamed} ${one}${unnamed === 1 ? '' : 's'}`] : [])]) };
+  }
+  // Which lights this Mode touches. lights: [{ id, name }] as last read, or null.
+  function whichLights(mode, lights) {
+    if (!mode.lights) return null;
+    const ids = mode.lightIds;
+    if (!lights) return ids ? { text: `${ids.length} light${ids.length === 1 ? '' : 's'}`, all: '' } : { text: 'Every light you set up', all: '' };
+    const chosen = ids ? lights.filter(light => ids.includes(String(light.id))) : lights;
+    const names = chosen.map(light => light.name).filter(Boolean);
+    return nameList(names, (ids ? ids.length : chosen.length) - names.length, 'other light');
+  }
+  function whichDevices(mode, devices) {
+    if (mode.wifi !== 'block' || !devices) return null;
+    if (devices.webhook) return { text: 'The devices your webhook controls', all: '' };
+    return devices.names.length || devices.unnamed ? nameList(devices.names, devices.unnamed) : { text: 'No devices chosen yet', all: '' };
+  }
+  function steps(mode, { lights = null, wifiDevices = null } = {}) {
     const plan = (mode && mode.plan) || {};
     const scene = /^Lights: (.*) · Wi-Fi (?:blocked|left on) · /.exec(mode.summary || '');
     const step = (key, name, value, wanted, planned) => {
@@ -80,11 +103,16 @@ const HouseModesModel = (() => {
     const h = Math.floor(mode.minutes / 60);
     const m = mode.minutes % 60;
     const length = h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
-    return [
+    const list = [
       step('lights', 'Lights', mode.lights ? (scene ? scene[1] : 'Your scene') : 'Left as they are', Boolean(mode.lights), plan.lights),
       step('wifi', 'Wi-Fi', mode.wifi === 'block' ? `Blocked for ${length}, then back on` : 'Left on', mode.wifi === 'block', plan.wifi),
       step('pc', 'This PC', `${VERBS[mode.action] || VERBS.sleep} after ${length}`, true, null)
     ];
+    // Names only where there is something to name: not set up says it all.
+    const named = item => !/^Not set up/.test(item.why || '');
+    if (named(list[0])) list[0].who = whichLights(mode, lights);
+    if (named(list[1])) list[1].who = whichDevices(mode, wifiDevices);
+    return list;
   }
 
   return { ACTIONS, MAX_NAME, newId, fromFields, startMessage, caveats, steps };
@@ -106,6 +134,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
   let scenes = { builtIn: [], saved: [] };
   let editing = null; // id or 'new'
   let busy = false;
+  let lightNames = null; // [{ id, name }] once the lights were read
+  let lightNamesAt = 0;
+
+  // Names come from the lights themselves, read once while the Modes page is
+  // open and again after five minutes. Without them the card gives a count.
+  async function readLightNames() {
+    const wanted = state.lightsReady && state.modes.some(mode => mode.lights);
+    if (!wanted || typeof api.listLights !== 'function' || Date.now() - lightNamesAt < 300000) return;
+    lightNamesAt = Date.now();
+    try {
+      const res = await api.listLights();
+      if (!res || !res.success || !Array.isArray(res.lights) || !res.lights.length) return;
+      lightNames = res.lights.map(light => ({ id: String(light.id), name: String(light.name || '').trim() }));
+      if (editing === null) render();
+    } catch { /* the count stays */ }
+  }
 
   const toast = (msg, type = 'info') => {
     if (typeof showToast === 'function') showToast(msg, type, 5000);
@@ -124,6 +168,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
       state = res;
       section.hidden = false;
       render();
+      const page = $('ns-panel-modes');
+      if (page && page.style.display !== 'none') void readLightNames();
     } catch { section.hidden = true; }
   }
 
@@ -149,11 +195,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
     li.appendChild(view);
     // What it does, one line each, and what is skipped right now.
     const steps = el('ul', 'hm-steps');
-    for (const step of HouseModesModel.steps(mode)) {
+    for (const step of HouseModesModel.steps(mode, { lights: lightNames, wifiDevices: state.wifiDevices })) {
       const row = el('li', 'hm-step');
       row.dataset.step = step.key;
       row.dataset.state = step.state;
       const what = el('span', 'hm-step-what', step.value);
+      if (step.who && step.who.text) { const who = el('small', 'hm-step-who', step.who.text); if (step.who.all) who.title = step.who.all; what.appendChild(who); }
       if (step.why) { const why = el('small', 'hm-step-why', step.why); why.title = step.reason; what.appendChild(why); }
       row.append(el('span', 'hm-step-name', step.name), what);
       steps.appendChild(row);

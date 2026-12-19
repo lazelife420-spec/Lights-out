@@ -77,7 +77,8 @@ Smart-light, calendar, webhook and Wi-Fi Guard features only reach out when you
 configure them.
 
 Every connection the app can make and every power action it can take is listed
-in [What Lights Out does to your network and power](docs/TRUST.md).
+in [What Lights Out does to your network and power](docs/TRUST.md). If something
+stayed blocked or changed, see [how to put it back](docs/RECOVERY.md).
 
 ### Standalone phone app
 

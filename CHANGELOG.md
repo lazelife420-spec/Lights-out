@@ -49,6 +49,18 @@
 
 ### Plainer about what happened
 
+- **Restore Wi-Fi without cancelling.** While Wi-Fi Guard holds a block, the
+  running timer shows a Restore Wi-Fi button. The timer keeps going and Wi-Fi
+  stays on for the rest of that run. The button is still there after the window
+  reloads.
+- **Mode cards name what they touch:** the lights and the devices, not just
+  "Lights" and "Wi-Fi".
+- **The tray and Nightly proof no longer keep saying Wi-Fi is blocked** after
+  you restore a block kept from an earlier run.
+- **Arrow keys in the look panel** move through the choices; they used to change
+  the timer behind it as well.
+- **A recovery guide** ([docs/RECOVERY.md](docs/RECOVERY.md)) says how to get
+  Wi-Fi, websites and wake settings back by hand, and what each part needs.
 - **A night in Nightly proof says what Windows says about it:** Windows
   confirmed, Ended, unconfirmed, Did not happen, or Cancelled. It used to say
   "Ran" beside a grid that had not confirmed it.

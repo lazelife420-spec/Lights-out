@@ -170,7 +170,9 @@ test('wake timers Windows will not show are never reported as none', () => {
   const half = guard.guardStatus({ readKey: k => { if (/RebootPending/.test(k)) throw new Error('x'); return false; }, timers: [] });
   assert.deepEqual(half.lines, [], 'one unread key is not an all-clear');
   const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-night-guards.js'), 'utf8');
-  assert.match(src, /else if \(w\.timers\) out\.push\('No wake timers are set right now\.'\);\s+else out\.push\(w\.timersUnread/);
+  assert.match(src, /else if \(w\.timers\) out\.push\('No wake timers are set right now\.'\);/);
+  // Unread is always said: by the restart guard's line above, or here.
+  assert.match(src, /else if \(!\(u && u\.success && \(u\.lines \|\| \[\]\)\.includes\(w\.timersUnread\)\)\) out\.push\(w\.timersUnread/);
 });
 
 test('Wi-Fi coverage: the router must be this PC\'s gateway; seen devices and private addresses are counted', () => {

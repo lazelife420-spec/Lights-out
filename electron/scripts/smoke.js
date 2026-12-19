@@ -2801,16 +2801,16 @@ check('P08 Devices: host strip, honest family control, live signals', () => {
   const check = rendererOnly.slice(checkAt, rendererOnly.indexOf('\n});', checkAt));
   assert(/api\.testSmartLightConnection\?\.\(\)/.test(check) && !/testSmartLightAction|saveSmartLightConfig|verifiedConfigKey|setDeviceCard/.test(check), 'the lights check is passive, unsaved, and leaves the card state alone');
 
-  // Wi-Fi Guard 'Right now': only events and real successes.
+  // Wi-Fi Guard 'Right now': only events, real successes and main's own confirmed state on load.
   const liveSets = rendererSrc.match(/window\.wifiGuardLive\s*=/g) || [];
   assert(liveSets.length === 1 && /function noteWifiGuardLive\(blocked\) \{\s*window\.wifiGuardLive = \{ blocked: Boolean\(blocked\), at: Date\.now\(\) \};/.test(rendererOnly), 'wifiGuardLive is written only by noteWifiGuardLive');
   const noteCalls = [...rendererSrc.matchAll(/^.*noteWifiGuardLive\((?!blocked\)).*$/gm)].map(m => m[0].trim());
   for (const line of noteCalls) {
-    assert(/^noteWifiGuardLive\(data\.blocked\);$|^if \(result\?\.success\) noteWifiGuardLive\((true|false)\);$|^if \(result\?\.success && result\.confirmed !== false\) noteWifiGuardLive\(true\);$|^if \(restored\) noteWifiGuardLive\(false\);$/.test(line), `noteWifiGuardLive only from the event or a real success: ${line}`);
+    assert(/^noteWifiGuardLive\(data\.blocked\);$|^if \(result\?\.success\) noteWifiGuardLive\((true|false)\);$|^if \(result\?\.success && result\.confirmed !== false\) noteWifiGuardLive\(true\);$|^if \(restored\) noteWifiGuardLive\(false\);$|^if \(live\.blocked\) noteWifiGuardLive\(true\);$/.test(line), `noteWifiGuardLive only from the event or a real success: ${line}`);
   }
   assertMatch(rendererOnly, /api\.onWifiGuardStatus\?\.\(data => \{[\s\S]*?noteWifiGuardLive\(data\.blocked\);/, 'the wifi-guard-status event feeds the live row');
   assertMatch(rendererOnly, /if \(r\?\.success\) \{\s*restored = true;/, 'Restore succeeds only on a real success');
-  assertMatch(rendererOnly, /els\.btnDeviceWifiRestore\.hidden = !blockedNow \|\| runActive;/, 'Restore shows only while paused and no run is active');
+  assertMatch(rendererOnly, /els\.btnDeviceWifiRestore\.hidden = !blockedNow;/, 'Restore shows while paused, during a run too');
   assertMatch(rendererOnly, /'Wi-Fi Guard not configured'/, 'an error-less failure reads as not configured');
 
   // Ids exactly once; off hints are static HTML only.

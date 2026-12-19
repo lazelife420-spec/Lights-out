@@ -217,7 +217,16 @@
     });
     $('clock-backdrop-change').addEventListener('click', () => void pick(tab));
     button.addEventListener('click', () => (panel.hidden ? open() : close(true)));
-    panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); } });
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      // Arrows walk the choices here. They must not also set the timer behind.
+      if (!/^Arrow/.test(e.key)) return;
+      e.preventDefault(); e.stopPropagation();
+      const all = [...panel.querySelectorAll('#clock-backdrop-list button')];
+      const at = all.indexOf(root.document.activeElement);
+      if (at < 0) return;
+      all[(at + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length].focus();
+    });
     root.document.addEventListener('pointerdown', e => { if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) close(); });
   }
 

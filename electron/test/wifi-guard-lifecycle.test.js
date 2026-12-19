@@ -103,3 +103,35 @@ test('normal completion restoration failure remains pending for explicit retry',
   const s = life.begin(); await life.block(s, { unblockOnCancel: false }); assert.equal((await life.finish(s, { reason: 'complete' })).success, false);
   assert.equal(life.hasPending(), true); online = true; assert.equal((await life.restorePending()).success, true);
 });
+
+test('Wi-Fi restored by hand during a run stays on, and a later cancel keeps nothing blocked', async () => {
+  const calls = [], journal = [];
+  const life = createLifecycle({
+    block: async () => { calls.push('block'); return { success: true }; }, unblock: async () => { calls.push('restore'); return { success: true }; },
+    journal: { record: e => { journal.push(e.retainedByChoice ? 'kept' : 'held'); return true; }, clear: () => { journal.push('clear'); return true; } }
+  });
+  const run = life.begin();
+  await life.block(run, { provider: 'hitron', unblockOnCancel: false });
+  assert.equal((await life.restorePending()).success, true);
+  await life.block(run, { provider: 'hitron' });
+  const ended = await life.finish(run, { reason: 'cancel' });
+  assert.notEqual(ended.retainedByChoice, true);
+  assert.deepEqual(calls, ['block', 'restore']);
+  assert.equal(journal.at(-1), 'clear');
+  assert.equal(life.hasPending(), false);
+  // Restored before this run's own block was due: it is not asked for later.
+  const next = life.begin(); life.leaveOn(next);
+  assert.equal((await life.block(next, {})).skipped, true);
+  const after = life.begin(); await life.block(after, {});
+  assert.deepEqual(calls, ['block', 'restore', 'block'], 'the next run blocks as usual');
+});
+
+test('restoring a block kept from an earlier run is reported, so nothing goes on saying blocked', async () => {
+  const seen = [];
+  const life = createLifecycle({ block: async () => ({ success: true }), unblock: async () => ({ success: true }), onStatus: s => seen.push(s.blocked) });
+  const first = life.begin(); await life.block(first, { unblockOnCancel: false });
+  assert.equal((await life.finish(first, { reason: 'cancel' })).retainedByChoice, true);
+  life.begin();
+  assert.equal((await life.restorePending()).success, true);
+  assert.deepEqual(seen, [true, false]);
+});

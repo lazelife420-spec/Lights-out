@@ -130,6 +130,25 @@ function wifiReady(wifiConfig) {
     && ['asus', 'netgear', 'hitron', 'unifi', 'mikrotik', 'webhook'].includes(wifiConfig.provider));
 }
 
+// The light ids a saved scene names; null for a built-in scene (every light
+// that is set up) or none.
+function sceneLightIds(ref, savedScenes = []) {
+  if (!ref || ref.kind !== 'saved') return null;
+  const scene = (Array.isArray(savedScenes) ? savedScenes : []).find(item => item && item.id === ref.id);
+  return scene && Array.isArray(scene.lights) ? scene.lights.map(light => String(light.light)) : null;
+}
+
+// The devices a Mode's Wi-Fi block covers, by the names given in Settings.
+function wifiDevices(wifiConfig) {
+  const config = isPlainObject(wifiConfig) ? wifiConfig : {};
+  if (config.provider === 'webhook') return { webhook: true, names: [], unnamed: 0 };
+  const { macKey, validateDeviceNames } = require('./wifiTimers');
+  const macs = [...new Set((Array.isArray(config.deviceMacs) ? config.deviceMacs : []).map(macKey).filter(Boolean))];
+  const known = validateDeviceNames(config.deviceNames, macs);
+  const names = macs.map(mac => known[mac]).filter(Boolean);
+  return { webhook: false, names, unnamed: macs.length - names.length };
+}
+
 // The plan for one start, before anything happens. ctx:
 //   wifiConfig   the wifiGuard settings section
 //   lightsReady  smart lights are set up (a provider is on)
@@ -201,6 +220,8 @@ function describe(mode, sceneNames = {}) {
 }
 
 module.exports = {
+  sceneLightIds,
+  wifiDevices,
   SETTINGS_SECTION,
   MAX_MODES,
   MAX_NAME_LENGTH,
