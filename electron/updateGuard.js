@@ -25,19 +25,24 @@ function isUpdateTimer(timer) {
   return /UpdateOrchestrator|WindowsUpdate|\\UpdateAssistant|MusNotification/i.test(String(timer && timer.owner || ''));
 }
 
-// readKey(key) -> true when the key exists. timers: parsed wake timers.
-function guardStatus({ readKey, timers = [] }) {
+// readKey(key) -> true when the key exists. timers: parsed wake timers, or null
+// when Windows would not show them; `unread` is the sentence that says so.
+function guardStatus({ readKey, timers = null, unread = 'Could not check wake timers.' }) {
   const pending = [];
   let readable = 0;
   for (const p of PENDING_KEYS) {
     try { if (readKey(p.key)) pending.push(p.why); readable++; } catch { /* unreadable: say nothing */ }
   }
-  const updateTimers = timers.filter(isUpdateTimer).map(t => ({ label: t.label, expires: t.expires }));
+  const updateTimers = (timers || []).filter(isUpdateTimer).map(t => ({ label: t.label, expires: t.expires }));
   const lines = [];
   if (pending.length) lines.push(`A restart is waiting: ${pending.join('; ')}.`);
   for (const t of updateTimers) lines.push(`${t.label} is set to wake this PC at ${t.expires}.`);
-  if (!lines.length && readable) lines.push('No Windows Update restart is waiting, and no update is set to wake this PC.');
-  return { checked: readable > 0, restartPending: pending.length > 0, pending, updateTimers, lines };
+  const clear = !pending.length && readable === PENDING_KEYS.length;
+  if (timers === null) {
+    if (clear) lines.push('No Windows Update restart is waiting.');
+    lines.push(`${unread} An update could still wake this PC.`);
+  } else if (!lines.length && clear) lines.push('No Windows Update restart is waiting, and no update is set to wake this PC.');
+  return { checked: readable > 0, timersRead: timers !== null, restartPending: pending.length > 0, pending, updateTimers, lines };
 }
 
 // What Morning Proof says about the night, given the run's action.

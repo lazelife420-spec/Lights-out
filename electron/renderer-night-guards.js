@@ -91,7 +91,8 @@
     const out = [];
     if (w.sentence) out.push(`Last night: ${w.sentence}`);
     if (w.timers && w.timers.length) out.push(`Set to wake this PC: ${w.timers.map(t => `${t.label} (${t.expires})`).join('; ')}.`);
-    else if (w.available !== false) out.push('No wake timers are set right now.');
+    else if (w.timers) out.push('No wake timers are set right now.');
+    else out.push(w.timersUnread || 'Could not check wake timers.');
     if (w.armedDevices && w.armedDevices.length) out.push(`Devices that can wake this PC: ${w.armedDevices.join(', ')}.`);
     lines($('ng-wake'), out, '');
     renderProofWake(w);

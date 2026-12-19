@@ -234,7 +234,9 @@
   under `HKCU\Software\Lights Out`.
 - **What woke my PC (Pro).** Morning Proof names what ended the night: the
   power button, a named wake timer such as Windows Update, or a device such
-  as a mouse, read from Windows' own records.
+  as a mouse, read from Windows' own records. Windows lists the wake timers
+  set for tonight only to an administrator. When it refuses, Lights Out says
+  it could not check them, never that there are none.
 - **Stay asleep tonight (Pro).** Before a real Sleep or Hibernate, wake timers
   (and wake devices, where Windows allows) are held until you wake the PC,
   then put back exactly as they were, even after a crash.

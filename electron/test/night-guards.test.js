@@ -149,6 +149,30 @@ test('Windows Update guard names a pending restart and update wake timers, and s
   assert.deepEqual(unreadable.lines, []);
 });
 
+test('wake timers Windows will not show are never reported as none', () => {
+  const reporter = answer => wake.createWakeReporter({ platform: 'win32', execFileSync: (cmd, args) => { if (args[0] === '/waketimers') return answer(); return 'HID-compliant mouse'; } });
+  const refused = reporter(() => { throw Object.assign(new Error('refused'), { status: 1 }); }).tonight();
+  assert.equal(refused.timers, null);
+  assert.deepEqual(refused.armedDevices, ['HID-compliant mouse']);
+  assert.equal(wake.wakeTimersUnread(refused), 'Could not check wake timers (needs admin).');
+  const timedOut = reporter(() => { throw new Error('ETIMEDOUT'); }).tonight();
+  assert.equal(wake.wakeTimersUnread(timedOut), 'Could not check wake timers.');
+  const none = reporter(() => 'There are no active wake timers in the system.').tonight();
+  assert.deepEqual(none.timers, []);
+  assert.equal(wake.wakeTimersUnread(none), '');
+  // Another Windows language that names a program is not an empty list.
+  assert.equal(reporter(() => 'Timer, festgelegt von [PROCESS] \\Device\\HarddiskVolume3\\x.exe, l\u00e4uft ab').tonight().timers, null);
+  assert.equal(reporter(() => '').tonight().timers, null);
+
+  const s = guard.guardStatus({ readKey: () => false, timers: null, unread: wake.wakeTimersUnread(refused) });
+  assert.deepEqual(s.lines, ['No Windows Update restart is waiting.', 'Could not check wake timers (needs admin). An update could still wake this PC.']);
+  assert.ok(!guard.guardStatus({ readKey: () => false }).lines.join(' ').includes('no update is set'), 'left out means not read');
+  const half = guard.guardStatus({ readKey: k => { if (/RebootPending/.test(k)) throw new Error('x'); return false; }, timers: [] });
+  assert.deepEqual(half.lines, [], 'one unread key is not an all-clear');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'renderer-night-guards.js'), 'utf8');
+  assert.match(src, /else if \(w\.timers\) out\.push\('No wake timers are set right now\.'\);\s+else out\.push\(w\.timersUnread/);
+});
+
 test('Wi-Fi coverage: the router must be this PC\'s gateway; seen devices and private addresses are counted', () => {
   const arp = cov.parseArp('Interface: 192.168.0.16 --- 0xc\r\n  Internet Address      Physical Address      Type\r\n  192.168.0.1           a8-4e-3f-6d-75-42     dynamic\r\n  192.168.0.18          a8-bb-50-a7-71-15     dynamic\r\n  192.168.0.255         ff-ff-ff-ff-ff-ff     static\r\n  224.0.0.22            01-00-5e-00-00-16     static\r\n');
   assert.equal(arp.length, 2);

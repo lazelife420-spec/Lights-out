@@ -10,7 +10,7 @@ Lights Out runs your PC's night: a countdown you can pause, snooze or cancel to 
 
 **Website:** [theprooffoundry.com/lights-out](https://theprooffoundry.com/lights-out/)
 
-- **Morning report.** Free: the shutdown confirmed against the System event log (1074, then 6006), and the time the PC woke after a Lights Out sleep. **Pro:** what woke it, in a plain sentence, plus the current wake timers and wake-allowed devices by name, and any Windows Update restart pending or update set to wake the PC.
+- **Morning report.** Free: the shutdown confirmed against the System event log (1074, then 6006), and the time the PC woke after a Lights Out sleep. **Pro:** what woke it, in a plain sentence, plus wake-allowed devices by name and any Windows Update restart pending. Wake timers set for tonight are listed when Lights Out runs as administrator; otherwise it says it could not check them.
 - **A night routine you can trust.** Every ending (shut down, sleep, restart, hibernate, log out), Ctrl+Shift+X cancels from anywhere, an unsaved-work guard, and a Test Mode that never touches power.
 - **The rest of the house.** Philips Hue, WiZ and webhook lights dim with the countdown. Wi-Fi Guard (Experimental) can take chosen devices offline for the night.
 - **Yours.** MIT, no account, no telemetry. Receipts can be signed and verified with stock `ssh-keygen`.

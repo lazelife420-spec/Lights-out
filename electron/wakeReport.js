@@ -8,7 +8,8 @@
 //     program or task that set a wake timer; WakeSourceText names a device
 //     (a mouse, a network card); WakeSourceType 1 is the power button.
 //   - `powercfg /waketimers`: the wake timers set right now (what could wake
-//     the PC tonight).
+//     the PC tonight). Windows shows these only to an administrator, and Lights
+//     Out runs as you, so this is often refused. Refused is never "none".
 //   - `powercfg /devicequery wake_armed`: devices allowed to wake the PC.
 //
 // Nothing here changes a setting, runs a power action or uses the network.
@@ -90,6 +91,13 @@ function parseWakeTimers(text) {
   return timers;
 }
 
+// The same, or null when the answer can't be trusted: it names a program or a
+// task but not in the English wording read above.
+function readWakeTimers(text) {
+  const timers = parseWakeTimers(text);
+  return timers.length || !/[\\[]/.test(String(text || '')) && String(text || '').trim() ? timers : null;
+}
+
 // `powercfg /devicequery wake_armed`: one device per line; "NONE" when empty.
 function parseArmedDevices(text) {
   return [...new Set(String(text || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !/^NONE$/i.test(s)))];
@@ -138,14 +146,21 @@ function createWakeReporter({ execFileSync = require('node:child_process').execF
     } catch { return null; }
   }
   function tonight() {
-    if (platform !== 'win32') return { available: false, timers: [], armedDevices: [] };
+    // timers null: not read, so nothing may be said about there being none.
+    if (platform !== 'win32') return { available: false, timers: null, needsAdmin: false, armedDevices: [] };
+    let needsAdmin = false;
     let timers = null;
     let armedDevices = null;
-    try { timers = parseWakeTimers(run('powercfg.exe', ['/waketimers'])); } catch { timers = null; }
+    try { timers = readWakeTimers(run('powercfg.exe', ['/waketimers'])); } catch (e) { needsAdmin = Boolean(e && e.status === 1); }
     try { armedDevices = parseArmedDevices(run('powercfg.exe', ['/devicequery', 'wake_armed'])); } catch { armedDevices = null; }
-    return { available: timers !== null || armedDevices !== null, timers: timers || [], armedDevices: armedDevices || [] };
+    return { available: timers !== null || armedDevices !== null, timers, needsAdmin, armedDevices: armedDevices || [] };
   }
   return { wakesSince, tonight };
 }
 
-module.exports = { wakeFromEvent, wakesFromEvents, parseWakeTimers, parseArmedDevices, timerOwnerLabel, wakeForRun, wakeSentence, freeWakeView, createWakeReporter, WAKE_PROVIDER };
+// What to say when the timers could not be read.
+function wakeTimersUnread(tonight) {
+  return tonight && tonight.timers === null ? `Could not check wake timers${tonight.needsAdmin ? ' (needs admin)' : ''}.` : '';
+}
+
+module.exports = { wakeFromEvent, wakesFromEvents, parseWakeTimers, readWakeTimers, wakeTimersUnread, parseArmedDevices, timerOwnerLabel, wakeForRun, wakeSentence, freeWakeView, createWakeReporter, WAKE_PROVIDER };

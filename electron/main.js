@@ -5090,7 +5090,7 @@ ipcMain.handle('night-wake-report', async () => {
   if (!proOn()) return { ...proQuietRefusal('wakeReport'), passive: true, free: freeWakeView() };
   const { run, wakes, wake } = lastNightWake();
   const tonight = wakeReporter.tonight();
-  return { success: true, available: wakes !== null, run, wake, sentence: run && wakes === null ? 'What woke this PC: Unknown. Lights Out could not read the Windows sleep log.' : wakeReport.wakeSentence(wake), timers: tonight.timers, armedDevices: tonight.armedDevices, held: stayAsleep().status() };
+  return { success: true, available: wakes !== null, run, wake, sentence: run && wakes === null ? 'What woke this PC: Unknown. Lights Out could not read the Windows sleep log.' : wakeReport.wakeSentence(wake), timers: tonight.timers, timersUnread: wakeReport.wakeTimersUnread(tonight), armedDevices: tonight.armedDevices, held: stayAsleep().status() };
 });
 // A one-line, human-checkable summary of how long this PC has used Lights Out,
 // for a founder-key request. Read-only; nothing leaves the PC unless the
@@ -5151,8 +5151,8 @@ ipcMain.handle('night-guards-set', async (event, patch = {}) => {
 });
 ipcMain.handle('night-update-guard', async () => {
   if (!proOn()) return { ...proQuietRefusal('updateGuard'), passive: true };
-  const timers = wakeReporter.tonight().timers;
-  const status = updateGuard.guardStatus({ readKey: updateGuard.createRegReader(), timers });
+  const tonight = wakeReporter.tonight();
+  const status = updateGuard.guardStatus({ readKey: updateGuard.createRegReader(), timers: tonight.timers, unread: wakeReport.wakeTimersUnread(tonight) });
   return { success: true, ...status, on: nightGuards().updateGuard };
 });
 ipcMain.handle('wifi-coverage-check', async () => {
