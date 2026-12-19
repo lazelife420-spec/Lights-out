@@ -1016,3 +1016,27 @@ test('C3-B: handleCommandAck reconciles accepted, completed, rejected, and incom
   // socket.onopen resets protocolIncompatible so reconnecting to a compatible desktop recovers cleanly
   assert.match(companionHtml, /desktopHello = null;\s*protocolIncompatible = false;/);
 });
+
+test('a Stop or Snooze with no answer is never called done: the phone says so, then reads the PC', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'companion.html'), 'utf8');
+  const cut = name => { const i = html.indexOf(`    function ${name}(`); assert.ok(i > 0, name); return html.slice(i, html.indexOf('\n    }\n', i) + 7); };
+  const said = [];
+  const box = { pendingOperation: null, unconfirmedOperation: null, pendingErrorTimeout: null, clearTimeout() {}, setTimeout: () => 1, setPendingMessage: m => said.push(m), clearPending() { box.pendingOperation = null; } };
+  require('node:vm').runInNewContext(['discardPendingForConnectionLoss', 'holdUnconfirmed', 'unconfirmedVerdict', 'settleUnconfirmed'].map(cut).join('\n'), box);
+  const drop = kind => { said.length = 0; box.pendingOperation = { kind }; box.discardPendingForConnectionLoss(); };
+  drop('cancel');
+  assert.match(said[0], /dropped before the PC confirmed/);
+  box.settleUnconfirmed({ running: true, paused: false });
+  assert.match(said[1], /^Still running on the PC/);
+  drop('cancel');
+  box.settleUnconfirmed({ running: false, paused: false });
+  assert.equal(said[1], 'No timer is running on the PC now.', 'a fact about the PC, not a claim that the tap worked');
+  box.settleUnconfirmed({ running: false, paused: false });
+  assert.equal(said.length, 2, 'said once');
+  drop('snooze');
+  box.settleUnconfirmed({ running: true });
+  assert.match(said[1], /Check the time left/);
+  drop('pause');
+  assert.deepEqual(said, []);
+  assert.doesNotMatch(cut('settleUnconfirmed') + cut('holdUnconfirmed'), /\bsend\(/, 'never sent again by itself');
+});

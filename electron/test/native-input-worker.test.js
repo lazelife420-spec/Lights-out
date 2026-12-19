@@ -69,7 +69,9 @@ async function waitForRequest(child, count = 1) {
 }
 
 test('normal worker response resolves and clears request state and timer', async () => {
-  const harness = createHarness();
+  // A generous request timeout: under a loaded full-suite run the 30 ms
+  // default could fire before the reply, which is the timeout test's job.
+  const harness = createHarness({ requestTimeoutMs: 2000, readyTimeoutMs: 2000 });
   await startReady(harness);
   const response = harness.worker.request({ kind: 'pointer' });
   const request = await waitForRequest(harness.child);

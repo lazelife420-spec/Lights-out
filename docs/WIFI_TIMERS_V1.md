@@ -140,7 +140,7 @@ own record, and clear rules for when the two meet.
 | 2 | May a Wi-Fi timer use the **Wi-Fi adapter** provider (turn this PC's Wi-Fi off)? | **No, not in v1.** For hours it would cut this PC's internet, the WiZ and Hue lights it drives and the phone link, and a shutdown in the window leaves the adapter off until the next launch. Routers and the webhook only. |
 | 3 | PC asleep or Lights Out closed at the start time: block when it wakes inside the window? | **Yes, since 11.9** (owner decision 2026-12-17, replacing "No"). Block for the rest of that window only, logged "started late on wake". Never after the window ends; under 5 minutes left is missed. |
 | 4 | PC off at the end time? | **Restore at the next launch or wake**, at once. |
-| 5 | Where does it live? | A **Wi-Fi timers** section on the Schedule page, under Light rules, with the same card grammar. Set-up (provider, devices) stays in Settings › Protection › Wi-Fi Guard. |
+| 5 | Where does it live? | A **Wi-Fi timers** section on the Schedule page, under Light rules, with the same card grammar. Set-up (provider, devices) stays in Settings › Blocking › Wi-Fi Guard. |
 
 ## Build order
 

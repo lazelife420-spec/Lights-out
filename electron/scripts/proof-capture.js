@@ -115,7 +115,7 @@ async function captureApp() {
     document.body.classList.remove('warm-shift');
     if (typeof AmbientVisuals !== 'undefined') AmbientVisuals.stop();
     if (typeof openSettingsPanel === 'function') openSettingsPanel();
-    if (typeof switchSettingsCategory === 'function') switchSettingsCategory('wind-down');
+    if (typeof switchSettingsCategory === 'function') switchSettingsCategory('bedtime');
     var hs = Array.from(document.querySelectorAll('#ns-panel-set h3'));
     var target = hs.find(function(h){ return /wind-down system actions/i.test(h.textContent); });
     if (target) target.scrollIntoView({ block: 'start' });

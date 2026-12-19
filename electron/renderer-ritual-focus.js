@@ -172,23 +172,18 @@ function renderSleepDebt(debt) {
 
 async function showOverrideModal() {
   try {
-    const consequences = await api.getOverrideConsequences?.();
-    if (!consequences || !consequences.consequences?.length) return;
-
+    const result = await api.getOverrideConsequences?.();
+    const glyphs = { testMode: 'test', streak: 'note', accountability: 'bell', math: 'moon', time: 'clock', debt: 'moon' };
     if (els.overrideConsequences) {
-      els.overrideConsequences.innerHTML = consequences.consequences.map(c => `
-        <div class="override-consequence" style="display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--bg-card)">
-          <span style="font-size:18px">${escapeHtml(c.icon)}</span>
-          <div>
-            <span style="font-size:12px;color:var(--text-primary)">${escapeHtml(c.message)}</span>
-            <span style="font-size:9px;color:${c.severity === 'high' ? '#ff4d4d' : 'var(--text-muted)'};display:block;margin-top:2px">${escapeHtml(c.severity?.toUpperCase() || '')}</span>
-          </div>
-        </div>
-      `).join('');
+      els.overrideConsequences.innerHTML = (result?.consequences || []).map(c => `
+        <div class="ov-consequence" data-sev="${c.severity === 'high' ? 'high' : c.severity === 'medium' ? 'medium' : 'low'}">
+          <span class="ov-cq-icon">${loGlyph(Object.hasOwn(glyphs, c.type) ? glyphs[c.type] : 'dot', 'ov-cq-glyph')}</span>
+          <span class="ov-cq-msg">${escapeHtml(String(c.message ?? ''))}</span>
+        </div>`).join('');
     }
-    if (els.overrideModal) els.overrideModal.classList.add('active');
-    if (els.overrideReasonInput) els.overrideReasonInput.value = '';
-  } catch {}
+  } catch { if (els.overrideConsequences) els.overrideConsequences.textContent = ''; }
+  // Always opens: the warning dialog has already closed for it.
+  els.overrideModal?.classList.add('active');
 }
 
 function hideOverrideModal() {

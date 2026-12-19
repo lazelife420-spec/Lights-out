@@ -172,6 +172,7 @@ const REJECTION_REASONS = Object.freeze({
   NOT_AUTHENTICATED: 'not_authenticated',
   NOT_IDLE: 'not_idle',
   NO_ACTIVE_TIMER: 'no_active_timer',
+  SNOOZE_REFUSED: 'snooze_refused',
   ALREADY_PAUSED: 'already_paused',
   ALREADY_RUNNING: 'already_running',
   MODE_UNKNOWN: 'mode_unknown',

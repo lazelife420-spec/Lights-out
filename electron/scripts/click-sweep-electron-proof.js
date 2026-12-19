@@ -70,6 +70,7 @@ async function main() {
     await page.click('#onboard-next');
     await page.click('.onboard-mode-choice[data-run-mode="test"]');
     await page.click('#onboard-next');
+    await page.click('#onboard-next');
     await page.waitForSelector('#onboarding', { state: 'hidden' });
     if (!(await page.evaluate(() => state.dryRun === true))) throw new Error('Test Mode did not turn on; refusing to sweep');
 
@@ -147,7 +148,7 @@ async function main() {
       return { visCount, h, checks, p, focus: document.activeElement?.id || document.activeElement?.tagName, tab: typeof app !== 'undefined' ? app.nsActiveTab : '' };
     });
 
-    const surfaces = ['lib', 'lights', 'modes', 'sch', 'devices', 'stats', 'help'];
+    const surfaces = ['lib', 'lights', 'modes', 'sch', 'stats', 'help'];
     // Settings sections, read from the Settings nav.
     await go('set');
     const sections = await page.evaluate(() => [...document.querySelectorAll('.settings-rail-btn[data-settings-category]')].map(b => b.getAttribute('data-settings-category')).filter(Boolean));

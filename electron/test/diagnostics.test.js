@@ -55,7 +55,7 @@ test('the bug form URL is fixed and carries no data', () => {
   assert.equal(NEW_ISSUE_URL, 'https://github.com/lazelife420-spec/Lights-out/issues/new?template=bug_report.yml');
 });
 
-test('Settings › Advanced offers Copy diagnostics and the bug form, wired through preload', () => {
+test('Settings › App & Pro offers Copy diagnostics and the bug form, wired through preload', () => {
   const root = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
@@ -74,7 +74,7 @@ test('first run explains the story, counts steps, recommends Test Mode and lets 
   assert.match(html, /id="onboard-step-count"/);
   assert.match(html, /id="onboard-skip"[^>]*>Skip, start in Test Mode</);
   assert.match(html, /Recommended for the first night/);
-  assert.match(js, /const ONBOARD_STEPS = 2;/);
+  assert.match(js, /const ONBOARD_STEPS = 3;/);
   // Skip never chooses Real: it falls back to Test Mode.
   assert.match(js, /if \(!onboardData\.runMode\) onboardData\.runMode = 'test';/);
 });

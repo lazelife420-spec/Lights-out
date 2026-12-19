@@ -214,7 +214,7 @@ function createFakeDocument({ elementsById = {}, navItems = [], body } = {}) {
 // array first sidesteps that without weakening what's asserted.
 const plainArray = value => [...value];
 
-const NAV_TABS = ['lib', 'modes', 'sch', 'devices', 'set', 'stats'];
+const NAV_TABS = ['lib', 'modes', 'sch', 'set', 'stats'];
 const DISMISSIBLE_MODAL_IDS = ['profiles-modal', 'receipts-modal', 'about-modal', 'notif-drawer', 'streak-celebration-modal', 'lan-warning-modal'];
 const NON_DISMISSIBLE_MODAL_IDS = ['warning-modal', 'override-modal', 'snooze-tax-modal', 'ritual-overlay'];
 
@@ -270,7 +270,7 @@ function createNavigationSandbox({ activeTab = 'lib', settingsReturnTab, remoteC
     hideRitualOverlay: 0,
     exitFullscreenClock: 0,
     cancelTimer: 0,
-    discardSettingsPanelChanges: 0,
+    discardSettingsPanelChanges: 0, flushSettingsSave: 0,
     getRemoteControl: 0,
     openExternal: []
   };
@@ -308,6 +308,7 @@ function createNavigationSandbox({ activeTab = 'lib', settingsReturnTab, remoteC
     // extracted here, just tracked so tests can assert closeSettingsPanel
     // itself never calls them (it doesn't -- callers do, separately).
     discardSettingsPanelChanges: async () => { calls.discardSettingsPanelChanges++; },
+    flushSettingsSave: async () => { calls.flushSettingsSave++; },
     saveSettingsPanel: async () => { calls.saveSettingsPanel = (calls.saveSettingsPanel || 0) + 1; },
     refreshUpdaterStatus: () => {},
     renderStatusPanel: () => {},
@@ -594,8 +595,8 @@ test('focusNav: false still sets .active and aria-current but focuses nothing', 
 
 test('the default call (every click / keyboard path) still focuses the nav item', async () => {
   const sandbox = createNavigationSandbox({ activeTab: 'lib' });
-  await sandbox.handleSidebarNavigation('devices');
-  assert.equal(sandbox.navItems.find(i => i.dataset.nsTab === 'devices').__focused, true);
+  await sandbox.handleSidebarNavigation('stats');
+  assert.equal(sandbox.navItems.find(i => i.dataset.nsTab === 'stats').__focused, true);
   const again = createNavigationSandbox({ activeTab: 'modes' });
   await again.handleSidebarNavigation('lib', { persist: false });
   assert.equal(again.navItems.find(i => i.dataset.nsTab === 'lib').__focused, true, 'focusNav defaults to true');
@@ -618,7 +619,7 @@ function addStatusPill(sandbox, { running = false, paused = false, disabled = fa
 
 test('a status pill click while running opens Tonight -- never Settings, never a dryRun write', async () => {
   for (const [running, paused] of [[true, false], [false, true]]) {
-    const sandbox = createNavigationSandbox({ activeTab: 'devices' });
+    const sandbox = createNavigationSandbox({ activeTab: 'modes' });
     const pill = addStatusPill(sandbox, { running, paused });
     const dryRunBefore = sandbox.state.dryRun;
     let dryRunWrites = 0;
@@ -629,7 +630,7 @@ test('a status pill click while running opens Tonight -- never Settings, never a
 
     const label = running ? 'running' : 'paused';
     assert.equal(sandbox.panels.panelLib.style.display, '', `${label}: Tonight is on screen`);
-    assert.equal(sandbox.panels.panelDevices.style.display, 'none', `${label}: Devices is hidden`);
+    assert.equal(sandbox.panels.panelModes.style.display, 'none', `${label}: Modes is hidden`);
     assert.equal(sandbox.navItems.find(i => i.dataset.nsTab === 'lib').classList.contains('active'), true);
     assert.deepEqual(plainArray(pill.calls.openSettingsCategory), [], `${label}: never opens Settings`);
     assert.equal(pill.calls.chkFocus, 0, `${label}: never focuses the Test Mode switch`);
@@ -644,95 +645,27 @@ test('a status pill click while idle keeps the Power & Safety shortcut; a disabl
   await pill.click();
   assert.deepEqual(plainArray(pill.calls.openSettingsCategory), ['power-safety']);
 
-  const off = createNavigationSandbox({ activeTab: 'devices' });
+  const off = createNavigationSandbox({ activeTab: 'modes' });
   const offPill = addStatusPill(off, { running: true, disabled: true });
   await offPill.click();
-  assert.equal(off.panels.panelDevices.style.display, '', 'a disabled pill never navigates');
+  assert.equal(off.panels.panelModes.style.display, '', 'a disabled pill never navigates');
   assert.deepEqual(plainArray(offPill.calls.openSettingsCategory), []);
 });
 
-// UI-R3 Fire 03: a readiness cell opens the place where you fix it.
-function createReadinessSandbox({ running = false, paused = false, navResult = true } = {}) {
-  const calls = { nav: [], settings: [], timers: [], cleared: 0, scroll: [], chkFocus: 0 };
-  const cards = {};
-  for (const id of ['device-card-phone', 'device-card-lights']) {
-    const card = createElement({ id });
-    card.scrollIntoView = opts => calls.scroll.push([id, opts]);
-    card.focus = opts => { card.__focusedWith = opts; };
-    cards[id] = card;
-  }
-  const panelSet = createElement({ style: { display: 'none' } });
-  const sandbox = {
-    state: { running, paused, dryRun: true },
-    els: { panelSet, chkDryRun: { focus: () => { calls.chkFocus++; } } },
-    document: { getElementById: id => cards[id] || null },
-    window: { matchMedia: () => ({ matches: false }) },
-    handleSidebarNavigation: async (tab) => { calls.nav.push(tab); return navResult; },
-    openSettingsCategory: async (id) => { calls.settings.push(id); panelSet.style.display = ''; },
-    setTimeout: (fn, ms) => { calls.timers.push([fn, ms]); return calls.timers.length; },
-    clearTimeout: () => { calls.cleared++; }
-  };
-  vm.createContext(sandbox);
-  vm.runInContext([
-    rendererSource.match(/const RDY_DEVICE_TARGETS = \[[^\]]*\];/)[0],
-    'let rdyFocusTimer = null;',
-    'let rdyFocusCard = null;',
-    extractFunction(rendererSource, 'openReadinessTarget'),
-    'this.go = openReadinessTarget;'
-  ].join('\n'), sandbox);
-  return { go: sandbox.go, calls, cards, state: sandbox.state };
-}
-
-test('a device readiness cell opens Devices, then lands on its card with a brief outline', async () => {
-  const box = createReadinessSandbox();
-  assert.equal(await box.go('device-card-lights'), true);
-  assert.deepEqual(plainArray(box.calls.nav), ['devices']);
-  const card = box.cards['device-card-lights'];
-  assert.equal(card.getAttribute('tabindex'), '-1', 'the card can take focus');
-  assert.equal(card.__focusedWith.preventScroll, true);
-  assert.equal(box.calls.scroll[0][1].block, 'nearest');
-  assert.equal(card.classList.contains('is-focus'), true, 'the outline is on');
-  const [clear, ms] = box.calls.timers.at(-1);
-  assert.equal(ms, 1200);
-  clear();
-  assert.equal(card.classList.contains('is-focus'), false, 'and off again after 1.2 s');
-
-  // A second cell moves the outline; the first one never lingers.
-  await box.go('device-card-phone');
-  await box.go('device-card-lights');
-  assert.equal(box.cards['device-card-phone'].classList.contains('is-focus'), false);
-  assert.equal(box.cards['device-card-lights'].classList.contains('is-focus'), true);
+test('the old Devices page leads to Settings, whose first page it became', async () => {
+  const sandbox = createNavigationSandbox({ activeTab: 'lib' });
+  await sandbox.handleSidebarNavigation('devices');
+  assert.equal(sandbox.navItems.find(i => i.dataset.nsTab === 'set').getAttribute('aria-current'), 'page');
+  assert.match(rendererSource, /const SETTINGS_CATEGORY_ALIAS = \{[^}]*devices: 'overview'/);
 });
 
-test('a refused navigation (blocking modal) adds no highlight; a session or unknown target does nothing', async () => {
-  const blocked = createReadinessSandbox({ navResult: false });
-  assert.equal(await blocked.go('device-card-phone'), false);
-  assert.equal(blocked.cards['device-card-phone'].classList.contains('is-focus'), false);
-  assert.equal(blocked.calls.scroll.length, 0);
-
-  for (const st of [{ running: true }, { paused: true }]) {
-    const active = createReadinessSandbox(st);
-    assert.equal(await active.go('device-card-phone'), false);
-    assert.equal(await active.go('settings:power-safety'), false);
-    assert.deepEqual(plainArray(active.calls.nav), []);
-    assert.deepEqual(plainArray(active.calls.settings), []);
-  }
-  const odd = createReadinessSandbox();
-  assert.equal(await odd.go('settings:advanced'), false);
-  assert.equal(await odd.go('ns-panel-set'), false);
-  assert.deepEqual(plainArray(odd.calls.nav), []);
-});
-
-test('the Safety cell opens Power & Safety and focuses Test Mode without touching dryRun', async () => {
-  const box = createReadinessSandbox();
-  let writes = 0;
-  let dryRun = true;
-  Object.defineProperty(box.state, 'dryRun', { get: () => dryRun, set: v => { writes++; dryRun = v; } });
-  assert.equal(await box.go('settings:power-safety'), true);
-  assert.deepEqual(plainArray(box.calls.settings), ['power-safety']);
-  assert.equal(box.calls.chkFocus, 1);
-  assert.equal(writes, 0);
-  assert.equal(box.state.dryRun, true);
+test('every older Settings link still lands on a page that exists', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const pages = new Set([...html.matchAll(/class="settings-rail-btn" data-settings-category="([^"]+)"/g)].map(m => m[1]));
+  const alias = vm.runInNewContext(`(${rendererSource.match(/const SETTINGS_CATEGORY_ALIAS = (\{[^}]*\});/)[1]})`);
+  for (const old of ['general', 'power-safety', 'wind-down', 'protection', 'accountability', 'automations', 'appearance', 'advanced', 'devices']) assert.ok(pages.has(alias[old]), old);
+  for (const [, id] of html.matchAll(/class="option-section[^"]*"[^>]*data-settings-category="([^"]+)"/g)) assert.ok(pages.has(id), id);
+  for (const [, id] of html.matchAll(/data-devices-settings="([^"]+)"/g)) assert.ok(pages.has(id), id);
 });
 
 test('the Back button\'s accessible name reflects the actual return destination', async () => {
@@ -900,7 +833,7 @@ test('ordinary dismissible modals (About, profiles, receipts, etc.) still dismis
 // --- Schedule is one page (UI-R3 P10): no sub-tab bar left to mis-point ---
 //
 // The six Schedule sub-tabs (.tab-btn) and their activateTopTab() helper are
-// gone: Schedule is one scrolling page, Focus moved to Settings › Automations
+// gone: Schedule is one scrolling page, Focus moved to Settings › Automatic
 // and Streaks to Proof › Routine. The sidebar router owns every destination,
 // and its optional page renderers are typeof-guarded so this sandbox (which
 // extracts the router without them) still navigates.
@@ -994,7 +927,7 @@ function createEscapeSandbox({ fullscreenClock = false, running = false, paused 
   };
   const fakeDocument = createFakeDocument({ elementsById, navItems: [] });
 
-  const calls = { exitFullscreenClock: 0, discardSettingsPanelChanges: 0, closeSettingsPanel: 0, ritualCancel: 0, hideRitualOverlay: 0, cancelTimer: 0, closeHelpPanel: 0 };
+  const calls = { exitFullscreenClock: 0, discardSettingsPanelChanges: 0, flushSettingsSave: 0, closeSettingsPanel: 0, ritualCancel: 0, hideRitualOverlay: 0, cancelTimer: 0, closeHelpPanel: 0 };
   const state = { fullscreenClock, running, paused, finishing };
   const els = { panelSet: settingsPanel, profilesModal: modalEls['profiles-modal'], receiptsModal: modalEls['receipts-modal'], aboutModal: modalEls['about-modal'] };
 
@@ -1005,8 +938,12 @@ function createEscapeSandbox({ fullscreenClock = false, running = false, paused 
     console,
     exitFullscreenClock: () => { calls.exitFullscreenClock++; },
     discardSettingsPanelChanges: async () => { calls.discardSettingsPanelChanges++; },
+    flushSettingsSave: async () => { calls.flushSettingsSave++; },
     closeSettingsPanel: () => { calls.closeSettingsPanel++; },
     cancelTimer: () => { calls.cancelTimer++; },
+    // The real two-press rule is tested in hunt-fixes.test.js.
+    escapeMayCancel: () => true,
+    hideWarningModal: () => { modalEls['warning-modal'].classList.remove('active'); },
     hideRitualOverlay: () => { calls.hideRitualOverlay++; },
     // Stub matching closeHelpPanel()'s externally-visible effect --
     // closeHelpPanel() itself is separately, fully tested (real,
@@ -1031,12 +968,13 @@ test('Escape handler is unchanged except the single, intentional closeHelpPanel(
   const branch = extractMainEscapeBranch(rendererSource);
   // 2026-11-27: the fallback also covers a real run still finishing after zero
   // (before dispatch), so Esc can cancel it like the tray and Ctrl+Shift+X.
-  assert.match(branch, /else if \(state\.running \|\| state\.paused \|\| state\.finishing === true\) \{\s*cancelTimer\(\);\s*\}/, 'the run-cancel fallback must still be the last branch');
+  assert.match(branch, /else if \(state\.running \|\| state\.paused \|\| state\.finishing === true\) \{\s*if \(escapeMayCancel\(\)\) cancelTimer\(\);\s*\}/, 'the run-cancel fallback must still be the last branch');
   assert.match(branch, /else if \(els\.aboutModal\?\.classList\.contains\('active'\)\) \{\s*closeHelpPanel\(\);\s*\}/, 'the about-modal branch must be at the same position, now calling closeHelpPanel()');
   // Every other modal branch keeps its original raw close, unmodified.
   assert.match(branch, /els\.profilesModal\.classList\.remove\('active'\)/);
   assert.match(branch, /els\.receiptsModal\.classList\.remove\('active'\)/);
-  assert.match(branch, /document\.getElementById\('warning-modal'\)\.classList\.remove\('active'\)/);
+  // The final warning also puts the window back to normal (hideWarningModal).
+  assert.match(branch, /getElementById\('warning-modal'\)\?\.classList\.contains\('active'\)\) \{\s*hideWarningModal\(\);/);
   assert.match(branch, /if \(state\.fullscreenClock\) \{\s*exitFullscreenClock\(\);/, 'fullscreen-clock-exit must still be the first, highest-priority branch, unchanged');
 });
 
@@ -1112,23 +1050,21 @@ test('Escape never triggers a real power action -- it only ever calls cancelTime
   assert.equal(sandbox.calls.cancelTimer, 1, 'the only running-timer effect Escape has is cancellation');
 });
 
-test('Escape\'s Settings-panel priority discards via the existing path, unchanged, before the running-timer fallback', async () => {
+test('Escape closes Settings and keeps its changes, before the running-timer fallback', async () => {
   const sandbox = createEscapeSandbox({ running: true });
   sandbox.settingsPanel.style.display = ''; // Settings open
 
   await sandbox.handleEscape({ key: 'Escape', preventDefault: () => {} });
 
-  assert.equal(sandbox.calls.discardSettingsPanelChanges, 1);
+  assert.equal(sandbox.calls.flushSettingsSave, 1, 'what was changed is kept');
   assert.equal(sandbox.calls.closeSettingsPanel, 1);
-  assert.equal(sandbox.calls.cancelTimer, 0, 'Settings discard takes priority over the running-timer fallback, same as any other open modal');
+  assert.equal(sandbox.calls.cancelTimer, 0, 'Settings takes priority over the running-timer fallback, same as any other open modal');
 });
 
-test('Settings Save closes on success; Cancel and Back use the discard path', () => {
-  assert.match(rendererSource, /els\.modalClose\.addEventListener\('click', \(\) => \{\s*closeSettingsPanel\(\);\s*void discardSettingsPanelChanges\(\);\s*\}\)/, 'Back-to-Tonight (X) must still discard via the existing path');
-  assert.match(rendererSource, /els\.btnCancelOpt\.addEventListener\('click', \(\) => \{\s*closeSettingsPanel\(\);\s*void discardSettingsPanelChanges\(\);\s*\}\)/, 'Cancel must still discard via the existing path');
-  assert.match(rendererSource, /if \(await saveSettingsPanel\(\)\) closeSettingsPanel\(\);/, 'Save must close only after successful persistence');
+test('leaving Settings keeps what was changed; closing the panel itself saves nothing', () => {
+  assert.match(rendererSource, /els\.modalClose\.addEventListener\('click', \(\) => \{\s*closeSettingsPanel\(\);\s*void flushSettingsSave\(\);\s*\}\)/);
   const closeSettingsSource = extractFunction(rendererSource, 'closeSettingsPanel');
-  assert.doesNotMatch(closeSettingsSource, /discardSettingsPanelChanges|saveSettingsPanel/, 'closeSettingsPanel() itself must remain a pure panel-visibility switch -- Save/Cancel decisions stay with the callers, not folded into navigation');
+  assert.doesNotMatch(closeSettingsSource, /discardSettingsPanelChanges|saveSettingsPanel|flushSettingsSave/, 'closeSettingsPanel() itself must remain a pure panel-visibility switch');
 });
 
 // --- Settings close focus restoration (Navigation Foundation final
@@ -1191,11 +1127,6 @@ test('closeSettingsPanel() forces focus nowhere -- never BODY as a last resort -
   assert.notEqual(sandbox.fakeDocument.body.__focused, true);
 });
 
-test('Back, Cancel, and Save all close Settings via the same closeSettingsPanel(), sharing its focus restoration (structural)', () => {
-  assert.match(rendererSource, /els\.modalClose\.addEventListener\('click', \(\) => \{\s*closeSettingsPanel\(\);\s*void discardSettingsPanelChanges\(\);\s*\}\)/, 'Back must call closeSettingsPanel()');
-  assert.match(rendererSource, /els\.btnCancelOpt\.addEventListener\('click', \(\) => \{\s*closeSettingsPanel\(\);\s*void discardSettingsPanelChanges\(\);\s*\}\)/, 'Cancel must call closeSettingsPanel()');
-  assert.match(rendererSource, /if \(await saveSettingsPanel\(\)\) closeSettingsPanel\(\);/, 'Successful Save must call closeSettingsPanel()');
-});
 
 test('closeSettingsPanel() leaves settingsReturnTab itself completely untouched', () => {
   const sandbox = createNavigationSandbox({ activeTab: 'lib', settingsReturnTab: 'modes' });
@@ -1289,7 +1220,7 @@ test('Companion-triggered Settings is refused while a blocking safety modal is a
 
     assert.equal(sandbox.panels.panelSet.style.display, 'none', `${id}: Settings must not open`);
     assert.equal(sandbox.modalEls[id].classList.contains('active'), true, `${id}: the blocking modal must remain untouched`);
-    assert.ok(!sandbox.calls.notify.some(args => String(args[0]).includes('Enable and verify Phone Companion')), `${id}: must not show the "go to Settings" guidance when Settings never actually opened`);
+    assert.ok(!sandbox.calls.notify.some(args => String(args[0]).includes('Choose Same Wi-Fi to connect your phone')), `${id}: must not show the "go to Settings" guidance when Settings never actually opened`);
   }
 });
 
@@ -1311,7 +1242,7 @@ test('Companion-triggered Settings records the correct settingsReturnTab and sho
 
     assert.equal(sandbox.getSettingsReturnTab(), fromTab, `opening Settings via Companion from ${fromTab} must record ${fromTab} as the return destination`);
     assert.equal(sandbox.panels.panelSet.style.display, '');
-    assert.ok(sandbox.calls.notify.some(args => String(args[0]).includes('Enable and verify Phone Companion')), 'the guidance message must still show once Settings actually opens');
+    assert.ok(sandbox.calls.notify.some(args => String(args[0]).includes('Choose Same Wi-Fi to connect your phone')), 'the guidance message must still show once Settings actually opens');
   }
 });
 

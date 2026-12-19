@@ -241,7 +241,7 @@ async function sync(rules, sunMap, deps) {
   } catch (error) {
     out.code = error && error.code ? error.code : 'BRIDGE_ERROR';
     out.message = error && error.code === 'UNAUTHORIZED'
-      ? 'The Hue Bridge no longer accepts the key Lights Out registered. Register the bridge again in Settings › Smart lights.'
+      ? 'The Hue Bridge no longer accepts the key Lights Out registered. Register the bridge again in Settings › Lights.'
       : 'Lights Out could not reach the Hue Bridge. Nothing on the bridge was changed after the error.';
   }
   return out;

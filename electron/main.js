@@ -18,6 +18,8 @@ const probeSuspendCapabilities = require('./windowsSuspend').createSuspendProber
   helperPath: path.join(__dirname, 'native', 'WindowsSuspend.exe') });
 const smartLights = require('./smartLights');
 const lightCues = require('./lightCues');
+const countdownStepsModule = require('./countdownSteps');
+const sleepGrid = require('./sleepGrid');
 const wizLights = require('./wizLights');
 const lightControl = require('./lightControl');
 const lightScenes = require('./lightScenes');
@@ -50,6 +52,27 @@ const lightsOffSecondTry = require('./lightsOffSecondTry');
 const family = require('./family');
 const remoteControl = require('./remoteControl');
 const wifiGuard = require('./wifiGuard');
+// Every block and restore goes through these two, so a device that comes back
+// under a new private address during a block is noticed (wifiSlipWatch.js).
+const slipWatch = require('./wifiSlipWatch').createSlipWatch({
+  read: require('./wifiCoverage').createCoverageReader(),
+  // Quiet on purpose: this can happen while people are asleep.
+  notify: text => showNativeNotification('Wi-Fi Guard', text, { sound: false }),
+  log: line => writeStartupLog(line)
+});
+async function guardBlock(config, hooks) {
+  const result = await wifiGuard.blockInternet(config, hooks);
+  if (result && result.success && !QA_POWER_LOCK) {
+    const names = (settingsStore.getSection('wifiGuard') || {}).deviceNames;
+    slipWatch.blocked({ ...config, deviceNames: names }).catch(() => {});
+  }
+  return result;
+}
+async function guardUnblock(config) {
+  const result = await wifiGuard.unblockInternet(config);
+  if (result && result.success) slipWatch.restored(config);
+  return result;
+}
 const wifiTimers = require('./wifiTimers');
 // Durable, credential-free record of a timer-owned block (provider + adapter
 // GUID), written before any network change and cleared only after a confirmed
@@ -73,11 +96,11 @@ let wifiBlockedNow = false;
 const wifiLifecycle = require('./wifiGuardLifecycle').createLifecycle({
   blockingAllowed: true,
   journal: wifiRecoveryJournal,
-  block: (config, hooks) => wifiGuard.blockInternet(config, hooks),
+  block: (config, hooks) => guardBlock(config, hooks),
   unblock: config => {
     const remaining = withoutTimerDevices(config);
     if (remaining !== config && !remaining.deviceMacs.length) return Promise.resolve({ success: true, heldByTimer: true });
-    return wifiGuard.unblockInternet(remaining);
+    return guardUnblock(remaining);
   },
   onStatus: status => {
     // Nightly proof: what Wi-Fi Guard confirmed, never the provider's error text.
@@ -103,11 +126,128 @@ const emergencyOverride = require('./emergencyOverride');
 const runReceipts = require('./runReceipts');
 const historyEraser = require('./historyEraser');
 const afterMedia = require('./afterMedia');
+const wakeReport = require('./wakeReport');
+const stayAsleepModule = require('./stayAsleep');
+const updateGuard = require('./updateGuard');
+const wifiCoverage = require('./wifiCoverage');
 // Nightly proof timeline (proofTimeline.js, docs/NIGHTLY_PROOF_V1.md): one
 // signed, chained receipt per night, sealed after noon. Created once the app
 // is ready (it needs userData and safeStorage); events before then are dropped.
 const proofTimelineModule = require('./proofTimeline');
 let proofTimeline = null;
+// Lights Out Pro: a pasted key or the free 14-day trial (proAccess.js). Made
+// on first use, once userData (and safeStorage) are ready. Any failure reads
+// as "not Pro": a Pro action is refused, nothing else changes.
+const proAccessModule = require('./proAccess');
+let proAccessInstance = null;
+function proAccess() {
+  if (proAccessInstance) return proAccessInstance;
+  let osProtect = null;
+  try {
+    const { safeStorage } = require('electron');
+    osProtect = safeStorage && safeStorage.isEncryptionAvailable() ? safeStorage : null;
+  } catch { osProtect = null; }
+  const store = proAccessModule.createFileStore({
+    dir: app.getPath('userData'),
+    protect: osProtect ? text => osProtect.encryptString(text) : null,
+    unprotect: osProtect ? buffer => osProtect.decryptString(buffer) : null
+  });
+  // The trial start is also kept outside the data folder, so a reinstall
+  // carries on instead of starting again. QA and --user-data-dir launches keep
+  // it inside their own folder and never touch this person's.
+  const ownFolder = QA_POWER_LOCK || INSTALLER_QA_MODE || app.commandLine.hasSwitch('user-data-dir') || !process.env.LOCALAPPDATA;
+  const copies = [proAccessModule.createAnchorFile(ownFolder
+    ? path.join(app.getPath('userData'), 'outside', 'pro-trial.json')
+    : path.join(process.env.LOCALAPPDATA, 'Lights Out', 'pro-trial.json'))];
+  if (!ownFolder && process.platform === 'win32') {
+    const { execFileSync } = require('node:child_process');
+    const reg = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe');
+    copies.push(proAccessModule.createAnchorRegistry(args => execFileSync(reg, args, { encoding: 'utf8', windowsHide: true, timeout: 4000, stdio: ['ignore', 'pipe', 'ignore'] })));
+  }
+  const anchor = proAccessModule.joinAnchorStores(copies);
+  proAccessInstance = proAccessModule.createProAccess({
+    ...anchor,
+    now: () => Date.now(),
+    readRecord: store.readRecord,
+    writeRecord: store.writeRecord,
+    getSecret: store.getSecret,
+    // A second mark of "trial used", kept in settings, so deleting the
+    // record alone does not offer the trial again.
+    readMarker: () => (settingsStore.getSection('proTrial') || {}).startedAt || null,
+    writeMarker: iso => settingsStore.updateSection('proTrial', { startedAt: iso }, { requireSave: true })
+  });
+  return proAccessInstance;
+}
+function proOn() {
+  try { return proAccess().isPro(); } catch { return false; }
+}
+function proUse(kind) {
+  try { proAccess().recordUse(kind); } catch { /* the recap is best-effort */ }
+}
+// A refusal for a read the window makes on its own (no click): no offer sheet.
+function proQuietRefusal(feature) {
+  try { return proAccess().refusal(feature); }
+  catch { return { success: false, code: 'PRO_REQUIRED', feature, message: 'This is part of Lights Out Pro. Nothing was changed.' }; }
+}
+function proRefusal(feature) {
+  let result;
+  try { result = proAccess().refusal(feature); }
+  catch { result = { success: false, code: 'PRO_REQUIRED', feature, message: 'This is part of Lights Out Pro. Nothing was changed.' }; }
+  // Every refusal comes from something the person just did, so the window
+  // offers the way forward (trial, buy, key) instead of a dead-end toast.
+  try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('pro-required', { feature: result.feature, message: result.message }); } catch { /* the toast still says it */ }
+  return result;
+}
+// Night guards (Pro): what woke the PC, Stay asleep tonight, the Windows
+// Update restart guard and the Wi-Fi coverage check. All read-only except
+// Stay asleep, which changes only what its journal can put back.
+const wakeReporter = wakeReport.createWakeReporter();
+let stayAsleepInstance = null;
+function stayAsleep() {
+  if (stayAsleepInstance) return stayAsleepInstance;
+  const file = () => path.join(app.getPath('userData'), 'stay-asleep-journal.json');
+  const { execFileSync } = require('node:child_process');
+  stayAsleepInstance = stayAsleepModule.createStayAsleep({
+    run: (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] }),
+    // Missing means nothing is held; present but unreadable throws on purpose.
+    readJournal: () => (fs.existsSync(file()) ? JSON.parse(fs.readFileSync(file(), 'utf8')) : null),
+    writeJournal: entry => {
+      if (!entry) { try { fs.rmSync(file(), { force: true }); } catch { /* next start retries */ } return; }
+      const tmp = file() + '.tmp';
+      const fd = fs.openSync(tmp, 'w');
+      try { fs.writeFileSync(fd, JSON.stringify(entry), 'utf8'); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+      fs.renameSync(tmp, file());
+    }
+  });
+  return stayAsleepInstance;
+}
+function nightGuards() {
+  const g = settingsStore.getSection('nightGuards') || {};
+  return { stayAsleep: g.stayAsleep === true, updateGuard: g.updateGuard === true };
+}
+function releaseStayAsleep(reason) {
+  if (process.platform !== 'win32') return null;
+  try {
+    const r = stayAsleep().release();
+    if (r.released || !r.success) writeStartupLog(r.success ? 'Stay asleep: settings put back' : 'Stay asleep: settings not put back', { reason, ...r });
+    if (!r.success && r.message) showNativeNotification('Lights Out', r.message);
+    return r;
+  } catch (error) { writeStartupLog('Stay asleep: restore failed', { reason, message: error && error.message }); return null; }
+}
+// Right before a real Sleep or Hibernate (never Test Mode, never the QA lock).
+// First Light is checked first: its alarm is a wake timer, so it must outlive this.
+async function holdStayAsleepBeforeSuspend(action) {
+  if (process.platform !== 'win32' || (action !== 'sleep' && action !== 'hibernate')) return null;
+  const g = nightGuards();
+  if (!(g.stayAsleep || g.updateGuard) || !proOn()) return null;
+  try {
+    const armed = wakeReporter.tonight().armedDevices;
+    const { keepTimers } = stayAsleepModule.firstLightGuard(await alarm.getWakeAlarmStatus().catch(() => null));
+    const r = stayAsleep().hold({ armedDevices: g.stayAsleep ? armed : [], keepTimers });
+    writeStartupLog('Stay asleep: held before suspend', { action, keptForFirstLight: keepTimers, success: r.success, timersHeld: r.timersHeld, devicesHeld: (r.devicesHeld || []).length, devicesNotHeld: (r.devicesNotHeld || []).length });
+    return r;
+  } catch (error) { writeStartupLog('Stay asleep: hold failed', { message: error && error.message }); return null; }
+}
 function recordProofEvent(event) {
   try { if (proofTimeline) proofTimeline.record(event); } catch { /* proof never blocks a run */ }
 }
@@ -126,6 +266,7 @@ const stillHere = require('./stillHere');
 const weeklyRecap = require('./weeklyRecap');
 const bedtimeReminder = require('./bedtimeReminder');
 const overrideTax = require('./overrideTax');
+const runWatch = require('./runWatch');
 const autopilot = require('./autopilot');
 const watchdog = require('./watchdog');
 const ritualMode = require('./ritualMode');
@@ -176,6 +317,8 @@ const SUPPRESS_AUTOMATION_TRAY = DESKTOP_UX_PROOF || process.env.LIGHTS_OUT_SUPP
 // remove capability (block a real action); it never enables one.
 const QA_POWER_LOCK = QA_BUILD_ALLOWED && (DESKTOP_UX_PROOF || process.env.LIGHTS_OUT_QA_POWER_LOCK === '1');
 const INSTALLER_QA_MODE = QA_BUILD_ALLOWED && process.env.LIGHTS_OUT_INSTALLER_QA === '1';
+// Every website block, from any caller, ends in one write to the hosts file.
+if (QA_POWER_LOCK || INSTALLER_QA_MODE) contentBlocker.lockRealHosts();
 const startInvocationLog = [];
 const realPowerActionLog = [];
 
@@ -522,7 +665,8 @@ function runLightsNeedRestore() {
 // Whether a Content Blocker recurring schedule currently has sites blocked --
 // tracked so checkContentBlockerSchedules() only calls block/unblock on an
 // actual state transition, not every 60s tick.
-let contentBlockerScheduleActive = false;
+// null until the first check, which also clears a block an earlier run left.
+let contentBlockerScheduleActive = null;
 
 // Wind-down phase boundaries (fraction of total time remaining).
 // Focus: 100% → 25%, Dim: 25% → gracePeriod, Last Light: gracePeriod → 0.
@@ -584,15 +728,26 @@ function isOwnAppPage(target, fileName) {
 
 // Never open arbitrary content in-app: external http(s) links go to the
 // default browser; every other navigation and window.open is denied.
+// The one mail link the app offers: the founder-key request to support.
+const FOUNDER_MAILTO = 'mailto:support@theprooffoundry.com?subject=Lights%20Out%20founder%20key';
+// The same request with this PC's history line already written in, so the
+// person only has to press Send. Built here: the window cannot add to it.
+function founderRequestUrl(line) {
+  const body = `Please send me a free Lights Out Pro key.\n\nI used Lights Out 11.6.0 or earlier, or I was a beta tester. (Keep the one that fits.)\n\n${line}\n`;
+  return `${FOUNDER_MAILTO}&body=${encodeURIComponent(body)}`;
+}
+function openOutside(url) {
+  if (/^https?:\/\//.test(url) || url === FOUNDER_MAILTO) shell.openExternal(url);
+}
 function guardAppPageNavigation(win, fileName) {
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    openOutside(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
     if (isOwnAppPage(url, fileName)) return;
     event.preventDefault();
-    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    openOutside(url);
   });
 }
 
@@ -715,6 +870,7 @@ function createWindow() {
   });
   mainWindow.webContents.on('render-process-gone', (event, details) => {
     writeStartupLog('Renderer process gone', details);
+    recoverCrashedWindow(details);
   });
   mainWindow.webContents.on('unresponsive', () => {
     writeStartupLog('Renderer unresponsive');
@@ -767,6 +923,7 @@ async function createTray() {
 }
 
 function refreshTrayMenu() {
+  if (typeof syncRunShortcuts === 'function') syncRunShortcuts();
   if (!tray) return;
 
   const active = timerState.running || timerState.paused;
@@ -802,7 +959,7 @@ function refreshTrayMenu() {
       },
       {
         label: snoozeMenuLabel(),
-        click: () => snoozeTimer(300)
+        click: () => snoozeFromOutside()
       },
       {
         label: 'Cancel Timer',
@@ -811,7 +968,7 @@ function refreshTrayMenu() {
     ] : isCompletionInFlight() ? [
       {
         label: 'Cancel pending power action',
-        click: () => { cancelTimer(); showNativeNotification('Lights Out', 'Timer cancelled'); }
+        click: () => showNativeNotification('Lights Out', cancelSentence(cancelTimer()))
       }
     ] : [
       {
@@ -826,8 +983,7 @@ function refreshTrayMenu() {
     {
       label: 'Quit',
       click: () => {
-        app.isQuitting = true;
-        app.quit();
+        requestQuit();
       }
     }
   ]);
@@ -848,11 +1004,30 @@ function trayHouseModeItems() {
 }
 
 // The tray menu and the taskbar thumbnail toolbar show the same snooze cost.
+// The cost of the next snooze, as it will really be charged: nothing in Test
+// Mode, and a friend is named only when one is set to hear about snoozes.
+function nextSnoozeCost() {
+  if (timerState.dryRun) return { allowed: true, cost: 'free', level: 0, consequences: [] };
+  const acc = settingsStore.getSection('accountability') || {};
+  const partner = acc.enabled && acc.notifyOnSnooze !== false ? (acc.partners || []).find(p => p && p.url) : null;
+  return overrideTax.assessSnoozeCost({ friend: partner ? String(partner.name || '').trim() || 'Your friend' : '' });
+}
+
+// Snooze from the tray, the taskbar or a shortcut: nobody is looking at the
+// window, so the answer is a notification, and it says what really happened.
+// A refused snooze leaves the old end time standing.
+function snoozeFromOutside() {
+  const result = snoozeTimer(300);
+  showNativeNotification('Lights Out', result.success
+    ? `Snoozed +${Math.max(1, Math.round((result.addedSeconds || 300) / 60))} minutes`
+    : `Not snoozed. ${result.error || 'No timer is running.'}${timerState.running && !timerState.paused ? ` ${formatAction(timerState.action)} is still in ${formatTime(timerState.remainingSeconds)}.` : ''}`);
+  return result;
+}
 function snoozeMenuLabel() {
-  const cost = overrideTax.assessSnoozeCost();
+  const cost = nextSnoozeCost();
   if (cost.level === 0) return 'Snooze +5 min';
   if (cost.level === 1) return 'Snooze +5 min (logged)';
-  if (cost.level >= 2) return `Snooze +5 min (tightens -${cost.tomorrowDebt + 15}m)`;
+  if (cost.level >= 2) return `Snooze +5 min (tomorrow ${cost.tomorrowAfter} min shorter)`;
   return 'Snooze +5 min';
 }
 
@@ -868,7 +1043,7 @@ function toggleMainWindow() {
   refreshTrayMenu();
 }
 
-function showNativeNotification(title, body) {
+function showNativeNotification(title, body, { sound = true } = {}) {
   if (!Notification.isSupported()) return null;
 
   const notification = new Notification({
@@ -879,7 +1054,7 @@ function showNativeNotification(title, body) {
     timeoutType: 'default'
   });
   notification.show();
-  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+  if (sound && mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
     mainWindow.webContents.send('play-sound', 'playNotify');
   }
   return notification;
@@ -918,7 +1093,7 @@ const taskbarPresence = require('./taskbarPresence').createTaskbarPresence({
   handlers: {
     // The same functions the tray menu calls.
     pauseOrResume: () => (timerState.paused ? resumeTimer() : pauseTimer()),
-    snooze: () => snoozeTimer(300),
+    snooze: () => (typeof snoozeFromOutside === 'function' ? snoozeFromOutside() : snoozeTimer(300)),
     cancel: cancelFromTaskbar
   },
   log: writeStartupLog
@@ -947,8 +1122,8 @@ function applyTaskbarPresence(options) {
 function cancelFromTaskbar() {
   if (!hasCancellableRun()) return;
   const completing = !timerState.running && !timerState.paused;
-  cancelTimer();
-  if (completing) showNativeNotification('Lights Out', 'Timer cancelled');
+  const res = cancelTimer();
+  if (completing) showNativeNotification('Lights Out', cancelSentence(res));
 }
 
 // Tray menu and taskbar both read isCompletionInFlight(), whose inputs
@@ -998,7 +1173,56 @@ function bumpCompanionStateRevision() {
   return companionStateRevision;
 }
 
+// A crashed window used to stay blank while the timer kept counting behind it.
+// Load it again, a few times at most, and say that the timer is fine.
+let windowReloads = [];
+function recoverCrashedWindow(details) {
+  if (app.isQuitting || (details && details.reason === 'clean-exit')) return;
+  const step = runWatch.mayReload(windowReloads, Date.now());
+  const run = timerState.running ? ` Your timer is still ${timerState.paused ? 'paused' : 'running'}.` : '';
+  if (!step.allowed) {
+    showNativeNotification('Lights Out', `The window keeps closing.${run} Use the tray icon to ${run ? 'cancel it or to ' : ''}quit, then open Lights Out again.`);
+    return;
+  }
+  windowReloads = [...step.recent, Date.now()];
+  setTimeout(() => {
+    if (!mainWindow || mainWindow.isDestroyed() || app.isQuitting) return;
+    mainWindow.webContents.reload();
+    if (run) showNativeNotification('Lights Out', `The window had a problem and was opened again.${run}`);
+  }, 800);
+}
+
+// The final warning has to be seen. A window in the tray or behind a full-screen
+// game or film shows nothing, and Windows hides notifications there, so the
+// window comes to the front without taking the keyboard, and goes back to
+// normal once the warning is answered or the run ends.
+let warningRaised = false;
+function raiseWindowForWarning() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  warningRaised = true;
+  try {
+    if (!mainWindow.isVisible() || mainWindow.isMinimized()) mainWindow.showInactive();
+    mainWindow.setAlwaysOnTop(true, 'screen-saver');
+    mainWindow.moveTop();
+    mainWindow.flashFrame(true);
+  } catch (error) { writeStartupLog('Final warning could not be brought to the front', { message: error && error.message }); }
+}
+function lowerWindowAfterWarning() {
+  if (!warningRaised) return;
+  warningRaised = false;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    mainWindow.flashFrame(false);
+    mainWindow.setAlwaysOnTop(Boolean(miniMode || windDownChanges.lockoutApplied), 'floating');
+  } catch { /* the window is closing */ }
+}
+ipcMain.on('warning-closed', event => {
+  if (mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents) lowerWindowAfterWarning();
+});
+
 function emitTimerUpdate(type, data = {}) {
+  if (type === 'warning' && typeof raiseWindowForWarning === 'function') raiseWindowForWarning();
+  else if (['started', 'paused', 'snoozed', 'cancelled', 'dryrun', 'action-status', 'error'].includes(type) && typeof lowerWindowAfterWarning === 'function') lowerWindowAfterWarning();
   if (type !== 'tick') {
     bumpCompanionStateRevision();
     writeTimerLifecycle(`Timer ${type}`);
@@ -1091,7 +1315,40 @@ function persistActiveTimer() {
   });
 }
 
+// What the person should know when Lights Out opens: a run cut off by a crash or
+// restart, or settings that could not be read. The window shows it too
+// (get-app-settings), but a launch with Windows stays in the tray, so it is also
+// a notification there.
+let lostRun = null;
+let startupNotice = null;
+function rememberLostRun() {
+  const saved = settingsStore.getActiveTimer();
+  lostRun = runWatch.lostRunNotice(saved, { nowMs: Date.now(), bootAtMs: Date.now() - os.uptime() * 1000 });
+  if (lostRun) lostRun.action = saved.action;
+}
+function announceStartupProblems() {
+  if (settingsStore.getLoadProblem() === 'damaged') {
+    startupNotice = 'Your settings file was damaged, so Lights Out started fresh, in Test Mode: nothing will power off until you turn Test Mode off. A copy of the old file was kept.';
+  } else if (lostRun && lostRun.kind === 'missed') {
+    startupNotice = `The ${formatAction(lostRun.action)} set for ${new Date(lostRun.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} did not run: Lights Out was closed at that time. Start a new timer when you are ready.`;
+  }
+  const hidden = launchOptions.minimized;
+  const message = startupNotice || (hidden && lostRun && lostRun.kind === 'recoverable'
+    ? `Your ${lostRun.dryRun ? 'Test Mode ' : ''}${formatAction(lostRun.action)} timer was cut off with about ${lostRun.minutes} min left, and it is not running now. Open Lights Out to resume it.`
+    : null);
+  if (!message) return;
+  writeStartupLog('Startup notice', { kind: startupNotice ? (lostRun?.kind || 'settings') : 'recoverable' });
+  const notice = showNativeNotification('Lights Out', message);
+  notice?.on('click', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.show();
+    mainWindow.focus();
+  });
+}
+
 function getRecoverableTimer() {
+  // A window reloaded during a run: the saved run is the one still counting.
+  if (timerState.running || timerState.paused) return null;
   const snapshot = settingsStore.getActiveTimer();
   if (!snapshot || !snapshot.endsAt) return null;
   const remainingMs = new Date(snapshot.endsAt).getTime() - Date.now();
@@ -1386,7 +1643,7 @@ function startTimer(input, legacyAction, routineOccurrenceKey = null) {
         return {
           success: false,
           code: 'RITUAL_DISABLED',
-          error: 'The guided ritual is turned off in Settings › Automations. Turn it on, or pick a mode that starts directly.'
+          error: 'The guided ritual is switched off on this PC. Pick a mode that starts directly.'
         };
       }
       return {
@@ -1431,7 +1688,7 @@ function startQuickTimer({ minutes, action = 'shutdown', origin }) {
       : Boolean((settingsStore.getSection('app') || {}).dryRun);
     showNativeNotification('Lights Out', dryRun
       ? `${minutes} min Test Mode timer started. Nothing will power off.`
-      : `${formatAction(action)} in ${minutes} min. Cancel with Ctrl+Shift+X or the tray.`);
+      : `${formatAction(action)} in ${minutes} min. Cancel ${globalShortcut.isRegistered('Ctrl+Shift+X') ? 'with Ctrl+Shift+X or ' : 'from '}the tray.`);
   }
   return result;
 }
@@ -1454,13 +1711,18 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
 
   // Rehearsals do not consume or create debt belonging to real sessions.
   const rehearsal = typeof options.dryRun === 'boolean' ? options.dryRun : Boolean((settingsStore.getSection('app') || {}).dryRun);
-  if (!rehearsal) overrideTax.resetSession();
+  // A run resumed after a crash is the same run: it keeps its snooze count and
+  // its length.
+  const resuming = options.origin === 'resume';
+  if (!rehearsal && !resuming) overrideTax.resetSession();
 
-  // Override Tax: apply yesterday's debt (timer tightening from past snooze abuse).
-  const debtSeconds = rehearsal ? 0 : overrideTax.consumeDebt() * 60;
-  if (debtSeconds > 0 && options.durationSeconds > debtSeconds + 300) {
-    // Only apply if it leaves at least 5 min — never make the timer useless.
-    options.durationSeconds -= debtSeconds;
+  // Override Tax: shortening earned on an earlier night. Never on the night it
+  // was earned, never on a No PC action timer, and only if it leaves at least
+  // 5 min (it then waits for a longer run). The window says it happened.
+  let shortenedMinutes = 0;
+  if (!rehearsal && !resuming && options.action !== 'none') {
+    shortenedMinutes = overrideTax.consumeDebt({ maxMinutes: Math.floor((options.durationSeconds - 301) / 60) });
+    options.durationSeconds -= shortenedMinutes * 60;
   }
 
   timerState.running = true;
@@ -1497,7 +1759,10 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
   timerState.endsAt = new Date(Date.now() + options.durationSeconds * 1000).toISOString();
   timerState.phase = 'focus';
 
-  emitTimerUpdate('started');
+  emitTimerUpdate('started', shortenedMinutes > 0 ? { shortenedMinutes } : {});
+  if (shortenedMinutes > 0 && !(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible())) {
+    showNativeNotification('Lights Out', `Tonight's timer is ${shortenedMinutes} min shorter because of extra snoozes on an earlier night.`);
+  }
   // Create a run receipt for this timer session -- unless this is
   // resume-recoverable-timer resuming a run whose receipt is still
   // 'running' from before a restart, in which case reuse it rather than
@@ -1535,8 +1800,31 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
   persistActiveTimer();
   setTaskbarProgress(100, 'normal');
 
+  // Countdown steps (countdownSteps.js): light changes at set minutes left.
+  try { countdownSteps.start({ totalSeconds: timerState.totalSeconds, dryRun: timerState.dryRun }); } catch { /* steps are optional */ }
+  let lastTickAt = Date.now();
+  let pausedAt = 0;
+  let pauseReminderAt = 0;
   timerInterval = setInterval(() => {
+    const tickAt = Date.now();
+    const clockShift = typeof runWatch === 'undefined' ? 0 : runWatch.clockBackShift(lastTickAt, tickAt);
+    lastTickAt = tickAt;
+    if (timerState.running && timerState.paused && typeof runWatch !== 'undefined') {
+      if (!pausedAt) pausedAt = tickAt;
+      if (runWatch.pausedReminderDue(pausedAt, pauseReminderAt, tickAt)) {
+        pauseReminderAt = tickAt;
+        showNativeNotification('Lights Out', timerState.dryRun
+          ? 'Your Test Mode timer is still paused.'
+          : `Your timer is still paused, so this PC stays on. Resume it when you want ${formatAction(timerState.action)} to run.`);
+      }
+    } else { pausedAt = 0; pauseReminderAt = 0; }
     if (!timerState.running || timerState.paused) return;
+    // The PC clock was set back: the run keeps its real length.
+    if (clockShift < 0) {
+      timerState.endsAt = new Date(new Date(timerState.endsAt).getTime() + clockShift).toISOString();
+      writeStartupLog('PC clock went back during a run; the end time moved with it', { shiftMs: clockShift });
+      persistActiveTimer();
+    }
 
     const previousRemaining = timerState.remainingSeconds;
     timerState.remainingSeconds = Math.max(0, Math.round((new Date(timerState.endsAt).getTime() - Date.now()) / 1000));
@@ -1555,7 +1843,7 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
     timerState.phase = computePhase(timerState.remainingSeconds, timerState.totalSeconds, timerState.gracePeriod);
     if (timerState.phase !== prevPhase) {
       emitTimerUpdate('phase', { phase: timerState.phase, from: prevPhase, percent });
-      if (timerState.phase === 'dim') applyDimPhase(timerState.remainingSeconds, timerState.totalSeconds);
+      if (typeof runWatch === 'undefined' ? timerState.phase === 'dim' : runWatch.windDownStartsNow(prevPhase, timerState.phase, timerState.remainingSeconds)) applyDimPhase(timerState.remainingSeconds, timerState.totalSeconds);
       updateTrayText();
     }
 
@@ -1569,7 +1857,7 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
       mainWindow.setOpacity(opacity);
     }
     // Volume fade: one step at most every 30 s (volumeFade.js throttles).
-    if (timerState.phase === 'dim' && !timerState.dryRun && typeof runVolumeFade !== 'undefined' && runVolumeFade.active()) {
+    if (timerState.phase !== 'focus' && !timerState.dryRun && typeof runVolumeFade !== 'undefined' && runVolumeFade.active()) {
       runVolumeFade.step(timerState.remainingSeconds).catch(() => {});
     }
 
@@ -1581,6 +1869,7 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
       smartLights.updateSmartLightTick(timerState.remainingSeconds);
     }
 
+    if (countdownSteps.active()) countdownSteps.tick(timerState.remainingSeconds).catch(() => {});
     emitTimerUpdate('tick', { percent, phase: timerState.phase });
     updateWidget();
     // Red taskbar only for a REAL action; a Test Mode run never turns it red.
@@ -1594,7 +1883,7 @@ function beginValidatedCountdown(options, identity, nmIdentity) {
     if (timerState.action !== 'none' && timerState.gracePeriod > 0 && previousRemaining > graceSeconds && timerState.remainingSeconds <= graceSeconds && timerState.remainingSeconds > 0) {
       const warningMessage = timerState.dryRun
         ? `Test Mode: ${formatAction(timerState.action)} would run in ${timerState.gracePeriod} min. Nothing will power off.`
-        : `${formatAction(timerState.action)} in ${timerState.gracePeriod} minutes`;
+        : `${formatAction(timerState.action)} in ${timerState.gracePeriod} minute${timerState.gracePeriod === 1 ? '' : 's'}`;
       emitTimerUpdate('warning', {
         message: warningMessage
       });
@@ -1713,7 +2002,7 @@ function snoozeTimer(seconds = 300, reason) {
     sendAccountability('TIMER_SNOOZED', { addedSeconds: addSeconds });
   }
 
-  return { success: true, state: { ...timerState }, tax: taxResult };
+  return { success: true, state: { ...timerState }, tax: taxResult, addedSeconds: addSeconds };
 }
 
 // A countdown whose deadline passed while the PC was asleep (or the app was not
@@ -1729,8 +2018,8 @@ function isCompletionStale(endsAt) {
 }
 
 function missedRunMessage(action) {
-  if (action === 'none') return 'Lights Out: the timer\u2019s end passed while this PC was asleep. Nothing was run; start a new timer when you are ready.';
-  return `Lights Out: the ${formatAction(action)} time passed while this PC was asleep. Nothing was run; start a new timer when you are ready.`;
+  if (action === 'none') return 'Lights Out: the timer\u2019s end passed while this PC was asleep or its clock was changed. Nothing was run; start a new timer when you are ready.';
+  return `Lights Out: the ${formatAction(action)} time passed while this PC was asleep or its clock was changed. Nothing was run; start a new timer when you are ready.`;
 }
 
 // The countdown itself reached its deadline late: end it like a cancel
@@ -1751,10 +2040,23 @@ function finishMissedRun() {
   showNativeNotification('Lights Out', message);
 }
 
+// True from the moment Windows is asked to sleep, shut down and so on until
+// that request has been observed: a Cancel in here cannot call it back.
+let powerRequested = false;
+
+// What Cancel really did, for the surfaces that say it out loud.
+function cancelSentence(res) {
+  if (res && res.tooLate) return 'Cancel came too late: Windows had already been asked. Proof shows what happened.';
+  return res && res.stopped === false ? 'Nothing to cancel: no timer is running.' : 'Timer cancelled';
+}
+
 function cancelTimer({ result = 'cancelled', restoreReason = 'cancel', notes = null, accountabilityEvent = 'TIMER_CANCELLED', message = null } = {}) {
   // Read before anything resets: a cancel with no run (a phone or Esc press
   // after the run ended) still tidies up, but tells no partner it cancelled.
   const hadRun = hasCancellableRun();
+  const tooLate = typeof powerRequested !== 'undefined' && powerRequested === true;
+  // The receipt keeps how much was left; the reset below would say none.
+  const remainingAtCancel = timerState.remainingSeconds;
   completionGuardController?.abort();
   clearTimerInterval();
   timerState.running = false;
@@ -1765,15 +2067,15 @@ function cancelTimer({ result = 'cancelled', restoreReason = 'cancel', notes = n
   setTaskbarProgress(0, 'none');
   if (!timerState.dryRun && smartLights.getConfig().enabled && smartLights.getConfig().provider === 'wiz') {
     smartLights.restoreWizOriginalState().then(res => {
-      if (!res.success) console.warn('Some WiZ lights could not be restored after cancel.');
-    }).catch(() => console.warn('WiZ restore after cancel failed.'));
+      if (!res.success) reportLightsNotRestored(res.code);
+    }).catch(() => reportLightsNotRestored('FAILED'));
   }
   // Cancellation restores the Hue state captured at dim start (desktop or
   // phone cancel alike — they converge here). Failure is surfaced, not fatal.
   if (!timerState.dryRun && smartLights.getConfig().enabled && smartLights.getConfig().provider === 'hue') {
     smartLights.restoreHueOriginalState().then(res => {
-      if (!res.success) console.warn(`Smart light restore after cancel: ${res.message}`);
-    }).catch(err => console.warn('Smart light restore after cancel failed:', err.message));
+      if (!res.success) reportLightsNotRestored(res.code);
+    }).catch(() => reportLightsNotRestored('FAILED'));
   }
   smartLights.resetSmartLightState();
   persistActiveTimer();
@@ -1783,7 +2085,7 @@ function cancelTimer({ result = 'cancelled', restoreReason = 'cancel', notes = n
   if (activeReceiptId) {
     runReceipts.updateRunReceipt(activeReceiptId, {
       endedAt: new Date().toISOString(),
-      remainingSeconds: timerState.remainingSeconds,
+      remainingSeconds: remainingAtCancel,
       result,
       ...(notes ? { notes } : {})
     });
@@ -1792,7 +2094,7 @@ function cancelTimer({ result = 'cancelled', restoreReason = 'cancel', notes = n
   // 'cancelled' was emitted while the receipt was still open.
   refreshShellSurfaces();
   if (accountabilityEvent && hadRun) sendAccountability(accountabilityEvent);
-  return { success: true };
+  return { success: true, stopped: hadRun && !tooLate, tooLate };
 }
 
 async function completeTimer() {
@@ -2091,6 +2393,14 @@ function recordLightsOffShortfall(receiptId, res, pass = { attempts: 1 }) {
 
 // Restore the lights a run dimmed, from its snapshot (cancel semantics: a
 // light switched off by hand is left off), then forget the run's light state.
+// "Stopped" only means the countdown stopped. Lights that did not confirm they
+// are back are said separately, on the PC and in its Proof.
+function reportLightsNotRestored(code) {
+  writeStartupLog('Smart lights restore incomplete', { reason: 'cancel', code: code || 'UNKNOWN' });
+  recordProofEvent({ kind: 'lights.restore', source: 'cancel', confirmed: false, code: code || 'UNKNOWN' });
+  showNativeNotification('Lights Out', 'The timer is stopped, but some lights did not confirm they are back as they were. Check the Lights page.');
+}
+
 function restoreRunLights(reason) {
   const c = smartLights.getConfig();
   const restore = c.provider === 'wiz' ? smartLights.restoreWizOriginalState()
@@ -2156,6 +2466,30 @@ function userWindowOpacity() {
   return Number.isFinite(v) ? Math.max(0.5, Math.min(1, v)) : 1;
 }
 
+// Windows Night Light (blue-light filter), when the setting is on. Never in Test
+// Mode; restoreAfterTimer puts the person's own value back.
+function applyNightLight({ dryRun = timerState.dryRun } = {}) {
+  if (dryRun || (settingsStore.getSection('app') || {}).nightLightOnDim !== true || windDownChanges.nightLightAttempt) return;
+  // Enable Windows Night Light (blue-light filter) during dim phase using a
+  // single-quoted PowerShell path (so $windows is never expanded) and capture
+  // any pre-existing Data bytes so restoreAfterTimer puts them back rather than
+  // deleting the user's prior value.
+  const nightLightRegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default$windows.data.bluelightreduction\\windows.data.bluelightreduction.bluelightreductionstate';
+  windDownChanges.nightLightAttempt = executePowerShell(
+    `$p = '${nightLightRegPath}'; if (-not (Test-Path -LiteralPath $p)) { throw 'NIGHT_LIGHT_UNAVAILABLE' }; $prev = (Get-ItemProperty -LiteralPath $p -Name 'Data' -ErrorAction SilentlyContinue).Data; Set-ItemProperty -LiteralPath $p -Name 'Data' -Value ([byte[]](2,0,0,0)) -ErrorAction Stop; if ($null -ne $prev -and $prev.Length -gt 0) { 'PREV:' + [Convert]::ToBase64String([byte[]]$prev) } else { 'NONE' }`
+  ).then(out => {
+    const trimmed = String(out || '').trim();
+    if (trimmed === 'UNAVAILABLE') return { applied: false };
+    if (trimmed.startsWith('PREV:')) {
+      const b64 = trimmed.slice(5).trim();
+      if (/^[A-Za-z0-9+/=]+$/.test(b64)) {
+        return { applied: true, hadPrior: true, priorBase64: b64 };
+      }
+    }
+    return { applied: true, hadPrior: false, priorBase64: null };
+  }).catch(() => ({ applied: false }));
+}
+
 // Applies the dim-phase visual wind-down.
 // Enables Windows Night Light (blue-light filter) via registry if the
 // customization setting is on, and tells the renderer to warm the UI.
@@ -2165,26 +2499,7 @@ function applyDimPhase(remainingSeconds, totalSeconds, { dryRun = typeof timerSt
     return;
   }
   const appSettings = settingsStore.getSection('app') || {};
-  if (appSettings.nightLightOnDim === true && !windDownChanges.nightLightAttempt) {
-    // Enable Windows Night Light (blue-light filter) during dim phase using a
-    // single-quoted PowerShell path (so $windows is never expanded) and capture
-    // any pre-existing Data bytes so restoreAfterTimer puts them back rather than
-    // deleting the user's prior value.
-    const nightLightRegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\default$windows.data.bluelightreduction\\windows.data.bluelightreduction.bluelightreductionstate';
-    windDownChanges.nightLightAttempt = executePowerShell(
-      `$p = '${nightLightRegPath}'; if (-not (Test-Path -LiteralPath $p)) { throw 'NIGHT_LIGHT_UNAVAILABLE' }; $prev = (Get-ItemProperty -LiteralPath $p -Name 'Data' -ErrorAction SilentlyContinue).Data; Set-ItemProperty -LiteralPath $p -Name 'Data' -Value ([byte[]](2,0,0,0)) -ErrorAction Stop; if ($null -ne $prev -and $prev.Length -gt 0) { 'PREV:' + [Convert]::ToBase64String([byte[]]$prev) } else { 'NONE' }`
-    ).then(out => {
-      const trimmed = String(out || '').trim();
-      if (trimmed === 'UNAVAILABLE') return { applied: false };
-      if (trimmed.startsWith('PREV:')) {
-        const b64 = trimmed.slice(5).trim();
-        if (/^[A-Za-z0-9+/=]+$/.test(b64)) {
-          return { applied: true, hadPrior: true, priorBase64: b64 };
-        }
-      }
-      return { applied: true, hadPrior: false, priorBase64: null };
-    }).catch(() => ({ applied: false }));
-  }
+  applyNightLight({ dryRun });
   // Focus mode: close distracting apps during dim phase.
   applyFocusMode(true);
   // Media auto-pause: pause detected media players during dim phase.
@@ -2221,10 +2536,11 @@ function applyDimPhase(remainingSeconds, totalSeconds, { dryRun = typeof timerSt
   if (cbConfig && cbConfig.enabled && cbConfig.blockOnDim !== false) {
     const sites = (cbConfig.useDefault !== false) ? contentBlocker.DEFAULT_BLOCKLIST : (cbConfig.blocklist || []);
     contentBlocker.blockSites(sites).then(result => {
-      if (result.success && mainWindow && !mainWindow.isDestroyed()) {
+      if (!result.success) websitesNotChanged('block');
+      else if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('content-blocked', { sites: result.sites, blocked: true });
       }
-    }).catch(() => {});
+    }).catch(() => websitesNotChanged('block'));
   }
   // Progressive screen lockout: make window always-on-top and hide menu during dim.
   if (appSettings.lockoutOnDim === true && mainWindow && !mainWindow.isDestroyed()) {
@@ -2314,7 +2630,7 @@ function restoreAfterTimer({ reason = 'cancel' } = {}) {
   windDownChanges.modeContentBlock = false;
   if (!(typeof timerState !== 'undefined' && timerState.dryRun) && ((cbConfig && cbConfig.enabled && cbConfig.unblockOnComplete !== false) || modeBlocked)) {
     if (!contentBlocker.isAnyScheduleActive((cbConfig && cbConfig.schedules) || [], new Date())) {
-      contentBlocker.unblockSites().catch(() => {});
+      contentBlocker.unblockSites().then(result => { if (!result.success) websitesNotChanged('unblock'); }).catch(() => {});
     }
   }
   // Undo progressive lockout: restore normal window behavior. The window is
@@ -2474,24 +2790,37 @@ function isBedtimeEvent(event) {
 // own dim-phase blocking, so this can (for example) keep social media
 // blocked all night whether or not a Lights Out timer happens to be
 // running. Only calls block/unblock on an actual on/off transition.
-function checkContentBlockerSchedules() {
-  const cbConfig = settingsStore.getSection('contentBlocker');
-  if (!cbConfig || !cbConfig.enabled) {
-    contentBlockerScheduleActive = false;
-    return;
-  }
+// Windows lets only an administrator change the hosts file, so a block or an
+// unblock can be refused. Said once per hour and kind, never silently.
+const websiteFailureSaidAt = { block: 0, unblock: 0 };
+function websitesNotChanged(kind) {
+  if (Date.now() - websiteFailureSaidAt[kind] < 3600000) return;
+  websiteFailureSaidAt[kind] = Date.now();
+  const message = kind === 'block'
+    ? 'Websites were not blocked. Windows allows it only while Lights Out runs as administrator.'
+    : 'Websites are still blocked. Windows lets Lights Out unblock them only while it runs as administrator.';
+  writeStartupLog('Website change refused', { kind });
+  showNativeNotification('Lights Out', message);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('content-blocked', { failed: kind, message });
+}
 
-  const scheduleWantsBlock = contentBlocker.isAnyScheduleActive(cbConfig.schedules, new Date());
+function checkContentBlockerSchedules() {
+  const cbConfig = settingsStore.getSection('contentBlocker') || {};
+  const scheduleWantsBlock = Boolean(cbConfig.enabled) && contentBlocker.isAnyScheduleActive(cbConfig.schedules, new Date());
   if (scheduleWantsBlock === contentBlockerScheduleActive) return;
+  const firstCheck = contentBlockerScheduleActive === null;
   contentBlockerScheduleActive = scheduleWantsBlock;
+  // Nothing to undo at launch unless a crash, a restart or a quit left a block.
+  if (firstCheck && !scheduleWantsBlock && (QA_POWER_LOCK || INSTALLER_QA_MODE || !contentBlocker.isBlocked())) return;
 
   if (scheduleWantsBlock) {
     const sites = (cbConfig.useDefault !== false) ? contentBlocker.DEFAULT_BLOCKLIST : (cbConfig.blocklist || []);
     contentBlocker.blockSites(sites).then(result => {
-      if (result.success && mainWindow && !mainWindow.isDestroyed()) {
+      if (!result.success) websitesNotChanged('block');
+      else if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('content-blocked', { sites: result.sites, blocked: true, source: 'schedule' });
       }
-    }).catch(() => {});
+    }).catch(() => websitesNotChanged('block'));
   } else {
     // Schedule window just ended -- don't unblock if the shutdown timer's
     // own dim-phase blocking still wants it blocked right now.
@@ -2499,8 +2828,9 @@ function checkContentBlockerSchedules() {
       (timerState.phase === 'dim' || timerState.phase === 'lastlight') &&
       cbConfig.blockOnDim !== false;
     if (!timerAlsoWantsBlock) {
-      contentBlocker.unblockSites().then(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
+      contentBlocker.unblockSites().then(result => {
+        if (!result.success) websitesNotChanged('unblock');
+        else if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send('content-blocked', { blocked: false, source: 'schedule' });
         }
       }).catch(() => {});
@@ -2676,6 +3006,7 @@ const lightRuleRunner = lightRules.createRunner({
   getScenes: () => savedLightScenes(),
   realLightsAllowed: () => !(QA_POWER_LOCK || INSTALLER_QA_MODE),
   runHoldsLights: () => smartLights.isRunHoldingLights(),
+  sunAllowed: () => proOn(),
   onOutcome: () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('light-rule-outcome');
   },
@@ -2712,11 +3043,13 @@ wifiTimerEngine = wifiTimers.createEngine({
   getWifiGuard: () => settingsStore.getSection('wifiGuard') || {},
   ledger: routineLedger,
   journal: wifiTimerJournal,
-  block: config => wifiGuard.blockInternet(config),
-  unblock: config => wifiGuard.unblockInternet(config),
+  block: config => guardBlock(config),
+  unblock: config => guardUnblock(config),
   // QA, proof and installer launches reach only a loopback webhook.
   networkAllowed: config => !(QA_POWER_LOCK || INSTALLER_QA_MODE) || wifiTimers.isLoopbackWebhook(config),
   runHeldMacs: () => new Set(wifiLifecycle.heldConfigs().filter(c => c.provider !== 'adapter').flatMap(c => c.deviceMacs || [])),
+  startsAllowed: () => proOn(),
+  onBlocked: () => proUse('wifiBlocks'),
   onChange: event => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-timer-outcome');
     if (event && event.type === 'restore-failed' && !wifiTimerRestoreNotified) {
@@ -2981,13 +3314,13 @@ function handleCompanionMessage(msg, client, v3Context = null) {
           resolveV3Rejected(REASON.NO_ACTIVE_TIMER);
           break;
         }
-        const seconds = msg.seconds || 300;
-        if (snoozeTimer(seconds).success) {
-          notifyRemoteAction(`Timer snoozed from your phone (+${Math.round(seconds / 60)} min)`);
+        const snoozed = snoozeTimer(msg.seconds || 300);
+        if (snoozed.success) {
+          notifyRemoteAction(`Timer snoozed from your phone (+${Math.max(1, Math.round(snoozed.addedSeconds / 60))} min)`);
           cueRemoteLight('snooze', 'phone', timerState.dryRun);
           resolveV3Completed();
         } else {
-          resolveV3Rejected(REASON.NO_ACTIVE_TIMER);
+          resolveV3Rejected(snoozed.code === 'SNOOZE_CAP' || snoozed.code === 'SNOOZE_LIMIT' ? REASON.SNOOZE_REFUSED : REASON.NO_ACTIVE_TIMER);
         }
         break;
       }
@@ -2995,8 +3328,11 @@ function handleCompanionMessage(msg, client, v3Context = null) {
         const wasActive = hasCancellableRun();
         // Read before the cancel resets the run.
         const cancelledDryRun = timerState.dryRun;
-        cancelTimer();
-        if (wasActive) {
+        const stopped = cancelTimer();
+        if (stopped && stopped.tooLate) {
+          notifyRemoteAction(cancelSentence(stopped));
+          resolveV3Rejected(REASON.NO_ACTIVE_TIMER);
+        } else if (wasActive) {
           notifyRemoteAction('Timer cancelled from your phone');
           // Queued behind the cancel's own light restore, so it plays on the
           // restored room.
@@ -3088,7 +3424,7 @@ function broadcastCompanionState() {
     overrideTax: {
       sessionSnoozeCount: taxStats.sessionSnoozeCount,
       tomorrowDebt: taxStats.tomorrowDebt,
-      nextSnoozeCost: overrideTax.assessSnoozeCost()
+      nextSnoozeCost: nextSnoozeCost()
     },
     stats: {
       sleepScore: streaks.getSleepScore(),
@@ -3308,6 +3644,9 @@ async function enrichCompanionFailure(status) {
   broadcastRemoteControlState();
 }
 
+// Off until two PCs can pair with each other (family.js answers every command
+// with PAIRING_REQUIRED).
+const PC_TO_PC_PAIRING = false;
 async function startRemoteControl() {
   // Always rebuild from a clean state so token changes take effect.
   await stopRemoteControl();
@@ -3343,7 +3682,10 @@ async function startRemoteControl() {
     // Bind only the selected LAN interface + nothing else: the advertised URL,
     // the listener, and the firewall-scoped Private-network surface all agree.
     const result = await companion.start({ token: rc.token, host: lanIp, port, probeHost: lanIp });
-    if (result.ready) {
+    // Only the phone page listens. PC-to-PC control (family.js) waits for real
+    // pairing: until then its two ports and name broadcast would be open for
+    // nothing.
+    if (PC_TO_PC_PAIRING && result.ready) {
       family.start({ enabled: true, familyKey: remoteControl.deriveFamilyKey(rc.token), peerName: os.hostname(), bindHost: lanIp }, familyCommandHandler);
     }
     if (!firewall.configured && result.ready) {
@@ -3545,9 +3887,14 @@ async function executePowerAction(options = {}) {
   const powerController = action === 'sleep' || action === 'hibernate' ? new globalThis.AbortController() : null;
   if (powerController) completionGuardController = powerController;
   if (activeReceiptId === receiptId) activeReceiptId = null;
-  try { return await dispatchPowerAction({ action, forceShutdown, signal: options.signal || powerController?.signal,
+  let asleep = false;
+  try {
+    // typeof: the power-path tests run this function alone in a sandbox.
+    if (typeof holdStayAsleepBeforeSuspend === 'function') await holdStayAsleepBeforeSuspend(action);
+    const outcome = await dispatchPowerAction({ action, forceShutdown, signal: options.signal || powerController?.signal,
     onDiagnostic: detail => writeStartupLog('Power proof unavailable', detail),
     onEvidence: event => {
+      if (event.state === 'action_requested') powerRequested = true;
       const receipt = receiptId ? runReceipts.recordActionEvent(receiptId, event) : null;
       writeStartupLog('Power command evidence', { receiptId, ...event, proofSaved: receipt?.persistence?.saved === true });
       const messages = {
@@ -3571,7 +3918,13 @@ async function executePowerAction(options = {}) {
         showNativeNotification('Lights Out', messages[event.state]);
       }
     }
-  }); } finally {
+  });
+    asleep = outcome?.success === true;
+    return outcome;
+  } finally {
+    powerRequested = false;
+    // A sleep that was cancelled, blocked or failed leaves nothing held.
+    if (powerController && !asleep && typeof releaseStayAsleep === 'function') releaseStayAsleep('no-suspend');
     if (powerController && completionGuardController === powerController) completionGuardController = null;
     refreshShellSurfaces();
   }
@@ -3646,6 +3999,7 @@ const afterMediaWatcher = afterMedia.createWatcher({
 });
 ipcMain.handle('arm-after-media', async (event, request = {}) => {
   if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED', message: 'Use the main Lights Out window.' };
+  if (!proOn()) return proRefusal('afterMedia');
   if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it first.' };
   const r = request && typeof request === 'object' ? request : {};
   const options = {
@@ -3715,8 +4069,10 @@ ipcMain.handle('get-app-settings', async () => ({
   customization: settingsStore.getSection('customization'),
   lastLight: settingsStore.getSection('lastLight'),
   calendar: settingsStore.getSection('calendar'),
-  recoverableTimer: getRecoverableTimer()
+  recoverableTimer: getRecoverableTimer(),
+  startupNotice
 }));
+ipcMain.on('startup-notice-seen', () => { startupNotice = null; });
 ipcMain.handle('save-app-settings', async (event, settings = {}) => {
   if (typeof settings.runAtLogin === 'boolean') setRunAtLogin(settings.runAtLogin);
   if (settings.app) {
@@ -3724,6 +4080,7 @@ ipcMain.handle('save-app-settings', async (event, settings = {}) => {
     // says so, instead of silently reverting at the next launch.
     settingsStore.updateSection('app', settings.app, { requireSave: true });
     if (Object.prototype.hasOwnProperty.call(settings.app, 'autoUpdateCheck')) applyAutoUpdateCheck();
+    if (Object.prototype.hasOwnProperty.call(settings.app, 'globalWindowShortcuts')) applyGlobalShortcuts();
     // A Test Mode toggle reaches the tray and the desktop widget immediately.
     updateTrayText();
     refreshTrayMenu();
@@ -3872,6 +4229,8 @@ function firstLightHostIsolated() {
 ipcMain.handle('schedule-wake-alarm', async (event, alarmTime) => {
   if (firstLightHostIsolated()) return { ...FIRST_LIGHT_QA_REFUSAL };
   const appExePath = process.execPath;
+  // An alarm set while wake timers are still held would never fire.
+  releaseStayAsleep('alarm-set');
   return alarm.scheduleWakeAlarm(alarmTime, appExePath, app.getPath('userData'));
 });
 ipcMain.handle('remove-wake-alarm', async () => {
@@ -3882,11 +4241,16 @@ ipcMain.handle('get-wake-alarm-status', async () => {
   return alarm.getWakeAlarmStatus();
 });
 
-// Auto-update checker. Settings › About & updates can turn the automatic
+// Auto-update checker. Settings › App & Pro can turn the automatic
 // check (launch + every 4 hours) off; Check for updates still works then.
+let withdrawnNoticeShown = false;
 function onUpdateFound(result) {
-  if (!result.available) return;
-  showNativeNotification('Lights Out Update', `v${result.latestVersion} available. Click to download.`);
+  if (result.currentWithdrawn && !withdrawnNoticeShown) {
+    withdrawnNoticeShown = true;
+    showNativeNotification('Lights Out', `This version (v${result.currentVersion}) was withdrawn. Open About to see what to do.`);
+  }
+  if (!result.available && !result.currentWithdrawn) return;
+  if (result.available) showNativeNotification('Lights Out Update', `v${result.latestVersion} available. Click to download.`);
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('update-available', result);
   }
@@ -3949,6 +4313,16 @@ ipcMain.handle('copy-diagnostics', async () => {
   } catch (error) {
     return { success: false, code: 'DIAGNOSTICS_FAILED', message: error?.message || String(error) };
   }
+});
+
+// Every Copy button. The pages are denied all web permissions, and that
+// includes navigator.clipboard, so a copy goes through here. Write only: no
+// page can read the clipboard. It rejects, so a button never says Copied
+// when nothing was.
+ipcMain.handle('copy-text', async (event, text) => {
+  if (!fromPrimaryWindow(event) || typeof text !== 'string' || !text || text.length > 2000000) throw new Error('Nothing was copied.');
+  clipboard.writeText(text);
+  return { success: true };
 });
 
 // Opens the fixed bug-report form on GitHub; no data rides in the URL.
@@ -4452,7 +4826,7 @@ ipcMain.handle('wifi-guard-unblock', async () => {
     return { ...run, success: run.success && timers.success };
   }
   if (!timers.success) return { success: false, error: 'A Wi-Fi timer could not give Wi-Fi back. Lights Out tries again every minute.' };
-  return wifiGuard.unblockInternet(config);
+  return guardUnblock(config);
 });
 // Check router: signs in to the router and reads its settings, changes
 // nothing. A QA launch never sends the router password anywhere.
@@ -4603,7 +4977,7 @@ ipcMain.handle('export-receipts', async () => {
 ipcMain.handle('clear-receipts', async () => {
   return runReceipts.clearReceipts();
 });
-// Settings › Your data › Erase history (historyEraser.js). Refused while a
+// Settings › App & Pro › Erase history (historyEraser.js). Refused while a
 // timer is running or paused.
 ipcMain.handle('erase-history', async (event, options = {}) => {
   return historyEraser.eraseHistory({
@@ -4617,10 +4991,26 @@ ipcMain.handle('get-receipt-stats', async () => {
 });
 // Nightly proof IPC. Read-only apart from sealing finished nights and saving
 // an export the user chose a path for. The private key never crosses IPC.
+// What Windows says about each listed night, from the same rule as the
+// 30-night grid, so the list and the grid cannot disagree. Display only: the
+// sealed record is not touched.
+function withNightOutcomes(listed) {
+  let states = {};
+  try {
+    states = sleepGrid.statesByNight(runReceipts.getAllReceiptsForExport(), at => proofTimelineModule.nightKeyFor(at.getTime()));
+  } catch { /* the list then says what ran, and claims nothing about Windows */ }
+  return { ...listed, nights: (listed.nights || []).map(night => ({ ...night, outcome: states[night.night] || 'none' })) };
+}
 ipcMain.handle('proof-timeline-list', async (e, limit) => {
   if (!proofTimeline) return { available: false };
   sealProofTimeline();
-  return { available: true, ...proofTimeline.list(limit) };
+  // Every night is still sealed and kept; without Pro the list shows the
+  // last 7 (proofLimited says so). Buying Pro shows the whole history.
+  if (!proOn()) {
+    const n = Math.min(Number.isInteger(limit) && limit > 0 ? limit : 14, proAccessModule.FREE_PROOF_NIGHTS);
+    return { available: true, ...withNightOutcomes(proofTimeline.list(n)), proofLimited: proAccessModule.FREE_PROOF_NIGHTS };
+  }
+  return { available: true, ...withNightOutcomes(proofTimeline.list(limit)) };
 });
 ipcMain.handle('proof-timeline-verify', async () => {
   if (!proofTimeline) return { ok: false, reason: 'NOT_READY', nights: [] };
@@ -4628,6 +5018,10 @@ ipcMain.handle('proof-timeline-verify', async () => {
 });
 ipcMain.handle('proof-timeline-export', async () => {
   if (!proofTimeline) return { success: false, code: 'NOT_READY' };
+  if (!proOn()) return proRefusal('proofHistory');
+  // Pro trial: the export is previewed in the app (proof-timeline-export-
+  // preview); saving the signed file needs a key.
+  try { if (proAccess().previewOnly('proofExport')) return proAccess().keyRequired('proofExport'); } catch { return proRefusal('proofHistory'); }
   const bundle = proofTimeline.exportBundle();
   if (!bundle.receipts.length) return { success: false, code: 'EMPTY' };
   const result = await dialog.showSaveDialog(mainWindow, { title: 'Export nightly proof',
@@ -4636,9 +5030,177 @@ ipcMain.handle('proof-timeline-export', async () => {
   if (result.canceled || !result.filePath) return { success: false, code: 'CANCELLED' };
   try {
     fs.writeFileSync(result.filePath, JSON.stringify(bundle, null, 2), 'utf8');
+    proUse('proofExports');
     return { success: true, count: bundle.receipts.length, fingerprint: bundle.fingerprint };
   } catch { return { success: false, code: 'WRITE_FAILED' }; }
 });
+// The 30-night grid (sleepGrid.js): free for everyone, because it only shows
+// the person's own receipts (PRICING.md rule 4). Export and history older
+// than that stay Pro. True states only; never "missed".
+ipcMain.handle('proof-grid', async () => {
+  try {
+    const grid = sleepGrid.buildGrid(runReceipts.getAllReceiptsForExport(), { today: streaks.nightKey(new Date()), nightKey: streaks.nightKey, shiftKey: streaks.shiftKey });
+    return { success: true, ...grid, labels: sleepGrid.LABELS };
+  } catch { return { success: false, code: 'UNREADABLE', message: 'The night grid could not be read.' }; }
+});
+// What an export would hold, without writing anything: the trial's preview.
+ipcMain.handle('proof-timeline-export-preview', async () => {
+  if (!proofTimeline) return { success: false, code: 'NOT_READY' };
+  if (!proOn()) return proRefusal('proofHistory');
+  const bundle = proofTimeline.exportBundle();
+  const nights = bundle.receipts.map(r => r.body && r.body.night).filter(Boolean);
+  return { success: true, count: bundle.receipts.length, first: nights[0] || null, last: nights[nights.length - 1] || null,
+    fingerprint: bundle.fingerprint, previewOnly: (() => { try { return proAccess().previewOnly('proofExport'); } catch { return true; } })() };
+});
+// Lights Out Pro IPC (proAccess.js): status, the free trial, a pasted key,
+// and the once-only end-of-trial recap. All local; nothing goes online.
+function proStatusForUi() {
+  try { return { success: true, ...proAccess().status() }; }
+  catch { return { success: false, code: 'NOT_READY', edition: 'free', pro: false }; }
+}
+function notifyProChanged() {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('pro-status-changed', proStatusForUi());
+}
+ipcMain.handle('pro-status', async () => proStatusForUi());
+
+// Night guards IPC (Pro).
+function latestSleepRun() {
+  let list = [];
+  try { list = runReceipts.listReceipts(50) || []; } catch { list = []; }
+  const real = list.filter(r => r && !r.dryRun && (r.action === 'sleep' || r.action === 'hibernate'))
+    .map(r => ({ id: r.id, action: r.action, requestedAt: windowsOutcomeTime(r) }))
+    .filter(r => r.requestedAt);
+  real.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt));
+  return real[0] || null;
+}
+function windowsOutcomeTime(r) {
+  try { const t = require('./windowsOutcome').requestTime(r); return t ? new Date(t).toISOString() : null; } catch { return null; }
+}
+// Free: the time it woke and nothing about the cause, which stays in main.
+function freeWakeView() {
+  const run = latestSleepRun();
+  return wakeReport.freeWakeView(run ? lastNightWake(run).wake : null);
+}
+function lastNightWake(run = latestSleepRun()) {
+  const since = run ? new Date(run.requestedAt).getTime() - 10 * 60 * 1000 : Date.now() - 2 * 86400000;
+  const wakes = wakeReporter.wakesSince(since);
+  return { run, wakes, wake: run && wakes ? wakeReport.wakeForRun(run, wakes) : null };
+}
+ipcMain.handle('night-wake-report', async () => {
+  if (!proOn()) return { ...proQuietRefusal('wakeReport'), passive: true, free: freeWakeView() };
+  const { run, wakes, wake } = lastNightWake();
+  const tonight = wakeReporter.tonight();
+  return { success: true, available: wakes !== null, run, wake, sentence: run && wakes === null ? 'What woke this PC: Unknown. Lights Out could not read the Windows sleep log.' : wakeReport.wakeSentence(wake), timers: tonight.timers, armedDevices: tonight.armedDevices, held: stayAsleep().status() };
+});
+// A one-line, human-checkable summary of how long this PC has used Lights Out,
+// for a founder-key request. Read-only; nothing leaves the PC unless the
+// person pastes it somewhere.
+function founderEvidence() {
+  try {
+    const all = runReceipts.getAllReceiptsForExport();
+    const real = all.filter(r => r && !r.dryRun);
+    const first = all.map(r => Date.parse(r.requestedAt || r.createdAt || r.startedAt || '')).filter(Number.isFinite).sort((a, b) => a - b)[0];
+    if (!Number.isFinite(first)) return { success: false };
+    const day = new Date(first).toISOString().slice(0, 10);
+    return { success: true, line: `Lights Out ${app.getVersion()} on this PC: first night ${day}, ${all.length} run${all.length === 1 ? '' : 's'} recorded (${real.length} real).` };
+  } catch { return { success: false }; }
+}
+ipcMain.handle('pro-founder-evidence', async () => founderEvidence());
+// Opens the person's own mail app with the request written. They press Send.
+ipcMain.handle('pro-founder-request', async () => {
+  const ev = founderEvidence();
+  try {
+    await shell.openExternal(founderRequestUrl(ev.success ? ev.line : 'No runs recorded on this PC yet.'));
+    return { success: true, line: ev.line || '' };
+  } catch { return { success: false, line: ev.line || '', message: 'No mail app opened. Write to support@theprooffoundry.com and paste your history line.' }; }
+});
+
+// Countdown steps: light changes at set minutes left on the timer. Saving
+// is the primary window only; a run that is going keeps the steps it began with.
+const countdownSteps = countdownStepsModule.createCountdownSteps({
+  getSteps: () => (settingsStore.getSection('countdownSteps') || {}).steps || [],
+  apply: request => lightControl.setLights(request, { realLightsAllowed: !(QA_POWER_LOCK || INSTALLER_QA_MODE) }),
+  log: line => { try { writeStartupLog('Countdown steps', { line }); } catch { /* logging is best-effort */ } }
+});
+ipcMain.handle('countdown-steps-get', async () => {
+  const v = countdownStepsModule.validateSteps((settingsStore.getSection('countdownSteps') || {}).steps || []);
+  return { success: true, steps: v.success ? v.steps : [], run: countdownSteps.summary() };
+});
+ipcMain.handle('countdown-steps-set', async (event, input) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW', message: 'Countdown steps are changed from the main window.' };
+  const v = countdownStepsModule.validateSteps(input);
+  if (!v.success) return v;
+  settingsStore.updateSection('countdownSteps', { steps: v.steps }, { requireSave: true });
+  return { success: true, steps: v.steps, note: timerState.running ? 'Saved. Tonight\'s timer keeps the steps it started with; these apply from the next run.' : '' };
+});
+
+ipcMain.handle('night-guards-get', async () => ({ success: true, ...nightGuards(), pro: proOn(), held: process.platform === 'win32' ? stayAsleep().status() : { held: false } }));
+// Whether First Light keeps tonight's wake timers on (null: could not check).
+ipcMain.handle('night-guards-alarm', async () => {
+  const g = stayAsleepModule.firstLightGuard(await alarm.getWakeAlarmStatus().catch(() => null));
+  return { success: true, set: g.set, at: g.at };
+});
+ipcMain.handle('night-guards-set', async (event, patch = {}) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED' };
+  const p = patch && typeof patch === 'object' ? patch : {};
+  const next = {};
+  for (const k of ['stayAsleep', 'updateGuard']) if (typeof p[k] === 'boolean') next[k] = p[k];
+  if (Object.values(next).some(v => v === true) && !proOn()) return proRefusal(next.stayAsleep ? 'stayAsleep' : 'updateGuard');
+  settingsStore.updateSection('nightGuards', next, { requireSave: true });
+  return { success: true, ...nightGuards() };
+});
+ipcMain.handle('night-update-guard', async () => {
+  if (!proOn()) return { ...proQuietRefusal('updateGuard'), passive: true };
+  const timers = wakeReporter.tonight().timers;
+  const status = updateGuard.guardStatus({ readKey: updateGuard.createRegReader(), timers });
+  return { success: true, ...status, on: nightGuards().updateGuard };
+});
+ipcMain.handle('wifi-coverage-check', async () => {
+  if (!proOn()) return proRefusal('wifiCoverage');
+  const { arp, gateways } = wifiCoverage.createCoverageReader()();
+  return { success: true, ...wifiCoverage.coverage({ settings: settingsStore.getSection('wifiGuard') || {}, arp, gateways }) };
+});
+ipcMain.handle('pro-start-trial', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  let result;
+  try { result = proAccess().startTrial(); } catch { result = { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not start the trial. Nothing was changed.' }; }
+  if (result.success) notifyProChanged();
+  return result;
+});
+ipcMain.handle('pro-enter-key', async (event, text) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  if (typeof text !== 'string' || text.length > 2048) return { success: false, code: 'BAD_KEY', message: 'That is not a valid Lights Out Pro key. Nothing was changed.' };
+  let result;
+  try { result = proAccess().enterKey(text); } catch { result = { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save the key. Nothing was changed.' }; }
+  if (result.success) notifyProChanged();
+  return result;
+});
+// What the trial was used for. Nights come from the nightly proof itself.
+ipcMain.handle('pro-trial-recap', async () => {
+  let access;
+  try { access = proAccess(); } catch { return { success: false, code: 'NOT_READY' }; }
+  const base = access.recap();
+  if (!base) return { success: false, code: 'NO_TRIAL' };
+  let nightsProven = 0;
+  try {
+    if (proofTimeline) {
+      const from = base.startedAt.slice(0, 10);
+      const to = base.endsAt.slice(0, 10);
+      nightsProven = (proofTimeline.list(400).nights || []).filter(n => n.night >= from && n.night <= to).length;
+    }
+  } catch { nightsProven = 0; }
+  const calendar = settingsStore.getSection('calendar') || {};
+  const sunsetRules = Object.keys(calendar.lightRuleSun || {}).length;
+  return { success: true, ...base, nightsProven, sunsetRules };
+});
+ipcMain.handle('pro-reminder-seen', async (event, which) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
+  try { return { success: proAccess().markReminderShown(String(which || '')) }; } catch { return { success: false }; }
+});
+ipcMain.handle('pro-recap-seen', async () => {
+  try { return { success: proAccess().markRecapShown() }; } catch { return { success: false }; }
+});
+
 // Night Modes IPC.
 ipcMain.handle('get-night-modes-catalogue', async () => {
   return nightModes.getCatalogue(nightModeContext());
@@ -4706,9 +5268,9 @@ ipcMain.handle('save-house-modes', async (event, modes) => {
   }
   return { success: true, modes: checked.modes };
 });
-ipcMain.handle('start-house-mode', async (event, id) => {
+ipcMain.handle('start-house-mode', async (event, id, tonight) => {
   if (!fromPrimaryWindow(event)) return { success: false, code: 'WRONG_WINDOW' };
-  return startHouseModeNow(id, 'this-pc');
+  return startHouseModeNow(id, 'this-pc', tonight);
 });
 
 // The tray's "Put the house to bed": the first whole-house Mode, the same
@@ -4732,11 +5294,16 @@ async function startHouseModeFromTray() {
   }
 }
 
-async function startHouseModeNow(id, origin) {
-  const mode = savedHouseModes().find(item => item.id === id);
-  if (!mode) return { success: false, code: 'UNKNOWN_MODE', message: 'That house mode no longer exists. Nothing was changed.' };
+async function startHouseModeNow(id, origin, tonight) {
+  const saved = savedHouseModes().find(item => item.id === id);
+  if (!saved) return { success: false, code: 'UNKNOWN_MODE', message: 'That house mode no longer exists. Nothing was changed.' };
+  const asked = houseModes.forTonight(saved, tonight);
+  if (!asked.ok) return { success: false, code: 'BAD_PLAN', message: asked.error };
+  const mode = asked.mode;
   if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it before starting another.' };
   const ctx = houseModeContext();
+  // A real whole-house run is Pro; rehearsing it in Test Mode stays free.
+  if (!ctx.dryRun && !proOn()) return proRefusal('houseModes');
   const plan = houseModes.planStart(mode, ctx);
   // 1. The timer first: a refused start changes nothing else.
   const started = startTimer({ ...plan.timer, origin: origin === 'tray' ? 'tray' : 'this-pc', startOrigin: 'house-mode' });
@@ -4778,12 +5345,13 @@ async function startHouseModeNow(id, origin) {
       recordProofEvent({ kind: 'lights.off', source: 'house-mode', confirmed, code: confirmed ? null : 'NOT_CONFIRMED' });
     }
   }
+  if (!ctx.dryRun) proUse('houseModes');
   return { success: true, id: mode.id, name: mode.name, dryRun: ctx.dryRun, steps };
 }
 
 // Override Tax IPC.
 ipcMain.handle('assess-snooze-cost', async () => {
-  return timerState.dryRun ? { allowed: true, cost: 'free', level: 0, consequences: [] } : overrideTax.assessSnoozeCost();
+  return nextSnoozeCost();
 });
 ipcMain.handle('get-override-tax-stats', async () => {
   return overrideTax.getStats();
@@ -4836,9 +5404,6 @@ ipcMain.handle('ritual-state', async () => {
 ipcMain.handle('ritual-config', async () => {
   return ritualMode.getConfig();
 });
-ipcMain.handle('ritual-update-config', async (e, updates) => {
-  return ritualMode.updateConfig(updates);
-});
 
 // Stats Dashboard IPC.
 ipcMain.handle('get-full-dashboard', async () => {
@@ -4875,7 +5440,8 @@ ipcMain.handle('resume-recoverable-timer', async () => {
   // directly, so fall back to the most recently running one.
   const resumeReceiptId = snapshot.receiptId || runReceipts.getMostRecentRunningReceiptId();
   const result = startTimer({
-    durationSeconds: snapshot.remainingSeconds,
+    // A real action never follows a Resume click by seconds.
+    durationSeconds: snapshot.dryRun ? snapshot.remainingSeconds : Math.max(60, snapshot.remainingSeconds),
     action: snapshot.action,
     dryRun: snapshot.dryRun,
     forceShutdown: snapshot.forceShutdown,
@@ -5016,6 +5582,9 @@ ipcMain.handle('save-light-rules', async (event, rules) => {
   // beside the rules (calendar.lightRuleSun), so older builds keep the rule.
   const checked = lightRules.splitSunForSave(rules);
   if (!checked.ok) return { success: false, code: 'INVALID_RULES', message: checked.error };
+  if (!proOn() && proAccessModule.addsOrChangesSun((settingsStore.getSection('calendar') || {}).lightRuleSun, checked.sun)) {
+    return proRefusal('sunsetRules');
+  }
   try {
     // The whole map is replaced: deepMerge would keep a removed rule's entry.
     // settings.js replaces lightRuleSun whole, so a removed rule's entry goes.
@@ -5038,7 +5607,7 @@ let hueBridgeStatus = null;
 let hueBridgeTail = Promise.resolve();
 function hueBridgeAllowed() {
   const identity = smartLights.hueBridgeIdentity();
-  if (!identity) return { ok: false, message: 'Set up a Hue Bridge in Settings › Smart lights first.' };
+  if (!identity) return { ok: false, message: 'Set up a Hue Bridge in Settings › Lights first.' };
   if ((QA_POWER_LOCK || INSTALLER_QA_MODE) && !/^(127\.|\[?::1\]?)/.test(identity.bridgeIp)) {
     return { ok: false, message: 'A QA launch never changes a real Hue Bridge.' };
   }
@@ -5083,7 +5652,7 @@ ipcMain.handle('get-hue-bridge-rules', async (event) => {
 ipcMain.handle('set-hue-bridge-rules', async (event, enabled) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
   if (typeof enabled !== 'boolean') return { success: false, code: 'INVALID_REQUEST', message: 'The switch value is not valid. Nothing was changed.' };
-  if (enabled && !smartLights.hueBridgeIdentity()) return { success: false, code: 'HUE_NOT_SET_UP', message: 'Set up a Hue Bridge in Settings › Smart lights first. Nothing was changed.' };
+  if (enabled && !smartLights.hueBridgeIdentity()) return { success: false, code: 'HUE_NOT_SET_UP', message: 'Set up a Hue Bridge in Settings › Lights first. Nothing was changed.' };
   try {
     settingsStore.updateSection('calendar', { hueBridgeRules: enabled }, { requireSave: true });
   } catch {
@@ -5145,6 +5714,10 @@ ipcMain.handle('save-wifi-timers', async (event, timers) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
   const checked = wifiTimers.checkTimersForSave(timers);
   if (!checked.ok) return { success: false, code: 'INVALID_TIMERS', message: checked.error };
+  // Without Pro, Wi-Fi off-times can be removed but not added or changed.
+  if (!proOn() && proAccessModule.addsOrChangesTimers((settingsStore.getSection('wifiGuard') || {}).timers, checked.timers)) {
+    return proRefusal('wifiTimers');
+  }
   // Only devices set up in Wi-Fi Guard can be chosen.
   const config = settingsStore.getSection('wifiGuard') || {};
   const known = new Set((config.deviceMacs || []).map(mac => wifiTimers.macKey(mac)).filter(Boolean));
@@ -5162,6 +5735,7 @@ ipcMain.handle('save-wifi-timers', async (event, timers) => {
 ipcMain.handle('set-run-wifi-timers', async (event, enabled) => {
   if (!fromPrimaryWindow(event)) return { ...LIGHTS_WINDOW_REFUSAL };
   if (typeof enabled !== 'boolean') return { success: false, code: 'INVALID_REQUEST', message: 'The switch value is not valid. Nothing was changed.' };
+  if (enabled && !proOn()) return proRefusal('wifiTimers');
   try {
     settingsStore.updateSection('wifiGuard', { runTimers: enabled }, { requireSave: true });
   } catch {
@@ -5201,7 +5775,7 @@ function hueLookup(bridgeIp, username, read) {
 }
 ipcMain.handle('get-hue-lights', async (event, bridgeIp, username) => hueLookup(bridgeIp, username, smartLights.getHueLights));
 ipcMain.handle('get-hue-groups', async (event, bridgeIp, username) => hueLookup(bridgeIp, username, smartLights.getHueGroups));
-// Settings › Lighting › Preview: an explicit action, so it plays in Test Mode
+// Settings › Lights › Preview: an explicit action, so it plays in Test Mode
 // and is not rate limited, but it is still single-flight, never wakes a dark
 // light, always restores and yields to a countdown that is dimming.
 ipcMain.handle('preview-light-cue', async (event, name, action) => {
@@ -5370,7 +5944,14 @@ async function createWidgetWindow() {
   });
   guardAppPageNavigation(widgetWindow, 'widget.html');
   widgetWindow.setVisibleOnAllWorkspaces(true);
-  widgetWindow.setPosition(20, 20); // top-left corner
+  const size = widgetWindow.getBounds();
+  const place = runWatch.widgetPlace((settingsStore.getSection('app') || {}).widgetPlace, screen.getAllDisplays().map(d => d.workArea), size);
+  widgetWindow.setPosition(place.x, place.y); // where it was left, else top-left
+  widgetWindow.on('moved', () => {
+    if (!widgetWindow || widgetWindow.isDestroyed()) return;
+    const [x, y] = widgetWindow.getPosition();
+    settingsStore.updateSection('app', { widgetPlace: { x, y } });
+  });
   widgetWindow.on('closed', () => {
     widgetWindow = null;
     widgetMode = false;
@@ -5452,10 +6033,34 @@ ipcMain.on('close-window', () => {
   refreshTrayMenu();
 });
 
-ipcMain.on('quit-app', () => {
+// Quit from the tray or Ctrl+Q. A real run ends with the app, so it asks first;
+// "Keep the timer" is the default. Windows shutting down never comes here.
+let quitQuestionOpen = false;
+async function requestQuit() {
+  if (hasCancellableRun() && !timerState.dryRun) {
+    if (quitQuestionOpen) return;
+    quitQuestionOpen = true;
+    const options = {
+      type: 'question',
+      title: 'Quit Lights Out?',
+      message: `Quitting stops the timer. ${formatAction(timerState.action)} will not run.`,
+      buttons: ['Keep the timer', 'Quit and stop it'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    };
+    const parent = mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() ? [mainWindow, options] : [options];
+    try {
+      const { response } = await dialog.showMessageBox(...parent);
+      if (response !== 1) return;
+    } finally { quitQuestionOpen = false; }
+  }
+  // Stopped on purpose: the next launch must not offer it as "cut off".
+  if (hasCancellableRun()) cancelTimer();
   app.isQuitting = true;
   app.quit();
-});
+}
+ipcMain.on('quit-app', () => { void requestQuit(); });
 
 ipcMain.on('open-external', (event, url) => {
   if (typeof url === 'string' && /^https?:\/\//.test(url)) {
@@ -5558,9 +6163,30 @@ function registerQuickStartShortcuts() {
   });
 }
 
+// A global shortcut takes the key from every other program for as long as it is
+// registered (Ctrl+Shift+P, S, W and Z are common ones), so:
+//   always            nothing
+//   while a run counts  Ctrl+Shift+X, Z and Space (syncRunShortcuts)
+//   opted in, Settings  Ctrl+Shift+S, P and W
+const RUN_SHORTCUTS = ['Ctrl+Shift+X', 'Ctrl+Shift+Z', 'Ctrl+Shift+Space'];
+function syncRunShortcuts() {
+  if (!app.isReady()) return;
+  const wanted = hasCancellableRun();
+  if (wanted === RUN_SHORTCUTS.some(key => globalShortcut.isRegistered(key))) return;
+  if (wanted) registerRunShortcuts();
+  else RUN_SHORTCUTS.forEach(key => globalShortcut.unregister(key));
+}
+function applyGlobalShortcuts() {
+  globalShortcut.unregisterAll();
+  registerGlobalShortcuts();
+  syncRunShortcuts();
+}
 function registerGlobalShortcuts() {
-  if ((settingsStore.getSection('app') || {}).globalQuickStartShortcuts === true) registerQuickStartShortcuts();
-
+  const appSettings = settingsStore.getSection('app') || {};
+  if (appSettings.globalQuickStartShortcuts === true) registerQuickStartShortcuts();
+  if (appSettings.globalWindowShortcuts === true) registerWindowShortcuts();
+}
+function registerWindowShortcuts() {
   // Ctrl+Shift+S: Show/hide window
   globalShortcut.register('Ctrl+Shift+S', toggleMainWindow);
 
@@ -5581,6 +6207,13 @@ function registerGlobalShortcuts() {
     }
   });
 
+  // Ctrl+Shift+W: Toggle widget
+  globalShortcut.register('Ctrl+Shift+W', () => {
+    if (widgetMode) closeWidgetWindow();
+    else createWidgetWindow();
+  });
+}
+function registerRunShortcuts() {
   // Ctrl+Shift+Space: Pause/Resume toggle
   globalShortcut.register('Ctrl+Shift+Space', () => {
     if (timerState.paused) {
@@ -5594,30 +6227,21 @@ function registerGlobalShortcuts() {
 
   // Ctrl+Shift+Z: Snooze +5 min
   globalShortcut.register('Ctrl+Shift+Z', () => {
-    if (timerState.running || timerState.paused) {
-      snoozeTimer(300);
-      showNativeNotification('Lights Out', 'Snoozed +5 minutes');
-    }
+    if (timerState.running || timerState.paused) snoozeFromOutside();
   });
 
   // Ctrl+Shift+X: Cancel timer
   globalShortcut.register('Ctrl+Shift+X', () => {
     if (hasCancellableRun()) {
-      cancelTimer();
-      showNativeNotification('Lights Out', 'Timer cancelled');
+      const cancelled = cancelTimer();
+      showNativeNotification('Lights Out', cancelSentence(cancelled));
     }
-  });
-
-  // Ctrl+Shift+W: Toggle widget
-  globalShortcut.register('Ctrl+Shift+W', () => {
-    if (widgetMode) closeWidgetWindow();
-    else createWidgetWindow();
   });
 
   // No Ctrl+Shift+A: it sent a message nothing listened to, and a global
   // registration takes the key from every other app (browser tab search,
   // chat apps) for as long as Lights Out runs. First Light is set in
-  // Settings > Automations.
+  // Settings > Automatic.
 }
 
 const gotTheLock = app.requestSingleInstanceLock();
@@ -5667,11 +6291,13 @@ function setupRitualCallbacks() {
         const cbConfig = settingsStore.getSection('contentBlocker');
         if (!rehearsal && cbConfig && cbConfig.enabled) {
           const sites = contentBlocker.DEFAULT_BLOCKLIST;
-          contentBlocker.blockSites(sites).catch(() => {});
+          contentBlocker.blockSites(sites).then(result => { if (!result.success) websitesNotChanged('block'); }).catch(() => websitesNotChanged('block'));
         }
       } else if (step.id === 'dim') {
         const appSettings = settingsStore.getSection('app') || {};
-        if (appSettings.nightLightOnDim) applyDimPhase(0, 0, { dryRun: rehearsal });
+        // Night Light only. The rest of the wind-down (volume, Wi-Fi, closing
+        // apps) belongs to the countdown's own dim phase, which has the time left.
+        if (appSettings.nightLightOnDim) applyNightLight({ dryRun: rehearsal });
       } else if (step.id === 'timer') {
         const ctx = profileRitualContext.consume(runToken);
         if (runToken && !ctx) throw Error('Ritual timer context is unavailable');
@@ -5729,6 +6355,12 @@ function setupRitualCallbacks() {
 }
 
 app.whenReady().then(async () => {
+  // Stay asleep tonight: anything still held from the night is put back on
+  // every start and every wake (stayAsleep.js journal).
+  if (typeof releaseStayAsleep === 'function') {
+    releaseStayAsleep('start');
+    try { require('electron').powerMonitor.on('resume', () => releaseStayAsleep('resume')); } catch { /* best-effort */ }
+  }
   // Readiness may already be queued when a secondary instance calls quit.
   if (!gotTheLock) return;
 
@@ -5765,6 +6397,8 @@ app.whenReady().then(async () => {
   // update. The one still-recoverable timer (if any) stays protected until
   // the user resumes, discards, or it plays out via the recovery banner.
   {
+    // Read before getRecoverableTimer() drops a run whose end has passed.
+    if (typeof rememberLostRun === 'function') rememberLostRun();
     const recoverable = getRecoverableTimer();
     // A snapshot persisted by a pre-upgrade build won't carry receiptId --
     // fall back to correlating by "most recently running" so a genuinely
@@ -5809,6 +6443,7 @@ app.whenReady().then(async () => {
   setupRitualCallbacks();
   createWindow();
   await createTray();
+  if (typeof announceStartupProblems === 'function') announceStartupProblems();
   setupJumpList();
   watchTaskbarPresenceInputs();
   registerGlobalShortcuts();
@@ -5912,6 +6547,7 @@ app.whenReady().then(async () => {
   // Bedtime Reminder: gentle nudge 15 min before bedtime.
   bedtimeReminder.startReminder({
     minutesBefore: appSettings.bedtimeReminderEnabled === false ? 0 : (appSettings.bedtimeReminderMinutes || 15),
+    isRunActive: () => isRunActive() || ritualMode.getState().active,
     onReminder: (data) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('bedtime-reminder', data);
@@ -6020,6 +6656,8 @@ let quitLightsAttempted = false;
 // Removing this process's firewall pair is one PowerShell call (seconds).
 const QUIT_FIREWALL_CLEANUP_TIMEOUT_MS = 8000;
 let quitFirewallCleanupAttempted = false;
+const QUIT_WEBSITES_TIMEOUT_MS = 8000;
+let quitWebsitesAttempted = false;
 let quitRequested = false;
 
 app.on('before-quit', (event) => {
@@ -6065,6 +6703,20 @@ app.on('before-quit', (event) => {
         if (res && res.timedOut) writeStartupLog('Smart lights restore before quit timed out');
       }
     })().catch(() => {}).finally(() => app.quit());
+    return;
+  }
+  // Websites blocked by this app stay blocked for every browser until something
+  // unblocks them, and after a quit nothing would. Bounded, once; the next
+  // launch tries again.
+  if (!quitWebsitesAttempted && typeof contentBlocker !== 'undefined' && !QA_POWER_LOCK && !INSTALLER_QA_MODE && contentBlocker.isBlocked()) {
+    quitWebsitesAttempted = true;
+    event.preventDefault();
+    Promise.race([
+      contentBlocker.unblockSites(),
+      new Promise(resolve => setTimeout(() => resolve({ success: false, timedOut: true }), QUIT_WEBSITES_TIMEOUT_MS))
+    ]).then(result => {
+      if (!result || !result.success) writeStartupLog('Websites still blocked at quit; the next launch tries again', { timedOut: Boolean(result && result.timedOut) });
+    }).catch(() => {}).finally(() => app.quit());
     return;
   }
   // This process's own firewall rule pair is removed only by this process.

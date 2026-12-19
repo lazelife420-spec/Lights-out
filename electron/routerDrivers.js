@@ -33,6 +33,15 @@
 //   wire) and points to the webhook provider (for example Home Assistant) or
 //   the TP-Link app's own schedule. It never reports blocked.
 //
+// - UniFi (Ubiquiti): the Network app's local API, /proxy/network on UniFi OS
+//   consoles (port 443) or port 8443 when self-hosted. block-sta / unblock-sta
+//   at /cmd/stamgr; confirm: /stat/user/<mac> says blocked.
+// - MikroTik (RouterOS 7): REST, /rest/ip/firewall/filter. One drop rule per
+//   device named Lights Out, placed first in the forward chain; confirm: read
+//   the chain back and check nothing that could let traffic through comes
+//   before it. Only rules with that name are ever removed. A connection the
+//   router already fast-tracked can run on until it closes.
+//
 // Results: { success, provider, confirmed, devices: [{ mac, state }], code?,
 // error?, mutationAttempted? }. state is 'blocked' / 'allowed' (the router
 // confirms), 'unconfirmed' (accepted, not visible to check) or 'skipped'
@@ -741,6 +750,168 @@ function createTplink() {
 // Summary
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────────────────
+// UniFi (Ubiquiti consoles and the self-hosted UniFi Network app)
+// ─────────────────────────────────────────────────────────────────────────────
+
+// UniFi OS consoles (Dream Machine, Cloud Gateway, Cloud Key) answer on 443
+// and put the Network app under /proxy/network. The self-hosted app answers
+// on 8443 with no prefix.
+const UNIFI_PLACES = Object.freeze([
+  { port: 443, login: '/api/auth/login', prefix: '/proxy/network' },
+  { port: 8443, login: '/api/login', prefix: '' }
+]);
+
+// UniFi OS wants its anti-forgery token on every write. It comes as a reply
+// header, and inside the session cookie's own token on versions without one.
+function unifiCsrf(reply) {
+  if (reply.csrf) return reply.csrf;
+  const token = /(?:^|;\s*)TOKEN=([^;]+)/.exec(reply.cookieHeader || '');
+  const body = token ? token[1].split('.')[1] : '';
+  if (!body) return '';
+  try { return String(JSON.parse(Buffer.from(body, 'base64url').toString('utf8')).csrfToken || ''); } catch { return ''; }
+}
+
+function createUnifi({ post }) {
+  async function login(target, user, pass) {
+    const places = target.port ? UNIFI_PLACES.map(p => ({ ...p, port: target.port })) : UNIFI_PLACES;
+    let denied = false;
+    for (const place of places) {
+      const base = `${target.http ? 'http' : 'https'}://${hostFor(target.ip)}:${place.port}`;
+      try {
+        const reply = await post(`${base}${place.login}`, JSON.stringify({ username: user, password: pass }), { 'Content-Type': 'application/json' }, { allowSelfSigned: true });
+        if (!reply.cookieHeader) continue;
+        return { api: `${base}${place.prefix}/api/s/default`, cookie: reply.cookieHeader, csrf: unifiCsrf(reply) };
+      } catch (e) {
+        // 499 is UniFi OS asking for a two-step code this app cannot answer.
+        if (/^HTTP (400|401|403|499)$/.test(String(e && e.message))) denied = true;
+      }
+    }
+    return denied ? 'denied' : null;
+  }
+
+  async function ask(session, path, body) {
+    const headers = { Cookie: session.cookie, 'Content-Type': 'application/json' };
+    if (session.csrf) headers['X-CSRF-Token'] = session.csrf;
+    const reply = await post(`${session.api}${path}`, body ? JSON.stringify(body) : '', headers, { allowSelfSigned: true, method: body ? 'POST' : 'GET' });
+    if (reply.csrf) session.csrf = reply.csrf;
+    const data = JSON.parse(reply.body);
+    if (!data || !data.meta || data.meta.rc !== 'ok') throw new Error('refused');
+    return Array.isArray(data.data) ? data.data : [];
+  }
+
+  async function setDevices(target, user, pass, rawMacs, block) {
+    const macs = cleanMacs(rawMacs);
+    if (!macs.length) return failure('unifi', 'NO_DEVICES', 'Choose at least one device for Wi-Fi Guard.', { mutationAttempted: false });
+    const session = await login(target, user, pass);
+    if (session === null) return failure('unifi', 'ROUTER_UNREACHABLE', 'Lights Out could not reach UniFi (ports 443 and 8443). Nothing was changed.', { mutationAttempted: false });
+    if (session === 'denied') return failure('unifi', 'ROUTER_LOGIN_FAILED', 'UniFi did not accept that sign-in. Use a local admin account without two-step sign-in. Nothing was changed.', { mutationAttempted: false });
+    const devices = [];
+    let attempted = false;
+    for (const mac of macs) {
+      const id = mac.toLowerCase();
+      try {
+        attempted = true;
+        await ask(session, '/cmd/stamgr', { cmd: block ? 'block-sta' : 'unblock-sta', mac: id });
+      } catch { devices.push({ mac, state: 'failed' }); continue; }
+      try {
+        const [seen] = await ask(session, `/stat/user/${id}`);
+        const isBlocked = Boolean(seen && seen.blocked === true);
+        devices.push({ mac, state: !seen ? 'unconfirmed' : isBlocked === block ? (block ? 'blocked' : 'allowed') : 'failed' });
+      } catch { devices.push({ mac, state: 'unconfirmed' }); }
+    }
+    const result = summarize('unifi', devices, block);
+    return result.success ? result : { ...result, mutationAttempted: attempted };
+  }
+
+  return {
+    block: (target, user, pass, macs) => setDevices(target, user, pass, macs, true),
+    unblock: (target, user, pass, macs) => setDevices(target, user, pass, macs, false)
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MikroTik (RouterOS 7, REST)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const MIKROTIK_FILTER = '/rest/ip/firewall/filter';
+
+function createMikrotik({ post }) {
+  async function connect(target, user, pass) {
+    const headers = { Authorization: `Basic ${Buffer.from(`${user}:${pass}`, 'utf8').toString('base64')}`, 'Content-Type': 'application/json' };
+    const bases = target.port ? [`http://${hostFor(target.ip)}:${target.port}`] : [`https://${hostFor(target.ip)}`, `http://${hostFor(target.ip)}`];
+    let denied = false;
+    let old = false;
+    for (const base of bases) {
+      const session = { base, headers };
+      try { await print(session); return session; } catch (e) {
+        const text = String(e && e.message);
+        // A refused password is final: never offer it again over plain HTTP.
+        if (/^HTTP (401|403)$/.test(text)) { denied = true; break; }
+        if (/^HTTP 404$/.test(text)) old = true;
+      }
+    }
+    return denied ? 'denied' : old ? 'old' : null;
+  }
+
+  async function command(session, name, body) {
+    const reply = await post(`${session.base}${MIKROTIK_FILTER}/${name}`, JSON.stringify(body || {}), session.headers, { allowSelfSigned: true });
+    return reply.body ? JSON.parse(reply.body) : [];
+  }
+  async function print(session) {
+    const rules = await command(session, 'print');
+    if (!Array.isArray(rules)) throw new Error('unexpected');
+    return rules.filter(rule => rule && rule.chain === 'forward');
+  }
+  const isOurs = rule => rule.comment === LIGHTS_OUT_RULE_NAME && rule.action === 'drop';
+  const off = rule => String(rule.disabled) === 'true';
+  // A rule only blocks when nothing that lets traffic through comes first.
+  function blocks(rules, mac) {
+    for (const rule of rules) {
+      if (isOurs(rule)) { if (!off(rule) && normalizeMac(rule['src-mac-address'] || '') === mac) return true; continue; }
+      if (!off(rule) && String(rule.dynamic) !== 'true') return false;
+    }
+    return false;
+  }
+
+  async function setDevices(target, user, pass, rawMacs, block) {
+    const macs = cleanMacs(rawMacs);
+    if (!macs.length) return failure('mikrotik', 'NO_DEVICES', 'Choose at least one device for Wi-Fi Guard.', { mutationAttempted: false });
+    const session = await connect(target, user, pass);
+    if (session === null) return failure('mikrotik', 'ROUTER_UNREACHABLE', 'Lights Out could not reach the MikroTik router. Turn on its www-ssl (or www) service. Nothing was changed.', { mutationAttempted: false });
+    if (session === 'denied') return failure('mikrotik', 'ROUTER_LOGIN_FAILED', 'The MikroTik router did not accept the user name or password. Nothing was changed.', { mutationAttempted: false });
+    if (session === 'old') return failure('mikrotik', 'ROUTER_UNSUPPORTED', 'This MikroTik router has no REST service. It needs RouterOS 7. Nothing was changed.', { mutationAttempted: false });
+    try {
+      for (const mac of macs) {
+        const rules = await print(session);
+        const mine = rules.filter(rule => isOurs(rule) && normalizeMac(rule['src-mac-address'] || '') === mac);
+        if (block && blocks(rules, mac)) continue;
+        for (const rule of mine) await command(session, 'remove', { '.id': rule['.id'] });
+        if (!block) continue;
+        const top = rules.find(rule => String(rule.dynamic) !== 'true' && !mine.includes(rule));
+        await command(session, 'add', {
+          chain: 'forward', action: 'drop', 'src-mac-address': mac, comment: LIGHTS_OUT_RULE_NAME,
+          ...(top ? { 'place-before': top['.id'] } : {})
+        });
+      }
+      const after = await print(session);
+      const devices = macs.map(mac => {
+        const there = after.some(rule => isOurs(rule) && normalizeMac(rule['src-mac-address'] || '') === mac);
+        const ok = block ? blocks(after, mac) : !there;
+        return { mac, state: !ok ? 'failed' : block ? 'blocked' : 'allowed' };
+      });
+      return summarize('mikrotik', devices, block);
+    } catch {
+      return failure('mikrotik', 'ROUTER_ERROR', 'The MikroTik router stopped answering part-way. Lights Out will give Wi-Fi back.', { mutationAttempted: true });
+    }
+  }
+
+  return {
+    block: (target, user, pass, macs) => setDevices(target, user, pass, macs, true),
+    unblock: (target, user, pass, macs) => setDevices(target, user, pass, macs, false)
+  };
+}
+
 // success: every device the driver acted on was accepted (none failed).
 // confirmed: the router itself showed every one of them in the wanted state.
 function summarize(provider, devices, block) {
@@ -769,6 +940,8 @@ module.exports = {
   createAsus,
   createTplink,
   createHitron,
+  createUnifi,
+  createMikrotik,
   summarize,
   normalizeMac,
   cleanMacs,

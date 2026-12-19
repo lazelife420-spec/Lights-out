@@ -1,0 +1,27 @@
+name: Ask about a free founder key (Lights Out Pro)
+description: Used Lights Out 11.6.0 or earlier before Pro opened, or joined the beta? Your Pro key is free. Requests go by email, not here.
+title: "Founder key question: "
+labels: ["founder-key"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lights Out Pro is $19 once for Windows PCs. If you used Lights Out **11.6.0 or earlier** before Pro opened, or you were a **beta tester**, your Pro key is free, and everything in 11.6.0 stays free for everyone.
+
+        **To get your key, email support@theprooffoundry.com** with the subject "Lights Out founder key". Keys are sent privately by email, never posted here.
+
+        **This issue is public. Don't post personal details:** no email address, no name, no address and no key. Use this form only for questions about founder keys.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      placeholder: "Does a beta build from November count?"
+    validations:
+      required: true
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Check
+      options:
+        - label: I did not post my email, name, address, key or anything private.
+          required: true

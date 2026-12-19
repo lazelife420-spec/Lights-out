@@ -30,7 +30,7 @@ app.whenReady().then(async () => {
   await win.webContents.executeJavaScript(`
     (function(){
       if (typeof openSettingsPanel === 'function') openSettingsPanel();
-      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('appearance');
+      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('look');
       var cz = document.querySelector('.customize-section');
       if (cz) cz.scrollIntoView({block:'start'});
       return true;

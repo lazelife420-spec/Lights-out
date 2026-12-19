@@ -201,11 +201,19 @@ test('main records lights and Wi-Fi for the proof and exposes read-only IPC', ()
 test('the Proof page describes nights in plain words', () => {
   const src = fs.readFileSync(path.join(ROOT, 'renderer-proof-timeline.js'), 'utf8');
   const ctx = vm.createContext({ document: { getElementById: () => null }, api: {} });
-  vm.runInContext(src + ';this.text = proofNightEventText; this.head = proofNightHeadline;', ctx);
+  vm.runInContext(src + ';this.text = proofNightEventText; this.head = proofNightHeadline; this.status = n => proofNightStatus(n).label;', ctx);
   assert.equal(ctx.text({ kind: 'wifi.blocked' }), 'Wi-Fi blocked');
   assert.equal(ctx.text({ kind: 'schedule.missed', name: 'Lights out', reason: 'missed-not-running' }), '“Lights out” missed (Lights Out was closed)');
   assert.equal(ctx.text({ kind: 'timer.started', action: 'sleep', test: true }), 'Timer started, ending in sleep (Test Mode)');
   assert.equal(ctx.text({ kind: 'lights.off', confirmed: false, code: 'TIMEOUT' }), 'Lights off not confirmed (TIMEOUT)');
   assert.match(ctx.head({ missed: 2 }), /2 missed/);
+  // A timer night says what Windows says; it never just says "Ran".
+  const night = (outcome, summary = {}) => ctx.status({ outcome, summary: { status: 'ran', timerRuns: 1, ...summary } });
+  assert.equal(night('ended'), 'Ended, unconfirmed');
+  assert.equal(night('confirmed'), 'Windows confirmed');
+  assert.equal(night('refuted'), 'Did not happen');
+  assert.equal(night('cancelled'), 'Cancelled');
+  assert.equal(night('none', { timerRuns: 0 }), 'Ran', 'lights or a schedule, no timer');
+  assert.equal(night('confirmed', { status: 'problem' }), 'Needs a look', 'a problem is never hidden');
   assert.doesNotMatch(src, /bedtime|Tonight tab|Night Mode/i);
 });

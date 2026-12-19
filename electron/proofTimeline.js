@@ -77,12 +77,13 @@ function ledgerEvents(entry) {
   return [{ at, kind, name: clip(entry.name), status: clip(entry.status, 30), reason: clip(entry.reason, 40), actions }];
 }
 
-const JOURNAL_KINDS = new Set(['power.waited', 'lights.off', 'wifi.blocked', 'wifi.restored', 'wifi.failed', 'app.started']);
+const JOURNAL_KINDS = new Set(['power.waited', 'lights.off', 'lights.restore', 'wifi.blocked', 'wifi.restored', 'wifi.failed', 'app.started']);
 function journalEvents(event) {
   if (!event || !JOURNAL_KINDS.has(event.kind)) return [];
   const at = iso(event.at);
   if (!at) return [];
   const out = { at, kind: event.kind };
+  if (event.kind === 'lights.restore') { out.confirmed = event.confirmed === true; out.code = clip(event.code, 40); out.source = clip(event.source, 20); }
   if (event.kind === 'lights.off') { out.confirmed = event.confirmed === true; out.code = clip(event.code, 40); out.source = clip(event.source, 20); if (event.attempts === 2) out.attempts = 2; }
   if (event.kind.startsWith('wifi.')) out.provider = clip(event.provider, 30);
   if (event.kind === 'power.waited') {
@@ -107,7 +108,7 @@ function summarize(events) {
   const lightsOff = events.find(e => e.kind === 'lights.off' && e.confirmed);
   const missed = events.filter(e => e.kind === 'schedule.missed' || (e.kind === 'timer.ended' && MISSED_RESULTS.has(e.result))).length;
   const problems = events.filter(e => e.kind === 'wifi.failed' || e.kind === 'schedule.failed' || e.kind === 'schedule.interrupted'
-    || (e.kind === 'lights.off' && !e.confirmed) || (e.kind === 'timer.ended' && PROBLEM_RESULTS.has(e.result))).length;
+    || (['lights.off', 'lights.restore'].includes(e.kind) && !e.confirmed) || (e.kind === 'timer.ended' && PROBLEM_RESULTS.has(e.result))).length;
   const runs = events.filter(e => e.kind === 'timer.started');
   const activity = events.filter(e => e.kind !== 'app.started');
   let status = 'quiet';
@@ -341,7 +342,7 @@ function createProofTimeline({
     return verify.verifyRecords(data.receipts, { publicKey: info.available ? info.publicKey : null });
   }
 
-  // Settings › Your data › Erase history (historyEraser.js), when the user
+  // Settings › App & Pro › Erase history (historyEraser.js), when the user
   // also ticks the nightly proof. Every sealed night and the event journal go;
   // the signing key stays. The chain starts again at seq 0 from the current
   // night, so erased nights are never sealed again as quiet ones.

@@ -336,10 +336,8 @@ test('concentric idle clock syncs dial fill tone and night-dim level to timerDis
 // -- Production pass (2026-12-08) -------------------------------------------
 
 test('Open Clock Studio is reachable while the countdown ring is the clock face', () => {
-  const group = htmlSrc.indexOf('<div id="clock-style-group">');
-  const button = htmlSrc.indexOf('id="btn-open-clock-studio"');
-  assert.ok(group > 0 && button > 0);
-  assert.ok(button < group, 'the Studio button sits outside the analog-only group, which is hidden for the ring');
+  assert.ok(htmlSrc.includes('id="btn-open-clock-studio"'));
+  assert.ok(!htmlSrc.includes('clock-style-group'), 'Settings has one way to design a face: the Studio');
   // Using a face switches the Timer page to the style picked under Show as
   // (v11.8: Analog or Hybrid), so the face always shows.
   const use = extract(studioSrc, 'studioUse');

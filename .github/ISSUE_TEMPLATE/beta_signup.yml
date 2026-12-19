@@ -1,13 +1,13 @@
-name: Join the v11.7.0 beta (first 10 users)
-description: Ask to be one of the first 10 people to try Lights Out v11.7.0. Free, no account beyond this GitHub issue.
+name: Join the Lights Out beta (first 10 users)
+description: Ask to be one of the first 10 people to try the next Lights Out. Free, no account beyond this GitHub issue.
 title: "Beta: "
 labels: ["beta-signup"]
 body:
   - type: markdown
     attributes:
       value: |
-        Lights Out v11.7.0 puts the whole house to bed with one tap (this PC, your lights and your Wi-Fi) and leaves a receipt you can check.
-        Beta testers get every feature free and a **free founder key** when Pro opens later.
+        Lights Out puts the whole house to bed with one tap (this PC, your lights and your Wi-Fi) and leaves a receipt you can check.
+        Beta testers get a **free Lights Out Pro key** (Pro is $19 once for Windows PCs; the phone app is free).
 
         **This issue is public.** Do not post your email, address or anything about your kids. We reply here.
   - type: dropdown

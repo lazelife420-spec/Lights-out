@@ -168,7 +168,6 @@ async function main() {
       const layout = await evaluate(`(() => {
         const panel = document.getElementById('ns-panel-lib');
         const dashboard = document.querySelector('.dashboard');
-        const rail = panel.querySelector('.readiness-strip');
         const footerTop = document.querySelector('.app-footer').getBoundingClientRect().top;
         const warn = document.getElementById('plan-suspend-warning');
         const btn = document.getElementById('ns-play-btn');
@@ -177,14 +176,12 @@ async function main() {
         return {
           theme: document.body.dataset.theme,
           warnVisible: !warn.hidden && warn.getBoundingClientRect().height > 0,
-          railFits: !rail || rail.getBoundingClientRect().bottom <= footerTop + 1,
           startVisible: b.top >= 0 && b.bottom <= footerTop,
           horizontalOverflow: dashboard.scrollWidth > dashboard.clientWidth + 1,
           panelOverflow: panel.scrollWidth > panel.clientWidth + 1
         };
       })()`);
       assert.equal(layout.warnVisible, true, `${theme}: suspend warning must stay visible`);
-      assert.equal(layout.railFits, true, `${theme}: readiness strip must fit above footer at 900x640`);
       assert.equal(layout.startVisible, true, `${theme}: Start must be reachable above footer at 900x640`);
       assert.equal(layout.horizontalOverflow, false, `${theme}: no dashboard horizontal overflow`);
       assert.equal(layout.panelOverflow, false, `${theme}: no panel horizontal overflow`);

@@ -318,3 +318,13 @@ body[data-theme="dawn"] .lr-section .lr-delete.is-confirming {
 .pds-dot-timer { background: var(--accent-cyan); }
 .pds-dot-light { background: var(--accent-amber); box-shadow: 0 0 6px color-mix(in srgb, var(--accent-amber) 80%, transparent); }
 .pds-dot-wifi { border-radius: 2px; background: var(--accent-green); }
+
+/* Countdown steps (renderer-countdown-steps.js) reuse the light-rule cards. */
+.cs-sub { margin: 0 0 10px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.cs-card { grid-template-columns: 84px minmax(0, 1fr) auto; }
+.cs-when { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+.cs-what { font-size: 13px; color: var(--text-secondary); }
+.cs-state { display: block; font-size: 11px; color: var(--text-muted); }
+.cs-form { display: grid; gap: 10px; }
+.cs-lights { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 0; margin: 0; padding: 0; }
+.cs-lights label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }

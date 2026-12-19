@@ -22,12 +22,13 @@
 }
 .proof-night { position: relative; --tone: var(--text-muted); }
 .proof-night[data-tone="ok"] { --tone: var(--pf-teal); }
+.proof-night[data-tone="soft"] { --tone: color-mix(in srgb, var(--pf-teal) 55%, var(--text-secondary)); }
 .proof-night[data-tone="warn"] { --tone: var(--accent-amber); }
 .proof-night[data-tone="bad"] { --tone: var(--accent-red); }
 .proof-night[data-tone="open"] { --tone: var(--accent-cyan); }
 .proof-night summary {
   display: grid;
-  grid-template-columns: 0 7.5em 8.5em 1fr auto;
+  grid-template-columns: 0 7.5em 10.5em 1fr auto;
   align-items: center;
   gap: 10px;
   padding: 7px 8px;
@@ -67,3 +68,22 @@
   .proof-night-line, .proof-night-seal { grid-column: 2 / -1; }
   .proof-night-events, .proof-night-hash { padding-left: 8px; margin-left: 8px; }
 }
+
+/* 30-night grid (renderer-sleep-grid.js). Colour is never the only signal:
+   each cell has a title and an accessible label, and the legend names them. */
+.sg { margin: 4px 0 14px; }
+.sg-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); }
+.sg-title { font-weight: 600; color: var(--text); }
+.sg-sum { margin-left: auto; font-variant-numeric: tabular-nums; }
+.sg-cells { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+.sg-cell { height: 22px; border-radius: 4px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06); }
+.sg-cell[data-state="confirmed"] { background: rgba(var(--teal-rgb, 80, 200, 180), 0.75); border-color: transparent; }
+.sg-cell[data-state="ended"] { background: rgba(var(--teal-rgb, 80, 200, 180), 0.28); }
+.sg-cell[data-state="refuted"] { background: rgba(239, 125, 125, 0.7); border-color: transparent; }
+.sg-cell[data-state="cancelled"] { background: transparent; border: 1px dashed rgba(255, 255, 255, 0.28); }
+.sg-cell[data-state="test"] { background: rgba(230, 180, 90, 0.35); }
+.sg-cell[data-today="true"] { outline: 1px solid rgba(255, 255, 255, 0.5); outline-offset: 1px; }
+.sg-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11px; color: var(--text-muted); }
+.sg-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.sg-legend .sg-cell { width: 12px; height: 12px; display: inline-block; }
+.sg-note { margin: 6px 0 0; font-size: 12px; color: var(--text-secondary); }

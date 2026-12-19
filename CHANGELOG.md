@@ -2,11 +2,276 @@
 
 ## v11.9.0
 
+### A timer knob you can turn
+
+- **The Timer dial is now a heavy machined knob.** Turn it in 5-minute clicks,
+  or hold Shift for single minutes; flick it and it spins on to a click. It
+  stops dead at 1 minute and 8 hours. The mark points at the time the timer
+  would end, and the amber light drains and dims as a run gets close.
+- **The ring is a clock, and now it shows it.** A small NOW pointer marks the
+  present time; the amber arc runs from there to the end.
+- **Click a time on the ring to end then.** Point at the ring to see the time,
+  click, and the knob turns to it and holds that time until you press Start.
+  While a timer runs, two dots show when wind-down and the last warning come;
+  point at one to read its time.
+- **Clock backgrounds.** A picture can sit on the timer's glass, behind the
+  clock and the countdown: the moon, dunes at dusk, an aurora, blue enamel,
+  hammered copper, embers, or your own picture. The picture button at the
+  ring's lower left opens the list. Your picture is shrunk and kept on this PC.
+- **Real watch faces.** Analog and Hybrid now have a brushed metal dial with
+  markers cut through to a lit layer, or raised Arabic or Roman numerals. The
+  hands catch the light as they turn, and the markers glow warmer at night.
+  The button at the ring's lower left changes the dial. Faces with your own
+  dial or marker colour stay as you made them.
+- **Set the time without dragging.** Click the glass, or just type, to enter
+  hours and minutes. Scroll and arrow keys move 5 minutes (Shift for 1), Page
+  Up and Page Down an hour. Keys for 15m, 30m, 1h and 2h sit under the knob,
+  with your next scheduled end when it is within 8 hours.
+- The old hidden halves of the ring (left for minutes, right for hours) are
+  gone. On the focused dial, number keys now type a time instead of starting a
+  preset.
+- Midnight, the default look, is now warm graphite with a champagne accent. An
+  accent you picked yourself is kept.
+- **Every page is built around one big thing:** the dial on Timer, lit windows on
+  Modes, the week's nights on Schedule, a paper receipt on Proof, a mixing desk
+  on Lights, and plain topics on Settings.
+- **The last minute happens on the dial.** On the Timer page the warning no
+  longer covers the countdown with a box, and Last Light is the same dial going
+  out.
+- **All six themes get the new look.** Carbon, Aurora, Ember and Tide each light
+  it with their own lamp colour, and Dawn puts the same dial on a pale panel.
+
+### Plainer about what happened
+
+- **A night in Nightly proof says what Windows says about it:** Windows
+  confirmed, Ended, unconfirmed, Did not happen, or Cancelled. It used to say
+  "Ran" beside a grid that had not confirmed it.
+- **A cancelled run's receipt shows how long it really ran.** Every cancel was
+  saved as if no time was left, so a run stopped after seconds said it ran in
+  full. Older cancelled receipts now show the planned length instead.
+- In Test Mode the Start button reads "Start test run" and says it only
+  pretends. Pro extras on the Timer page are marked Pro until you have it, and
+  Stay asleep tonight says what it does. Whole-house Modes say when Wi-Fi comes
+  back.
+
+### The Timer page is one plan
+
+- **One Start button.** Pick what to run at the top (a whole-house Mode or just
+  this PC), turn the dial, pick how it ends, press Start. The page had two Start
+  buttons with two separate plans: with the dial at 1 hour, Put the house to bed
+  still ran the Mode's own 30 minutes. It now runs what is on screen, and the
+  saved Mode keeps its own time.
+- **One set of time presets**, the keys under the dial. They set the time; only
+  Start starts. The six Quick start buttons that started a run at once are gone.
+- **One video button.** When my video ends used to be there twice. How long to
+  wait after it is under More ways to set it, with the exact length, a set time
+  and the guided countdown.
+- The first-night guide shows the next step only, and last night is one line.
+- **Fixed:** a set time more than 24 hours away ran for 24 hours instead of
+  ending at the date shown. Start now refuses it and says why.
+- **Fixed:** Schedule said Auto-start is off in two places at once.
+- **Fixed:** every Copy button works again (receipt, ledger, weekly report, phone
+  link, clock face, closing scene). They had failed since 11.1.3, when the app
+  turned off all web permissions for its own pages.
+- **Fixed:** the Test Mode or Real sign faded to about half strength during a
+  run. It now stays at full strength.
+- **Fixed:** the extra-snooze warning said a partner would be told even when none
+  was set up, and said tomorrow starts earlier. It now names the friend only if
+  one gets the message, and says how much shorter tomorrow's timer will be.
+- Emergency Override is now **Stay up and log it**, in plain words. It asked for a
+  reason that was never saved; that box is gone.
+- **Fixed:** pop-up messages covered the page. They now sit on the bottom bar.
+- The mini window and the full screen clock have the same machined knob, and the
+  words on the glass no longer overlap when the timer is paused.
+
+### 22 problems found and fixed
+
+**A run you can see and trust**
+
+- **The final warning comes to the front.** It opened in the window even when that
+  was in the tray or behind a full screen film, where nobody saw it. It now rises
+  above other windows without taking the keyboard, then goes back.
+- **Settings said the warning came after zero.** It opens before the end, and at
+  zero the action runs. The sentence now says so.
+- **"Snoozed" is only said when it is true.** With a snooze limit reached, the
+  shortcut, tray, taskbar and phone still reported a snooze. They now say it was
+  refused, and when the action runs.
+- **A long warning no longer skips the wind-down.** If the warning was a quarter of
+  the run or more, Wi-Fi, websites, volume and Night Light never started.
+- **After a crash or restart** Lights Out says the run was cut off, or did not
+  happen, even when it starts in the tray. Resume leaves at least a minute.
+- A window that crashes is opened again, and the timer keeps running.
+- Setting the PC clock back no longer makes a run longer. A paused run reminds you
+  after 15 minutes, then every hour.
+
+**Harder to lose a run by accident**
+
+- **Esc cancels a real run only on the second press** (once in Test Mode and in the
+  last minute). **Quit asks first** while a real run is on.
+
+**Fair and honest**
+
+- **"Tomorrow's timer is shorter" means tomorrow.** It could hit a second run the
+  same night, or a resumed one, without a word. The window now says when it does.
+- **Websites:** if Windows refuses to block or unblock them, you are told. Sites no
+  longer stay blocked after a quit, a crash or a restart.
+- **Damaged settings** start in Test Mode with a message, and the old file is kept.
+- **A withdrawn version** is never offered as an update, and a PC already on one is
+  told, with the reason. It used to say it was on the latest version.
+- **Trial:** one started while the PC clock was years ahead never ended. It now
+  counts from the real date instead, once, keeping the days already used. A
+  clock that is wrong for a while costs an honest trial nothing, and putting an
+  old file back earns nothing. The trial does not start while the PC's date is
+  clearly wrong. A damaged trial file carries on from its copy.
+  One started a few days ahead now ends after its real 14 days too, not up to 28.
+
+**A better neighbour**
+
+- **Shortcuts are held only while a timer runs.** Ctrl+Shift+S, P and W are now off
+  until you turn them on in Settings, App & Pro.
+- **Other PCs** is gone from Devices and Settings. It could not control another PC
+  yet, but it kept two network ports open.
+- The desktop widget opens where you left it, the guided ritual leaves the volume
+  to the countdown, the bedtime reminder stays quiet while a timer is on, Export
+  says night receipts are not in it, and the installer tells you where Quit is.
+
+### Settings, rebuilt
+
+- **8 plain sections instead of 11.** At a glance, When time's up, Automatic,
+  Lights, Phone & people, Blocking, Look & sound, App & Pro. One line per
+  setting: its name, a short explanation, and the control on the right. The long
+  print folds away.
+- **No Save button.** Every change saves by itself. Before, some settings saved
+  at once and others were lost unless you pressed Save.
+- **Lights reads in the order you set it up:** choose yours, connect, check, then
+  switch on. Check connection used to be at the very bottom of the page.
+- **Switches that need setup first say what is missing**, right under the switch,
+  and turn on by themselves once it is filled in. They used to flip back off.
+- **Search finds everyday words** such as wifi, dark, startup, delete and QR.
+- Removed: a second copy of the clock designer, router options that could never
+  be picked, and the status strip under the Timer. Devices is now At a glance in
+  Settings, and the Focus timer moved to Modes.
+- Schedule is five tabs instead of one very long page.
+- The light theme's Pro section is readable again.
+
+### Every page is its own instrument
+
+- **Lights** is a mixing desk: a channel per bulb, a lens that glows in the
+  bulb's real colour and level, and vertical faders. **Modes** are cartridges
+  with a lamp for what each would switch. **Schedule** has a week drum with
+  your rules at their real times. **Proof** prints last night on a paper strip,
+  above thirty lamps for thirty nights. Settings and About match.
+
+### The night, on the Timer page
+
+- **Stay asleep tonight** and **When my video ends** are on the Timer page,
+  and a line appears when Windows Update has a restart waiting or is set to
+  wake this PC. Proof offers Stay asleep tonight beside what woke the PC.
+- **A First Light alarm always still wakes the PC.** Stay asleep tonight and the
+  Windows Update guard used to turn off every wake timer, First Light included.
+  While an alarm is set, or can't be checked, wake timers now stay on and the
+  app says so. A sleep that is cancelled or fails puts the settings back at once.
+
+### Wi-Fi Guard: more routers, and phones that change address
+
+- New router types: **UniFi** and **MikroTik** (RouterOS 7). Built to their
+  local APIs and tested on simulated routers, not yet on real ones.
+- While a block is on, Lights Out says so quietly if a device with a new
+  private Wi-Fi address joins. It could be a blocked phone coming back.
+
+### Says what it knows, and puts things back
+
+- **Free shows when your PC woke.** After a night asleep, Proof gives the time it
+  woke. Pro names what woke it; the line says so only when Windows recorded a
+  cause.
+- **What woke my PC** now says **Unknown** when Windows did not record a cause,
+  only named a hub or a port, or its log could not be read.
+- Stay asleep tonight writes down your wake settings before touching them, puts
+  a half-finished change back at once, and calls it restored only when Windows
+  reads the earlier values back. A crash at any point is put back at next start.
+- Phone: if the connection drops after you tap Stop or Snooze, it says the PC
+  has not confirmed, then shows what the PC is really doing. It never sends the
+  command again by itself.
+- A Cancel that arrives after Windows has been asked to sleep or shut down now
+  says it came too late, in the window, tray, taskbar, shortcut and phone.
+- If some lights do not confirm they are back after a Cancel, Lights Out says so
+  separately from "stopped", and Proof shows it.
+
+### A first night in about 30 seconds
+
+- First run now asks when this PC should end, how, and what starts it: you, or
+  **by itself, every night**. It finishes on "Tonight at 11:30 PM, here's what
+  happens", a timeline of exactly that plan.
+- Setup asks before anything starts by itself: you pick the nightly start, and
+  Test Mode or Real. With a nightly start, **open when I sign in** is a separate
+  switch, on by default, because a schedule only runs while Lights Out is open.
+  Opening the app never starts a countdown. Skip turns on neither, and existing
+  installs are not changed.
+- Setup no longer offers router controls. They stay in Settings, marked
+  Experimental, until they are proven on real routers.
+- Schedule says so when Auto-start is on but Lights Out won't open with Windows.
+
+### Lights Out Pro and a free 14-day trial
+
+- **Lights Out Pro, $19 once for your Windows PCs.** Pro adds: whole-house
+  Modes for real (rehearsing them in Test Mode stays free), the full nightly
+  proof history and export (the last 7 nights stay free), Wi-Fi off-times by device, sunset-aware light rules, and the night
+  guards below. Everything that was in 11.6.0 stays free, with no nags and no
+  time limit. Used 11.6.0 or earlier before Pro opened, or joined the beta? Email
+  support@theprooffoundry.com for a free founder key; it is sent privately. The
+  link in Settings, App & Pro opens your mail app with the request and your
+  history line already written; you read it and press Send.
+- **Your trial starts when you start it.** The 14 days, and the early price in
+  the first 7, count from your own click, never from the install or a calendar
+  date. Reinstalling carries on with the days that were left. For that, the
+  start date is also kept in `%LOCALAPPDATA%\Lights Out` and in the registry
+  under `HKCU\Software\Lights Out`.
+- **What woke my PC (Pro).** Morning Proof names what ended the night: the
+  power button, a named wake timer such as Windows Update, or a device such
+  as a mouse, read from Windows' own records.
+- **Stay asleep tonight (Pro).** Before a real Sleep or Hibernate, wake timers
+  (and wake devices, where Windows allows) are held until you wake the PC,
+  then put back exactly as they were, even after a crash.
+- **Windows Update restart guard (Pro).** Says when Windows is waiting to
+  restart for updates and which update timers would wake the PC, and holds
+  them overnight. It never installs, delays or changes update policy.
+- **Sleep when your video ends (Pro).** "After this video" is now part of Pro.
+- **Wi-Fi Guard coverage check (Pro).** Checks that the router Lights Out
+  blocks on is the one this PC uses, lists devices seen lately, and warns
+  about private (random) Wi-Fi addresses.
+- **30-night grid (free).** Back in Nightly proof, rebuilt from receipts with
+  true states only: confirmed by Windows, ended but not confirmed, Windows
+  says it did not happen, cancelled, Test Mode, or no run. It never says
+  "missed".
+- **Countdown steps.** Change lights at set minutes left: gaming lights off
+  at 30, the ceiling dim at 20, the lamp warm at 10. Once each per run; Test
+  Mode never changes a light. (Schedule page, free.)
+- **Quick controls.** A footer panel with tonight's switches: Run light
+  rules, Stay asleep tonight, the Update guard, After this video and
+  Countdown steps. It shows the mode and never switches it.
+- **Free 14-day trial.** One click in Settings, App & Pro starts 14 days of
+  every Pro feature, once per PC. No account, nothing goes online, and the
+  header shows the days left. Setting the clock back gives no days back.
+- **When the trial ends, nothing is deleted.** Receipts, nightly proof,
+  rules, timers and Modes all stay. Only the Pro actions lock again,
+  each with a Buy button. Wi-Fi blocked by an off-time is still given back
+  on time, sunset rules run at their clock time, and proof checks stay free.
+  A short summary of what the trial was used for is shown once, made on
+  this PC only.
+- **Pro keys are checked offline.** Paste a key under Settings, App & Pro,
+  Have a key?. It works on every Windows PC you own, with the network off,
+  for life, with every 11.x update. A later major version may be a paid upgrade,
+  at a discount for Pro owners. Pro is for the Windows app; the phone app is free
+  and has no Pro. Pro adds a faint aurora line along the horizon and an engraved
+  Pro plate in Settings and About.
+- **Installer.** Upgrading from 11.6.0 or uninstalling clears its leftover
+  DLLs, and the uninstaller says where your schedules, receipts and settings
+  stay and how to remove them too.
+
 ### New look: Signal Set
 
 - The Lights Out mark is now Signal Set: a sun on the horizon drawn as Wi-Fi arcs. The app icon is drawn by hand at every Windows size from 16 px, the phone app icon matches, and the header, About and wordmark use the new lockup.
 - The tray icon tells the night: white arcs and the teal sun at rest; during a run the arcs set from east to west (amber in Test Mode, rose for a REAL action), pause shows pause bars, and when a run ends the arcs go out one by one before it rests on the horizon.
-- A new signature look across every tab: a night sky over a lavender horizon (the status bar sits below it), Bahnschrift headings, night-glass panels, a quieter rail with a lit horizon under the open tab, and one style of section label. Settings, About and the welcome screen match. The Dawn theme, mini mode and the full-screen clock are unchanged.
 
 ### Tonight
 
@@ -27,8 +292,7 @@
   `docs/WIFI_TIMERS_V1.md` changed from No to Yes.
 - **Wi-Fi timers.** When Wi-Fi Guard is not set up, Schedule says so with a
   **Set up Wi-Fi Guard** button, and no longer invites you to add a timer you
-  cannot add. The Devices page Wi-Fi Guard card lists your Wi-Fi timers (or
-  what is blocked right now). "WiFi Guard" is spelled "Wi-Fi Guard"
+  cannot add. "WiFi Guard" is spelled "Wi-Fi Guard"
   everywhere.
 - Schedule's jump bar marks the part you jumped to (it used to mark the one
   above it) and stops each part just under the bar.

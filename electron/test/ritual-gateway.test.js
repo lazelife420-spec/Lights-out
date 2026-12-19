@@ -5,7 +5,7 @@
 // Before this, main.js startTimer's gateway branch returned
 // { success: true, ritualStarted: true } even when ritualMode.startRitual
 // answered { active: false, reason: 'disabled' } (the ritual turned off in
-// Settings › Automations). Nothing ran, yet the renderer showed a countdown
+// Settings › Automatic). Nothing ran, yet the renderer showed a countdown
 // and the phone said it had started.
 //
 // The real normalizeTimerOptions / ritualAwaitingCountdown / startTimer
@@ -93,7 +93,7 @@ test('ritual turned off: an honest RITUAL_DISABLED failure, and the pending cont
   assert.equal(result.success, false);
   assert.equal(result.code, 'RITUAL_DISABLED');
   assert.equal(result.ritualStarted, undefined, 'never claims a ritual started');
-  assert.match(result.error, /turned off in Settings › Automations/);
+  assert.match(result.error, /switched off on this PC/);
   assert.equal(s.calls.startRitual.length, 1, 'the ritual was asked once');
   assert.equal(s.calls.createContext.length, 1);
   assert.equal(s.token(), null, 'the context token created for this run is cleared');
@@ -232,7 +232,7 @@ function integrated({ ritualEnabled }) {
     notifyRemoteAction: message => { calls.notices.push(message); },
     contentBlocker: { DEFAULT_BLOCKLIST: [], blockSites: () => Promise.resolve() },
     smartLights: { applyScene: () => Promise.resolve() },
-    applyDimPhase: () => {}
+    applyNightLight: () => {}
   };
   const context = vm.createContext(sandbox);
   vm.runInContext([
@@ -299,7 +299,7 @@ test('real modules: a phone start with the ritual OFF is an honest failure and n
   const failures = s.calls.sent.filter(p => p.type === 'commandResult' && p.success === false);
   assert.equal(failures.length, 1);
   assert.equal(failures[0].code, 'RITUAL_DISABLED');
-  assert.match(failures[0].message, /turned off in Settings › Automations/);
+  assert.match(failures[0].message, /switched off on this PC/);
 });
 
 test('real modules: a local start with the ritual OFF is RITUAL_DISABLED', () => {

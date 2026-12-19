@@ -261,7 +261,7 @@ test('applyMainPanelVisibility starts the live read only for Lights and stops it
 test('the Lights tab navigates, persists like the other pages and names itself on Back', () => {
   const router = extractFunction(rendererSource, 'handleSidebarNavigation');
   assert.match(router, /if \(tab === 'lights'\) \{\s*\/\/[^\n]*\n\s*applyMainPanelVisibility\('lights'\);\s*handled = true;/);
-  assert.match(router, /\['lib', 'lights', 'modes', 'sch', 'devices', 'stats'\]\.includes\(tab\)/);
+  assert.match(router, /\['lib', 'lights', 'modes', 'sch', 'stats'\]\.includes\(tab\)/);
   assert.match(rendererSource, /NS_TAB_DISPLAY_NAME = \{[^}]*lights: 'Lights'/);
 });
 

@@ -4,7 +4,7 @@ Wi-Fi Guard pauses internet for chosen devices (by MAC address) through the
 home router, or through a webhook the owner controls. Lights Out says
 **blocked** only when the router itself confirms it. Code:
 `electron/routerDrivers.js`, `electron/wifiGuard.js`. Tests against fake
-routers: `electron/test/router-drivers.test.js`, `electron/test/router-hitron.test.js`.
+routers: `electron/test/router-drivers.test.js`, `electron/test/router-unifi-mikrotik.test.js`, `electron/test/router-hitron.test.js`.
 
 Status: built against each maker's real local API as the widely used
 open-source clients speak it (pynetgear, asusrouter, Hitron CODA clients; checked 2026-12-08).
@@ -41,6 +41,33 @@ restore one phone on the real router before this is called qualified.
 - A device that already has a rule the owner made in the ASUS app is left
   alone and reported; Lights Out never overwrites it. Restore removes only
   the rules named Lights Out.
+
+## UniFi (Ubiquiti)
+
+- The UniFi Network app's local API: port 443 under `/proxy/network` on UniFi
+  OS consoles, or port 8443 when the app is self-hosted. Site `default`.
+- Use a **local admin account without two-step sign-in**; Lights Out cannot
+  answer a code.
+- `block-sta` / `unblock-sta` at `/cmd/stamgr`, then `/stat/user/<mac>`:
+  **blocked** only when the console says `blocked: true`.
+
+## MikroTik (RouterOS 7)
+
+- REST at `/rest/ip/firewall/filter`; needs the router's `www-ssl` (or `www`)
+  service. HTTPS is tried first, and a refused password is never sent again
+  over plain HTTP. RouterOS 6 has no REST service.
+- One drop rule per device, commented **Lights Out**, first in the forward
+  chain. **Blocked** only when the chain reads back with nothing ahead of it
+  that could let traffic through. Restore removes only those rules.
+- A connection the router already fast-tracked can keep running until it closes.
+
+## A phone that comes back under a new address
+
+While a router or webhook block is on, Lights Out looks at this PC's own list
+of nearby devices every 3 minutes. It first sends one empty packet to each
+address on the PC's /24 network so the list is current. If a private address
+appears that was not there when the block began, it shows one quiet
+notification. It says the device *could* be a blocked one; it cannot prove it.
 
 ## Hitron gateways (Shaw, Rogers and other ISPs: CGNM, CGN3, CGNV4, CODA)
 

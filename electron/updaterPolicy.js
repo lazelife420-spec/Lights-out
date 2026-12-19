@@ -207,6 +207,18 @@ function resolvePortable(truth, base) {
   return { ...base, ...offerFor(artifact, 'portable-zip') };
 }
 
+// What the record says was withdrawn. A withdrawn version is never offered,
+// and a PC already running it is told, whatever the download flag says.
+function withdrawalIn(truth, currentVersion) {
+  const release = truth.release || {};
+  const version = SEMVER_RE.test(String(release.withdrawnVersion || '')) ? release.withdrawnVersion : null;
+  const reason = typeof release.withdrawalReason === 'string' ? release.withdrawalReason.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
+  return {
+    publicWithdrawn: truth.state === 'withdrawn' || release.releaseStatus === 'WITHDRAWN' || (version !== null && version === release.publicVersion),
+    ...(version !== null && version === currentVersion ? { currentWithdrawn: true, withdrawalReason: reason } : {})
+  };
+}
+
 // installKind: 'installed' only when the caller proved this copy is the one
 // Setup installed; anything else, including a missing or unknown value, keeps
 // the portable ZIP path unchanged.
@@ -216,6 +228,10 @@ function resolveTruth(truth, currentVersion, { installKind = 'portable' } = {}) 
   }
   if (truth.schemaVersion !== SUPPORTED_SCHEMA_VERSION || truth.id !== PRODUCT_ID) {
     return { available: false, error: 'Unexpected release truth record', code: 'INVALID_RELEASE_METADATA' };
+  }
+  const { publicWithdrawn, ...withdrawal } = withdrawalIn(truth, currentVersion);
+  if (publicWithdrawn) {
+    return { available: false, currentVersion, ...withdrawal, error: 'The current release is withdrawn', code: 'RELEASE_WITHDRAWN' };
   }
   const publicVersion = truth.release?.publicVersion;
   if (typeof publicVersion !== 'string' || !SEMVER_RE.test(publicVersion)) {
@@ -228,7 +244,8 @@ function resolveTruth(truth, currentVersion, { installKind = 'portable' } = {}) 
     currentVersion,
     latestVersion: publicVersion,
     releaseUrl: TRUTH_PAGE_URL,
-    installKind: installed ? 'installed' : 'portable'
+    installKind: installed ? 'installed' : 'portable',
+    ...withdrawal
   };
   if (!base.available) return base;
 

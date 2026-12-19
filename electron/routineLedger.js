@@ -71,7 +71,7 @@ function createLedger({ read, write }) {
       }
       if (changed) persist(data);
     },
-    // Settings › Your data › Erase history. Entries scheduled in the last
+    // Settings › App & Pro › Erase history. Entries scheduled in the last
     // `keepMs` (or still claimed / accepted / running) stay: they are what stops
     // a Schedule start, light rule or Wi-Fi timer from running twice.
     eraseBefore(cutoffMs) {

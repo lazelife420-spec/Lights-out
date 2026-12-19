@@ -16,7 +16,7 @@
 // `els.btnCheckUpdate?.addEventListener('click', runUpdateCheck);` wiring
 // statement also stays in renderer.js for the same reason (it needs `els`,
 // declared there, to already exist).
-// About and Settings › General show one updater line (separate ids, same
+// About and Settings › App & Pro show one updater line (separate ids, same
 // result). The download link lives in About only, so General points there.
 function writeUpdaterLine(stateName, text, generalText = text) {
   if (els.updaterStatus) els.updaterStatus.dataset.state = stateName;
@@ -54,6 +54,13 @@ function installedStaysNote(result) {
   return ` No installer is listed for this version, so this installed copy, its shortcuts and Run at login stay on ${current}.`;
 }
 
+// The version on this PC was withdrawn after it was released.
+function withdrawnNote(result) {
+  if (!result?.currentWithdrawn) return '';
+  const reason = result.withdrawalReason ? ` Reason: ${result.withdrawalReason.replace(/\.$/, '')}.` : '';
+  return `This version (v${result.currentVersion}) was withdrawn.${reason}`;
+}
+
 function renderUpdaterStatus(result) {
   if (!els.updaterStatusText && !els.setUpdaterStatusText) return;
   const dl = els.updaterDownload;
@@ -65,17 +72,21 @@ function renderUpdaterStatus(result) {
   if (result === 'checking') {
     state = 'checking';
     text = 'Checking for updates...';
+  } else if (result?.currentWithdrawn && !result.available) {
+    state = 'error';
+    text = `${withdrawnNote(result)} Get the current version from theprooffoundry.com/lights-out.`;
   } else if (result && result.error) {
     state = 'error';
     // Plain words for the two codes main returns; any other code stays visible.
     const plain = {
       RELEASE_DISCOVERY_FAILED: "Couldn't reach the update server. Check your internet, then try again.",
+      RELEASE_WITHDRAWN: 'The latest release was withdrawn, so there is nothing to update to. You can keep using this version.',
       UNTRUSTED_TRUTH_HOST: "Couldn't check for updates: the update record came from an unexpected address. Nothing was downloaded.",
     }[result.code];
     text = plain || (result.code ? `Couldn't check for updates (${result.code})` : "Couldn't check for updates");
   } else if (result && result.available) {
     state = 'available';
-    text = `Update available: v${result.latestVersion}`;
+    text = `${withdrawnNote(result)} Update available: v${result.latestVersion}`.trim();
     const offer = updateDownloadOffer(result.distribution);
     if (dl) {
       dl.style.display = offer && result.downloadUrl ? '' : 'none';
@@ -108,7 +119,7 @@ function renderUpdaterStatus(result) {
 }
 
 async function runUpdateCheck() {
-  // About and Settings › General run this same check; both buttons wait for it.
+  // About and Settings › App & Pro run this same check; both buttons wait for it.
   const buttons = [els.btnCheckUpdate, els.setBtnCheckUpdate].filter(Boolean);
   buttons.forEach(btn => { btn.disabled = true; });
   renderUpdaterStatus('checking');
@@ -139,7 +150,7 @@ function showUpdateAvailable(data) {
 function watchForUpdates() {
   api.onUpdateAvailable?.(showUpdateAvailable);
   Promise.resolve(api.getUpdateStatus?.())
-    .then(last => { if (last?.available) showUpdateAvailable(last); })
+    .then(last => { if (last?.available || last?.currentWithdrawn) showUpdateAvailable(last); })
     .catch(() => {});
 }
 
@@ -168,12 +179,13 @@ async function applyAppVersion() {
 }
 
 let onboardStep = 1;
-const ONBOARD_STEPS = 2;
-// First run (v11.8) is two short screens: the one-tap plan (how the PC ends
-// and after how long), then an explicit Test Mode / Real choice. runMode is
+const ONBOARD_STEPS = 3;
+// First run is three short screens: the plan (how and when the PC ends, how
+// long it winds down, and what starts it), an explicit Test Mode / Real
+// choice, then tonight as a timeline. runMode is
 // 'test' | 'real' | null -- step 2 requires an explicit choice. Sound stays
 // off: first run never turns on a soundscape.
-let onboardData = { action: 'sleep', minutes: 30, runMode: null, sound: false };
+let onboardData = { action: 'sleep', at: '23:30', minutes: 30, start: null, login: true, runMode: null, sound: false };
 
 function showOnboarding() {
   if (!els.onboarding) return;
@@ -203,13 +215,18 @@ function hideOnboarding() {
   // (dryRun is an immediate-commit field, so it rides in the same save).
   const app = { onboarded: true };
   if (onboardData.runMode === 'test' || onboardData.runMode === 'real') app.dryRun = onboardData.runMode === 'test';
-  api.saveAppSettings({ app });
+  // A nightly start needs the app open, so it opens with Windows unless that
+  // was switched off here. Nothing in setup ever removes a login entry.
+  const wantsLogin = onboardStartsItself() && onboardData.login === true;
+  void saveOnboarding({ app, ...(wantsLogin ? { runAtLogin: true } : {}) }, wantsLogin);
   if (typeof app.dryRun === 'boolean') {
     state.dryRun = app.dryRun;
   }
   // The custom timer and the ring agree with the one-tap plan.
   if (!state.running && !state.paused && ['sleep', 'shutdown', 'lock'].includes(onboardData.action)) {
     state.action = onboardData.action;
+    // Settings shows the ending that was just chosen, not the form's default.
+    if (els.selAction) els.selAction.value = onboardData.action;
     const seconds = Math.round(Number(onboardData.minutes) || 30) * 60;
     state.remainingSeconds = seconds;
     state.totalSeconds = seconds;
@@ -218,23 +235,100 @@ function hideOnboarding() {
   render();
   void applyOnboardPlan();
   // The starter Schedule rule follows the ending chosen here (no leftover Shutdown).
-  if (typeof window !== 'undefined' && typeof window.adoptFirstRunEnding === 'function') void window.adoptFirstRunEnding(onboardData.action);
+  // "By itself, every night" turns that rule and Auto-start on; a tap never does.
+  if (typeof window !== 'undefined' && typeof window.adoptFirstRunEnding === 'function') void window.adoptFirstRunEnding(onboardData.action, onboardNightly());
   if (typeof startFirstNightGuide === 'function') startFirstNightGuide();
   // Tell a new user what to do next, in the mode they chose.
   if (typeof notify === 'function') {
     const next = onboardData.runMode === 'real'
-      ? 'You are set. Tap Put the house to bed when you are ready; you can cancel any time before the timer ends.'
+      ? (onboardStartsItself() ? 'You are set. The countdown starts by itself each night; cancel it any time before it ends.' : 'You are set. Tap Put the house to bed when you are ready; you can cancel any time before the timer ends.')
       : 'Test Mode is on. Follow Your first night on the Timer screen: a 1-minute rehearsal powers nothing off and leaves a receipt.';
     notify(next, 'info', 8000);
   }
 }
 
+// Saves the choices, then reads the login entry back from Windows: a schedule
+// that will not survive a restart is said out loud.
+async function saveOnboarding(settings, wantsLogin) {
+  try {
+    const saved = await api.saveAppSettings(settings);
+    if (!wantsLogin) return;
+    if (typeof saved?.runAtLogin === 'boolean') state.runAtLogin = saved.runAtLogin;
+    if (els.chkRunLogin) els.chkRunLogin.checked = Boolean(state.runAtLogin);
+    if (saved?.runAtLogin !== true && typeof notify === 'function') notify('Lights Out is not set to open with Windows, so open it yourself after a restart or tonight\'s run will not start. Settings, General, Run at login.', 'warning', 9000);
+  } catch {
+    if (typeof notify === 'function') notify('Your setup choices were not saved. Check them in Settings.', 'warning', 9000);
+  }
+}
+
+// A nightly start needs a Schedule rule, and rules have no Lock ending.
+function onboardStartsItself(choice = onboardData) {
+  return choice.start === 'auto' && choice.action !== 'lock';
+}
+
+// The rule a nightly start saves: it begins the wind-down, so the PC ends at
+// the time that was picked. Null when the person starts it with a tap.
+function onboardNightly(choice = onboardData) {
+  if (!onboardStartsItself(choice)) return null;
+  const plan = firstNightPlan(choice);
+  const pad = n => String(n).padStart(2, '0');
+  return { time: `${pad(plan.startAt.getHours())}:${pad(plan.startAt.getMinutes())}`, durationMinutes: plan.minutes };
+}
+
+// Tonight, from the choices: the next time the wind-down can still begin, the
+// end, and what happens at each. Pure; formatTime turns a Date into "11:30 PM".
+function firstNightPlan(choice = onboardData, now = new Date(), formatTime = onboardClock) {
+  const minutes = Math.max(5, Math.round(Number(choice.minutes) || 30));
+  const at = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(choice.at || '') || [null, '23', '30'];
+  const endAt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(at[1]), Number(at[2]));
+  const startFor = end => new Date(end.getTime() - minutes * 60000);
+  while (startFor(endAt) <= now) endAt.setDate(endAt.getDate() + 1);
+  const startAt = startFor(endAt);
+  // "Tonight" runs to 6 in the morning.
+  const morning = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getHours() < 6 ? 0 : 1), 6);
+  const day = endAt > morning ? 'Tomorrow' : endAt.getHours() >= 17 || endAt.getHours() < 6 ? 'Tonight' : 'Today';
+  const test = choice.runMode !== 'real';
+  const auto = onboardStartsItself(choice);
+  const would = { sleep: 'sleep', shutdown: 'shut down', lock: 'lock' }[choice.action] || 'sleep';
+  const does = { sleep: 'sleeps', shutdown: 'shuts down', lock: 'locks' }[choice.action] || 'sleeps';
+  return {
+    minutes, startAt, endAt, test, auto,
+    title: `${day} at ${formatTime(endAt)}, here's what happens`,
+    rows: [
+      auto
+        ? { time: formatTime(startAt), text: `A ${minutes}-minute countdown starts by itself`, note: choice.login ? 'Every night. Lights Out opens with Windows so it is ready.' : 'Every night, but only while Lights Out is open on this PC.' }
+        : { time: formatTime(startAt), text: 'You tap Put the house to bed', note: test ? 'In Test Mode, lights stay as they are.' : 'Lights go to Night, once you set them up.' },
+      { time: 'Until then', text: 'Changed your mind? Cancel or snooze', note: 'From the app or its tray icon.' },
+      test
+        ? { time: formatTime(endAt), text: `This PC would ${would}`, note: 'Test Mode: nothing powers off.' }
+        : { time: formatTime(endAt), text: `This PC ${does}`, note: 'For real. Save your work first.', real: true },
+      { time: 'Morning', text: 'Proof shows what really happened', note: 'A receipt for the night, kept on this PC.' }
+    ]
+  };
+}
+
+function onboardClock(date) {
+  return typeof formatClock === 'function' ? formatClock(date) : date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+// Two answers are never assumed: what starts a run, and Test Mode or Real.
+function onboardStepReady(step = onboardStep, choice = onboardData) {
+  if (step === 1) return Boolean(choice.start) || choice.action === 'lock';
+  return Boolean(choice.runMode);
+}
+
 // The live sentence under the step 1 choices.
 function onboardPlanSentence(choice = onboardData) {
+  if (!choice.start && choice.action !== 'lock') return 'Choose what starts it: you, or Lights Out by itself every night.';
   const minutes = Math.round(Number(choice.minutes) || 30);
   const length = minutes % 60 === 0 ? (minutes === 60 ? '1 hour' : `${minutes / 60} hours`) : `${minutes} minutes`;
   const verb = { sleep: 'sleeps', shutdown: 'shuts down', lock: 'locks' }[choice.action] || 'sleeps';
-  return `Tap once: lights go to Night, Wi-Fi pauses if you set it up, and in ${length} this PC ${verb}. Cancel any time.`;
+  const plan = firstNightPlan(choice);
+  const from = onboardClock(plan.startAt);
+  const end = onboardClock(plan.endAt);
+  return plan.auto
+    ? `Every night at ${from} a countdown of ${length} starts by itself, and at ${end} this PC ${verb}. Cancel any time.`
+    : `Tap once at ${from}: lights go to Night if you set them up, and at ${end} this PC ${verb}. Cancel any time.`;
 }
 
 // What the REAL choice really does, in words that match the configured action.
@@ -264,15 +358,15 @@ function updateOnboardingUI() {
   if (activePanel) activePanel.classList.add('active');
   const stepCount = document.getElementById('onboard-step-count');
   if (stepCount) stepCount.textContent = `Step ${onboardStep} of ${ONBOARD_STEPS}`;
-  // The last step holds the Test Mode choice itself, so Skip is only before it.
+  // Step 2 holds the Test Mode choice itself, so Skip is only before it.
   const skip = document.getElementById('onboard-skip');
-  if (skip) skip.hidden = onboardStep >= ONBOARD_STEPS;
+  if (skip) skip.hidden = onboardStep >= 2;
   // Back button visibility.
   if (els.onboardBack) els.onboardBack.style.visibility = onboardStep > 1 ? 'visible' : 'hidden';
-  // Next button text. The last step cannot finish until a run mode is chosen.
+  // Next button text. Nothing goes past step 2 until a run mode is chosen.
   if (els.onboardNext) {
     els.onboardNext.textContent = onboardStep >= ONBOARD_STEPS ? 'Finish' : 'Continue';
-    els.onboardNext.disabled = onboardStep >= ONBOARD_STEPS && !onboardData.runMode;
+    els.onboardNext.disabled = !onboardStepReady();
   }
   // Step 1: the segmented choices and their sentence.
   document.querySelectorAll('.onboard-seg').forEach(group => {
@@ -283,6 +377,15 @@ function updateOnboardingUI() {
       btn.setAttribute('aria-pressed', String(on));
     });
   });
+  const atInput = document.getElementById('onboard-at');
+  if (atInput && atInput.value !== onboardData.at) atInput.value = onboardData.at;
+  const startRow = document.getElementById('onboard-start-row');
+  if (startRow) startRow.hidden = onboardData.action === 'lock';
+  const loginRow = document.getElementById('onboard-login-row');
+  if (loginRow) loginRow.hidden = !onboardStartsItself();
+  const login = document.getElementById('onboard-login');
+  if (login) login.checked = onboardData.login;
+  renderFirstNightPlan();
   const sentence = document.getElementById('onboard-plan-sentence');
   if (sentence) sentence.textContent = onboardPlanSentence();
   // The REAL choice names the action this PC will actually run.
@@ -297,8 +400,41 @@ function updateOnboardingUI() {
   });
 }
 
+function renderFirstNightPlan() {
+  const list = document.getElementById('onboard-tonight');
+  if (!list) return;
+  const plan = firstNightPlan();
+  document.getElementById('onboard-tonight-title').textContent = plan.title;
+  const mode = document.getElementById('onboard-tonight-mode');
+  mode.textContent = plan.test ? 'Test Mode' : 'Real';
+  mode.dataset.mode = plan.test ? 'test' : 'real';
+  list.replaceChildren(...plan.rows.map(row => {
+    const li = document.createElement('li');
+    li.classList.toggle('is-real', Boolean(row.real));
+    for (const [tag, text] of [['time', row.time], ['strong', row.text], ['span', row.note]]) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      li.appendChild(el);
+    }
+    return li;
+  }));
+}
+
 function setupOnboarding() {
   if (!els.onboarding) return;
+
+  // When the PC ends: typed, or a quarter of an hour at a time.
+  const at = document.getElementById('onboard-at');
+  at?.addEventListener('change', () => {
+    if (at.value) onboardData.at = at.value;
+    updateOnboardingUI();
+  });
+  document.querySelectorAll('[data-at-step]').forEach(btn => btn.addEventListener('click', () => {
+    const [h, m] = onboardData.at.split(':').map(Number);
+    const next = (h * 60 + m + Number(btn.dataset.atStep) + 1440) % 1440;
+    onboardData.at = `${String(Math.floor(next / 60)).padStart(2, '0')}:${String(next % 60).padStart(2, '0')}`;
+    updateOnboardingUI();
+  }));
 
   // Step 1: how the PC ends, and after how long.
   document.querySelectorAll('.onboard-seg').forEach(group => {
@@ -328,13 +464,20 @@ function setupOnboarding() {
 
   // Skip: a new user who just wants to look around lands in Test Mode, the
   // safe choice, and can set everything else later in Settings.
+  document.getElementById('onboard-login')?.addEventListener('change', event => {
+    onboardData.login = event.target.checked;
+    renderFirstNightPlan();
+  });
   document.getElementById('onboard-skip')?.addEventListener('click', () => {
+    // Skipping agreed to nothing: no schedule, nothing at sign-in.
+    onboardData.start = 'tap';
     if (!onboardData.runMode) onboardData.runMode = 'test';
     hideOnboarding();
   });
 
   els.onboardNext?.addEventListener('click', () => {
     if (onboardStep < ONBOARD_STEPS) {
+      if (!onboardStepReady()) return;
       onboardStep++;
       updateOnboardingUI();
     } else if (onboardData.runMode) {

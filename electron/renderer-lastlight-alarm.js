@@ -62,6 +62,7 @@ function setupAlarmHandlers() {
 async function refreshAlarmStatus() {
   try {
     const status = await api.getWakeAlarmStatus();
+    if (typeof window !== 'undefined') window.LightsOutNightGuards?.refreshAlarmLine?.();
     const active = Boolean(status && status.active);
     if (els.chkAlarm) els.chkAlarm.checked = active;
     if (els.alarmConfig) els.alarmConfig.style.display = active ? 'block' : 'none';
@@ -181,13 +182,9 @@ async function renderCustomSequences() {
       const seq = customs.find(s => s.id === btn.dataset.id);
       if (!seq) return;
       const json = JSON.stringify({ lightsOutSequence: seq }, null, 2);
-      navigator.clipboard.writeText(json).then(() => {
-        notify('Sequence JSON copied to clipboard', 'success');
-      }).catch(() => {
-        // Fallback: open a small text area.
-        notify('Copy failed - check console', 'warning');
-        console.log(json);
-      });
+      api.copyText(json).then(() => {
+        notify('Scene copied. Paste it into a message to share it.', 'success');
+      }).catch(() => notify('Could not copy the scene', 'error'));
     });
   });
 }
@@ -274,14 +271,14 @@ function playLastLight(payload) {
     function fmtSec(s) {
       const m = Math.floor(s / 60);
       const sec = s % 60;
-      return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+      return m ? m + ':' + String(sec).padStart(2, '0') : String(sec);
     }
     els.llRingTime.textContent = fmtSec(secLeft);
     llRingInterval = setInterval(() => {
       secLeft = Math.max(0, secLeft - 1);
       els.llRingTime.textContent = fmtSec(secLeft);
       const progress = secLeft / totalSec;
-      els.llRingArc.style.strokeDashoffset = String(CIRCUMFERENCE * progress);
+      els.llRingArc.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - progress));
       els.lastLightOverlay.style.setProperty('--ll-light', progress.toFixed(3));
       if (els.llFavorBarFill) els.llFavorBarFill.style.width = String((1 - progress) * 100) + '%';
       if (secLeft === 0) clearInterval(llRingInterval);
@@ -332,7 +329,7 @@ function playLastLight(payload) {
 
 function promptTimerRecovery(snapshot) {
   const mins = Math.ceil((snapshot.remainingSeconds || 0) / 60);
-  const label = `${actionLabel(snapshot.action)} timer was interrupted with ~${mins}m left.`;
+  const label = `Your ${snapshot.dryRun ? 'Test Mode ' : ''}${actionLabel(snapshot.action)} timer was cut off with about ${mins} min left. It is not running now.`;
   const banner = document.createElement('div');
   banner.className = 'recovery-banner';
   banner.innerHTML = `
@@ -342,7 +339,8 @@ function promptTimerRecovery(snapshot) {
   `;
   banner.querySelector('.resume').addEventListener('click', async () => {
     const res = await api.resumeRecoverableTimer();
-    if (res?.success) notify('Timer resumed', 'success');
+    if (res?.success) notify(snapshot.dryRun ? 'Test Mode timer resumed. Nothing will power off.' : 'Timer resumed', 'success');
+    else notify(res?.error || 'That timer can no longer be resumed. Start a new one.', 'warning', 6000);
     banner.remove();
   });
   banner.querySelector('.dismiss').addEventListener('click', async () => {

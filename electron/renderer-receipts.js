@@ -27,7 +27,7 @@ function humanizeReceiptResult(result) {
     timer_elapsed: 'Timer finished',
     action_requested: 'Requested · unverified',
     command_spawned: 'Started · unverified',
-    command_returned_success: 'Returned 0 · unverified',
+    command_returned_success: 'Sent · not confirmed',
     command_returned_failure: 'Command error · outcome unknown',
     spawn_failed: 'Command launch failed',
     outcome_unverified: 'Outcome unknown',
@@ -70,7 +70,7 @@ const RECEIPT_TONE = Object.freeze({
   timer_elapsed:     Object.freeze({ tone: 'running', glyph: 'clock', title: 'Timer finished; action pending' }),
   action_requested:  Object.freeze({ tone: 'running', glyph: 'clock', title: 'Power request recorded' }),
   command_spawned:   Object.freeze({ tone: 'warn', glyph: 'warn', title: 'Command started; outcome unverified' }),
-  command_returned_success: Object.freeze({ tone: 'warn', glyph: 'warn', title: 'Command returned 0; outcome unverified' }),
+  command_returned_success: Object.freeze({ tone: 'warn', glyph: 'warn', title: 'Sent, but Windows never confirmed it' }),
   command_returned_failure: Object.freeze({ tone: 'bad', glyph: 'warn', title: 'Command returned an error' }),
   spawn_failed:      Object.freeze({ tone: 'bad', glyph: 'warn', title: 'Command could not start' }),
   outcome_unverified: Object.freeze({ tone: 'warn', glyph: 'warn', title: 'Windows outcome unknown' }),
@@ -169,7 +169,9 @@ function receiptRunSpan(r) {
   const plannedSec = typeof planned === 'number' && Number.isFinite(planned) && planned >= 0 ? planned : null;
   const remaining = r ? r.remainingSeconds : null;
   const snoozes = Number(r && r.snoozeCount) || 0;
-  const known = plannedSec !== null
+  // Before 11.9.0 every cancel wrote 0 left, as if the whole plan had run.
+  const lostCount = Boolean(r) && r.result === 'cancelled' && remaining === 0 && !r.timerElapsedAt && plannedSec > 0;
+  const known = plannedSec !== null && !lostCount
     && snoozes === 0
     && typeof remaining === 'number' && Number.isFinite(remaining)
     && remaining >= 0 && remaining <= plannedSec
@@ -243,7 +245,7 @@ function receiptTruth(receipt) {
       timer_elapsed: 'timer finished; power request pending',
       action_requested: 'request recorded; Windows outcome unverified',
       command_spawned: 'command started; Windows outcome unverified',
-      command_returned_success: 'command returned 0; Windows outcome unverified',
+      command_returned_success: 'command accepted; Windows outcome unverified',
       command_returned_failure: 'command returned an error; Windows outcome unverified',
       spawn_failed: 'command could not start; Windows outcome unverified',
       outcome_unverified: 'Windows outcome unknown',

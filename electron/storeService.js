@@ -31,6 +31,7 @@ const lightLooks = require('./lightLooks');
 const DEFAULT_CATALOG_URL = 'https://raw.githubusercontent.com/lazelife420-spec/Lights-out/main/store/catalog.json';
 const FETCH_TIMEOUT_MS = 10000;
 const MAX_PICK_BYTES = 8 * 1024 * 1024;
+const BACKDROP_SIDE = 800;
 const MAX_INSTALLED = 2000;
 const CUSTOM_LIBRARY_MAX = 32;
 
@@ -159,6 +160,35 @@ function createStoreService(deps) {
     if (faceCanvas.pictureSizeProblem(header)) return { ok: false, error: 'PICTURE_TOO_LARGE' };
     const clean = reencode(nativeImage.createFromBuffer(bytes));
     return clean ? { ok: true, dataUrl: clean } : { ok: false, error: 'NOT_A_PICTURE' };
+  }
+
+  // -- the timer's own background --------------------------------------------------
+  // One picture, cut square from its middle and re-encoded here, so nothing of
+  // the original file (place, camera, date) is kept.
+  function loadBackdrop() {
+    const { data } = safeLoadJson(file('backdrop.json'), v => v && typeof v === 'object' && typeof v.dataUrl === 'string');
+    return { dataUrl: data ? data.dataUrl : '' };
+  }
+  function setBackdrop(filePath) {
+    const info = fs.statSync(filePath);
+    if (!info.isFile()) return { ok: false, error: 'NOT_A_PICTURE' };
+    if (info.size > MAX_PICK_BYTES) return { ok: false, error: 'PICTURE_TOO_LARGE' };
+    const bytes = fs.readFileSync(filePath);
+    const header = faceCanvas.pictureHeader(bytes);
+    if (!header) return { ok: false, error: 'NOT_A_PICTURE' };
+    if (faceCanvas.pictureSizeProblem(header)) return { ok: false, error: 'PICTURE_TOO_LARGE' };
+    let img = nativeImage.createFromBuffer(bytes);
+    if (!img || img.isEmpty()) return { ok: false, error: 'NOT_A_PICTURE' };
+    const { width, height } = img.getSize();
+    const side = Math.min(width, height);
+    img = img.crop({ x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), width: side, height: side });
+    if (side > BACKDROP_SIDE) img = img.resize({ width: BACKDROP_SIDE, height: BACKDROP_SIDE, quality: 'best' });
+    const dataUrl = `data:image/jpeg;base64,${img.toJPEG(86).toString('base64')}`;
+    try {
+      ensureDir();
+      if (!writeTmpVerifyRename(file('backdrop.json'), { v: 1, dataUrl })) return { ok: false, error: 'NOT_SAVED' };
+    } catch { return { ok: false, error: 'NOT_SAVED' }; }
+    return { ok: true, dataUrl };
   }
 
   // -- maker key ------------------------------------------------------------------
@@ -432,6 +462,12 @@ function createStoreService(deps) {
       if (result.canceled || result.filePaths.length !== 1) return { ok: false, cancelled: true };
       try { return pickPicture(result.filePaths[0]); } catch { return { ok: false, error: 'NOT_A_PICTURE' }; }
     });
+    ipcMain.handle('studio-backdrop-get', () => loadBackdrop());
+    ipcMain.handle('studio-backdrop-pick', async () => {
+      const result = await dialog.showOpenDialog(win(), { title: 'Choose a background', properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
+      if (result.canceled || result.filePaths.length !== 1) return { ok: false, cancelled: true };
+      try { return setBackdrop(result.filePaths[0]); } catch { return { ok: false, error: 'NOT_A_PICTURE' }; }
+    });
     ipcMain.handle('studio-timer-preset-check', (e, preset) => timerPresets.validateTimer(preset));
     ipcMain.handle('studio-timer-preset-from-mode', (e, id) => {
       const profile = profiles.getById(id);
@@ -471,7 +507,7 @@ function createStoreService(deps) {
 
   return {
     loadCustom, saveCustomFace, deleteCustomFace, useCustomFace, publish, makerInfo, loadLooks, saveLook, deleteLook,
-    getCatalog, refreshCatalog, setCatalogUrl, install, installMode, register, reencode, pickPicture, sanitizePictures
+    getCatalog, refreshCatalog, setCatalogUrl, install, installMode, register, reencode, pickPicture, sanitizePictures, loadBackdrop, setBackdrop
   };
 }
 

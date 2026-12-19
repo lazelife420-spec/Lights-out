@@ -72,7 +72,7 @@ test('renderer.js rewrites the Wi-Fi note with Test Mode skip wording too', () =
 // ---------------------------------------------------------------- docs-truth-1
 test('docs name Ctrl+Shift+X as the cancel, never Ctrl+Shift+S', () => {
   assert.match(mainJs, /globalShortcut\.register\('Ctrl\+Shift\+S', toggleMainWindow\)/, 'Ctrl+Shift+S is show/hide');
-  assert.match(mainJs, /globalShortcut\.register\('Ctrl\+Shift\+X', \(\) => \{\s*if \(hasCancellableRun\(\)\) \{\s*cancelTimer\(\);/, 'Ctrl+Shift+X cancels');
+  assert.match(mainJs, /globalShortcut\.register\('Ctrl\+Shift\+X', \(\) => \{\s*if \(hasCancellableRun\(\)\) \{\s*(?:const cancelled = )?cancelTimer\(\);/, 'Ctrl+Shift+X cancels');
   const docs = { 'README.md': readme, 'README.txt': readmeTxt, 'docs/index.html': site, 'docs/LANDING.md': landing, 'electron/README.md': electronReadme };
   for (const [name, text] of Object.entries(docs)) {
     // Any sentence (or list item) that names Ctrl+Shift+S next to "cancel"
@@ -201,7 +201,7 @@ test('electron/README describes the real window, pages and power plumbing', () =
   assert.doesNotMatch(electronReadme, /Standard Windows frame/);
   assert.match(mainJs, /frame: false,/);
   const pages = [...indexHtml.matchAll(/<span class="ns-nav-label">([^<]+)<\/span>/g)].map(m => m[1]);
-  assert.ok(pages.length >= 7);
+  assert.ok(pages.length >= 6);
   assert.ok(electronReadme.includes(pages.join(', ')), `README lists the sidebar pages: ${pages.join(', ')}`);
   assert.match(electronReadme, /native\/WindowsSuspend\.exe/);
 });
@@ -253,12 +253,12 @@ test('in-app copy: jump list, Autopilot task, media pause and the finale cancel'
   const watchdog = read('electron/watchdog.js');
   const task = watchdog.match(/const TASK_NAME = '([^']+)'/)[1];
   const lead = watchdog.match(/const LEAD_MINUTES = (\d+);/)[1];
-  const autopilot = htmlText((indexHtml.match(/<div class="option-section autopilot-section"[\s\S]*?<p class="help-text">([\s\S]*?)<\/p>/) || [])[1] || '');
+  const autopilot = htmlText((indexHtml.match(/<p class="help-text" id="set-autopilot-note">([\s\S]*?)<\/p>/) || [])[1] || '');
   assert.ok(autopilot.includes(task), 'Autopilot names its Scheduled Task');
   assert.ok(autopilot.includes(`${lead} minutes before that time`));
   assert.match(autopilot, /never runs a power action/);
 
-  assert.match(indexHtml, /<input type="checkbox" id="chk-pausemedia-dim">\s*Pause media that is playing when wind-down starts/);
+  assert.match(indexHtml, /Pause what's playing<\/span><span class="set-row-desc">When wind-down starts\.<\/span><\/span><input type="checkbox" id="chk-pausemedia-dim"/);
   assert.doesNotMatch(indexHtml, /Nothing can abort the finale once it plays/, 'cancel works during the finale (hasCancellableRun)');
   assert.match(mainJs, /function hasCancellableRun\(\) \{\s*return Boolean\(timerState\.running \|\| timerState\.paused \|\| isCompletionInFlight\(\)\);/);
 });

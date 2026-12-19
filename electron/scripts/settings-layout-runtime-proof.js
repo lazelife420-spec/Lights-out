@@ -67,7 +67,7 @@ async function main() {
   await send('Input.setIgnoreInputEvents', { ignore: true });
   await until(() => evaluate(`typeof api !== 'undefined' && state.settingsLoaded === true`), 'Settings did not load');
   await evaluate(`document.querySelector('[data-ns-tab="set"]').click()`);
-  const categories = ['general','power-safety','wind-down','lighting','phone','protection','accountability','automations','appearance','advanced'];
+  const categories = ['overview','bedtime','automatic','lighting','phone','blocking','look','app'];
   for (const theme of ['midnight', 'dawn']) {
     await evaluate(`state.customization.theme=${JSON.stringify(theme)};applyCustomization(state.customization);document.getElementById('cz-theme').value=${JSON.stringify(theme)}`);
     for (const [width, height] of [[900, 640], [1120, 760], [1440, 900]]) {
@@ -77,7 +77,7 @@ async function main() {
         await evaluate(`document.querySelector('.settings-rail-btn[data-settings-category="${category}"]').click()`);
         await wait(50);
         const layout = await evaluate(`(() => {
-          const content=document.getElementById('settings-categories'),rail=document.querySelector('.settings-rail'),footer=document.querySelector('.set-footer');
+          const content=document.getElementById('settings-categories'),rail=document.querySelector('.settings-rail'),footer=document.querySelector('.app-footer');
           const rect=footer.getBoundingClientRect(), active=document.querySelector('.settings-rail-btn[aria-current="page"]');
           const sections=[...content.querySelectorAll('.option-section.settings-category-active')];
           return { overflow:content.scrollWidth-content.clientWidth,railOverflow:rail.scrollHeight-rail.clientHeight,
@@ -89,13 +89,13 @@ async function main() {
         assert.ok(layout.footerVisible && layout.contentAboveFooter, `${theme} ${width} ${category}: footer overlap`);
         assert.equal(layout.active, category); assert.ok(layout.sections > 0);
         assert.equal(layout.hiddenVisible, 0, 'Hidden settings controls must remain hidden');
-        if (['general','power-safety','lighting','appearance'].includes(category)) {
+        if (['overview','bedtime','lighting','look'].includes(category)) {
           const shot = await send('Page.captureScreenshot', { format: 'png' });
           fs.writeFileSync(path.join(proofDir, `${theme}-${width}-${category}.png`), Buffer.from(shot.data, 'base64'));
         }
         if (height === 640) assert.ok(layout.railOverflow <= 1, `Minimum-height navigation clips ${layout.railOverflow}px`);
         if (category === 'lighting' && width !== 1120) {
-          await evaluate(`document.getElementById('wiz-look-mode').scrollIntoView({block:'start'})`);
+          await evaluate(`document.querySelector('[data-light-provider="wiz"]').click();document.getElementById('wiz-look-mode').scrollIntoView({block:'start'})`);
           const shot = await send('Page.captureScreenshot', { format: 'png' });
           fs.writeFileSync(path.join(proofDir, `${theme}-${width}-wiz-look.png`), Buffer.from(shot.data, 'base64'));
         }
@@ -111,12 +111,12 @@ async function main() {
   assert.equal(await evaluate(`document.activeElement.id`), 'settings-search');
   assert.equal(await evaluate(`document.getElementById('ns-panel-set').style.display === 'none'`), false);
   await evaluate(`(() => {const nav=document.querySelector('.settings-rail-btn.active');nav.focus();nav.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));})()`);
-  assert.equal(await evaluate(`document.querySelector('.settings-rail-btn.active').dataset.settingsCategory`), 'advanced');
+  assert.equal(await evaluate(`document.querySelector('.settings-rail-btn.active').dataset.settingsCategory`), 'app');
   await evaluate(`openSettingsCategory('lighting'); document.querySelector('[data-light-provider="wiz"]').click(); document.querySelector('[data-light-mode="orbit"]').click(); true`);
   await until(() => evaluate(`document.querySelector('[data-light-mode="orbit"]').getAttribute('aria-pressed')==='true'`), 'Mode card did not select Orbit');
   assert.equal(await evaluate(`document.getElementById('sel-light-mode').value`), 'orbit');
   assert.equal(await evaluate(`document.getElementById('light-dim-timing').hidden`), true);
-  await evaluate(`document.getElementById('btn-save-opt').click(); true`);
+  await evaluate(`flushSettingsSave(); true`);
   await until(() => evaluate(`!document.getElementById('ns-panel-set').classList.contains('is-dirty')`), 'Mode save did not settle');
   await evaluate(`openSettingsCategory('lighting'); true`);
   await until(() => evaluate(`document.getElementById('wiz-mode-preview').getClientRects().length>0`), 'Saved mode did not reopen');
@@ -141,14 +141,14 @@ async function main() {
   await evaluate(`document.getElementById('sel-light-mode').value='gradual_dim';document.getElementById('sel-light-mode').dispatchEvent(new Event('change',{bubbles:true})); true`);
   assert.equal(await evaluate(`document.getElementById('light-dim-timing').hidden`), false);
   assert.deepEqual(errors, []);
-  await evaluate(`document.getElementById('btn-cancel-opt').click();true`);
+  await evaluate(`document.getElementById('modal-close').click();true`);
   assert.equal(await evaluate(`!state.running&&!state.paused`),true,'Layout proof must begin idle');
   const shellLayouts = [];
   for (const theme of ['midnight', 'dawn']) {
     await evaluate(`state.customization.theme=${JSON.stringify(theme)};applyCustomization(state.customization); true`);
     for (const [width, height] of [[900,640],[1440,900]]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-      for (const tab of ['lib','modes','sch','devices','stats','help']) {
+      for (const tab of ['lib','modes','sch','stats','help']) {
         await evaluate(`handleSidebarNavigation(${JSON.stringify(tab)}, {persist:false,focusNav:false}).then(()=>true)`);
         await evaluate(`document.activeElement?.blur();true`);
         await wait(500);
@@ -162,8 +162,9 @@ async function main() {
           const brand=await evaluate(`(()=>{const mark=document.getElementById('brand-wordmark'),r=mark.getBoundingClientRect(),style=getComputedStyle(mark);return {visible:r.width>0&&r.height>0&&style.display!=='none'&&style.visibility!=='hidden',accessible:mark.getAttribute('role')==='img'&&mark.getAttribute('aria-label')==='Lights Out'&&!mark.hasAttribute('aria-hidden'),layers:mark.querySelectorAll('svg').length}})()`);
           assert.ok(brand.visible&&brand.accessible&&brand.layers===2, `Living lamp wordmark missing: ${JSON.stringify(brand)}`);
           layout.brand=brand;
-          assert.ok(await evaluate(`['ns-play-btn','readiness-strip','testmode-pill'].every(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.width>0&&r.top>=48&&r.bottom<=innerHeight-40})`), 'Start, readiness and mode status must fit on Tonight');
-          const contrast=await evaluate(`(()=>{const c=getComputedStyle(document.getElementById('ns-play-btn'));const luminance=value=>{const rgb=value.match(/[\\d.]+/g).slice(0,3).map(v=>{v=Number(v)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722};const a=luminance(c.color),b=luminance(c.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()`);
+          assert.ok(await evaluate(`['ns-play-btn','testmode-pill'].every(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.width>0&&r.top>=48&&r.bottom<=innerHeight-40})`), 'Start and mode status must fit on the Timer');
+          // The face is a gradient: the text must read on its worst solid colour.
+          const contrast=await evaluate(`(()=>{const c=getComputedStyle(document.getElementById('ns-play-btn'));const luminance=value=>{const rgb=value.match(/[\\d.]+/g).slice(0,3).map(v=>{v=Number(v)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722};const solid=[c.backgroundColor,...(c.backgroundImage.match(/rgba?\\([^)]*\\)/g)||[])].filter(v=>{const n=v.match(/[\\d.]+/g);return n.length===3||Number(n[3])===1});const a=luminance(c.color);return solid.length?Math.min(...solid.map(v=>{const b=luminance(v);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})):0})()`);
           assert.ok(contrast>=4.5, `Start text contrast ${contrast} on ${theme}`);
           layout.startContrast=contrast;
         }
@@ -174,17 +175,21 @@ async function main() {
   }
   await evaluate(`state.customization.theme='midnight';applyCustomization(state.customization);handleSidebarNavigation('lib',{persist:false,focusNav:false}).then(()=>true)`);
   await until(()=>evaluate(`document.querySelector('.ns-nav-item.active')?.dataset.nsTab==='lib'`),'Tonight navigation did not settle');
-  // Restored presets stay visible and keep their immediate-start meaning.
+  // The dial's keys are the one set of time presets: they set the time, and
+  // the one Start on screen runs exactly that.
   await send('Emulation.setDeviceMetricsOverride', { width:900,height:640,deviceScaleFactor:1,mobile:false });
   assert.equal(await evaluate(`!state.running && !state.paused`),true);
-  assert.equal(await evaluate(`document.querySelectorAll('#plan-quick-start .chip').length`),6);
-  assert.ok(await evaluate(`(()=>{const d=document.getElementById('plan-quick-start');return d.scrollWidth<=d.clientWidth+1&&[...d.querySelectorAll('.chip')].every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight-40})})()`),'All six presets must fit and stay visible');
-  const quickShot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(proofDir,'quick-start-visible-900.png'),Buffer.from(quickShot.data,'base64'));
-  await evaluate(`document.querySelector('[data-action="sleep"]').click();document.querySelector('#plan-quick-start [data-min="15"]').click();true`);
-  await until(()=>evaluate(`state.running && state.totalSeconds===900`),'Quick-start preset did not start 15 minutes');
+  assert.equal(await evaluate(`document.querySelectorAll('.knob-chip:not(.knob-chip-until)').length`),4);
+  await until(()=>evaluate(`[...document.querySelectorAll('.knob-chip:not(.knob-chip-until)')].every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight-40&&r.right<=innerWidth})`),'All four time keys must fit and stay visible');
+  assert.equal(await evaluate(`[...document.querySelectorAll('#one-tap-btn,#ns-play-btn')].filter(b=>b.getClientRects().length).length`),1,'Exactly one Start on the Timer page');
+  const quickShot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(proofDir,'time-keys-900.png'),Buffer.from(quickShot.data,'base64'));
+  await evaluate(`document.querySelector('[data-action="sleep"]').click();[...document.querySelectorAll('.knob-chip')].find(b=>b.textContent.trim()==='15m').click();true`);
+  assert.equal(await evaluate(`state.running`),false,'A time key sets the time; only Start starts');
+  await evaluate(`[...document.querySelectorAll('#one-tap-btn,#ns-play-btn')].find(b=>b.getClientRects().length).click();true`);
+  await until(()=>evaluate(`state.running && state.totalSeconds===900`),'Start did not run the 15 minutes set on the dial');
   assert.equal(await evaluate(`state.dryRun && !state.smartLights.enabled`),true);
   await evaluate(`document.getElementById('btn-stop').click();true`);
-  await until(()=>evaluate(`!state.running&&!state.paused`),'Cancel button did not stop quick-start timer');
+  await until(()=>evaluate(`!state.running&&!state.paused`),'Cancel button did not stop the timer');
   await evaluate(`const input=document.getElementById('timer-input');input.value='2';input.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('ns-play-btn').click();true`);
   await until(()=>evaluate(`state.running && state.totalSeconds===120`),'Start button did not use the entered duration');
   await evaluate(`document.getElementById('btn-stop').click();true`);
@@ -200,11 +205,11 @@ async function main() {
     await wait(800);
     const brand=await evaluate(`(()=>{const mark=document.getElementById('brand-wordmark'),arc=mark.querySelector('.wm-o-live');return {visible:mark.getBoundingClientRect().width>0,ratio:parseFloat(arc.style.strokeDasharray)/100,expected:state.remainingSeconds/state.totalSeconds,lightLevel:Number(document.body.style.getPropertyValue('--lights-level'))}})()`);
     assert.ok(brand.visible&&Math.abs(brand.ratio-brand.expected)<0.002,`Living wordmark must follow the ${phase} countdown: ${JSON.stringify(brand)}`);
-    await send('Emulation.setDeviceMetricsOverride',{width:900,height:640,deviceScaleFactor:1,mobile:false});
-    const compact=await evaluate(`(()=>{const r=document.getElementById('btn-stop').getBoundingClientRect(),status=document.getElementById('readiness-strip').getBoundingClientRect();return {cancelVisible:r.top>=0&&r.bottom<=innerHeight-40,readinessVisible:status.bottom<=innerHeight-40,overflow:document.documentElement.scrollWidth-innerWidth}})()`);
-    assert.ok(compact.cancelVisible&&compact.readinessVisible&&compact.overflow<=1,`Compact ${phase}: ${JSON.stringify(compact)}`);
+    await send('Emulation.setDeviceMetricsOverride',{width:900,height:640,deviceScaleFactor:1,mobile:false});await wait(500);
+    const compact=await evaluate(`(()=>{const r=document.getElementById('btn-stop').getBoundingClientRect();return {cancelVisible:r.top>=0&&r.bottom<=innerHeight-40,overflow:document.documentElement.scrollWidth-innerWidth}})()`);
+    assert.ok(compact.cancelVisible&&compact.overflow<=1,`Compact ${phase}: ${JSON.stringify(compact)}`);
     const compactShot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(proofDir,`timer-${phase}-900.png`),Buffer.from(compactShot.data,'base64'));
-    await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+    await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await wait(500);
     const layout=await evaluate(`(()=>{const r=document.getElementById('btn-stop').getBoundingClientRect(),time=document.getElementById('timer-main');return {cancelVisible:r.top>=0&&r.bottom<=innerHeight-40,readoutVisible:time.getClientRects().length>0,overflow:document.documentElement.scrollWidth-innerWidth}})()`);
     assert.ok(layout.cancelVisible&&layout.readoutVisible&&layout.overflow<=1,`${phase}: ${JSON.stringify(layout)}`);
     timerStates.push({phase,...layout,compact,brand});
@@ -229,7 +234,7 @@ async function main() {
   const clockShot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(proofDir,'timer-fullscreen.png'),Buffer.from(clockShot.data,'base64'));
   await evaluate('document.getElementById("btn-fullscreen-clock-exit").click();true');await until(()=>evaluate('!document.body.classList.contains("fullscreen-clock-mode")'),'Full-screen clock did not close');
   assert.deepEqual(errors,[]);
-  fs.writeFileSync(path.join(proofDir, 'report.json'), JSON.stringify({ source, executable: artifact.executable, layouts: results, shellLayouts, timerStates, tonightControls: ['six visible immediate-start presets','15-minute preset via UI','entered duration via Start','Cancel via UI','mode and readiness visible','Start text contrast','accessible living lamp wordmark','running and paused logo follow actual countdown'], lighting: ['mode-card selection','staged save','passive preview leaves no unsaved changes','provider isolation','mode-specific timing'], keyboard: ['Ctrl K','WiZ search + Enter','Escape from search results keeps Settings open','End selects last category'], runtimeErrors: errors }, null, 2));
+  fs.writeFileSync(path.join(proofDir, 'report.json'), JSON.stringify({ source, executable: artifact.executable, layouts: results, shellLayouts, timerStates, tonightControls: ['four visible time keys','one Start','15 minutes set on the dial','entered duration via Start','Cancel via UI','mode status visible','Start text contrast','accessible living lamp wordmark','running and paused logo follow actual countdown'], lighting: ['mode-card selection','staged save','passive preview leaves no unsaved changes','provider isolation','mode-specific timing'], keyboard: ['Ctrl K','WiZ search + Enter','Escape from search results keeps Settings open','End selects last category'], runtimeErrors: errors }, null, 2));
   console.log(`PASS ${results.length} category/theme/viewport layouts, footer visibility, no horizontal overflow and minimum-height navigation`);
   console.log('PASS search, keyboard navigation, focus and runtime error checks');
   console.log('PASS mode cards, staged save, passive preview, mode timing and provider isolation');

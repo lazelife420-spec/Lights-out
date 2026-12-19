@@ -108,32 +108,33 @@ test('Space on a focused button keeps native activation and never starts a run',
   assert.equal(event.defaultPrevented, false, 'the button must keep its native Space activation');
 });
 
+// Start on the Timer page: it keeps focus after it starts a run.
 function makeRunStartChip() {
   return {
     nodeType: 1,
     tagName: 'BUTTON',
     isContentEditable: false,
     blur() {},
-    closest: selector => (selector.includes('.chip[data-min]') || selector.includes('button') ? {} : null)
+    closest: selector => (selector.includes('#one-tap-btn') || selector.includes('button') ? {} : null)
   };
 }
 
-test('Space on a focused duration chip pauses an active run instead of re-clicking the chip', async () => {
+test('Space on the focused Start button pauses an active run instead of pressing Start again', async () => {
   for (const flags of [{ running: true }, { paused: true }]) {
     const sb = createSandbox(flags);
     const event = keyEvent(' ', makeRunStartChip());
     await sb.onKeydown(event);
-    assert.equal(sb.calls.togglePause, 1, 'Space on the chip that started the run must pause/resume it');
+    assert.equal(sb.calls.togglePause, 1, 'Space on the button that started the run must pause/resume it');
     assert.equal(sb.calls.start, 0);
-    assert.equal(event.defaultPrevented, true, 'the chip must not also receive a native click (a refused second start)');
+    assert.equal(event.defaultPrevented, true, 'the button must not also receive a native click (a refused second start)');
   }
 });
 
-test('Space on a focused duration chip while idle keeps its native activation (one-tap start)', async () => {
+test('Space on the focused Start button while idle keeps its native activation', async () => {
   const sb = createSandbox();
   const event = keyEvent(' ', makeRunStartChip());
   await sb.onKeydown(event);
-  assert.equal(sb.calls.start, 0, 'the shared start command is not used; the chip itself starts its preset');
+  assert.equal(sb.calls.start, 0, 'the shared start command is not used; the button itself starts');
   assert.equal(sb.calls.togglePause, 0);
   assert.equal(event.defaultPrevented, false);
 });

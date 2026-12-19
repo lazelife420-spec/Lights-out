@@ -6,10 +6,10 @@ Use this as direct copy for a sales/landing page. Keep it lean. No fake claims. 
 
 The copy uses the screen names and light control of v11.6.0 and later (Timer, Modes, Repeat rules, Plan by date, Lights).
 
-## Launch story and pricing (v11.7.0)
+## Launch story and pricing (11.9)
 
-The decision record is [PRICING.md](PRICING.md). Use the v11.7.0 lines below only
-once v11.7.0 has shipped with whole-house Modes and the nightly proof timeline;
+The decision record is [PRICING.md](PRICING.md). Use the lines below only
+once 11.9 has shipped with Pro and the 14-day trial;
 until then the Hero section further down stays the live copy.
 
 Story line:
@@ -35,11 +35,11 @@ Pricing block:
 ```text
 Free to use. Pay once for Pro.
 Free: lights, scenes and light rules, repeat rules and calendars, timers with every ending, Test Mode, Wi-Fi Guard, Modes, Clock Studio and receipts. These stay free for everyone, for good.
-Pro, $19 once: whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device, sunset-aware light rules. Free in v11.7.0; everyone who uses v11.7.0 before Pro opens keeps them with a free founder key. New users after that: every PC and phone you use, every update, and try it all in Test Mode first.
+Pro, $19 once for your Windows PCs: whole-house Modes for real, full proof history and export, Wi-Fi off-times by device, sunset-aware light rules, what woke my PC, Stay asleep tonight, the Windows Update restart guard, sleep when your video ends and the Wi-Fi Guard coverage check. Free 14-day trial, yours for life with every 11.x update, and rehearse it all in Test Mode first. Used 11.6.0 or earlier before Pro opened, or joined the beta? Free founder key on request. The phone app is free.
 Your key is a signed receipt the app checks offline. No account, no activation server, nothing phones home.
 ```
 
-Until the checkout opens, say "Pro is coming after v11.7.0" and do not link a checkout. v11.7.0 itself ships every feature free, and its users keep the Pro features with a free founder key. Never write "nothing free becomes paid" without that founder-key line: the Pro features are free in v11.7.0 and paid for new users later.
+Until the checkout opens, say "Pro checkout opens soon; the 14-day trial is in the app" and do not link a checkout. Never write "nothing free becomes paid" without the founder-key line: everything in 11.6.0 stays free; anyone who used 11.6.0 or earlier before Pro opened, and every beta tester, gets a free Pro key on request; Pro is for new users after that. Pro is Windows-only; never say a key works on phones.
 
 ## Hero
 
@@ -295,7 +295,7 @@ Yes. Releases include an installer and portable build when published.
 
 ### Will Lights Out stay free?
 
-The core does. Lights, schedules, timers, Wi-Fi Guard, Modes, Clock Studio and receipts stay free for everyone, with no time limit and no nagging. v11.7.0 is entirely free, including whole-house Modes, the signed nightly proof timeline, Wi-Fi off-times by device and sunset-aware light rules. Those four become Lights Out Pro, a one-time $19 key, for new users once Pro opens. If you use v11.7.0 before then, ask for a free founder key and you keep them. The source stays MIT.
+The core does. Lights, schedules, timers, Wi-Fi Guard, Modes, Clock Studio and receipts stay free for everyone, with no time limit and no nagging, and everything that was in 11.6.0 stays free. Lights Out Pro is a one-time $19 key for your Windows PCs, with a free 14-day trial. If you used 11.6.0 or earlier before Pro opened, or joined the beta, ask for a free founder key and you keep every Pro feature. The phone app is free. The source stays MIT.
 
 ### How do I verify the download?
 

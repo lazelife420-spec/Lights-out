@@ -179,8 +179,8 @@ test('electron/README names no Ctrl+Shift+A alarm shortcut, and main registers n
   assert.doesNotMatch(mainJs, /globalShortcut\.register\('Ctrl\+Shift\+A'/);
   assert.doesNotMatch(mainJs, /toggle-alarm-focus/);
   assert.doesNotMatch(electronReadme, /`Ctrl\+Shift\+A`/);
-  assert.match(electronReadme, /There is no global alarm shortcut: set First Light in Settings > Automations/);
-  assert.match(flat(readme), /`Ctrl\+Shift\+W` toggles the desktop widget/);
+  assert.match(electronReadme, /There is no global alarm shortcut: set First Light in Settings > Automatic/);
+  assert.match(flat(readme), /`Ctrl\+Shift\+W` \(desktop widget\)/);
   assert.match(mainJs, /globalShortcut\.register\('Ctrl\+Shift\+W', \(\) => \{\s*if \(widgetMode\) closeWidgetWindow\(\);/);
 });
 

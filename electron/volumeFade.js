@@ -1,6 +1,6 @@
 'use strict';
 
-// Wind-down volume fade (Settings › Wind-down, off by default). Through the
+// Wind-down volume fade (Settings › When time’s up, off by default). Through the
 // dim phase the PC's master volume steps down to 30% of where it was, so a
 // podcast or film gets quieter instead of stopping with a jolt. Sleep-timer
 // apps and the best-liked Home Assistant bedtime routines do the same.

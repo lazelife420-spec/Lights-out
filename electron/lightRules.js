@@ -487,7 +487,11 @@ function createRunner(deps) {
       }
       const from = Math.max(now - MAX_LOOKBACK_MS, checkedThrough ?? now - 60 * 1000);
       const { rules } = validateRules(calendar.lightRules);
-      const sunCtx = { sun: validateSunMap(calendar.lightRuleSun, rules), location: effectiveLocation(calendar, deps.timeZone) };
+      // Sunset timing is a Pro feature (proAccess.js). Without Pro a rule
+      // keeps its saved sunset timing and runs at its clock time, as in a
+      // build without sunset support; nothing is deleted.
+      const sunOn = typeof deps.sunAllowed !== 'function' || deps.sunAllowed() === true;
+      const sunCtx = { sun: sunOn ? validateSunMap(calendar.lightRuleSun, rules) : {}, location: effectiveLocation(calendar, deps.timeZone) };
       for (const occurrence of occurrencesBetween(rules, from, now, sunCtx)) {
         // The window moves past an occurrence only once it is claimed and
         // recorded. Claim first: a failed ledger write throws, nothing is

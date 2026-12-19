@@ -6,7 +6,7 @@ Prices were checked on **8 December 2026** in US dollars and can change. Links g
 
 ## What Lights Out costs
 
-The core is free. Pro is a planned **$19 one-time** purchase for all your PCs and phones, with no subscription. Everything is free in v11.7.0, and v11.7.0 users keep it through a free founder key. Lights Out needs no account and works without the internet.
+The core is free, and everything in v11.6.0 stays free. Lights Out Pro is a **$19 one-time** purchase for all your Windows PCs, with a free 14-day trial and no subscription. If you used 11.6.0 or earlier before Pro opened, or joined the beta, you get a [free founder key](mailto:support@theprooffoundry.com?subject=Lights%20Out%20founder%20key) on request. The phone app is free. Lights Out needs no account and works without the internet.
 
 ## Where other tools are better
 

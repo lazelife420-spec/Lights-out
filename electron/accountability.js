@@ -27,7 +27,7 @@ const EVENTS = {
   TIMER_COMPLETE: { icon: '\u23F1', label: 'Timer finished; Windows outcome unverified', color: COLORS.teal },
   LAST_LIGHT: { icon: '\u{1F4A1}', label: 'Last Light ritual', color: COLORS.violet },
   UNSAVED_WORK: { icon: '\u26A0\uFE0F', label: 'Unsaved work detected', color: COLORS.amber },
-  OVERRIDE: { icon: '\u{1F6AB}', label: 'Emergency override', color: COLORS.red }
+  OVERRIDE: { icon: '\u{1F6AB}', label: 'Stayed up', color: COLORS.red }
 };
 
 // A Test Mode run never leaves the device as a success: every label is

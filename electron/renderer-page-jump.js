@@ -1,58 +1,55 @@
 'use strict';
-// Page jump bar (screen map 2026-12-08): a row of chips at the top of a long
-// page (Schedule). Each chip scrolls its section into view; the chip for the
-// section nearest the top is marked aria-current. A chip whose section is
-// hidden (for example Wi-Fi timers in a build without them) hides too.
-(function setupPageJump() {
-  const bars = document.querySelectorAll('nav.page-jump');
-  bars.forEach(bar => {
-    const chips = [...bar.querySelectorAll('.page-jump-chip[data-jump]')];
-    const targetOf = chip => document.querySelector(chip.dataset.jump);
-    const isShown = el => Boolean(el) && !el.hidden && el.getClientRects().length > 0;
-    const mark = chip => chips.forEach(c => {
-      if (c === chip) c.setAttribute('aria-current', 'true');
-      else c.removeAttribute('aria-current');
+// Schedule's tabs. The page used to be one long scroll with five jump chips;
+// each chip is now a part of its own and only that part is on screen. A block
+// belongs to the parts named in its data-part (space separated).
+(function setupPageParts() {
+  const bar = document.getElementById('sch-jump');
+  const page = bar?.closest('.ns-main-panel');
+  if (!bar || !page) return;
+  const tabs = [...bar.querySelectorAll('.page-jump-chip[data-part-tab]')];
+  const blocks = [...page.querySelectorAll('[data-part]')];
+  const partsOf = block => block.dataset.part.split(' ');
+  let current = '';
+
+  function show(part) {
+    if (!tabs.some(tab => tab.dataset.partTab === part)) return false;
+    current = part;
+    page.dataset.shows = part;
+    tabs.forEach(tab => {
+      if (tab.dataset.partTab === part) tab.setAttribute('aria-current', 'true');
+      else tab.removeAttribute('aria-current');
     });
-    const syncHidden = () => chips.forEach(chip => {
-      const target = targetOf(chip);
-      // Only hide for a section that exists and is explicitly hidden; while
-      // the page itself is hidden every rect is empty, so check [hidden].
-      chip.hidden = !target || target.hidden;
-    });
-    chips.forEach(chip => chip.addEventListener('click', () => {
-      const target = targetOf(chip);
-      if (!isShown(target)) return;
-      mark(chip);
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const heading = target.querySelector('h3, h2');
-      if (heading) {
-        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-        heading.setAttribute('data-jump-focus', '');
-        heading.focus({ preventScroll: true });
-      }
-    }));
-    syncHidden();
-    // Mark the last section whose top has passed just under the bar.
-    let queued = false;
-    const syncCurrent = () => {
-      queued = false;
-      const barRect = bar.getBoundingClientRect();
-      if (!barRect.height) return;
-      const line = barRect.bottom + 24;
-      let current = null;
-      for (const chip of chips) {
-        const target = targetOf(chip);
-        if (!isShown(target)) continue;
-        // A section scrolled to by its chip stops scroll-margin-top below the
-        // bar; count that as reached, or the chip above it stays marked.
-        const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
-        if (target.getBoundingClientRect().top - margin <= line) current = chip;
-      }
-      mark(current || chips.find(c => isShown(targetOf(c))) || null);
-      syncHidden();
-    };
-    document.addEventListener('scroll', () => {
-      if (!queued) { queued = true; requestAnimationFrame(syncCurrent); }
-    }, { capture: true, passive: true });
-  });
+    // A class, not [hidden]: some blocks use [hidden] for their own reasons.
+    blocks.forEach(block => block.classList.toggle('is-other-part', !partsOf(block).includes(part)));
+    return true;
+  }
+
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    show(tab.dataset.partTab);
+    page.closest('.dashboard')?.scrollTo?.({ top: 0 });
+  }));
+
+  // For links from elsewhere and the date planner: put the part that holds
+  // `target` on screen. With returnWhenClosed, the part shown before comes
+  // back once that editor closes, so planning several dates stays in one place.
+  window.showPagePart = (target, { returnWhenClosed = null } = {}) => {
+    const el = typeof target === 'string' ? document.querySelector(target) : target;
+    const block = el?.closest('[data-part]');
+    if (!block) return false;
+    const from = current;
+    const parts = partsOf(block);
+    if (parts.includes(current)) return true;
+    show(parts[0]);
+    if (returnWhenClosed) {
+      const isClosed = () => returnWhenClosed.hidden || returnWhenClosed.style.display === 'none';
+      const watch = new MutationObserver(() => {
+        if (!isClosed()) return;
+        watch.disconnect();
+        if (current === parts[0]) show(from);
+      });
+      watch.observe(returnWhenClosed, { attributes: true, attributeFilter: ['hidden', 'style'] });
+    }
+    return true;
+  };
+  show(tabs[0]?.dataset.partTab || '');
 })();

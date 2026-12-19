@@ -160,7 +160,6 @@
 
     badge.addEventListener('click', () => {
       if (badge.getAttribute('aria-disabled') === 'true') return;
-      if (typeof win.openCustomTimer === 'function') win.openCustomTimer();
       const chip = doc.querySelector('#action-chips-row .action-chip[aria-pressed="true"]')
         || doc.querySelector('#action-chips-row .action-chip');
       if (chip) {
@@ -393,8 +392,7 @@
       let nextRun = null;
       try { nextRun = s.settingsLoaded && typeof win.nextAutoRun === 'function' ? win.nextAutoRun() : null; } catch { nextRun = null; }
       const lights = s.smartLights || {};
-      // While the home screen leads with Put the house to bed (custom timer
-      // folded away), the ring's ending and Start follow that button.
+      // With a whole-house Mode picked, the ring's Start presses that button.
       let oneTap = null;
       try { oneTap = !armed && !s.running && !s.paused && typeof win.oneTapPlan === 'function' ? win.oneTapPlan() : null; } catch { oneTap = null; }
       return {
@@ -402,7 +400,7 @@
         running: Boolean(s.running),
         paused: Boolean(s.paused),
         phase: s.phase,
-        action: armed && !s.running && !s.paused ? armed.action : (oneTap ? oneTap.action : s.action),
+        action: armed && !s.running && !s.paused ? armed.action : s.action,
         startTarget: oneTap ? oneTap.target : null,
         dryRun: Boolean(s.dryRun),
         remainingSeconds: s.remainingSeconds,

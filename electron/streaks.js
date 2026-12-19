@@ -236,7 +236,7 @@ function longestRun(events) {
 
 // Callers only record REAL completions (main.js completeTimer and
 // emergencyOverride skip Test Mode runs), so new events carry source:'real'.
-// Settings › Your data › Erase history: every night, streak and achievement.
+// Settings › App & Pro › Erase history: every night, streak and achievement.
 function clearHistory() {
   const previous = cache;
   cache = clone(DEFAULTS);
@@ -504,7 +504,7 @@ function buildWeeklyNarrative(report) {
   // Weekly recap lines (weeklyRecap.js): missed runs, light schedules,
   // snoozes. Counts of stored records, added by main when available.
   if (Array.isArray(report.recapLines)) lines.push(...report.recapLines.filter(l => typeof l === 'string' && l));
-  lines.push('Run records include timer endings and emergency overrides, with legacy entries retained. They do not verify Windows actions or measured sleep.');
+  lines.push('Run records include timer endings and nights you chose Stay up and log it, with legacy entries retained. They do not verify Windows actions or measured sleep.');
   return lines.join('\n');
 }
 
@@ -721,6 +721,7 @@ function formatTime() {
 
 module.exports = {
   nightKey,
+  shiftKey,
   currentStreak,
   recordEvent,
   getSummary,

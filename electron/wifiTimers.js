@@ -58,7 +58,7 @@ const DAY_NAMES = Object.freeze(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const MAC = /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/;
 // Providers a Wi-Fi timer may use. Not 'adapter' (decision 2).
-const TIMER_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'hitron', 'webhook']);
+const TIMER_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'hitron', 'unifi', 'mikrotik', 'webhook']);
 const JOURNAL_SCHEMA = 'lights-out.wifi-timer-recovery/v1';
 
 function isPlainObject(value) {
@@ -394,7 +394,11 @@ function createEngine(deps) {
         }
       }
     }
-    if (settings.runTimers !== true) {
+    // Wi-Fi off-times are a Pro feature (proAccess.js): without Pro nothing
+    // new is blocked, exactly as with Run Wi-Fi timers off. Blocks already
+    // held still end on time (above), so the trial ending never strands a device.
+    const startsAllowed = typeof deps.startsAllowed !== 'function' || deps.startsAllowed() === true;
+    if (settings.runTimers !== true || !startsAllowed) {
       checkedThrough = now;
       restored = true;
       try { deps.saveCheckedThrough?.(null); } catch { /* next check */ }
@@ -429,6 +433,7 @@ function createEngine(deps) {
           }
           // A late block that went through says so in its outcome.
           if (late && outcome.status === 'wifi_blocked') outcome = { ...outcome, reason: outcome.reason || LATE_START_REASON };
+          if (outcome.status === 'wifi_blocked' && typeof deps.onBlocked === 'function') { try { deps.onBlocked(); } catch { /* count only */ } }
           started++;
         }
         ledgerUpdate(win.key, { status: outcome.status, reason: outcome.reason || null, endsAt: win.endAt.toISOString(),

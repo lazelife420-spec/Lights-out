@@ -155,7 +155,7 @@ countdown. This plan adds three things:
 | WiZ adapter | `wizLights.js` | Local UDP. `discover` (read-only broadcast), `verify` (getPilot), `setLights` (on/off, 10–100% level, 2200–6500 K white, RGB colour, scenes 1–28). Commands go only to configured private IPv4 addresses, at most 32. `normalizeDevices` keeps a name and room per light, at most 64. |
 | Hue adapter | `smartLights.js` | Bridge over HTTPS with a pinned certificate. Lists lights with on, bri, ct, colour mode and reachable (`getHueLights`) and groups (`getHueGroups`); sets one light or a group. |
 | Webhook | `smartLights.js` | Sends on, brightness and colour temperature. It cannot report a light's state. |
-| One provider at a time | `smartLights.js` `config.provider` | `none`, `wiz`, `hue` or `http`, chosen in Settings › Lighting. |
+| One provider at a time | `smartLights.js` `config.provider` | `none`, `wiz`, `hue` or `http`, chosen in Settings › Lights. |
 | Serialised writes | `queueWizOperation`, `queueHueOperation`, `runExclusive` | A dim step, a cue, a restore and the final off never interleave. |
 | Built-in scenes | `applyScene('night' / 'dim' / 'off')` | Used by rituals. They only adjust lights that are already on (`preservePower`). |
 | Switching on | `testSmartLightAction`, First Light | Only the Send test action button and First Light's first step switch lights on. A run's dim, its restore after a cancel and the built-in scenes never do. |
@@ -168,7 +168,7 @@ countdown. This plan adds three things:
 
 A new **Lights** item in the side navigation, after Timer. The Smart Lights
 card on Devices links to it once a provider is set up; until then the page
-says what to set up and links to Settings › Lighting. Setup (discovery,
+says what to set up and links to Settings › Lights. Setup (discovery,
 addresses, bridge pairing) stays in Settings.
 
 - **One row per light:** name and room (WiZ names from `wizDevices`, Hue

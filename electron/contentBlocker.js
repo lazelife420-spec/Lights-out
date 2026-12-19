@@ -3,6 +3,7 @@
 // works for all browsers, brutal and effective.
 
 const fs = require('fs');
+const path = require('path');
 const { spawn } = require('child_process');
 
 const HOSTS_PATH = 'C:\\Windows\\System32\\drivers\\etc\\hosts';
@@ -91,12 +92,18 @@ function buildWriteHostsCommand(content, hostsPath = HOSTS_PATH) {
   return `$bytes = [System.Convert]::FromBase64String('${b64}'); [System.IO.File]::WriteAllBytes('${safePath}', $bytes)`;
 }
 
+// A QA or installer-test launch must never change this PC's real hosts file.
+// main.js turns this on before any window opens; it cannot be turned off.
+let realHostsLocked = false;
+function lockRealHosts() { realHostsLocked = true; }
+
 // Write the hosts file (requires admin, so we use PowerShell with elevation).
 async function writeHosts(content, {
   hostsPath = HOSTS_PATH,
   runCommand = executePS,
   fileSystem = fs
 } = {}) {
+  if (realHostsLocked && path.win32.normalize(hostsPath).toLowerCase() === HOSTS_PATH.toLowerCase()) return false;
   // Write via PowerShell which can handle admin file access.
   let wrote = false;
   try {
@@ -305,6 +312,7 @@ function executePS(command, timeoutMs = 15000) {
 }
 
 module.exports = {
+  lockRealHosts,
   blockSites,
   unblockSites,
   isBlocked,

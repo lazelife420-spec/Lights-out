@@ -100,9 +100,9 @@ test('main starts the timer before lights or Wi-Fi, and Wi-Fi uses the run\'s ow
   const start = src.indexOf("ipcMain.handle('start-house-mode'");
   const handler = src.slice(start, src.indexOf('\n});', start));
   assert.ok(start > 0);
-  assert.match(handler, /fromPrimaryWindow\(event\)[\s\S]*startHouseModeNow\(id, 'this-pc'\)/);
+  assert.match(handler, /fromPrimaryWindow\(event\)[\s\S]*startHouseModeNow\(id, 'this-pc', tonight\)/);
   // The window and the tray's "Put the house to bed" share one body.
-  const fnAt = src.indexOf('async function startHouseModeNow(id, origin)');
+  const fnAt = src.indexOf('async function startHouseModeNow(id, origin, tonight)');
   assert.ok(fnAt > 0);
   const body = src.slice(fnAt, src.indexOf('\n}\n', fnAt));
   assert.match(body, /isRunActive\(\)/);
@@ -144,4 +144,34 @@ test('a Mode that turns the lights off is recorded in the nightly proof', () => 
   assert.match(handler, /houseModes\.sceneTurnsLightsOff\(plan\.lights\.ref, savedLightScenes\(\)\)/);
   assert.match(handler, /recordProofEvent\(\{ kind: 'lights\.off', source: 'house-mode', confirmed/);
   assert.match(handler, /!ctx\.qaLaunch && houseModes\.sceneTurnsLightsOff/);
+});
+
+test('tonight\'s length and ending win for one start; anything out of range starts nothing', () => {
+  const saved = { id: 'house-quiet', name: 'Quiet Evening', lights: null, wifi: 'leave', minutes: 30, action: 'sleep' };
+  assert.deepEqual(H.forTonight(saved), { ok: true, mode: saved }, 'the tray and Modes pass nothing');
+  const asked = H.forTonight(saved, { seconds: 3600, action: 'none' });
+  assert.equal(asked.ok, true);
+  assert.deepEqual(H.planStart(asked.mode).timer, { durationSeconds: 3600, action: 'none' });
+  assert.equal(saved.minutes, 30, 'the saved Mode is untouched');
+  for (const bad of [{ seconds: 0, action: 'sleep' }, { seconds: 1.5, action: 'sleep' }, { seconds: 24 * 3600 + 1, action: 'sleep' }, { seconds: '60', action: 'sleep' }, { seconds: 60, action: 'format' }, { seconds: 60 }, 'x', []]) {
+    const r = H.forTonight(saved, bad);
+    assert.equal(r.ok, false, JSON.stringify(bad));
+    assert.match(r.error, /Nothing was changed/);
+  }
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  const body = main.slice(main.indexOf('async function startHouseModeNow('));
+  assert.ok(body.indexOf('if (!asked.ok)') < body.indexOf('startTimer('), 'refused before anything starts');
+});
+
+test('a mode card says what it does to the lights, the Wi-Fi and the PC in three lines', () => {
+  const summary = 'Lights: Night (very low, warm) · Wi-Fi blocked · Sleep after 90 min';
+  const on = M.steps({ ...good, minutes: 90, summary, plan: { lights: { run: true }, wifi: { run: true } } });
+  assert.deepEqual(on.map(s => [s.key, s.value, s.state]), [['lights', 'Night (very low, warm)', 'on'], ['wifi', 'Blocked for 1 h 30 min, then back on', 'on'], ['pc', on[2].value, 'on']]);
+  assert.match(on[2].value, /after 1 h 30 min$/);
+  // A step the app will skip tonight says so, with the reason; one that was never asked for is plainly off.
+  const held = M.steps({ ...good, summary, plan: { lights: { run: true }, wifi: { run: false, reason: 'ROUTER_OFF' } } });
+  assert.equal(held[1].state, 'held');
+  assert.ok(held[1].why && held[1].reason === 'ROUTER_OFF');
+  const off = M.steps({ ...good, lights: null, wifi: 'keep', summary: 'Wi-Fi left on · Sleep after 30 min', plan: {} });
+  assert.deepEqual(off.slice(0, 2).map(s => [s.value, s.state]), [['Left as they are', 'off'], ['Left on', 'off']]);
 });

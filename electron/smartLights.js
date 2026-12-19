@@ -1733,7 +1733,7 @@ async function verifySmartLightConnection() {
       const target = config.httpUrl ? validateHttpTarget(config.httpUrl) : { error: 'No webhook URL configured' };
       if (target.error) return failure('http', 'INVALID_URL', target.error);
       return failure('http', 'ACTUATION_REQUIRED',
-        'HTTP webhooks cannot be verified without sending a request. Use "Send test action" — it will fire the webhook once.');
+        'HTTP webhooks cannot be verified without sending a request. Use "Flash them once" — it will fire the webhook once.');
     }
     default:
       return failure('none', 'NO_PROVIDER', 'No provider selected');

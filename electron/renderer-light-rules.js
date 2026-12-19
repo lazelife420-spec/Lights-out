@@ -649,10 +649,10 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
       lightsNote.textContent = code === 'PREVIEW'
         ? 'Rooms and lights are listed in the Lights Out app.'
         : code === 'NOT_SET_UP' || code === 'NOT_VERIFIED'
-          ? 'Your lights are not set up and verified yet, so rooms and names are not listed. Set them up in Settings › Lighting.'
+          ? 'Your lights are not set up and verified yet, so rooms and names are not listed. Set them up in Settings › Lights.'
           : 'Your lights did not answer, so rooms and names are not listed. All lights still works.';
     } else {
-      lightsNote.textContent = lights.length ? '' : 'No lights are set up yet. Set them up in Settings › Lighting.';
+      lightsNote.textContent = lights.length ? '' : 'No lights are set up yet. Set them up in Settings › Lights.';
     }
     fillRooms(roomSelect.value);
     fillLights();
@@ -1004,7 +1004,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = Lig
 
 // One line for the Hue Bridge status under the switch. Pure, for tests.
 function describeHueBridgeStatus(status, enabled, hueReady, runOn) {
-  if (!enabled) return hueReady ? '' : 'Set up a Hue Bridge in Settings › Smart lights to use this.';
+  if (!enabled) return hueReady ? '' : 'Set up a Hue Bridge in Settings › Lights to use this.';
   if (!runOn) return 'Run light rules is off, so the bridge holds no Lights Out rules.';
   if (!status) return 'On. The bridge is brought in line when you save a rule.';
   if (status.removedOnly) return status.success ? 'Lights Out rules are off the Hue Bridge.' : (status.message || 'The Hue Bridge did not confirm the removal.');

@@ -52,7 +52,7 @@ const LogoMenuModel = (() => {
       } else {
         list.push({ id: 'modes', label: 'Set up a whole-house Mode', hint: 'One tap for timer, lights and Wi-Fi' });
       }
-      list.push({ id: 'custom', label: 'Custom timer', hint: '' });
+      list.push({ id: 'custom', label: 'Just this PC', hint: '' });
     } else {
       if (phase === 'running') list.push({ id: 'pause', label: 'Pause', hint: '' });
       if (phase === 'paused') list.push({ id: 'resume', label: 'Resume', hint: '' });

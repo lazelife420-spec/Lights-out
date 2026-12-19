@@ -5,6 +5,7 @@ let reminderInterval = null;
 let lastReminderDate = null;
 let reminderMinutesBefore = 15;
 let onReminderCallback = null;
+let isRunActive = () => false;
 
 function localDateKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -35,6 +36,7 @@ function startReminder(options = {}) {
     15
   );
   onReminderCallback = options.onReminder || null;
+  isRunActive = typeof options.isRunActive === 'function' ? options.isRunActive : () => false;
 
   if (reminderInterval) clearInterval(reminderInterval);
   reminderInterval = setInterval(checkBedtime, 60000); // check every minute
@@ -61,6 +63,8 @@ function checkBedtime(now = new Date()) {
 
   if (minutesUntil > 0 && minutesUntil <= reminderMinutesBefore) {
     lastReminderDate = targetKey;
+    // A timer is already set for tonight: asking to start one would be wrong.
+    if (isRunActive()) return;
     const message = `Your lights-out time is in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}. Ready to start a timer?`;
 
     // Show native notification via Electron (never spawning PowerShell WinForms).

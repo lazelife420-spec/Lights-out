@@ -93,9 +93,11 @@ async function main() {
   await wait(3800);
   await click('.onboard-seg[data-onboard-field="action"] [data-value="sleep"]', 700);
   await click('.onboard-seg[data-onboard-field="minutes"] [data-value="30"]', 900);
+  await click('.onboard-seg[data-onboard-field="start"] [data-value="tap"]', 700);
   await click('#onboard-next', 900);
   mark('test-mode', 'Test Mode: the whole run plays out, nothing powers off.');
   await click('.onboard-mode-choice[data-run-mode="test"]', 2200);
+  await click('#onboard-next', 1800);
   await click('#onboard-next', 1500);
   mark('one-tap', 'One tap puts the whole house to bed.');
   await wait(3000);

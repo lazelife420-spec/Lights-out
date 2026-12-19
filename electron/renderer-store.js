@@ -1284,6 +1284,7 @@ function storeShowDetail(entry) {
   if (!box) return;
   box.hidden = false;
   box.textContent = '';
+  box.dataset.name = storeItemName(entry);
   const item = entry.item;
   const rows = [
     storeNode('h3', { text: storeItemName(entry) }),
@@ -1305,7 +1306,8 @@ function storeShowDetail(entry) {
         storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Close', onclick: () => { box.hidden = true; } }),
         entry.kind === 'custom' ? storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Remix in editor', onclick: () => { storeSetTab('custom'); storeOpenFace(storeRemix(item), '', `Opened a copy of ${item.name}. Change anything and save it as your own; the original maker stays credited.`); } }) : null,
         entry.kind === 'light' && typeof lookSetDraft === 'function' ? storeNode('button', { type: 'button', class: 'btn-secondary', text: 'Remix in editor', onclick: () => { storeSetTab('looks'); lookGuard(() => { lookSetDraft(storeRemix(item), ''); lookRenderPane(); storeStatus(`Opened a copy of ${item.name}. The original maker stays credited.`); }); } }) : null,
-        storeNode('button', { type: 'button', class: 'btn-primary', text: entry.installed ? 'Install again' : (entry.kind === 'mode' ? 'Install as a Mode' : 'Install'), onclick: () => storeInstall(entry) })
+        entry.installed && ['custom', 'light'].includes(entry.kind) ? storeNode('button', { type: 'button', class: 'btn-primary', text: entry.kind === 'light' ? 'Open Light looks' : 'Open My faces', onclick: () => storeSetTab(entry.kind === 'light' ? 'looks' : 'custom') }) : null,
+        storeNode('button', { type: 'button', class: entry.installed ? 'btn-secondary' : 'btn-primary', text: entry.installed ? 'Install again' : (entry.kind === 'mode' ? 'Install as a Mode' : 'Install'), onclick: () => storeInstall(entry) })
       ])
     ]))
   );
@@ -1364,6 +1366,8 @@ async function storeInstall(entry) {
   }
   entry.installed = true;
   storeRenderGrid();
+  const open = storeEl('st-detail');
+  if (open && !open.hidden && open.dataset.name === storeItemName(entry)) storeShowDetail(entry);
 }
 
 async function storeOpenShareFile() {
@@ -1473,7 +1477,11 @@ function storeSyncFaceChoice() {
   const on = Boolean(studioStore.custom.clockId);
   mine.setAttribute('aria-pressed', on ? 'true' : 'false');
   const entry = on && (studioStore.custom.items || []).find(e => e.id === studioStore.custom.clockId);
-  mine.title = entry ? `Showing ${entry.face.name}. Press again to edit it in Clock Studio.` : 'A face you made in Clock Studio';
+  // Until there is a face to show, the button says what it opens.
+  const made = (studioStore.custom.items || []).some(e => e.face.for === 'clock');
+  const label = on || made ? 'My face' : 'Studio';
+  if (mine.textContent !== label) mine.textContent = label;
+  mine.title = !made && !on ? 'Make your own clock face in Clock Studio' : entry ? `Showing ${entry.face.name}. Press again to edit it in Clock Studio.` : 'A face you made in Clock Studio';
   document.body.classList.toggle('custom-clock-chosen', on);
 }
 function storeBindFaceChoice() {

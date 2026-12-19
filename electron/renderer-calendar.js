@@ -139,7 +139,7 @@ function eventEnd(evt) {
   return evt.end ? new Date(evt.end) : new Date(start.getTime() + 3600000);
 }
 
-// The user's clock format (Settings › Appearance), split for the hero numerals.
+// The user's clock format (Settings › Look & sound), split for the hero numerals.
 function schClockParts(date) {
   const minutes = String(date.getMinutes()).padStart(2, '0');
   if (!(typeof uses12HourClock === 'function' ? uses12HourClock() : state.clockFormat === '12h')) return { hm: `${String(date.getHours()).padStart(2, '0')}:${minutes}`, ampm: '' };
@@ -752,9 +752,9 @@ function renderArmState() {
   const armed = calendarArmed();
   const enabledRules = typeof scheduleRulesEnabledCount === 'function' ? scheduleRulesEnabledCount() : 0;
   setCalText(document.getElementById('sch-arm-hint'), armed
-    ? 'On: rules, and imported events marked Will auto-start, start a countdown on this PC at their time while Lights Out is running and idle.'
+    ? 'On: rules, and imported events marked Will auto-start, start a countdown on this PC at their time while Lights Out is running and idle.' + (state.settingsLoaded && !state.runAtLogin ? ' It is not set to open with Windows: turn on Run at login in Settings, or rules miss after a restart.' : '')
     : enabledRules > 0
-      ? `Off: your ${enabledRules === 1 ? 'rule is' : `${enabledRules} rules are`} switched on but will not start a countdown until you turn on Auto-start.`
+      ? `Auto-start is off, so your ${enabledRules === 1 ? 'rule' : `${enabledRules} rules`} will not start a countdown. Turn it on to use ${enabledRules === 1 ? 'it' : 'them'}.`
       : 'Off: rules are listed but never start a countdown.');
   const hint = document.getElementById('sch-arm-hint');
   if (hint) hint.dataset.warn = !armed && enabledRules > 0 ? 'true' : 'false';
@@ -888,9 +888,9 @@ function renderScheduleNext() {
 
   const msToStart = start - now;
   // 11.8.0: with Auto-start off nothing starts by itself, so never show a
-  // countdown that reads as if it will. Say so, and offer the switch.
+  // countdown that reads as if it will. The reason is the switch below it.
   if (inEl) inEl.dataset.state = armed ? 'armed' : 'off';
-  setCalText(inEl, !armed ? 'Won\u2019t start: Auto-start is off'
+  setCalText(inEl, !armed ? 'Won\u2019t start yet'
     : msToStart < 60000 ? 'starts in under a minute' : `starts in ${schDuration(msToStart)}`);
 
   if (arc) {
@@ -1109,6 +1109,11 @@ function closePlannerDay() {
 // selected date. Each editor scrolls itself into view.
 function openPlannerEditor(kind,id,opener) {
   const date=plannerSelectedDate;
+  // The editors live on other tabs of Schedule: go there, and come back to
+  // the dates when the editor closes.
+  const home={timer:'schedule-rule-form',light:'lr-form',wifi:'wt-form'}[kind];
+  const editor=home&&document.getElementById(home);
+  if(editor&&typeof window.showPagePart==='function') setTimeout(()=>{if(editor.hidden||editor.style.display==='none')return;window.showPagePart(editor,{returnWhenClosed:editor});editor.scrollIntoView?.({block:'nearest'});editor.querySelector('input:not([type="hidden"]), select')?.focus({preventScroll:true});},0);
   if(kind==='timer') {
     openRuleForm(id||null,id?undefined:date);
     document.getElementById('schedule-rule-form')?.scrollIntoView({block:'nearest'});
@@ -1117,7 +1122,7 @@ function openPlannerEditor(kind,id,opener) {
   if(kind==='light'&&typeof window.plannerOpenLightRule==='function') return window.plannerOpenLightRule(id||null,date,opener);
   if(kind==='wifi'&&typeof window.plannerOpenWifiTimer==='function') {
     const opened=window.plannerOpenWifiTimer(id||null,date);
-    if(!opened) notify('Set up Wi-Fi Guard on the Devices page to add Wi-Fi timers.','warning');
+    if(!opened) notify('Set up Wi-Fi blocking in Settings › Blocking to add Wi-Fi timers.','warning');
     return opened;
   }
   return false;
@@ -1365,11 +1370,20 @@ function isUntouchedStarterRule(rule) {
     (!rule.repeat || rule.repeat === 'weekly');
 }
 
-async function adoptFirstRunEnding(action) {
+// nightly: { time, durationMinutes } when the person chose "By itself, every
+// night" in first run; only then is Auto-start turned on, and only after the
+// rule was saved.
+async function adoptFirstRunEnding(action, nightly = null) {
   try {
     const cal = await api.getCalendarSettings?.();
     const rules = Array.isArray(cal?.builtin?.rules) ? cal.builtin.rules : null;
     if (!rules || rules.length !== 1 || !isUntouchedStarterRule(rules[0])) return false;
+    if (nightly && (action === 'sleep' || action === 'shutdown')) {
+      scheduleRules = [{ ...rules[0], action, time: nightly.time, durationMinutes: nightly.durationMinutes }];
+      if (!await persistScheduleRules()) return false;
+      await setScheduleAutoStart(true);
+      return true;
+    }
     if (action === 'shutdown') return false;
     scheduleRules = action === 'sleep' ? [{ ...rules[0], action: 'sleep' }] : [];
     return await persistScheduleRules();

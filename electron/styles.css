@@ -1415,8 +1415,9 @@ input[type="datetime-local"] {
 .updater-status[data-state="uptodate"] { color: var(--accent-green); }
 .updater-status[data-state="available"] .updater-dot { background: var(--accent-amber); }
 .updater-status[data-state="available"] { color: var(--accent-amber); }
-.updater-status[data-state="error"] .updater-dot { background: var(--accent-red); }
-.updater-status[data-state="error"] { color: var(--accent-red); }
+/* A check that could not reach the internet is not danger. */
+.updater-status[data-state="error"] .updater-dot { background: var(--accent-amber); }
+.updater-status[data-state="error"] { color: var(--accent-amber); }
 .updater-actions {
   display: inline-flex;
   align-items: center;
@@ -3244,21 +3245,6 @@ body.mini-mode .ll-layout { padding: 16px; }
 .override-consequences {
   margin-bottom: 12px;
 }
-.override-reason {
-  margin-bottom: 12px;
-}
-.override-reason label {
-  display: block;
-  margin-bottom: 4px;
-}
-.override-reason input {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-primary);
-  padding: 6px 10px;
-  font-size: 12px;
-}
 .override-actions {
   display: flex;
   flex-direction: column;
@@ -4913,9 +4899,6 @@ body.fullscreen-clock-mode .fullscreen-clock-exit {
   --brand-teal: #00ffd1;          /* logo ink */
   --brand-teal-soft: #2ee6c9;     /* logo ink toned for night UI strokes */
   --footer-h: 40px;
-  /* UI-R3 Fire 02: how far Tonight's toasts sit above the footer: the
-     dashboard bottom padding (18) + the readiness rail (~37) + a 12px gap. */
-  --rail-clear: 100px;
   --lights-level: 1;              /* 1 idle -> 0.25 at the end of a session */
 }
 
@@ -5178,6 +5161,7 @@ body.phase-lastlight .night-beam { opacity: 0.08; }
 .device-sub { font-size: 11.5px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; }
 .device-state-detail { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
 .device-state-detail[hidden] { display: none; }
+.device-card[hidden], .set-block[hidden] { display: none; }
 .device-status {
   display: inline-flex;
   align-items: center;
@@ -5749,7 +5733,6 @@ body.mini-mode .override-icon { font-size: 24px; margin-bottom: 2px; }
 body.mini-mode .override-header { margin-bottom: 8px; }
 body.mini-mode .override-header h2 { font-size: 15px; }
 body.mini-mode .override-consequence { padding: 5px 0 !important; }
-body.mini-mode .override-reason,
 body.mini-mode .override-consequences { margin-bottom: 8px; }
 /* Footer truth bar (#status-pill is a button). render() resets className on
    every frame, so the truth hangs off data-truth; the dots never pulse. */
@@ -5772,7 +5755,8 @@ body.mini-mode .override-consequences { margin-bottom: 8px; }
   cursor: pointer;
   transition: none;
 }
-.app-footer .status-pill:disabled { cursor: default; }
+/* Not a button during a run, but never fainter: the mode matters most then. */
+.app-footer .status-pill:disabled { cursor: default; opacity: 1; }
 .app-footer .status-pill:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
 .app-footer .status-dot { width: 7px; height: 7px; flex: none; animation: none; transition: none; }
 .app-footer .status-pill[data-truth="test"] { color: var(--accent-amber); background: rgba(245, 184, 61, 0.07); border-color: rgba(245, 184, 61, 0.38); }
@@ -6371,11 +6355,8 @@ body[data-theme="dawn"] .modal {
 }
 .ov-cq-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ov-cq-msg { display: block; }
-.ov-cq-sev { display: block; margin-top: 2px; font-size: 10px; font-weight: 750; letter-spacing: 0.12em; color: var(--text-muted); }
 .ov-consequence[data-sev="medium"] .ov-cq-icon { color: var(--accent-amber); border-color: rgba(var(--amber-rgb), 0.3); }
-.ov-consequence[data-sev="medium"] .ov-cq-sev { color: var(--accent-amber); }
 .ov-consequence[data-sev="high"] .ov-cq-icon { color: var(--accent-red); border-color: rgba(var(--red-rgb), 0.34); }
-.ov-consequence[data-sev="high"] .ov-cq-sev { color: var(--accent-red); }
 .ov-field { margin: 14px 22px 0; text-align: left; }
 .ov-field label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
 .ov-field input {
@@ -6526,7 +6507,8 @@ body.mini-mode .ov-actions { padding: 10px 12px 12px; }
 }
 body:not(.mini-mode):not(.fullscreen-clock-mode) #toast-container {
   left: calc(50% + 40px);
-  max-width: min(420px, calc(100vw - 104px));
+  bottom: 4px;
+  max-width: min(420px, calc(100vw - 520px));
 }
 body:is(.mini-mode, .fullscreen-clock-mode) #toast-container { bottom: 12px; }
 .toast {
@@ -7217,8 +7199,6 @@ body[data-theme="dawn"] .session-eyebrow {
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #testmode-pill { justify-self: center; }
   body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #action-bar-running { justify-self: center; }
   .readiness-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Fire 02: the rail is two rows here: 18 + ~74 + 12. */
-  :root { --rail-clear: 166px; }
   .rdy-row:nth-child(3) { border-left: 0; }
   .rdy-row:nth-child(n + 3) { border-top: 1px solid rgba(38, 55, 70, 0.7); }
 }
@@ -9618,7 +9598,6 @@ input:where([type="number"], [type="time"], [type="date"], [type="datetime-local
   cursor: pointer;
 }
 /* Mini mode keeps the Emergency Override reason field compact. */
-body.mini-mode .override-reason input { min-height: 32px; }
 
 /* -- My Modes: the manager stays dark, labels breathe, filters are chips -- */
 #profiles-modal .profile-form .option-group { display: grid; gap: 6px; margin-bottom: 12px; }
@@ -9760,10 +9739,9 @@ body.mini-mode .override-reason input { min-height: 32px; }
 /* A cancelled run greys the dot only (beats the data-truth dot rules). */
 .app-footer .status-pill.cancelled[data-truth] .status-dot { background: var(--text-muted); }
 
-/* Toasts on Tonight sit above the readiness rail, never on it. */
-body[data-view="lib"]:not(.mini-mode):not(.fullscreen-clock-mode) #toast-container {
-  bottom: calc(var(--footer-h) + var(--rail-clear));
-}
+/* Toasts ride on the footer bar, between the mode pill and the buttons, so
+   they never cover what you are reading or about to press. */
+body:not(.mini-mode):not(.fullscreen-clock-mode) .toast { min-height: 32px; padding-block: 6px; box-sizing: border-box; }
 
 /* Ledger: a run after midnight under the evening before says so. */
 .receipt-after-midnight {
@@ -11860,7 +11838,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    (1 idle, .25 at the end of a run, .12 in the completion hold).
 
    Scope: every selector starts with
-     :root body:is([data-theme="midnight"], :not([data-theme]))
+     :root body:not([data-theme="dawn"])
    (Midnight and the boot frame). Carbon, Aurora, Ember, Tide and Dawn are
    untouched. Specificity (0,2,1) plus the target beats the late `body .x`
    blocks without !important.
@@ -11878,7 +11856,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    ========================================================================== */
 
 /* -- 0. Tokens ---------------------------------------------------------------- */
-:root body:is([data-theme="midnight"], :not([data-theme])) {
+:root body:not([data-theme="dawn"]) {
   --ni-lamp: 0, 255, 209;               /* lamp teal #00FFD1 */
   --ni-beam: 100, 255, 240;             /* beam highlight #64FFF0 */
   --ni-lit: var(--lights-level, 1);
@@ -11941,15 +11919,15 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 
 /* -- 1. The room: near-black, one lamp, grain, vignette ----------------------- */
-:root body:is([data-theme="midnight"], :not([data-theme])) .cockpit {
+:root body:not([data-theme="dawn"]) .cockpit {
   background:
     radial-gradient(90% 70% at 4% -4%, rgba(var(--ni-lamp), calc(0.055 * var(--ni-lit))), transparent 62%),
     linear-gradient(180deg, #06080c 0%, #040508 100%);
 }
 /* The beam: a wide haze and a bright core, both from the wordmark's lens,
    aimed down across the room onto the dial. Opacity is the light level. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .night-env { --beam-from: 108deg; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .night-beam {
+:root body:not([data-theme="dawn"]) .night-env { --beam-from: 108deg; }
+:root body:not([data-theme="dawn"]) .night-beam {
   background:
     conic-gradient(from calc(var(--beam-from) + 16deg) at var(--beam-x) var(--beam-y),
       transparent 0deg,
@@ -11970,7 +11948,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   opacity: var(--ni-lit);
 }
 /* Film grain + lens vignette (static, one layer under the dashboard). */
-:root body:is([data-theme="midnight"], :not([data-theme])) .night-env::after {
+:root body:not([data-theme="dawn"]) .night-env::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -11982,11 +11960,11 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 /* While a run is active the room behind the glass darkens with it (the
    app's own capped darkness layer; dim / Last Light keep their stronger cap). */
-:root body:is([data-theme="midnight"], :not([data-theme])):is(.is-running, .is-paused):not(.phase-dim):not(.phase-lastlight) { --env-dark: min(0.36, calc((1 - var(--lights-level)) * 0.48)); }
+:root body:not([data-theme="dawn"]):is(.is-running, .is-paused):not(.phase-dim):not(.phase-lastlight) { --env-dark: min(0.36, calc((1 - var(--lights-level)) * 0.48)); }
 
 /* -- 2. Frame: wordmark, rail, footer ----------------------------------------- */
 /* The lamp's lens blooms; it fades with the light. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .brand-wordmark::after {
+:root body:not([data-theme="dawn"]) .brand-wordmark::after {
   content: '';
   position: absolute;
   left: -2px;
@@ -11999,14 +11977,14 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   opacity: var(--ni-lit);
   pointer-events: none;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .wm-static { filter: drop-shadow(0 0 1px rgba(var(--ni-lamp), 0.45)) drop-shadow(0 0 10px rgba(var(--ni-lamp), calc(0.34 * var(--ni-lit)))); }
+:root body:not([data-theme="dawn"]) .wm-static { filter: drop-shadow(0 0 1px rgba(var(--ni-lamp), 0.45)) drop-shadow(0 0 10px rgba(var(--ni-lamp), calc(0.34 * var(--ni-lit)))); }
 
 /* The rail: clear glass under the beam band, so the beam crosses its edge
    with no step. Its dark fill, edge hairline and cast shadow all fade in
    below the band (the shadow and the inner edge line move to the two
    pseudo-elements, which can fade; a box-shadow cannot). The lit top edge is
    brightest at the lamp and fades out before the rounded corner. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-sidebar {
+:root body:not([data-theme="dawn"]) .ns-sidebar {
   background:
     linear-gradient(90deg, rgba(var(--ni-beam), calc(0.30 * var(--ni-lit))) 0, rgba(var(--ni-beam), calc(0.12 * var(--ni-lit))) 30px, transparent 60px) 0 0 / 100% 1px no-repeat border-box,
     linear-gradient(180deg, transparent 0, transparent 176px, rgba(6, 9, 13, 0.86) 330px, rgba(5, 7, 11, 0.92) 100%);
@@ -12014,7 +11992,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   border-top: 1px solid transparent;
   box-shadow: none;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-sidebar::before {           /* the cast shadow on the room, below the band */
+:root body:not([data-theme="dawn"]) .ns-sidebar::before {           /* the cast shadow on the room, below the band */
   content: '';
   position: absolute;
   top: 0;
@@ -12026,7 +12004,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 176px, #000 330px);
   mask-image: linear-gradient(180deg, transparent 0, transparent 176px, #000 330px);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-sidebar::after {            /* inner edge line + hairline, fading in below the beam band */
+:root body:not([data-theme="dawn"]) .ns-sidebar::after {            /* inner edge line + hairline, fading in below the beam band */
   content: '';
   position: absolute;
   top: 0;
@@ -12038,10 +12016,10 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 110px, #000 300px);
   mask-image: linear-gradient(180deg, transparent 0, transparent 110px, #000 300px);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-nav-item { border-radius: var(--ni-r-key); color: #8f9ba8; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-nav-item .ns-nav-label { font-family: var(--font-title); font-size: 10.5px; font-weight: 500; letter-spacing: 0.05em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-sidebar .ns-nav-item:not(.active):hover { background: rgba(255, 255, 255, 0.045); color: #d3dbe3; border-radius: var(--ni-r-key); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-nav-item.active {
+:root body:not([data-theme="dawn"]) .ns-nav-item { border-radius: var(--ni-r-key); color: #8f9ba8; }
+:root body:not([data-theme="dawn"]) .ns-nav-item .ns-nav-label { font-family: var(--font-title); font-size: 10.5px; font-weight: 500; letter-spacing: 0.05em; }
+:root body:not([data-theme="dawn"]) .ns-sidebar .ns-nav-item:not(.active):hover { background: rgba(255, 255, 255, 0.045); color: #d3dbe3; border-radius: var(--ni-r-key); }
+:root body:not([data-theme="dawn"]) .ns-nav-item.active {
   color: #f6f9fa;
   background:
     radial-gradient(110% 90% at 50% 0%, rgba(var(--accent-rgb), 0.30), rgba(var(--accent-rgb), 0.06) 72%),
@@ -12050,33 +12028,33 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   border: 1px solid rgba(var(--accent-rgb), 0.40);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 12px 28px -14px rgba(var(--accent-rgb), 0.8), 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-nav-item.active .ns-nav-icon { color: var(--ni-accent-ink-hi); filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.85)); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-nav-item::before { box-shadow: 0 0 12px 1px rgba(var(--accent-rgb), 0.85); }
+:root body:not([data-theme="dawn"]) .ns-nav-item.active .ns-nav-icon { color: var(--ni-accent-ink-hi); filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.85)); }
+:root body:not([data-theme="dawn"]) .ns-nav-item::before { box-shadow: 0 0 12px 1px rgba(var(--accent-rgb), 0.85); }
 
-:root body:is([data-theme="midnight"], :not([data-theme])) .app-footer {
+:root body:not([data-theme="dawn"]) .app-footer {
   background: linear-gradient(180deg, rgba(8, 11, 16, 0.8), rgba(4, 6, 9, 0.95));
   border-top: 1px solid var(--ni-hair);
   box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6), 0 -22px 44px -32px rgba(0, 0, 0, 0.95);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .app-footer #version { color: #8e9aa6; opacity: 0.92; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .footer-branding { font-family: var(--font-title); letter-spacing: 0.08em; color: var(--text-secondary); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .dashboard { -webkit-mask-image: none; mask-image: none; }
+:root body:not([data-theme="dawn"]) .app-footer #version { color: #8e9aa6; opacity: 0.92; }
+:root body:not([data-theme="dawn"]) .footer-branding { font-family: var(--font-title); letter-spacing: 0.08em; color: var(--text-secondary); }
+:root body:not([data-theme="dawn"]) .dashboard { -webkit-mask-image: none; mask-image: none; }
 
 /* -- 3. Type: engraved labels, lit titles ------------------------------------- */
 /* Eyebrows: 600 / 11px / .22em caps on the label ink (the ID forms match
    the base's own ID-scoped Settings and Proof rules; the Proof eyebrow no
    longer wears the result tone, which lives on the seal, badge and outcome). */
-:root body:is([data-theme="midnight"], :not([data-theme])) .page-eyebrow,
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-tier-eyebrow,
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-eyebrow,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-label,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-proof-eyebrow,
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-routine-title,
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-nav-group,
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-kicker,
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-set .settings-kicker,
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-set .settings-nav-group,
-:root body:is([data-theme="midnight"], :not([data-theme])) #proof-card .ns-proof-eyebrow {
+:root body:not([data-theme="dawn"]) .page-eyebrow,
+:root body:not([data-theme="dawn"]) .nm-tier-eyebrow,
+:root body:not([data-theme="dawn"]) .sch-eyebrow,
+:root body:not([data-theme="dawn"]) .ns-hero-label,
+:root body:not([data-theme="dawn"]) .ns-proof-eyebrow,
+:root body:not([data-theme="dawn"]) .proof-routine-title,
+:root body:not([data-theme="dawn"]) .settings-nav-group,
+:root body:not([data-theme="dawn"]) .settings-kicker,
+:root body:not([data-theme="dawn"]) #ns-panel-set .settings-kicker,
+:root body:not([data-theme="dawn"]) #ns-panel-set .settings-nav-group,
+:root body:not([data-theme="dawn"]) #proof-card .ns-proof-eyebrow {
   font-family: var(--font-title);
   font-weight: 600;
   font-size: 11px;
@@ -12084,17 +12062,17 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   text-transform: uppercase;
   color: var(--ni-label);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .page-eyebrow,
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-tier-eyebrow,
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-eyebrow,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-label,
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-kicker { display: inline-flex; align-items: center; gap: 10px; }
+:root body:not([data-theme="dawn"]) .page-eyebrow,
+:root body:not([data-theme="dawn"]) .nm-tier-eyebrow,
+:root body:not([data-theme="dawn"]) .sch-eyebrow,
+:root body:not([data-theme="dawn"]) .ns-hero-label,
+:root body:not([data-theme="dawn"]) .settings-kicker { display: inline-flex; align-items: center; gap: 10px; }
 /* The engraved lead: a short lit filament, like the beam's core. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .page-eyebrow::before,
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-tier-eyebrow::before,
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-eyebrow::before,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-label::before,
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-kicker::before {
+:root body:not([data-theme="dawn"]) .page-eyebrow::before,
+:root body:not([data-theme="dawn"]) .nm-tier-eyebrow::before,
+:root body:not([data-theme="dawn"]) .sch-eyebrow::before,
+:root body:not([data-theme="dawn"]) .ns-hero-label::before,
+:root body:not([data-theme="dawn"]) .settings-kicker::before {
   content: '';
   display: block;
   flex: none;
@@ -12108,17 +12086,17 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 /* Micro-labels: 600 / 11px / .12em caps on the label ink (the ID forms
    match the base's own ID-scoped label rules). */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-facts dt,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-field-label,
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-hero-card .plan-facts dt,
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-hero-card .plan-field-label,
-:root body:is([data-theme="midnight"], :not([data-theme])) .rdy-label,
-:root body:is([data-theme="midnight"], :not([data-theme])) .status-row > span:first-child,
-:root body:is([data-theme="midnight"], :not([data-theme])) #device-card-pc .device-rows .status-row > span:first-child,
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-weekdays span,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-pill-label,
-:root body:is([data-theme="midnight"], :not([data-theme])) #proof-card .ns-pill-label,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-facts dt {
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-facts dt,
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-field-label,
+:root body:not([data-theme="dawn"]) #ns-hero-card .plan-facts dt,
+:root body:not([data-theme="dawn"]) #ns-hero-card .plan-field-label,
+:root body:not([data-theme="dawn"]) .rdy-label,
+:root body:not([data-theme="dawn"]) .status-row > span:first-child,
+:root body:not([data-theme="dawn"]) #device-card-pc .device-rows .status-row > span:first-child,
+:root body:not([data-theme="dawn"]) .planner-weekdays span,
+:root body:not([data-theme="dawn"]) .ns-pill-label,
+:root body:not([data-theme="dawn"]) #proof-card .ns-pill-label,
+:root body:not([data-theme="dawn"]) .ll-facts dt {
   font-family: var(--font-title);
   font-weight: 600;
   font-size: 11px;
@@ -12127,7 +12105,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   text-transform: uppercase;
   color: var(--ni-label);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-main-panel .page-title {
+:root body:not([data-theme="dawn"]) .ns-main-panel .page-title {
   font-family: var(--font-title);
   font-weight: 300;
   font-size: 36px;
@@ -12136,14 +12114,14 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   color: #f4f9fa;
   text-shadow: 0 0 40px rgba(var(--ni-beam), calc(0.14 * var(--ni-lit)));
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-main-panel .page-sub { color: var(--text-secondary); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .page-head { margin-bottom: 10px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(.btn-quiet, .btn-secondary, .ns-proof-btn-secondary, .settings-back) {
+:root body:not([data-theme="dawn"]) .ns-main-panel .page-sub { color: var(--text-secondary); }
+:root body:not([data-theme="dawn"]) .page-head { margin-bottom: 10px; }
+:root body:not([data-theme="dawn"]) :is(.btn-quiet, .btn-secondary, .ns-proof-btn-secondary, .settings-back) {
   background: var(--ni-key), rgba(10, 14, 20, 0.72);
   border-color: var(--ni-hair-2);
   box-shadow: var(--ni-top), 0 8px 18px -12px rgba(0, 0, 0, 0.9);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(.btn-quiet, .btn-secondary, .ns-proof-btn-secondary, .settings-back):hover {
+:root body:not([data-theme="dawn"]) :is(.btn-quiet, .btn-secondary, .ns-proof-btn-secondary, .settings-back):hover {
   border-color: rgba(var(--accent-rgb), 0.5);
   background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.04)), rgba(10, 14, 20, 0.72);
 }
@@ -12151,17 +12129,17 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 /* -- 4. Smoked glass, lit from the lamp side, dimming with the night ----------- */
 /* The shade is the first padding-box layer, so a dimmed card stays dimmed
    (hover and selected restate it) while its text is never touched. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card,
-:root body:is([data-theme="midnight"], :not([data-theme])) .readiness-strip,
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next,
-:root body:is([data-theme="midnight"], :not([data-theme])) .month-planner,
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-stats .status-card,
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-routine,
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-set .settings-panel,
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #action-bar-running,
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card:not(.nm-card--later),
-:root body:is([data-theme="midnight"], :not([data-theme])) .profile-card:not(.profile-card--create):not(.active):not(.has-profile-accent),
-:root body:is([data-theme="midnight"], :not([data-theme])) #proof-card.ns-proof-hero {
+:root body:not([data-theme="dawn"]) .ns-hero-card,
+:root body:not([data-theme="dawn"]) .readiness-strip,
+:root body:not([data-theme="dawn"]) .sch-next,
+:root body:not([data-theme="dawn"]) .month-planner,
+:root body:not([data-theme="dawn"]) #ns-panel-stats .status-card,
+:root body:not([data-theme="dawn"]) .proof-routine,
+:root body:not([data-theme="dawn"]) #ns-panel-set .settings-panel,
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #action-bar-running,
+:root body:not([data-theme="dawn"]) .nm-card:not(.nm-card--later),
+:root body:not([data-theme="dawn"]) .profile-card:not(.profile-card--create):not(.active):not(.has-profile-accent),
+:root body:not([data-theme="dawn"]) #proof-card.ns-proof-hero {
   border: 1px solid transparent;
   background:
     linear-gradient(var(--ni-shade), var(--ni-shade)) padding-box,
@@ -12172,41 +12150,41 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   box-shadow: var(--ni-top), var(--ni-depth);
 }
 /* Radii: hero 24, card 20, panel 18, key 14, cell 10. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card,
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next,
-:root body:is([data-theme="midnight"], :not([data-theme])) #proof-card,
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-set .settings-panel,
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #action-bar-running { border-radius: var(--ni-r-hero); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card:not(.nm-card--later),
-:root body:is([data-theme="midnight"], :not([data-theme])) .device-card,
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-stats .status-card,
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-routine,
-:root body:is([data-theme="midnight"], :not([data-theme])) .month-planner { border-radius: var(--ni-r-card); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .readiness-strip,
-:root body:is([data-theme="midnight"], :not([data-theme])) .profile-card,
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-categories > .option-section { border-radius: var(--ni-r-panel); }
+:root body:not([data-theme="dawn"]) .ns-hero-card,
+:root body:not([data-theme="dawn"]) .sch-next,
+:root body:not([data-theme="dawn"]) #proof-card,
+:root body:not([data-theme="dawn"]) #ns-panel-set .settings-panel,
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #action-bar-running { border-radius: var(--ni-r-hero); }
+:root body:not([data-theme="dawn"]) .nm-card:not(.nm-card--later),
+:root body:not([data-theme="dawn"]) .device-card,
+:root body:not([data-theme="dawn"]) #ns-panel-stats .status-card,
+:root body:not([data-theme="dawn"]) .proof-routine,
+:root body:not([data-theme="dawn"]) .month-planner { border-radius: var(--ni-r-card); }
+:root body:not([data-theme="dawn"]) .readiness-strip,
+:root body:not([data-theme="dawn"]) .profile-card,
+:root body:not([data-theme="dawn"]) .settings-categories > .option-section { border-radius: var(--ni-r-panel); }
 /* Grid cards keep their state borders (live / error / warn): no gradient
    rim, the lamp-side edge is an inner highlight instead. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .device-card {
+:root body:not([data-theme="dawn"]) .device-card {
   background: linear-gradient(var(--ni-shade), var(--ni-shade)), var(--ni-sheen), var(--ni-gloss), var(--ni-glass);
   border-color: var(--ni-hair-2);
   box-shadow:
     inset 1px 1px 0 rgba(var(--ni-beam), calc(0.16 * var(--ni-lit))),
     var(--ni-top), var(--ni-depth);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .device-card:not(#device-card-pc)[data-state="off"]:hover { background: linear-gradient(var(--ni-shade), var(--ni-shade)), linear-gradient(rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.025)), var(--ni-sheen), var(--ni-gloss), var(--ni-glass); border-color: var(--ni-hair-3); }
+:root body:not([data-theme="dawn"]) .device-card:not(#device-card-pc)[data-state="off"]:hover { background: linear-gradient(var(--ni-shade), var(--ni-shade)), linear-gradient(rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.025)), var(--ni-sheen), var(--ni-gloss), var(--ni-glass); border-color: var(--ni-hair-3); }
 
 /* -- 5. The Tonight instrument -------------------------------------------------
    Radii (of the dial's half-width): knurled edge 100-93, bezel 93-81,
    arc channel 81-71 (the arc at 75.6), face 71-0 with the engraved scale
    at 67. The SVG is scaled to .84 so its r=90 arc lands in the channel. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container { width: var(--ni-dial); }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode):is(.is-running, .is-paused) .ring-container { width: var(--ni-dial-run); }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container { width: var(--ni-dial); }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode):is(.is-running, .is-paused) .ring-container { width: var(--ni-dial-run); }
 @media (max-height: 700px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) { --ni-dial: clamp(236px, 30vw, 300px); --ni-dial-run: clamp(248px, 33vw, 316px); }
+  :root body:not([data-theme="dawn"]) { --ni-dial: clamp(236px, 30vw, 300px); --ni-dial-run: clamp(248px, 33vw, 316px); }
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container { isolation: isolate; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container { isolation: isolate; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring {
   position: relative;
   z-index: 1;
   transform: rotate(-90deg) scale(0.84);
@@ -12214,7 +12192,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 
 /* A pool of lamp light on the desk around the instrument (one lamp only). */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section::before {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section::before {
   display: block;
   content: '';
   position: absolute;
@@ -12228,7 +12206,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   pointer-events: none;
   z-index: 0;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode):is(.is-running, .is-paused) .timer-section::before {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode):is(.is-running, .is-paused) .timer-section::before {
   top: calc(var(--ni-dial-run) / 2);
   background: radial-gradient(circle at 40% 36%, rgba(var(--ni-beam), calc(0.12 * var(--ni-lit))) 0%, rgba(var(--ni-lamp), calc(0.045 * var(--ni-lit))) 22%, transparent 48%);
 }
@@ -12237,7 +12215,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    brushed dark-metal bezel stepping down into the arc channel (::before),
    a recessed engraved face under glass (::after). Each takes the shade as
    its first layer, so the instrument darkens and the numerals do not. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container {
   border-radius: 50%;
   background:
     linear-gradient(var(--ni-shade-dial), var(--ni-shade-dial)),
@@ -12255,14 +12233,14 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 /* The knurl is an honest grip: full strength only while turning it would
    do something (idle); it retracts during a run. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode):is(.is-running, .is-paused) .ring-container {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode):is(.is-running, .is-paused) .ring-container {
   background:
     linear-gradient(var(--ni-shade-dial), var(--ni-shade-dial)),
     radial-gradient(circle at 26% 14%, rgba(var(--ni-beam), calc(0.15 * var(--ni-lit))), transparent 40%),
     repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.04) 0deg 0.55deg, rgba(0, 0, 0, 0.22) 0.85deg 1.7deg, rgba(255, 255, 255, 0.04) 2deg),
     conic-gradient(from 205deg, #10161e, #1f2834 9%, #0c1016 23%, #18202a 40%, #0a0d12 57%, #1a222d 75%, #0d1117 90%, #10161e);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container::before {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container::before {
   display: block;
   content: '';
   position: absolute;
@@ -12284,7 +12262,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     0 2px 6px rgba(0, 0, 0, 0.7),
     inset 10px 12px 20px -14px rgba(var(--ni-beam), calc(0.26 * var(--ni-lit)));
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container::after {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .ring-container::after {
   display: block;
   content: '';
   position: absolute;
@@ -12311,38 +12289,38 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 
 /* The channel and the filament (default ring style; E4). */
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-bg { stroke: rgba(0, 0, 0, 0.6); stroke-width: 5.5; }
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-progress { stroke-width: 3.6; stroke-linecap: round; }
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring {
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-bg { stroke: rgba(0, 0, 0, 0.6); stroke-width: 5.5; }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-progress { stroke-width: 3.6; stroke-linecap: round; }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring {
   --ring-halo: rgba(var(--ni-lamp), calc(0.10 + 0.20 * var(--ni-lit)));
   box-shadow: 0 0 54px -16px var(--ring-halo), inset 0 0 40px -24px var(--ring-halo);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])):not(.mini-mode):not(.fullscreen-clock-mode):not(.is-running):not(.is-paused) .timer-section .timer-ring { --ring-halo: rgba(var(--ni-lamp), calc(0.16 * var(--ni-lit))); }
-:root body:is([data-theme="midnight"], :not([data-theme])).is-paused:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring { --ring-halo: rgba(var(--amber-rgb), 0.34); }
-:root body:is([data-theme="midnight"], :not([data-theme])).phase-lastlight.real-action:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring { --ring-halo: rgba(var(--red-rgb), 0.34); }
-:root body:is([data-theme="midnight"], :not([data-theme])).phase-lastlight.test-mode:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring { --ring-halo: rgba(var(--amber-rgb), 0.30); }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])):not(.mini-mode):not(.fullscreen-clock-mode):not(.is-running):not(.is-paused) .timer-section .timer-ring { --ring-halo: rgba(var(--ni-lamp), calc(0.16 * var(--ni-lit))); }
+:root body:not([data-theme="dawn"]).is-paused:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring { --ring-halo: rgba(var(--amber-rgb), 0.34); }
+:root body:not([data-theme="dawn"]).phase-lastlight.real-action:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring { --ring-halo: rgba(var(--red-rgb), 0.34); }
+:root body:not([data-theme="dawn"]).phase-lastlight.test-mode:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-ring { --ring-halo: rgba(var(--amber-rgb), 0.30); }
 /* Teal owns the light: the running arc is the lamp's filament. It never
    matches paused or Last Light, so amber / rose stay the base rules'. */
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])).is-running:not(.is-paused):not(.phase-dim):not(.phase-lastlight):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-progress { stroke: var(--ni-arc); }
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])).is-running.phase-dim:not(.is-paused):not(.phase-lastlight):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-progress { stroke: rgba(46, 230, 201, calc(0.55 + 0.45 * var(--ni-lit))); }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])).is-running:not(.is-paused):not(.phase-dim):not(.phase-lastlight):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-progress { stroke: var(--ni-arc); }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])).is-running.phase-dim:not(.is-paused):not(.phase-lastlight):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-progress { stroke: rgba(46, 230, 201, calc(0.55 + 0.45 * var(--ni-lit))); }
 /* The engraved scale (a proportional scale of the run, unlabelled): 60 fine
    marks and 12 strong marks; the analog face keeps drawing its own. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode):not(.bezel) .timer-section :is(.ring-ticks, .ring-ticks-major) { display: inline; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-ticks { stroke-width: 3.4; stroke-dasharray: 0.4 7.9776; stroke-dashoffset: 0.2; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-ticks-major { stroke-width: 6.4; stroke-dasharray: 1.15 40.738; stroke-dashoffset: 0.575; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode):not(.bezel) .timer-section :is(.ring-ticks, .ring-ticks-major) { display: inline; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-ticks { stroke-width: 3.4; stroke-dasharray: 0.4 7.9776; stroke-dashoffset: 0.2; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-ticks-major { stroke-width: 6.4; stroke-dasharray: 1.15 40.738; stroke-dashoffset: 0.575; }
 /* The logo's broken O: a faint track while idle (it must not read as a
    countdown); the outer O is an engraved mark, never a second lit ring. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section :is(.ring-segments, .ring-o, .ring-station) { display: inline; }
-:root body:is([data-theme="midnight"], :not([data-theme])):is(.is-running, .is-paused):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-head { display: inline; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-segments { stroke: rgba(var(--ni-lamp), calc(0.12 * var(--ni-lit))); stroke-width: 1; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-o { stroke: rgba(var(--ni-beam), calc(0.06 + 0.10 * var(--ni-lit))); stroke-width: 0.8; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-head-particle { stroke-width: 3.5; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section :is(.ring-segments, .ring-o, .ring-station) { display: inline; }
+:root body:not([data-theme="dawn"]):is(.is-running, .is-paused):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-head { display: inline; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-segments { stroke: rgba(var(--ni-lamp), calc(0.12 * var(--ni-lit))); stroke-width: 1; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-o { stroke: rgba(var(--ni-beam), calc(0.06 + 0.10 * var(--ni-lit))); stroke-width: 0.8; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-head-particle { stroke-width: 3.5; }
 /* The run-head is the lamp's filament while running (static). */
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])).is-running:not(.is-paused):not(.phase-lastlight):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-head-particle { fill: #f2fffd; stroke: rgba(var(--ni-lamp), 0.55); stroke-width: 3; }
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])).is-running:not(.is-paused):not(.phase-lastlight):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-head { filter: drop-shadow(0 0 3px rgba(var(--ni-beam), 0.95)) drop-shadow(0 0 10px rgba(var(--ni-lamp), calc(0.25 + 0.45 * var(--ni-lit)))); }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])).is-running:not(.is-paused):not(.phase-lastlight):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-head-particle { fill: #f2fffd; stroke: rgba(var(--ni-lamp), 0.55); stroke-width: 3; }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])).is-running:not(.is-paused):not(.phase-lastlight):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-head { filter: drop-shadow(0 0 3px rgba(var(--ni-beam), 0.95)) drop-shadow(0 0 10px rgba(var(--ni-lamp), calc(0.25 + 0.45 * var(--ni-lit)))); }
 
 /* The readout: thin lining numerals lit from within. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .time-main {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .time-main {
   font-family: var(--font-title);
   font-weight: 300;
   font-size: clamp(54px, 21.5cqw, 92px);
@@ -12351,32 +12329,32 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   text-shadow: 0 0 1px rgba(255, 255, 255, 0.45), 0 0 26px rgba(var(--ni-beam), calc(0.26 * var(--ni-lit))), 0 0 70px rgba(var(--ni-beam), calc(0.10 * var(--ni-lit)));
 }
 /* Idle: a lit clock, quieter than a running readout. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle .time-main {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle .time-main {
   font-size: min(calc(18.5cqw * var(--clock-scale, 1)), 21cqw);
   color: #dbe5eb;
   text-shadow: 0 0 22px rgba(var(--ni-beam), calc(0.16 * var(--ni-lit)));
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle .time-main.tm-clock-long { font-size: min(calc(13.5cqw * var(--clock-scale, 1)), 15cqw); }
-:root body:is([data-theme="midnight"], :not([data-theme])).is-running:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .time-main { text-shadow: 0 0 1px rgba(255, 255, 255, 0.45), 0 0 28px rgba(var(--ni-beam), calc(0.10 + 0.22 * var(--ni-lit))); }
-:root body:is([data-theme="midnight"], :not([data-theme])).is-paused:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .time-main { text-shadow: 0 0 1px rgba(255, 255, 255, 0.45), 0 0 26px rgba(var(--amber-rgb), 0.22); }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle .time-main.tm-clock-long { font-size: min(calc(13.5cqw * var(--clock-scale, 1)), 15cqw); }
+:root body:not([data-theme="dawn"]).is-running:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .time-main { text-shadow: 0 0 1px rgba(255, 255, 255, 0.45), 0 0 28px rgba(var(--ni-beam), calc(0.10 + 0.22 * var(--ni-lit))); }
+:root body:not([data-theme="dawn"]).is-paused:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .time-main { text-shadow: 0 0 1px rgba(255, 255, 255, 0.45), 0 0 26px rgba(var(--amber-rgb), 0.22); }
 /* An explicitly chosen Midnight ring style keeps its violet ink (E4). */
-:root body:is([data-theme="midnight"], :not([data-theme]))[data-ring="midnight"]:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display .time-main { color: #c9c4ee; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .timer-readout-label { font-family: var(--font-title); letter-spacing: 0.28em; color: #a9b6c3; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .timer-wall-clock { font-family: var(--font-title); font-weight: 400; letter-spacing: 0.08em; color: #d3dde6; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .timer-section .time-label { font-family: var(--font-title); letter-spacing: 0.1em; color: #a6b3c0; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .timer-display > .timer-name { font-family: var(--font-title); letter-spacing: 0.32em; }
+:root body:not([data-theme="dawn"])[data-ring="midnight"]:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display .time-main { color: #c9c4ee; }
+:root body:not([data-theme="dawn"]) .timer-readout-label { font-family: var(--font-title); letter-spacing: 0.28em; color: #a9b6c3; }
+:root body:not([data-theme="dawn"]) .timer-wall-clock { font-family: var(--font-title); font-weight: 400; letter-spacing: 0.08em; color: #d3dde6; }
+:root body:not([data-theme="dawn"]) .timer-section .time-label { font-family: var(--font-title); letter-spacing: 0.1em; color: #a6b3c0; }
+:root body:not([data-theme="dawn"]) .timer-display > .timer-name { font-family: var(--font-title); letter-spacing: 0.32em; }
 /* The default session name reads as a placeholder, not an alarm banner. Its
    type holds in every state (hover never shifts layout); a name the user
    typed keeps the tracked caps. Mini and the full screen clock keep r2. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display > .timer-name.is-default { text-transform: none; letter-spacing: 0.06em; font: 400 12px/1.3 var(--font-title); }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-name.is-default:not(:focus):not(:hover) { color: var(--text-muted); opacity: 1; }
-:root body:is([data-theme="midnight"], :not([data-theme])):is(.mini-mode, .fullscreen-clock-mode) .timer-name.is-default:not(:focus):not(:hover):not(:focus-visible) { color: var(--text-secondary); opacity: 0.82; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display > .timer-name.is-default { text-transform: none; letter-spacing: 0.06em; font: 400 12px/1.3 var(--font-title); }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-name.is-default:not(:focus):not(:hover) { color: var(--text-muted); opacity: 1; }
+:root body:not([data-theme="dawn"]):is(.mini-mode, .fullscreen-clock-mode) .timer-name.is-default:not(:focus):not(:hover):not(:focus-visible) { color: var(--text-secondary); opacity: 0.82; }
 /* The dial's own annunciator: the same truth as the pill (body.test-mode /
    body.real-action are set by render() from the loaded setting), engraved
    on the face. Never animated or dimmed; hidden from assistive tech (the
    pill speaks). */
-:root body:is([data-theme="midnight"], :not([data-theme])).test-mode:not(.mini-mode) .timer-display::after,
-:root body:is([data-theme="midnight"], :not([data-theme])).real-action:not(.mini-mode) .timer-display::after {
+:root body:not([data-theme="dawn"]).test-mode:not(.mini-mode) .timer-display::after,
+:root body:not([data-theme="dawn"]).real-action:not(.mini-mode) .timer-display::after {
   display: block;
   width: fit-content;
   margin: 12px auto 0;
@@ -12388,13 +12366,13 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   transition: none;
   animation: none;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])).test-mode:not(.mini-mode) .timer-display::after {
+:root body:not([data-theme="dawn"]).test-mode:not(.mini-mode) .timer-display::after {
   content: '\25CF\2002 Test Mode' / '';
   color: var(--accent-amber);
   background: rgba(var(--amber-rgb), 0.08);
   border: 1px solid rgba(var(--amber-rgb), 0.42);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])).real-action:not(.mini-mode) .timer-display::after {
+:root body:not([data-theme="dawn"]).real-action:not(.mini-mode) .timer-display::after {
   content: '\25CF\2002 Real action' / '';
   color: var(--accent-red);
   background: rgba(var(--red-rgb), 0.09);
@@ -12404,35 +12382,35 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 /* A small dial (the 900x640 minimum, ~270px): the scale keeps only its four
    cardinal marks and the face chip steps out (the pill keeps the mode). */
 @container (max-width: 330px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-ticks { display: none; }
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-ticks-major { stroke-dasharray: 1.15 124.51; }
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode) .timer-section .timer-display::after { display: none; }
-  :root body:is([data-theme="midnight"], :not([data-theme])) .timer-section .timer-readout-label { letter-spacing: 0.2em; }
+  :root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-ticks { display: none; }
+  :root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-ticks-major { stroke-dasharray: 1.15 124.51; }
+  :root body:not([data-theme="dawn"]):not(.mini-mode) .timer-section .timer-display::after { display: none; }
+  :root body:not([data-theme="dawn"]) .timer-section .timer-readout-label { letter-spacing: 0.2em; }
 }
 
 /* The analog face (body.bezel): its clock and labels fit inside the face;
    the pill above the console carries the mode there. */
-:root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle .analog-clock { width: min(calc(52cqw * var(--clock-scale, 1)), 56cqw); height: min(calc(52cqw * var(--clock-scale, 1)), 56cqw); }
-:root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display::after { display: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-readout-label { margin: 2px 0 6px; }
-:root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-wall-clock { margin-top: 2px; }
-:root body:is([data-theme="midnight"], :not([data-theme])).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .time-label { margin-top: 2px; }
+:root body:not([data-theme="dawn"]).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle .analog-clock { width: min(calc(52cqw * var(--clock-scale, 1)), 56cqw); height: min(calc(52cqw * var(--clock-scale, 1)), 56cqw); }
+:root body:not([data-theme="dawn"]).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display::after { display: none; }
+:root body:not([data-theme="dawn"]).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-readout-label { margin: 2px 0 6px; }
+:root body:not([data-theme="dawn"]).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-wall-clock { margin-top: 2px; }
+:root body:not([data-theme="dawn"]).bezel:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .time-label { margin-top: 2px; }
 
 /* Below the dial. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .clock-face-controls {
+:root body:not([data-theme="dawn"]) .clock-face-controls {
   margin-top: 30px;
   background: var(--ni-key), rgba(6, 9, 13, 0.78);
   border-color: var(--ni-hair-2);
   box-shadow: var(--ni-top), 0 16px 30px -18px rgba(0, 0, 0, 0.95);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .clock-face-choice { font-family: var(--font-title); letter-spacing: 0.05em; color: #a9b5c1; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .clock-face-choice[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(var(--accent-rgb), 0.45); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .fullscreen-clock-btn { font-family: var(--font-title); letter-spacing: 0.2em; color: #95a2ae; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .fullscreen-clock-btn { bottom: -34px; }
+:root body:not([data-theme="dawn"]) .clock-face-choice { font-family: var(--font-title); letter-spacing: 0.05em; color: #a9b5c1; }
+:root body:not([data-theme="dawn"]) .clock-face-choice[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(var(--accent-rgb), 0.45); }
+:root body:not([data-theme="dawn"]) .fullscreen-clock-btn { font-family: var(--font-title); letter-spacing: 0.2em; color: #95a2ae; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .fullscreen-clock-btn { bottom: -34px; }
 
 /* -- 6. Truth: annunciators, never animated, never dimmed --------------------- */
 /* (Mini mode keeps its own compact pill, section 18.) */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode) #testmode-pill {
+:root body:not([data-theme="dawn"]):not(.mini-mode) #testmode-pill {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -12446,7 +12424,11 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   transition: none;
   animation: none;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode) #testmode-pill::before {
+/* One line in the smallest window too. */
+@media (max-width: 1080px) {
+  :root body:not([data-theme="dawn"]):not(.mini-mode) #testmode-pill { letter-spacing: 0.06em; text-wrap: balance; }
+}
+:root body:not([data-theme="dawn"]):not(.mini-mode) #testmode-pill::before {
   content: '';
   flex: none;
   width: 7px;
@@ -12455,23 +12437,23 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   background: currentColor;
   box-shadow: 0 0 0 2px rgba(var(--amber-rgb), 0.18), 0 0 10px currentColor;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode) #testmode-pill.real {
+:root body:not([data-theme="dawn"]):not(.mini-mode) #testmode-pill.real {
   color: var(--accent-red);
   background: linear-gradient(180deg, rgba(var(--red-rgb), 0.18), rgba(var(--red-rgb), 0.07)), #0d0709;
   border-color: rgba(var(--red-rgb), 0.75);
   box-shadow: inset 0 1px 0 rgba(255, 210, 220, 0.10), 0 0 0 3px rgba(var(--red-rgb), 0.08), 0 0 30px -8px rgba(var(--red-rgb), 0.6);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode) #testmode-pill.real::before { box-shadow: 0 0 0 2px rgba(var(--red-rgb), 0.2), 0 0 10px currentColor; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode) #testmode-pill.checking { color: var(--text-secondary); background: rgba(10, 13, 18, 0.9); border-color: var(--border-strong); box-shadow: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode) #testmode-pill.checking::before { box-shadow: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .app-footer .status-pill { font-family: var(--font-title); letter-spacing: 0.13em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .app-footer .status-pill[data-truth="test"] { background: linear-gradient(180deg, rgba(var(--amber-rgb), 0.14), rgba(var(--amber-rgb), 0.05)), #0a0a08; border-color: rgba(var(--amber-rgb), 0.58); box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.08), 0 0 20px -8px rgba(var(--amber-rgb), 0.5); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .app-footer .status-pill[data-truth="real"] { background: linear-gradient(180deg, rgba(var(--red-rgb), 0.16), rgba(var(--red-rgb), 0.06)), #0d0709; border-color: rgba(var(--red-rgb), 0.7); box-shadow: inset 0 1px 0 rgba(255, 210, 220, 0.08), 0 0 22px -8px rgba(var(--red-rgb), 0.55); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .app-footer .status-pill .status-dot { box-shadow: 0 0 8px currentColor; }
+:root body:not([data-theme="dawn"]):not(.mini-mode) #testmode-pill.real::before { box-shadow: 0 0 0 2px rgba(var(--red-rgb), 0.2), 0 0 10px currentColor; }
+:root body:not([data-theme="dawn"]):not(.mini-mode) #testmode-pill.checking { color: var(--text-secondary); background: rgba(10, 13, 18, 0.9); border-color: var(--border-strong); box-shadow: none; }
+:root body:not([data-theme="dawn"]):not(.mini-mode) #testmode-pill.checking::before { box-shadow: none; }
+:root body:not([data-theme="dawn"]) .app-footer .status-pill { font-family: var(--font-title); letter-spacing: 0.13em; }
+:root body:not([data-theme="dawn"]) .app-footer .status-pill[data-truth="test"] { background: linear-gradient(180deg, rgba(var(--amber-rgb), 0.14), rgba(var(--amber-rgb), 0.05)), #0a0a08; border-color: rgba(var(--amber-rgb), 0.58); box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.08), 0 0 20px -8px rgba(var(--amber-rgb), 0.5); }
+:root body:not([data-theme="dawn"]) .app-footer .status-pill[data-truth="real"] { background: linear-gradient(180deg, rgba(var(--red-rgb), 0.16), rgba(var(--red-rgb), 0.06)), #0d0709; border-color: rgba(var(--red-rgb), 0.7); box-shadow: inset 0 1px 0 rgba(255, 210, 220, 0.08), 0 0 22px -8px rgba(var(--red-rgb), 0.55); }
+:root body:not([data-theme="dawn"]) .app-footer .status-pill .status-dot { box-shadow: 0 0 8px currentColor; }
 
 /* -- 7. Tonight's plan: the console --------------------------------------------- */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card::before { background: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .ns-hero-title {
+:root body:not([data-theme="dawn"]) .ns-hero-card::before { background: none; }
+:root body:not([data-theme="dawn"]) .ns-hero-card .ns-hero-title {
   font-family: var(--font-title);
   font-weight: 300;
   font-size: 38px;
@@ -12479,57 +12461,57 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   color: #f4f9fa;
   text-shadow: 0 0 34px rgba(var(--ni-beam), calc(0.12 * var(--ni-lit)));
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-facts { border-color: var(--ni-hair-2); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-facts dd { font-family: var(--font-title); font-weight: 400; color: #eef5f6; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card #plan-out-at {
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-facts { border-color: var(--ni-hair-2); }
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-facts dd { font-family: var(--font-title); font-weight: 400; color: #eef5f6; }
+:root body:not([data-theme="dawn"]) .ns-hero-card #plan-out-at {
   font-family: var(--font-title);
   font-weight: 300;
   font-size: clamp(20px, 2.2vw, 30px);
   color: #f6fbfb;
   text-shadow: 0 0 24px rgba(var(--ni-beam), calc(0.18 * var(--ni-lit)));
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-field-label .plan-duration,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-field-hint { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: none; color: var(--text-secondary); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-field-label .plan-duration { color: #eef5f6; font-weight: 600; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card :is(.plan-field, .plan-field + .plan-field, .plan-ritual-entry) { border-color: var(--ni-hair); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-help { color: var(--text-muted); }
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-field-label .plan-duration,
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-field-hint { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: none; color: var(--text-secondary); }
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-field-label .plan-duration { color: #eef5f6; font-weight: 600; }
+:root body:not([data-theme="dawn"]) .ns-hero-card :is(.plan-field, .plan-field + .plan-field, .plan-ritual-entry) { border-color: var(--ni-hair); }
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-help { color: var(--text-muted); }
 /* Machined keys and recessed wells. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card :is(.num-btn, .chip),
-:root body:is([data-theme="midnight"], :not([data-theme])) .btn-ritual {
+:root body:not([data-theme="dawn"]) .ns-hero-card :is(.num-btn, .chip),
+:root body:not([data-theme="dawn"]) .btn-ritual {
   background: var(--ni-key), rgba(9, 13, 19, 0.86);
   border-color: var(--ni-hair-2);
   color: #c3ced8;
   box-shadow: var(--ni-top), 0 1px 0 rgba(0, 0, 0, 0.6), 0 8px 16px -12px rgba(0, 0, 0, 0.95);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .chip { font-family: var(--font-title); font-weight: 500; letter-spacing: 0.05em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card :is(.num-btn, .chip):hover,
-:root body:is([data-theme="midnight"], :not([data-theme])) .btn-ritual:hover {
+:root body:not([data-theme="dawn"]) .ns-hero-card .chip { font-family: var(--font-title); font-weight: 500; letter-spacing: 0.05em; }
+:root body:not([data-theme="dawn"]) .ns-hero-card :is(.num-btn, .chip):hover,
+:root body:not([data-theme="dawn"]) .btn-ritual:hover {
   border-color: rgba(var(--accent-rgb), 0.55);
   color: #fff;
   background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.20), rgba(var(--accent-rgb), 0.06)), rgba(9, 13, 19, 0.86);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) #timer-input,
-:root body:is([data-theme="midnight"], :not([data-theme])) .action-chips-row,
-:root body:is([data-theme="midnight"], :not([data-theme])) .unit-selector {
+:root body:not([data-theme="dawn"]) #timer-input,
+:root body:not([data-theme="dawn"]) .action-chips-row,
+:root body:not([data-theme="dawn"]) .unit-selector {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.1)), var(--ni-well);
   border-color: var(--ni-hair-2);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.3), 0 1px 0 rgba(255, 255, 255, 0.04);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) #timer-input { font-family: var(--font-title); font-weight: 300; font-size: 22px; color: #f4fafa; text-shadow: 0 0 16px rgba(var(--ni-beam), calc(0.18 * var(--ni-lit))); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .action-chip,
-:root body:is([data-theme="midnight"], :not([data-theme])) .unit-btn { font-family: var(--font-title); letter-spacing: 0.03em; color: #a9b6c2; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .action-chip:hover,
-:root body:is([data-theme="midnight"], :not([data-theme])) .unit-btn:hover { color: #eef5f6; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .action-chip.selected,
-:root body:is([data-theme="midnight"], :not([data-theme])) .action-chip[aria-pressed="true"],
-:root body:is([data-theme="midnight"], :not([data-theme])) .unit-btn.active {
+:root body:not([data-theme="dawn"]) #timer-input { font-family: var(--font-title); font-weight: 300; font-size: 22px; color: #f4fafa; text-shadow: 0 0 16px rgba(var(--ni-beam), calc(0.18 * var(--ni-lit))); }
+:root body:not([data-theme="dawn"]) .action-chip,
+:root body:not([data-theme="dawn"]) .unit-btn { font-family: var(--font-title); letter-spacing: 0.03em; color: #a9b6c2; }
+:root body:not([data-theme="dawn"]) .action-chip:hover,
+:root body:not([data-theme="dawn"]) .unit-btn:hover { color: #eef5f6; }
+:root body:not([data-theme="dawn"]) .action-chip.selected,
+:root body:not([data-theme="dawn"]) .action-chip[aria-pressed="true"],
+:root body:not([data-theme="dawn"]) .unit-btn.active {
   color: #fff;
   background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.40), rgba(var(--accent-rgb), 0.18));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(var(--accent-rgb), 0.6), 0 6px 18px -6px rgba(var(--accent-rgb), 0.75);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])).real-action #action-chips-row .action-chip.selected { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 2px rgba(var(--red-rgb), 0.85), 0 6px 18px -6px rgba(var(--red-rgb), 0.55); }
+:root body:not([data-theme="dawn"]).real-action #action-chips-row .action-chip.selected { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 2px rgba(var(--red-rgb), 0.85), 0 6px 18px -6px rgba(var(--red-rgb), 0.55); }
 /* The one primary: a lit key with a glass top, in your hand's colour. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-play-btn {
+:root body:not([data-theme="dawn"]) .ns-play-btn {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 48%),
     linear-gradient(180deg, var(--ni-accent-hi) 0%, var(--ni-accent-mid) 52%, var(--ni-accent-lo) 100%);
@@ -12546,13 +12528,13 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   font-weight: 600;
   letter-spacing: 0.08em;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .ns-play-btn { border-radius: var(--ni-r-key); height: 52px; font-size: 15px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-play-btn:hover {
+:root body:not([data-theme="dawn"]) .ns-hero-card .ns-play-btn { border-radius: var(--ni-r-key); height: 52px; font-size: 15px; }
+:root body:not([data-theme="dawn"]) .ns-play-btn:hover {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 48%),
     linear-gradient(180deg, var(--ni-accent-hi2) 0%, color-mix(in srgb, rgb(var(--accent-rgb)) 88%, #fff) 52%, color-mix(in srgb, rgb(var(--accent-rgb)) 95%, #000) 100%);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])).real-action .ns-play-btn {
+:root body:not([data-theme="dawn"]).real-action .ns-play-btn {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 -2px 0 rgba(20, 16, 31, 0.22),
@@ -12560,45 +12542,45 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     0 18px 40px -16px rgba(var(--red-rgb), 0.55);
 }
 @media (max-height: 800px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .ns-hero-title { font-size: 26px; }
-  :root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card #plan-out-at { font-size: 20px; }
-  :root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .ns-play-btn { height: 46px; }
+  :root body:not([data-theme="dawn"]) .ns-hero-card .ns-hero-title { font-size: 26px; }
+  :root body:not([data-theme="dawn"]) .ns-hero-card #plan-out-at { font-size: 20px; }
+  :root body:not([data-theme="dawn"]) .ns-hero-card .ns-play-btn { height: 46px; }
 }
 @media (max-height: 700px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .ns-hero-title { font-size: 22px; }
-  :root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .ns-play-btn { height: 42px; }
+  :root body:not([data-theme="dawn"]) .ns-hero-card .ns-hero-title { font-size: 22px; }
+  :root body:not([data-theme="dawn"]) .ns-hero-card .ns-play-btn { height: 42px; }
   /* the side-by-side labels give the Ending row its full width back */
-  :root body:is([data-theme="midnight"], :not([data-theme])) #ns-hero-card .plan-field-label { text-transform: none; letter-spacing: 0.02em; font-size: 12px; font-weight: 500; }
-  :root body:is([data-theme="midnight"], :not([data-theme])) .action-chip,
-  :root body:is([data-theme="midnight"], :not([data-theme])) .unit-btn { letter-spacing: 0; }
+  :root body:not([data-theme="dawn"]) #ns-hero-card .plan-field-label { text-transform: none; letter-spacing: 0.02em; font-size: 12px; font-weight: 500; }
+  :root body:not([data-theme="dawn"]) .action-chip,
+  :root body:not([data-theme="dawn"]) .unit-btn { letter-spacing: 0; }
 }
 
 /* -- 8. The session console (running / paused) --------------------------------- */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #action-bar-running {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #action-bar-running {
   max-width: 440px;
   padding: 24px 24px 26px;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .session-eyebrow { font-family: var(--font-title); letter-spacing: 0.3em; }
+:root body:not([data-theme="dawn"]) .session-eyebrow { font-family: var(--font-title); letter-spacing: 0.3em; }
 /* A live run is stated in the live teal (the base's own "teal running, amber
    paused" grammar, as on the rail icon); violet is the hand, never status. */
-:root body:is([data-theme="midnight"], :not([data-theme])).is-running:not(.is-paused) .session-eyebrow { color: rgb(var(--teal-rgb)); }
+:root body:not([data-theme="dawn"]).is-running:not(.is-paused) .session-eyebrow { color: rgb(var(--teal-rgb)); }
 /* The readout is light; the keys are the hand. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .session-ends { font-family: var(--font-title); font-weight: 300; font-size: 32px; letter-spacing: -0.005em; color: #f4f9fa; text-shadow: 0 0 30px rgba(var(--ni-beam), calc(0.08 + 0.14 * var(--ni-lit))); }
-:root body:is([data-theme="midnight"], :not([data-theme])) #action-bar-running #btn-pause {
+:root body:not([data-theme="dawn"]) .session-ends { font-family: var(--font-title); font-weight: 300; font-size: 32px; letter-spacing: -0.005em; color: #f4f9fa; text-shadow: 0 0 30px rgba(var(--ni-beam), calc(0.08 + 0.14 * var(--ni-lit))); }
+:root body:not([data-theme="dawn"]) #action-bar-running #btn-pause {
   background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.08)), rgba(8, 10, 16, 0.85);
   border: 1px solid rgba(var(--accent-rgb), 0.6);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 40px -18px rgba(var(--accent-rgb), 0.8);
   font-family: var(--font-title);
   letter-spacing: 0.1em;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])).is-paused #action-bar-running #btn-pause { background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 48%), linear-gradient(180deg, var(--ni-accent-hi), var(--ni-accent-lo)); color: var(--accent-ink, #14101f); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .snooze-group {
+:root body:not([data-theme="dawn"]).is-paused #action-bar-running #btn-pause { background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 48%), linear-gradient(180deg, var(--ni-accent-hi), var(--ni-accent-lo)); color: var(--accent-ink, #14101f); }
+:root body:not([data-theme="dawn"]) .snooze-group {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.08)), var(--ni-well);
   border-color: var(--ni-hair-2);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.04);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) #action-bar-running :is(#btn-snooze, .snooze-chip) { font-family: var(--font-title); letter-spacing: 0.05em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) #action-bar-running #btn-stop {
+:root body:not([data-theme="dawn"]) #action-bar-running :is(#btn-snooze, .snooze-chip) { font-family: var(--font-title); letter-spacing: 0.05em; }
+:root body:not([data-theme="dawn"]) #action-bar-running #btn-stop {
   background: linear-gradient(180deg, rgba(var(--red-rgb), 0.10), rgba(var(--red-rgb), 0.03)), rgba(9, 6, 8, 0.85);
   border-color: rgba(var(--red-rgb), 0.55);
   font-family: var(--font-title);
@@ -12606,27 +12588,27 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 
 /* -- 9. Readiness: a status bus with indicator lamps ----------------------------- */
-:root body:is([data-theme="midnight"], :not([data-theme])) .rdy-row + .rdy-row { border-left-color: var(--ni-hair); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .rdy-row:not(:disabled):hover { background: rgba(255, 255, 255, 0.03); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .rdy-value { font-family: var(--font-title); font-size: 14.5px; color: #e3eaf0; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .rdy-value::before { width: 7px; height: 7px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.03); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .rdy-value.ok::before { box-shadow: 0 0 10px rgba(var(--teal-rgb), 0.85); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .rdy-value.warn::before { box-shadow: 0 0 10px rgba(var(--amber-rgb), 0.9); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .rdy-value.real::before { box-shadow: 0 0 10px rgba(var(--red-rgb), 0.9); }
+:root body:not([data-theme="dawn"]) .rdy-row + .rdy-row { border-left-color: var(--ni-hair); }
+:root body:not([data-theme="dawn"]) .rdy-row:not(:disabled):hover { background: rgba(255, 255, 255, 0.03); }
+:root body:not([data-theme="dawn"]) .rdy-value { font-family: var(--font-title); font-size: 14.5px; color: #e3eaf0; }
+:root body:not([data-theme="dawn"]) .rdy-value::before { width: 7px; height: 7px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.03); }
+:root body:not([data-theme="dawn"]) .rdy-value.ok::before { box-shadow: 0 0 10px rgba(var(--teal-rgb), 0.85); }
+:root body:not([data-theme="dawn"]) .rdy-value.warn::before { box-shadow: 0 0 10px rgba(var(--amber-rgb), 0.9); }
+:root body:not([data-theme="dawn"]) .rdy-value.real::before { box-shadow: 0 0 10px rgba(var(--red-rgb), 0.9); }
 
 /* -- 10. Night Modes ---------------------------------------------------------- */
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card:not(.nm-card--later) { overflow: hidden; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card-scene {
+:root body:not([data-theme="dawn"]) .nm-card:not(.nm-card--later) { overflow: hidden; }
+:root body:not([data-theme="dawn"]) .nm-card-scene {
   background:
     radial-gradient(130% 150% at 0% 0%, rgba(var(--ni-beam), calc(0.10 * var(--ni-lit))), transparent 55%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(0, 0, 0, 0.2)),
     rgba(3, 5, 8, 0.7);
   border-bottom: 1px solid var(--ni-hair);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card-body .nm-card-title { font-family: var(--font-title); font-weight: 500; font-size: 18px; letter-spacing: 0.005em; color: #f2f7f8; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card-subtitle { color: var(--text-secondary); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card:not(.nm-card--later):hover,
-:root body:is([data-theme="midnight"], :not([data-theme])) .profile-card:not(.profile-card--create):not(.active):not(.has-profile-accent):hover {
+:root body:not([data-theme="dawn"]) .nm-card-body .nm-card-title { font-family: var(--font-title); font-weight: 500; font-size: 18px; letter-spacing: 0.005em; color: #f2f7f8; }
+:root body:not([data-theme="dawn"]) .nm-card-subtitle { color: var(--text-secondary); }
+:root body:not([data-theme="dawn"]) .nm-card:not(.nm-card--later):hover,
+:root body:not([data-theme="dawn"]) .profile-card:not(.profile-card--create):not(.active):not(.has-profile-accent):hover {
   background:
     linear-gradient(var(--ni-shade), var(--ni-shade)) padding-box,
     linear-gradient(rgba(var(--accent-rgb), 0.07), rgba(var(--accent-rgb), 0.07)) padding-box,
@@ -12636,7 +12618,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     linear-gradient(138deg, rgba(var(--accent-rgb), 0.8), rgba(var(--accent-rgb), 0.3) 40%, rgba(var(--accent-rgb), 0.5)) border-box;
   box-shadow: var(--ni-top), 0 26px 50px -24px rgba(0, 0, 0, 1), 0 0 40px -18px rgba(var(--accent-rgb), 0.5);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card.selected {
+:root body:not([data-theme="dawn"]) .nm-card.selected {
   background:
     linear-gradient(var(--ni-shade), var(--ni-shade)) padding-box,
     linear-gradient(rgba(var(--accent-rgb), 0.12), rgba(var(--accent-rgb), 0.12)) padding-box,
@@ -12644,24 +12626,24 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     linear-gradient(var(--ni-glass), var(--ni-glass)) padding-box,
     linear-gradient(138deg, rgba(var(--accent-rgb), 0.9), rgba(var(--accent-rgb), 0.45)) border-box;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card--later {
+:root body:not([data-theme="dawn"]) .nm-card--later {
   background: var(--ni-key), rgba(8, 11, 16, 0.6);
   border-color: var(--ni-hair-2);
   border-style: dashed;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-tier-count { font-family: var(--font-title); letter-spacing: 0.04em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .profile-mono {
+:root body:not([data-theme="dawn"]) .nm-tier-count { font-family: var(--font-title); letter-spacing: 0.04em; }
+:root body:not([data-theme="dawn"]) .profile-mono {
   font-family: var(--font-title);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015)), #121823;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 14px -8px rgba(0, 0, 0, 0.9);
 }
 
 /* -- 11. Schedule -------------------------------------------------------------- */
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next-when { font-family: var(--font-title); font-weight: 300; letter-spacing: 0; color: #f4f9fa; text-shadow: 0 0 36px rgba(var(--ni-beam), calc(0.16 * var(--ni-lit))); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next-day { font-family: var(--font-title); letter-spacing: 0.18em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next-span { font-family: var(--font-title); letter-spacing: 0.04em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next-in { font-family: var(--font-title); font-weight: 300; font-size: 22px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: #e8eff3; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next-ring {
+:root body:not([data-theme="dawn"]) .sch-next-when { font-family: var(--font-title); font-weight: 300; letter-spacing: 0; color: #f4f9fa; text-shadow: 0 0 36px rgba(var(--ni-beam), calc(0.16 * var(--ni-lit))); }
+:root body:not([data-theme="dawn"]) .sch-next-day { font-family: var(--font-title); letter-spacing: 0.18em; }
+:root body:not([data-theme="dawn"]) .sch-next-span { font-family: var(--font-title); letter-spacing: 0.04em; }
+:root body:not([data-theme="dawn"]) .sch-next-in { font-family: var(--font-title); font-weight: 300; font-size: 22px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: #e8eff3; }
+:root body:not([data-theme="dawn"]) .sch-next-ring {
   border-radius: 50%;
   background:
     linear-gradient(var(--ni-shade-dial), var(--ni-shade-dial)),
@@ -12671,31 +12653,31 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     conic-gradient(from 205deg, #0e131a, #1c242f 9%, #0b0f15 23%, #161d27 40%, #090c11 57%, #18202a 75%, #0c1016 90%, #0e131a);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1), inset 8px 9px 14px -9px rgba(var(--ni-beam), calc(0.4 * var(--ni-lit))), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 26px 44px -22px rgba(0, 0, 0, 1), 0 0 40px -14px rgba(var(--ni-lamp), calc(0.18 * var(--ni-lit)));
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next-track { stroke: rgba(0, 0, 0, 0.55); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next-glyph path { stroke: #d2dbe4; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-hint { color: var(--text-secondary); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-day {
+:root body:not([data-theme="dawn"]) .sch-next-track { stroke: rgba(0, 0, 0, 0.55); }
+:root body:not([data-theme="dawn"]) .sch-next-glyph path { stroke: #d2dbe4; }
+:root body:not([data-theme="dawn"]) .planner-hint { color: var(--text-secondary); }
+:root body:not([data-theme="dawn"]) .planner-day {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.004)), rgba(4, 6, 9, 0.66);
   border-color: rgba(170, 196, 224, 0.075);
   border-radius: var(--ni-r-cell);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
   font-family: var(--font-title);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-day:hover { border-color: rgba(var(--accent-rgb), 0.5); background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.12), rgba(var(--accent-rgb), 0.02)), rgba(4, 6, 9, 0.7); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-day-number { font-size: 12px; color: #d6dfe7; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-day[aria-current="date"] {
+:root body:not([data-theme="dawn"]) .planner-day:hover { border-color: rgba(var(--accent-rgb), 0.5); background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.12), rgba(var(--accent-rgb), 0.02)), rgba(4, 6, 9, 0.7); }
+:root body:not([data-theme="dawn"]) .planner-day-number { font-size: 12px; color: #d6dfe7; }
+:root body:not([data-theme="dawn"]) .planner-day[aria-current="date"] {
   border-color: rgba(var(--accent-rgb), 0.75);
   background: radial-gradient(110% 100% at 50% 0%, rgba(var(--accent-rgb), 0.24), transparent 72%), rgba(4, 6, 9, 0.8);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 26px -6px rgba(var(--accent-rgb), 0.65);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-rule {
+:root body:not([data-theme="dawn"]) .planner-rule {
   position: relative;
   padding-left: 13px;
   background: rgba(var(--accent-rgb), 0.09);
   color: #b9c4cf;
   box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.14);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-rule::before {
+:root body:not([data-theme="dawn"]) .planner-rule::before {
   content: '';
   position: absolute;
   left: 5px;
@@ -12707,10 +12689,10 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   background: var(--ni-accent-hi);
   box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.9);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-toolbar :is(select, input) { background-color: rgba(3, 5, 8, 0.9); border-color: var(--ni-hair-2); font-family: var(--font-title); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5); }
+:root body:not([data-theme="dawn"]) .planner-toolbar :is(select, input) { background-color: rgba(3, 5, 8, 0.9); border-color: var(--ni-hair-2); font-family: var(--font-title); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5); }
 
 /* -- 12. Devices: the host strip carries the lamp's filament -------------------- */
-:root body:is([data-theme="midnight"], :not([data-theme])) #device-card-pc {
+:root body:not([data-theme="dawn"]) #device-card-pc {
   border: 1px solid transparent;
   background:
     linear-gradient(var(--ni-shade), var(--ni-shade)) padding-box,
@@ -12721,7 +12703,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   box-shadow: var(--ni-top), var(--ni-depth);
   border-radius: 22px;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) #device-card-pc::before {
+:root body:not([data-theme="dawn"]) #device-card-pc::before {
   left: 22px;
   right: 38%;
   top: -1px;
@@ -12730,25 +12712,25 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   background: linear-gradient(90deg, rgba(var(--ni-beam), calc(0.95 * var(--ni-lit))), rgba(var(--ni-lamp), calc(0.35 * var(--ni-lit))) 45%, transparent);
   box-shadow: 0 0 12px rgba(var(--ni-lamp), calc(0.45 * var(--ni-lit)));
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .device-title { font-family: var(--font-title); font-weight: 500; font-size: 17px; letter-spacing: 0.005em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) #device-card-pc .device-title { font-size: 22px; font-weight: 400; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .device-icon {
+:root body:not([data-theme="dawn"]) .device-title { font-family: var(--font-title); font-weight: 500; font-size: 17px; letter-spacing: 0.005em; }
+:root body:not([data-theme="dawn"]) #device-card-pc .device-title { font-size: 22px; font-weight: 400; }
+:root body:not([data-theme="dawn"]) .device-icon {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01)), rgba(5, 8, 12, 0.8);
   border: 1px solid var(--ni-hair-2);
   border-style: solid;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 14px -8px rgba(0, 0, 0, 0.9);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .status-row > span:last-child { font-family: var(--font-title); font-size: 15px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .device-status { font-family: var(--font-title); letter-spacing: 0.06em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-devices .device-card .device-link { font-family: var(--font-title); letter-spacing: 0.04em; background: var(--ni-key), rgba(10, 14, 20, 0.7); border-color: var(--ni-hair-2); box-shadow: var(--ni-top); }
+:root body:not([data-theme="dawn"]) .status-row > span:last-child { font-family: var(--font-title); font-size: 15px; }
+:root body:not([data-theme="dawn"]) .device-status { font-family: var(--font-title); letter-spacing: 0.06em; }
+:root body:not([data-theme="dawn"]) #ns-panel-devices .device-card .device-link { font-family: var(--font-title); letter-spacing: 0.04em; background: var(--ni-key), rgba(10, 14, 20, 0.7); border-color: var(--ni-hair-2); box-shadow: var(--ni-top); }
 
 /* -- 13. Proof: amber keeps meaning Test Mode -------------------------------------
    The hero wears the standard lamp glass for every result (section 4); the
    tone lives where the base puts it (seal ring, badge, outcome text) plus a
    small corner wash. In the history a hollow dot is a rehearsal (Test), a
    filled dot is something real (including an amber "unverified"). */
-:root body:is([data-theme="midnight"], :not([data-theme])) #proof-card .ns-proof-bg { background: radial-gradient(ellipse 30% 90% at 0% 0%, rgba(var(--tone-rgb), 0.07), transparent 60%); }
-:root body:is([data-theme="midnight"], :not([data-theme])) #btn-proof-again.ns-proof-btn-primary {
+:root body:not([data-theme="dawn"]) #proof-card .ns-proof-bg { background: radial-gradient(ellipse 30% 90% at 0% 0%, rgba(var(--tone-rgb), 0.07), transparent 60%); }
+:root body:not([data-theme="dawn"]) #btn-proof-again.ns-proof-btn-primary {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 48%),
     linear-gradient(180deg, var(--ni-accent-hi) 0%, var(--ni-accent-mid) 52%, var(--ni-accent-lo) 100%);
@@ -12757,55 +12739,55 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   font-family: var(--font-title);
   letter-spacing: 0.05em;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-proof-title { font-family: var(--font-title); font-weight: 400; font-size: 26px; letter-spacing: 0; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-proof-pill { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.1)), var(--ni-well); border-color: var(--ni-hair-2); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-pill-value { font-family: var(--font-title); font-weight: 300; font-size: 24px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) #proof-card .ns-proof-pill { background: linear-gradient(180deg, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0.16)), rgba(3, 5, 8, 0.7); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-proof-sub { color: #aab6c1; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-proof-sub .mono { color: #b4bfc9; }
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-stats .status-card .card-header { font-family: var(--font-title); letter-spacing: 0.24em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-row { border-color: var(--ni-hair); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-row:hover { background: rgba(255, 255, 255, 0.03); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-when b,
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-when small { font-family: var(--font-title); letter-spacing: 0.04em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-name { font-family: var(--font-title); font-size: 15px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-dot { box-shadow: 0 0 8px rgba(var(--tone-rgb, 145, 160, 175), 0.8); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-row[data-tone="test"] .proof-dot { background: transparent; box-shadow: none; border: 1.5px solid var(--accent-amber); box-sizing: border-box; width: 9px; height: 9px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .proof-tag { font-family: var(--font-title); letter-spacing: 0.16em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .night-bar { border-radius: 9px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .page-meta { font-family: var(--font-title); background: var(--ni-key), rgba(10, 14, 20, 0.7); border-color: var(--ni-hair-2); }
+:root body:not([data-theme="dawn"]) .ns-proof-title { font-family: var(--font-title); font-weight: 400; font-size: 26px; letter-spacing: 0; }
+:root body:not([data-theme="dawn"]) .ns-proof-pill { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.1)), var(--ni-well); border-color: var(--ni-hair-2); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5); }
+:root body:not([data-theme="dawn"]) .ns-pill-value { font-family: var(--font-title); font-weight: 300; font-size: 24px; }
+:root body:not([data-theme="dawn"]) #proof-card .ns-proof-pill { background: linear-gradient(180deg, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0.16)), rgba(3, 5, 8, 0.7); }
+:root body:not([data-theme="dawn"]) .ns-proof-sub { color: #aab6c1; }
+:root body:not([data-theme="dawn"]) .ns-proof-sub .mono { color: #b4bfc9; }
+:root body:not([data-theme="dawn"]) #ns-panel-stats .status-card .card-header { font-family: var(--font-title); letter-spacing: 0.24em; }
+:root body:not([data-theme="dawn"]) .proof-row { border-color: var(--ni-hair); }
+:root body:not([data-theme="dawn"]) .proof-row:hover { background: rgba(255, 255, 255, 0.03); }
+:root body:not([data-theme="dawn"]) .proof-when b,
+:root body:not([data-theme="dawn"]) .proof-when small { font-family: var(--font-title); letter-spacing: 0.04em; }
+:root body:not([data-theme="dawn"]) .proof-name { font-family: var(--font-title); font-size: 15px; }
+:root body:not([data-theme="dawn"]) .proof-dot { box-shadow: 0 0 8px rgba(var(--tone-rgb, 145, 160, 175), 0.8); }
+:root body:not([data-theme="dawn"]) .proof-row[data-tone="test"] .proof-dot { background: transparent; box-shadow: none; border: 1.5px solid var(--accent-amber); box-sizing: border-box; width: 9px; height: 9px; }
+:root body:not([data-theme="dawn"]) .proof-tag { font-family: var(--font-title); letter-spacing: 0.16em; }
+:root body:not([data-theme="dawn"]) .night-bar { border-radius: 9px; }
+:root body:not([data-theme="dawn"]) .page-meta { font-family: var(--font-title); background: var(--ni-key), rgba(10, 14, 20, 0.7); border-color: var(--ni-hair-2); }
 
 /* -- 14. Settings: the category intro's divider is the lamp's filament ---------- */
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-set .settings-panel > .modal-header { background: transparent; border-bottom: 1px solid var(--ni-hair); }
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-set .settings-heading h2 { font-family: var(--font-title); font-weight: 300; font-size: 34px; letter-spacing: -0.01em; text-shadow: 0 0 34px rgba(var(--ni-beam), calc(0.12 * var(--ni-lit))); }
-:root body:is([data-theme="midnight"], :not([data-theme])) #settings-search { background: var(--ni-well); border-color: var(--ni-hair-2); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-rail { background: rgba(3, 5, 8, 0.42); border-right: 1px solid var(--ni-hair); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-categories { background: transparent; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-panel .modal-footer { background: rgba(3, 5, 8, 0.5); border-top: 1px solid var(--ni-hair); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-rail-btn { border-radius: 12px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-rail-btn.active {
+:root body:not([data-theme="dawn"]) #ns-panel-set .settings-panel > .modal-header { background: transparent; border-bottom: 1px solid var(--ni-hair); }
+:root body:not([data-theme="dawn"]) #ns-panel-set .settings-heading h2 { font-family: var(--font-title); font-weight: 300; font-size: 34px; letter-spacing: -0.01em; text-shadow: 0 0 34px rgba(var(--ni-beam), calc(0.12 * var(--ni-lit))); }
+:root body:not([data-theme="dawn"]) #settings-search { background: var(--ni-well); border-color: var(--ni-hair-2); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55); }
+:root body:not([data-theme="dawn"]) .settings-rail { background: rgba(3, 5, 8, 0.42); border-right: 1px solid var(--ni-hair); }
+:root body:not([data-theme="dawn"]) .settings-categories { background: transparent; }
+:root body:not([data-theme="dawn"]) .settings-panel .modal-footer { background: rgba(3, 5, 8, 0.5); border-top: 1px solid var(--ni-hair); }
+:root body:not([data-theme="dawn"]) .settings-rail-btn { border-radius: 12px; }
+:root body:not([data-theme="dawn"]) .settings-rail-btn.active {
   background: radial-gradient(130% 130% at 0% 50%, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.05) 72%), rgba(8, 11, 17, 0.6);
   border-color: rgba(var(--accent-rgb), 0.42);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 28px -16px rgba(var(--accent-rgb), 0.8);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-category-intro h3 { font-family: var(--font-title); font-weight: 300; font-size: 28px; letter-spacing: -0.005em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-set .settings-category-intro {
+:root body:not([data-theme="dawn"]) .settings-category-intro h3 { font-family: var(--font-title); font-weight: 300; font-size: 28px; letter-spacing: -0.005em; }
+:root body:not([data-theme="dawn"]) #ns-panel-set .settings-category-intro {
   border-bottom-color: transparent;
   background: linear-gradient(90deg, rgba(var(--ni-beam), calc(0.70 * var(--ni-lit))), rgba(var(--ni-lamp), calc(0.18 * var(--ni-lit))) 24%, rgba(170, 196, 224, 0.10) 46%, rgba(170, 196, 224, 0.10) 100%) left bottom / 100% 1px no-repeat;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-categories > .option-section {
+:root body:not([data-theme="dawn"]) .settings-categories > .option-section {
   background: linear-gradient(var(--ni-shade), var(--ni-shade)), var(--ni-gloss), rgba(9, 13, 19, 0.82);
   border-color: var(--ni-hair-2);
   box-shadow: inset 1px 1px 0 rgba(var(--ni-beam), calc(0.12 * var(--ni-lit))), var(--ni-top), 0 20px 40px -28px rgba(0, 0, 0, 0.95);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-categories :is(select, input[type="number"], input.set-num) { background-color: rgba(3, 5, 8, 0.9); border-color: var(--ni-hair-2); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .settings-categories .set-safety-hero .checkbox-label { box-shadow: 0 0 34px -14px rgba(var(--amber-rgb), 0.45); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .btn-primary { font-family: var(--font-title); letter-spacing: 0.05em; }
+:root body:not([data-theme="dawn"]) .settings-categories :is(select, input[type="number"], input.set-num) { background-color: rgba(3, 5, 8, 0.9); border-color: var(--ni-hair-2); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5); }
+:root body:not([data-theme="dawn"]) .settings-categories .set-safety-hero .checkbox-label { box-shadow: 0 0 34px -14px rgba(var(--amber-rgb), 0.45); }
+:root body:not([data-theme="dawn"]) .btn-primary { font-family: var(--font-title); letter-spacing: 0.05em; }
 
 /* -- 15. Last Light: the same instrument, the lamp going out ------------------- */
 /* --ll-light (1 -> 0, written by playLastLight) dims the beam, the bezel light
    and the title glow only; #ll-truth and the stamp never read it, never move. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-bg-layer::after {
+:root body:not([data-theme="dawn"]) .ll-bg-layer::after {
   content: '';
   display: block;
   position: absolute;
@@ -12817,12 +12799,12 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   background-size: 240px 240px, 100% 100%;
   pointer-events: none;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-beam {
+:root body:not([data-theme="dawn"]) .ll-beam {
   background:
     conic-gradient(from 128deg at 16% -6%, transparent 0deg, rgba(var(--ni-lamp), 0.05) 7deg, rgba(var(--ni-beam), 0.17) 16deg, rgba(var(--ni-beam), 0.20) 19deg, rgba(var(--ni-lamp), 0.06) 30deg, transparent 38deg),
     radial-gradient(38% 32% at 52% 56%, rgba(var(--ni-lamp), 0.08), transparent 70%);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-cinematic-title {
+:root body:not([data-theme="dawn"]) .ll-cinematic-title {
   font-family: var(--font-title);
   font-weight: 300;
   font-size: clamp(36px, 5.4vw, 62px);
@@ -12831,7 +12813,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   color: #f4f9fa;
   text-shadow: 0 0 40px rgba(var(--ni-beam), calc(0.3 * var(--ll-light, 1)));
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-wrap {
+:root body:not([data-theme="dawn"]) .ll-ring-wrap {
   width: 252px;
   height: 252px;
   border-radius: 50%;
@@ -12840,9 +12822,9 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     conic-gradient(from 205deg, #10161e, #1f2834 9%, #0c1016 23%, #18202a 40%, #0a0d12 57%, #1a222d 75%, #0d1117 90%, #10161e);
   box-shadow: 0 0 90px -20px rgba(var(--ni-lamp), calc(0.45 * var(--ll-light, 1))), 0 50px 90px -40px rgba(0, 0, 0, 1);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-wrap::before,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-wrap::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; z-index: 0; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-wrap::before {
+:root body:not([data-theme="dawn"]) .ll-ring-wrap::before,
+:root body:not([data-theme="dawn"]) .ll-ring-wrap::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; z-index: 0; }
+:root body:not([data-theme="dawn"]) .ll-ring-wrap::before {
   inset: 4.5%;
   background:
     radial-gradient(circle at 26% 14%, rgba(var(--ni-beam), calc(0.16 * var(--ll-light, 1))), transparent 40%),
@@ -12850,7 +12832,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     conic-gradient(from 205deg, #0e131a, #1c242f 9%, #0b0f15 23%, #161d27 40%, #090c11 57%, #18202a 75%, #0c1016 90%, #0e131a);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12), inset 10px 12px 20px -14px rgba(var(--ni-beam), calc(0.3 * var(--ll-light, 1))), 0 0 0 1px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.7);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-wrap::after {
+:root body:not([data-theme="dawn"]) .ll-ring-wrap::after {
   inset: 13%;
   background:
     linear-gradient(126deg, transparent 22%, rgba(255, 255, 255, 0.03) 31%, transparent 46%),
@@ -12858,29 +12840,29 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     radial-gradient(circle at 50% 40%, #0e141c 0%, #080b10 62%, #05070a 100%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 22px 40px -18px rgba(0, 0, 0, 0.95);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-svg { position: relative; z-index: 1; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-inner { z-index: 2; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-bg { stroke: rgba(0, 0, 0, 0.6); stroke-dasharray: none; stroke-width: 5.5; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-arc { stroke-width: 3.6; stroke-linecap: round; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-time { font-family: var(--font-title); font-weight: 300; font-size: 42px; letter-spacing: 0.02em; color: #f4fbfb; text-shadow: 0 0 22px rgba(var(--ni-beam), calc(0.25 * var(--ll-light, 1))); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-ring-sub { font-family: var(--font-title); letter-spacing: 0.3em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-truth { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-title); letter-spacing: 0.17em; padding: 8px 15px 8px 12px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-truth::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-truth[data-mode="test"] { background: linear-gradient(180deg, rgba(var(--amber-rgb), 0.16), rgba(var(--amber-rgb), 0.06)), #0a0a08; border-color: rgba(var(--amber-rgb), 0.62); box-shadow: 0 0 0 3px rgba(var(--amber-rgb), 0.06), 0 0 28px -8px rgba(var(--amber-rgb), 0.5); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-truth[data-mode="real"] { background: linear-gradient(180deg, rgba(var(--red-rgb), 0.18), rgba(var(--red-rgb), 0.07)), #0d0709; border-color: rgba(var(--red-rgb), 0.75); box-shadow: 0 0 0 3px rgba(var(--red-rgb), 0.08), 0 0 30px -8px rgba(var(--red-rgb), 0.6); }
+:root body:not([data-theme="dawn"]) .ll-ring-svg { position: relative; z-index: 1; }
+:root body:not([data-theme="dawn"]) .ll-ring-inner { z-index: 2; }
+:root body:not([data-theme="dawn"]) .ll-ring-bg { stroke: rgba(0, 0, 0, 0.6); stroke-dasharray: none; stroke-width: 5.5; }
+:root body:not([data-theme="dawn"]) .ll-ring-arc { stroke-width: 3.6; stroke-linecap: round; }
+:root body:not([data-theme="dawn"]) .ll-ring-time { font-family: var(--font-title); font-weight: 300; font-size: 42px; letter-spacing: 0.02em; color: #f4fbfb; text-shadow: 0 0 22px rgba(var(--ni-beam), calc(0.25 * var(--ll-light, 1))); }
+:root body:not([data-theme="dawn"]) .ll-ring-sub { font-family: var(--font-title); letter-spacing: 0.3em; }
+:root body:not([data-theme="dawn"]) .ll-truth { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-title); letter-spacing: 0.17em; padding: 8px 15px 8px 12px; }
+:root body:not([data-theme="dawn"]) .ll-truth::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+:root body:not([data-theme="dawn"]) .ll-truth[data-mode="test"] { background: linear-gradient(180deg, rgba(var(--amber-rgb), 0.16), rgba(var(--amber-rgb), 0.06)), #0a0a08; border-color: rgba(var(--amber-rgb), 0.62); box-shadow: 0 0 0 3px rgba(var(--amber-rgb), 0.06), 0 0 28px -8px rgba(var(--amber-rgb), 0.5); }
+:root body:not([data-theme="dawn"]) .ll-truth[data-mode="real"] { background: linear-gradient(180deg, rgba(var(--red-rgb), 0.18), rgba(var(--red-rgb), 0.07)), #0d0709; border-color: rgba(var(--red-rgb), 0.75); box-shadow: 0 0 0 3px rgba(var(--red-rgb), 0.08), 0 0 30px -8px rgba(var(--red-rgb), 0.6); }
 /* Two roles, not one style twice: the sequence name is a metadata plate,
    the step headline is the live line. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-sequence-badge::before { width: 22px; height: 1.5px; background: linear-gradient(90deg, rgba(var(--ni-beam), 0.95), rgba(var(--ni-lamp), 0)); box-shadow: 0 0 9px rgba(var(--ni-lamp), calc(0.75 * var(--ll-light, 1))); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-sequence-label { color: var(--ni-label); font: 600 11px/1.2 var(--font-title); letter-spacing: 0.22em; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-flavor-headline { color: var(--text-primary); font: 300 22px/1.2 var(--font-title); letter-spacing: 0.12em; margin-top: 10px; }
+:root body:not([data-theme="dawn"]) .ll-sequence-badge::before { width: 22px; height: 1.5px; background: linear-gradient(90deg, rgba(var(--ni-beam), 0.95), rgba(var(--ni-lamp), 0)); box-shadow: 0 0 9px rgba(var(--ni-lamp), calc(0.75 * var(--ll-light, 1))); }
+:root body:not([data-theme="dawn"]) .ll-sequence-label { color: var(--ni-label); font: 600 11px/1.2 var(--font-title); letter-spacing: 0.22em; }
+:root body:not([data-theme="dawn"]) .ll-flavor-headline { color: var(--text-primary); font: 300 22px/1.2 var(--font-title); letter-spacing: 0.12em; margin-top: 10px; }
 /* E1 hook: the renderer may hide the badge when it repeats the title. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-sequence-badge[hidden] { display: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-facts dd { font-family: var(--font-title); font-weight: 400; font-size: 16px; }
+:root body:not([data-theme="dawn"]) .ll-sequence-badge[hidden] { display: none; }
+:root body:not([data-theme="dawn"]) .ll-facts dd { font-family: var(--font-title); font-weight: 400; font-size: 16px; }
 /* UNPLUG is a status plate (disabled, informational), not a key. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-unplug-btn,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-unplug-btn:hover { background: var(--ni-key), rgba(7, 10, 15, 0.82); border-color: var(--ni-hair-2); box-shadow: var(--ni-top); font-family: var(--font-title); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-unplug-btn:disabled,
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-unplug-btn:disabled:hover {
+:root body:not([data-theme="dawn"]) .ll-unplug-btn,
+:root body:not([data-theme="dawn"]) .ll-unplug-btn:hover { background: var(--ni-key), rgba(7, 10, 15, 0.82); border-color: var(--ni-hair-2); box-shadow: var(--ni-top); font-family: var(--font-title); }
+:root body:not([data-theme="dawn"]) .ll-unplug-btn:disabled,
+:root body:not([data-theme="dawn"]) .ll-unplug-btn:disabled:hover {
   opacity: 1;
   cursor: default;
   background: transparent;
@@ -12888,12 +12870,12 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   border: 1px dashed var(--ni-hair-3);
   color: var(--ni-label);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-stamp { font-family: var(--font-title); letter-spacing: 0.42em; }
+:root body:not([data-theme="dawn"]) .ll-stamp { font-family: var(--font-title); letter-spacing: 0.42em; }
 /* E2 hook (inert until the owner-approved caption ships as
    <p class="ll-cancel-hint" id="ll-cancel-hint"> inside .ll-stage): safety
    copy naming the cancel path, static and undimmed. It never reads
    --ll-light, never transitions, and keeps 7:1 on the darkest finale. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-cancel-hint {
+:root body:not([data-theme="dawn"]) .ll-cancel-hint {
   margin: 14px auto 0;
   max-width: 34em;
   font: 500 12px/1.45 var(--font-title);
@@ -12904,7 +12886,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   transition: none;
   animation: none;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ll-cancel-hint kbd {
+:root body:not([data-theme="dawn"]) .ll-cancel-hint kbd {
   display: inline-block;
   margin: 0 1px;
   padding: 1px 6px;
@@ -12918,46 +12900,46 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 
 /* -- 16. Scrollbars: a thin lit groove ------------------------------------------ */
-:root body:is([data-theme="midnight"], :not([data-theme])) ::-webkit-scrollbar-thumb { background: rgba(170, 196, 224, 0.18); border-radius: 99px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) ::-webkit-scrollbar-thumb:hover { background-color: rgba(var(--accent-rgb), 0.5); }
-:root body:is([data-theme="midnight"], :not([data-theme])) ::-webkit-scrollbar-track { background: transparent; }
+:root body:not([data-theme="dawn"]) ::-webkit-scrollbar-thumb { background: rgba(170, 196, 224, 0.18); border-radius: 99px; }
+:root body:not([data-theme="dawn"]) ::-webkit-scrollbar-thumb:hover { background-color: rgba(var(--accent-rgb), 0.5); }
+:root body:not([data-theme="dawn"]) ::-webkit-scrollbar-track { background: transparent; }
 
 /* -- 17. Keyboard focus: your hand's colour, lifted to read on lit rims --------
    Never amber or rose, never animated, never dimmed. The 3px offset keeps
    it clear of the REAL Start key's rose ring; wells use 2px. */
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(button, a[href], [role="button"], [role="slider"], [tabindex]:not([tabindex="-1"]), .rdy-row, .nm-card, .profile-card, .planner-day):focus-visible {
+:root body:not([data-theme="dawn"]) :is(button, a[href], [role="button"], [role="slider"], [tabindex]:not([tabindex="-1"]), .rdy-row, .nm-card, .profile-card, .planner-day):focus-visible {
   outline: 2px solid var(--ni-focus);
   outline-offset: 3px;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(.action-chips-row .action-chip, .unit-selector .unit-btn, .snooze-group :is(#btn-snooze, .snooze-chip), .clock-face-choice):focus-visible { outline-offset: 2px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(#timer-input, #settings-search, .settings-categories :is(select, input), .planner-toolbar :is(select, input)):focus-visible {
+:root body:not([data-theme="dawn"]) :is(.action-chips-row .action-chip, .unit-selector .unit-btn, .snooze-group :is(#btn-snooze, .snooze-chip), .clock-face-choice):focus-visible { outline-offset: 2px; }
+:root body:not([data-theme="dawn"]) :is(#timer-input, #settings-search, .settings-categories :is(select, input), .planner-toolbar :is(select, input)):focus-visible {
   outline: 2px solid var(--ni-focus);
   outline-offset: 2px;
   border-color: var(--ni-focus);
 }
 /* Editable text: an underline, not a box. */
-:root body:is([data-theme="midnight"], :not([data-theme])) #timer-name:focus-visible { outline: none; box-shadow: 0 1.5px 0 var(--ni-focus); }
+:root body:not([data-theme="dawn"]) #timer-name:focus-visible { outline: none; box-shadow: 0 1.5px 0 var(--ni-focus); }
 /* The base's ID-scoped rings (session console, Settings footer, schedule
    rules, profiles, copy URL) take the same lifted ring. */
-:root body:is([data-theme="midnight"], :not([data-theme])) #action-bar-running :is(#btn-pause, #btn-stop):focus-visible { outline: 2px solid var(--ni-focus); outline-offset: 3px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) #action-bar-running .snooze-group :is(#btn-snooze, .snooze-chip):focus-visible { outline: 2px solid var(--ni-focus); outline-offset: 2px; }
-:root body:is([data-theme="midnight"], :not([data-theme])) #ns-panel-set .set-footer :is(#btn-cancel-opt, #btn-save-opt):focus-visible,
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(#sch-rules .sch-rule-icon, #sch-rules .day-toggle, #btn-copy-url, #profiles-modal .filter-btn, #profiles-modal .profile-item-btn):focus-visible { outline: 2px solid var(--ni-focus); outline-offset: 3px; }
+:root body:not([data-theme="dawn"]) #action-bar-running :is(#btn-pause, #btn-stop):focus-visible { outline: 2px solid var(--ni-focus); outline-offset: 3px; }
+:root body:not([data-theme="dawn"]) #action-bar-running .snooze-group :is(#btn-snooze, .snooze-chip):focus-visible { outline: 2px solid var(--ni-focus); outline-offset: 2px; }
+:root body:not([data-theme="dawn"]) #ns-panel-set .set-footer :is(#btn-cancel-opt, #btn-save-opt):focus-visible,
+:root body:not([data-theme="dawn"]) :is(#sch-rules .sch-rule-icon, #sch-rules .day-toggle, #btn-copy-url, #profiles-modal .filter-btn, #profiles-modal .profile-item-btn):focus-visible { outline: 2px solid var(--ni-focus); outline-offset: 3px; }
 /* The readiness strip clips its cells (overflow hidden), so its ring sits
    inside the cell, concentric with the strip's corners. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .readiness-strip .rdy-row:focus-visible { outline-offset: -4px; border-radius: var(--ni-r-panel); }
+:root body:not([data-theme="dawn"]) .readiness-strip .rdy-row:focus-visible { outline-offset: -4px; border-radius: var(--ni-r-panel); }
 /* Rail keys sit 4px apart: a 1px offset keeps the ring off the neighbour. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-sidebar .ns-nav-item:focus-visible { outline-offset: 1px; }
+:root body:not([data-theme="dawn"]) .ns-sidebar .ns-nav-item:focus-visible { outline-offset: 1px; }
 /* A selected key inside a well drops its cast glow while focused, so the
    ring reads against the well, not against the key's own light. */
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(.unit-selector .unit-btn.active, .action-chips-row .action-chip:is(.selected, [aria-pressed="true"])):focus-visible { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(var(--accent-rgb), 0.6); }
+:root body:not([data-theme="dawn"]) :is(.unit-selector .unit-btn.active, .action-chips-row .action-chip:is(.selected, [aria-pressed="true"])):focus-visible { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(var(--accent-rgb), 0.6); }
 /* REAL: the Start key's and the selected Ending chip's 2px rose rings stay;
    focus steps clear outside them (a 3px offset snaps to ~2.4px at 125%). */
-:root body:is([data-theme="midnight"], :not([data-theme])).real-action .ns-play-btn:focus-visible { outline-offset: 5px; }
-:root body:is([data-theme="midnight"], :not([data-theme])).real-action #action-chips-row .action-chip.selected:focus-visible { outline-offset: 4px; }
+:root body:not([data-theme="dawn"]).real-action .ns-play-btn:focus-visible { outline-offset: 5px; }
+:root body:not([data-theme="dawn"]).real-action #action-chips-row .action-chip.selected:focus-visible { outline-offset: 4px; }
 
 /* -- 18. Mini (260x320): a small lit instrument and a one-line truth --------- */
-:root body:is([data-theme="midnight"], :not([data-theme])).mini-mode .ring-container {
+:root body:not([data-theme="dawn"]).mini-mode .ring-container {
   border-radius: 50%;
   background:
     linear-gradient(var(--ni-shade-dial), var(--ni-shade-dial)),
@@ -12967,7 +12949,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
               0 24px 40px -22px #000, 0 0 60px -18px rgba(var(--ni-lamp), calc(0.30 * var(--ni-lit)));
 }
 /* The face: the base hides it in mini, so it is re-enabled here. */
-:root body:is([data-theme="midnight"], :not([data-theme])).mini-mode .ring-container::after {
+:root body:not([data-theme="dawn"]).mini-mode .ring-container::after {
   display: block;
   content: '';
   position: absolute;
@@ -12981,11 +12963,11 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     radial-gradient(circle at 50% 40%, #0e141c 0%, #080b10 62%, #05070a 100%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 14px 26px -14px rgba(0, 0, 0, 0.95);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])).mini-mode .timer-section .timer-ring { position: relative; z-index: 1; }
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])).mini-mode .timer-section .ring-bg { stroke: rgba(0, 0, 0, 0.55); stroke-width: 5; }
-:root body:is([data-theme="midnight"], :not([data-theme])):is([data-ring="glow"], :not([data-ring])).mini-mode.is-running:not(.is-paused):not(.phase-lastlight) .timer-section .ring-progress { stroke: var(--ni-arc); stroke-width: 5; }
+:root body:not([data-theme="dawn"]).mini-mode .timer-section .timer-ring { position: relative; z-index: 1; }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])).mini-mode .timer-section .ring-bg { stroke: rgba(0, 0, 0, 0.55); stroke-width: 5; }
+:root body:not([data-theme="dawn"]):is([data-ring="glow"], :not([data-ring])).mini-mode.is-running:not(.is-paused):not(.phase-lastlight) .timer-section .ring-progress { stroke: var(--ni-arc); stroke-width: 5; }
 /* The light pool where the beam lands, centred on the dial. */
-:root body:is([data-theme="midnight"], :not([data-theme])).mini-mode .timer-section::before {
+:root body:not([data-theme="dawn"]).mini-mode .timer-section::before {
   display: block;
   content: '';
   position: absolute;
@@ -13002,7 +12984,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    cut fits the Test string and every real REAL string (Hibernate is the
    longest) on one line inside a width that stays clear of the round exit
    button (top right); anything longer wraps, balanced, and never clips. */
-:root body:is([data-theme="midnight"], :not([data-theme])).mini-mode #testmode-pill {
+:root body:not([data-theme="dawn"]).mini-mode #testmode-pill {
   max-width: calc(100% - 36px);
   padding: 4px 8px;
   font: 700 9.5px/1.25 var(--font-title);
@@ -13023,10 +13005,10 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    of these rules match. Stacking: SVG z1, grip z2, display z2 (later in the
    DOM), the full screen button z3. Violet is the hand (triangles, focus);
    the preview is a beam-teal pencil line: planned, not live. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable .timer-display { pointer-events: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable .timer-display .timer-name { pointer-events: auto; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable .fullscreen-clock-btn { z-index: 3; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .dial-grip {
+:root body:not([data-theme="dawn"]) .ring-container.dial-adjustable .timer-display { pointer-events: none; }
+:root body:not([data-theme="dawn"]) .ring-container.dial-adjustable .timer-display .timer-name { pointer-events: auto; }
+:root body:not([data-theme="dawn"]) .ring-container.dial-adjustable .fullscreen-clock-btn { z-index: 3; }
+:root body:not([data-theme="dawn"]) .dial-grip {
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -13036,14 +13018,14 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 /* (1) affordance: up at 12 o'clock, down at 6, on the bezel step */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable :is(.dial-grip:hover, .dial-grip:focus-visible),
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-dragging .dial-grip {
+:root body:not([data-theme="dawn"]) .ring-container.dial-adjustable :is(.dial-grip:hover, .dial-grip:focus-visible),
+:root body:not([data-theme="dawn"]) .ring-container.dial-dragging .dial-grip {
   background:
     conic-gradient(from 150deg at 50% 0%, var(--ni-grip) 0 60deg, transparent 0) 50% 6% / 10px 7px no-repeat,
     conic-gradient(from -30deg at 50% 100%, var(--ni-grip) 0 60deg, transparent 0) 50% 94% / 10px 7px no-repeat;
 }
 /* (2) preview arc: a thin pencil line in the arc channel */
-:root body:is([data-theme="midnight"], :not([data-theme])) .dial-grip::before {
+:root body:not([data-theme="dawn"]) .dial-grip::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -13056,7 +13038,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   transition: opacity var(--dur-base) var(--ease-out);
 }
 /* (3) readout during adjustment */
-:root body:is([data-theme="midnight"], :not([data-theme])) .dial-grip::after {
+:root body:not([data-theme="dawn"]) .dial-grip::after {
   content: attr(data-readout);
   position: absolute;
   inset: 0;
@@ -13070,64 +13052,64 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   visibility: hidden;
   pointer-events: none;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .dial-grip:focus-visible { outline: none; box-shadow: 0 0 0 2px #05070a, 0 0 0 4px var(--ni-focus), 0 0 24px -4px rgba(var(--accent-rgb), 0.55); }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable .dial-grip:hover::before { opacity: 0.4; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable .dial-grip:focus-visible::before { opacity: 0.6; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-dragging .dial-grip::before { opacity: 1; transition: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(.ring-container.dial-dragging, .ring-container:has(.dial-grip:focus-visible)) .dial-grip::after { visibility: visible; }
-:root body:is([data-theme="midnight"], :not([data-theme])) :is(.ring-container.dial-dragging, .ring-container:has(.dial-grip:focus-visible)) .timer-display > :is(.timer-readout-label, .time-main, .timer-wall-clock, .time-label, .time-sub) { visibility: hidden; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-dragging .dial-grip:not(:focus-visible) { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 36px -10px rgba(var(--accent-rgb), 0.55); }
+:root body:not([data-theme="dawn"]) .dial-grip:focus-visible { outline: none; box-shadow: 0 0 0 2px #05070a, 0 0 0 4px var(--ni-focus), 0 0 24px -4px rgba(var(--accent-rgb), 0.55); }
+:root body:not([data-theme="dawn"]) .ring-container.dial-adjustable .dial-grip:hover::before { opacity: 0.4; }
+:root body:not([data-theme="dawn"]) .ring-container.dial-adjustable .dial-grip:focus-visible::before { opacity: 0.6; }
+:root body:not([data-theme="dawn"]) .ring-container.dial-dragging .dial-grip::before { opacity: 1; transition: none; }
+:root body:not([data-theme="dawn"]) :is(.ring-container.dial-dragging, .ring-container:has(.dial-grip:focus-visible)) .dial-grip::after { visibility: visible; }
+:root body:not([data-theme="dawn"]) :is(.ring-container.dial-dragging, .ring-container:has(.dial-grip:focus-visible)) .timer-display > :is(.timer-readout-label, .time-main, .timer-wall-clock, .time-label, .time-sub) { visibility: hidden; }
+:root body:not([data-theme="dawn"]) .ring-container.dial-dragging .dial-grip:not(:focus-visible) { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 36px -10px rgba(var(--accent-rgb), 0.55); }
 /* must out-specify the idle track rule in section 5 */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-container.dial-adjustable:has(.dial-grip:hover) .ring-segments { stroke: rgba(var(--ni-lamp), 0.30); }
-:root body:is([data-theme="midnight"], :not([data-theme])).dial-dragging,
-:root body:is([data-theme="midnight"], :not([data-theme])).dial-dragging * { cursor: ns-resize; user-select: none; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .ring-container.dial-adjustable:has(.dial-grip:hover) .ring-segments { stroke: rgba(var(--ni-lamp), 0.30); }
+:root body:not([data-theme="dawn"]).dial-dragging,
+:root body:not([data-theme="dawn"]).dial-dragging * { cursor: ns-resize; user-select: none; }
 /* clamped: the blocked triangle drops to 25%, only while engaged */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable.dial-at-max:is(.dial-dragging, :has(.dial-grip:hover), :has(.dial-grip:focus-visible)) .dial-grip {
+:root body:not([data-theme="dawn"]) .ring-container.dial-adjustable.dial-at-max:is(.dial-dragging, :has(.dial-grip:hover), :has(.dial-grip:focus-visible)) .dial-grip {
   background:
     conic-gradient(from 150deg at 50% 0%, color-mix(in srgb, var(--ni-grip) 25%, transparent) 0 60deg, transparent 0) 50% 6% / 10px 7px no-repeat,
     conic-gradient(from -30deg at 50% 100%, var(--ni-grip) 0 60deg, transparent 0) 50% 94% / 10px 7px no-repeat;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable.dial-at-min:is(.dial-dragging, :has(.dial-grip:hover), :has(.dial-grip:focus-visible)) .dial-grip {
+:root body:not([data-theme="dawn"]) .ring-container.dial-adjustable.dial-at-min:is(.dial-dragging, :has(.dial-grip:hover), :has(.dial-grip:focus-visible)) .dial-grip {
   background:
     conic-gradient(from 150deg at 50% 0%, var(--ni-grip) 0 60deg, transparent 0) 50% 6% / 10px 7px no-repeat,
     conic-gradient(from -30deg at 50% 100%, color-mix(in srgb, var(--ni-grip) 25%, transparent) 0 60deg, transparent 0) 50% 94% / 10px 7px no-repeat;
 }
 /* Analog face: the bezel arc already sweeps the plan and a readout would
    cover the hands; only the triangles and focus show. */
-:root body:is([data-theme="midnight"], :not([data-theme])).bezel .dial-grip::before,
-:root body:is([data-theme="midnight"], :not([data-theme])).bezel .dial-grip::after { display: none; }
+:root body:not([data-theme="dawn"]).bezel .dial-grip::before,
+:root body:not([data-theme="dawn"]).bezel .dial-grip::after { display: none; }
 @container (max-width: 330px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-adjustable :is(.dial-grip:hover, .dial-grip:focus-visible),
-  :root body:is([data-theme="midnight"], :not([data-theme])) .ring-container.dial-dragging .dial-grip { background-size: 8px 6px, 8px 6px; }
+  :root body:not([data-theme="dawn"]) .ring-container.dial-adjustable :is(.dial-grip:hover, .dial-grip:focus-visible),
+  :root body:not([data-theme="dawn"]) .ring-container.dial-dragging .dial-grip { background-size: 8px 6px, 8px 6px; }
 }
 
 /* -- 20. Reduced transparency: the same room, solid glass ------------------------- */
 /* (This layer adds no backdrop blur: the room behind the glass is smooth light,
    so translucency, gloss and the lit rim carry the glass at no GPU cost.) */
 @media (prefers-reduced-transparency: reduce) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) { --ni-glass: rgba(11, 16, 23, 0.97); --ni-glass-2: rgba(8, 12, 17, 0.98); }
+  :root body:not([data-theme="dawn"]) { --ni-glass: rgba(11, 16, 23, 0.97); --ni-glass-2: rgba(8, 12, 17, 0.98); }
 }
 
 /* -- 21. Reduced motion: this layer adds no loops; its hover feedback collapses -- */
 @media (prefers-reduced-motion: reduce) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) :is(.ns-play-btn, .ns-nav-item, .nm-card, .profile-card, .device-card, .planner-day, .chip, .num-btn, .action-chip, .btn-ritual, .ring-container, .dial-grip) { transition: none !important; }
-  :root body:is([data-theme="midnight"], :not([data-theme])) .dial-grip::before { transition: none !important; }
+  :root body:not([data-theme="dawn"]) :is(.ns-play-btn, .ns-nav-item, .nm-card, .profile-card, .device-card, .planner-day, .chip, .num-btn, .action-chip, .btn-ritual, .ring-container, .dial-grip) { transition: none !important; }
+  :root body:not([data-theme="dawn"]) .dial-grip::before { transition: none !important; }
 }
 
 /* Night Instrument: at the minimum window height the Settings rail must fit
    without clipping its last category (settings-layout proof, 900x640). */
 @media (max-height: 700px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) .settings-rail { padding-top: 2px !important; padding-bottom: 2px !important; gap: 1px !important; }
+  :root body:not([data-theme="dawn"]) .settings-rail { padding-top: 2px !important; padding-bottom: 2px !important; gap: 1px !important; }
   /* Tonight must keep Start, readiness and mode status on screen above the
      footer: drop the decorative eyebrow and the quick-start hint here only. */
-  :root body:is([data-theme="midnight"], :not([data-theme])) #ns-hero-card .ns-hero-label,
-  :root body:is([data-theme="midnight"], :not([data-theme])) #plan-quick-note { display: none; }
+  :root body:not([data-theme="dawn"]) #ns-hero-card .ns-hero-label,
+  :root body:not([data-theme="dawn"]) #plan-quick-note { display: none; }
 }
 
 /* Night Instrument: the running heading ("Test ends 11:21 PM · today") fits
    on one line at normal window sizes and wraps as balanced lines otherwise,
    never leaving the separator or the day on a line by itself. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .session-ends { font-size: clamp(22px, 2.3vw, 32px); text-wrap: balance; }
+:root body:not([data-theme="dawn"]) .session-ends { font-size: clamp(22px, 2.3vw, 32px); text-wrap: balance; }
 
 /* Design pass (2026-11-27): one statement per fact on Tonight.
    Test Mode is already said by the truth pill, the Safety strip and the
@@ -13137,24 +13119,24 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    heading ("Test ends 1:41 AM · today") already names the end, so the dial
    keeps only the countdown and the wall clock. Paused, mini and the full
    screen clock (no plan column) keep the dial's label. */
-:root body:is([data-theme="midnight"], :not([data-theme])).test-mode:not(.mini-mode) .timer-display::after { display: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])).is-running:not(.is-paused):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display .time-label { display: none; }
+:root body:not([data-theme="dawn"]).test-mode:not(.mini-mode) .timer-display::after { display: none; }
+:root body:not([data-theme="dawn"]).is-running:not(.is-paused):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display .time-label { display: none; }
 /* The running column's three controls share one set of edges: Cancel spans
    the column like Pause and Snooze (it keeps its quiet outline, so Pause
    stays the primary action). */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) #action-bar-running > #btn-stop { align-self: stretch; width: 100%; justify-content: center; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) #action-bar-running > #btn-stop { align-self: stretch; width: 100%; justify-content: center; }
 
 /* Tonight design pass 2 (2026-11-27).
    Idle dial: the time leads. "Local time" is a small eyebrow above it, the
    session name a quiet line below it, and "Ready · not started" is spoken
    to assistive tech but not drawn (Start in the plan column already says
    the run has not begun). Paused, running and Complete keep their line. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle .timer-readout-label.is-ready {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle .timer-readout-label.is-ready {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -13162,7 +13144,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   clip-path: inset(50%);
   white-space: nowrap;
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle .time-label {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle .time-label {
   order: -1;
   margin: 0 0 6px;
   font: 600 10.5px/1.3 var(--font-title);
@@ -13170,8 +13152,8 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   text-transform: uppercase;
   color: var(--text-muted);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle .time-main { order: 0; }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle > .timer-name {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle .time-main { order: 0; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle > .timer-name {
   order: 1;
   margin: 10px auto 0;
   font: 400 13px/1.3 var(--font-title);
@@ -13179,11 +13161,11 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   text-transform: none;
 }
 /* The name is editable: no underline at rest, a faint one on hover/focus. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle > .timer-name.is-default:not(:focus):not(:hover):not(:focus-visible) {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle > .timer-name.is-default:not(:focus):not(:hover):not(:focus-visible) {
   text-decoration: none;
   color: var(--text-secondary);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle > .timer-name:hover {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle > .timer-name:hover {
   text-decoration: underline dotted rgba(var(--accent-rgb), 0.6);
   text-underline-offset: 3px;
 }
@@ -13192,17 +13174,17 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    supporting facts. Duration and Ending share one label column so their
    controls start on the same edge. Quick start says what it does in its
    hint; the longer note stays for assistive tech. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card .plan-facts dd:not(#plan-out-at) {
+:root body:not([data-theme="dawn"]) .ns-hero-card .plan-facts dd:not(#plan-out-at) {
   font-weight: 400;
   font-size: 16px;
   color: var(--text-secondary);
 }
 @media (min-width: 1000px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card :is(.plan-field:first-child, .plan-field:has(#action-chips-row)) {
+  :root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card :is(.plan-field:first-child, .plan-field:has(#action-chips-row)) {
     grid-template-columns: 5.5rem minmax(0, 1fr);
   }
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card #plan-quick-note {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card #plan-quick-note {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -13211,14 +13193,14 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
   white-space: nowrap;
 }
 /* Analog face: its own "Now" line names the time, so no eyebrow. */
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle:has(.analog-clock:not([style*="none"])) .time-label { display: none; }
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display.clock-idle:has(.analog-clock:not([style*="none"])) .time-label { display: none; }
 
 /* Devices and Schedule design pass (2026-11-27).
    Devices: every card says its state where the eye lands first, top right
    of its header (as This PC already does), instead of on a line of its own.
    A long state wraps inside its own column. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .device-card .device-head { grid-template-columns: auto minmax(0, 1fr) auto; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .device-card .device-head > .device-status {
+:root body:not([data-theme="dawn"]) .device-card .device-head { grid-template-columns: auto minmax(0, 1fr) auto; }
+:root body:not([data-theme="dawn"]) .device-card .device-head > .device-status {
   grid-column: 3;
   grid-row: 1;
   align-self: start;
@@ -13230,8 +13212,8 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 
 /* Schedule: with nothing scheduled the hero states that in words instead of
    a dashed --:-- placeholder. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next[data-state="none"] .sch-next-time { display: none; }
-:root body:is([data-theme="midnight"], :not([data-theme])) .sch-next[data-state="none"] .sch-next-detail {
+:root body:not([data-theme="dawn"]) .sch-next[data-state="none"] .sch-next-time { display: none; }
+:root body:not([data-theme="dawn"]) .sch-next[data-state="none"] .sch-next-detail {
   margin-top: 6px;
   font: 400 clamp(17px, 1.7vw, 22px)/1.35 var(--font-title);
   color: var(--text-primary);
@@ -13239,15 +13221,15 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
 }
 /* The month planner is a map, not a form: compact days, so the whole month
    and the sections under it fit without a long scroll. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .planner-day { min-height: 44px; padding: 5px 7px; }
+:root body:not([data-theme="dawn"]) .planner-day { min-height: 44px; padding: 5px 7px; }
 @media (max-width: 1000px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) .planner-day { min-height: 38px; padding: 4px 5px; }
+  :root body:not([data-theme="dawn"]) .planner-day { min-height: 38px; padding: 4px 5px; }
 }
 
 /* Night Modes and Proof design pass (2026-11-27).
    Night Modes: modes that are not available yet read as a footnote, never
    louder than the four ready modes above them. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .nm-card--later .nm-card-title {
+:root body:not([data-theme="dawn"]) .nm-card--later .nm-card-title {
   font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
@@ -13257,8 +13239,8 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    strip's own "No runs recorded" line step out; the 14-night strip and its
    legend stay so the page still shows what will fill in. A failed read
    keeps #proof-empty hidden, so its "unavailable" line still shows. */
-:root body:is([data-theme="midnight"], :not([data-theme])) #proof-empty:not([hidden]) ~ .status-section,
-:root body:is([data-theme="midnight"], :not([data-theme])) #proof-empty:not([hidden]) ~ .proof-routine #night-strip-empty { display: none; }
+:root body:not([data-theme="dawn"]) #proof-empty:not([hidden]) ~ .status-section,
+:root body:not([data-theme="dawn"]) #proof-empty:not([hidden]) ~ .proof-routine #night-strip-empty { display: none; }
 
 /* Ritual dialog: room under its controls, and Cancel as a quiet red text
    button under Skip / Next rather than a filled chip on the dialog's edge. */
@@ -13282,18 +13264,18 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    beam-y = (64 - 48.3) / 2 + 48.3 / 2. The 900x640 minimum keeps the 48px
    header and its fit. */
 @media (min-height: 720px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) {
+  :root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) {
     --header-height: 64px;
   }
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .brand-wordmark {
+  :root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .brand-wordmark {
     width: 232px;
     height: 48.3px;
   }
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .night-env {
+  :root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .night-env {
     --beam-x: 62.5px;
     --beam-y: 32px;
   }
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .brand-wordmark::after {
+  :root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .brand-wordmark::after {
     left: -4px;
     top: -34px;
     width: 116px;
@@ -13305,7 +13287,7 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
    warm-teal from the top left, a cool moonlit wash comes in from the right,
    and a soft floor glow sits under the dial. All of it follows the light
    level (--ni-lit), so the room still darkens with the run. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .cockpit {
+:root body:not([data-theme="dawn"]) .cockpit {
   background:
     radial-gradient(70% 60% at 6% 0%, rgba(var(--ni-lamp), calc(0.10 * var(--ni-lit))), transparent 64%),
     radial-gradient(60% 55% at 100% 8%, rgba(70, 96, 170, calc(0.10 + 0.05 * var(--ni-lit))), transparent 70%),
@@ -13313,15 +13295,15 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib { transition: gri
     linear-gradient(170deg, #0a0f18 0%, #070a11 46%, #04060a 100%);
 }
 /* A brighter, longer beam: the hero's light reaches the dial. */
-:root body:is([data-theme="midnight"], :not([data-theme])) .night-beam {
+:root body:not([data-theme="dawn"]) .night-beam {
   filter: brightness(1.35) saturate(1.1);
 }
 /* Narrow windows: the end time ("11:01 AM · today") stays on one line. Its
    column never shrinks below that line, so a longer "12:30 AM · tomorrow"
    widens it instead of running into Ends with. */
 @media (max-width: 1000px) {
-  :root body:is([data-theme="midnight"], :not([data-theme])) .ns-hero-card #plan-out-at { font-size: 18px; white-space: nowrap; }
-  :root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-facts { grid-template-columns: minmax(max-content, 1.2fr) 1fr 1fr; }
+  :root body:not([data-theme="dawn"]) .ns-hero-card #plan-out-at { font-size: 18px; white-space: nowrap; }
+  :root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card .plan-facts { grid-template-columns: minmax(max-content, 1.2fr) 1fr 1fr; }
 }
 /* The other themes (Carbon, Aurora, Ember, Tide, Dawn) keep their own size,
    but the same "tomorrow" end time used to wrap to two lines at 900x640 and
@@ -13506,7 +13488,7 @@ body[data-theme="dawn"] .cs-preview-wrap { background: radial-gradient(circle at
   transform: translate(-50%, 0);
   padding-top: calc(var(--concentric-clock-size) * 0.095);
 }
-:root body:is([data-theme="midnight"], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) {
+:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock:not([style*="none"])) {
   --concentric-clock-size: min(calc(52cqw * var(--clock-scale, 1)), 56cqw);
 }
 :root body:not(.mini-mode):not(.fullscreen-clock-mode) .timer-section .timer-display.clock-idle:has(> .analog-clock.has-dial-color:not([style*="none"]))::before {

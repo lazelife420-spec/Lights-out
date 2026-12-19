@@ -1,5 +1,5 @@
-/* Page jump bar (renderer-page-jump.js): sticky chip row at the top of the
-   Schedule page so its six parts are one click away. */
+/* Schedule's tabs (renderer-page-jump.js): one part on screen at a time. */
+.sch-page .is-other-part { display: none !important; }
 .page-jump {
   position: sticky;
   top: 0;
@@ -36,15 +36,7 @@
   color: #fff;
 }
 .page-jump-chip[hidden] { display: none; }
-.sch-page .sch-section { scroll-margin-top: 64px; }
 body.mini-mode .page-jump { display: none; }
 @media (prefers-reduced-motion: reduce) { .page-jump-chip { transition: none; } }
-/* Headings take focus for screen readers after a jump; no ring needed. */
-[data-jump-focus]:focus { outline: none; }
-/* Anything scrolled into view (a calendar day, a focused field) stops below
-   the sticky bar instead of under it. */
+/* A field scrolled into view stops below the sticky tabs, not under them. */
 .dashboard:has(> #ns-panel-sch:not([style*="display:none"]):not([style*="display: none"])) { scroll-padding-top: 72px; }
-/* 11.9: a section a chip scrolls to stops just under the sticky bar, not
-   behind it (the spy in renderer-page-jump.js counts this margin). */
-#sch-rules, #sch-light-rules, #sch-wifi-timers, #sch-calendars,
-[aria-labelledby="month-planner-title"] { scroll-margin-top: 64px; }

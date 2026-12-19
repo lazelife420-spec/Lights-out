@@ -183,14 +183,6 @@ test('F01: Dawn gets a warm dialog scrim and a one-colour dark frame', () => {
 
 // ---- F03 / F10 / F11 / F12: Settings ---------------------------------------
 
-test('F03: the Clock Face hint is styled help text across the whole row', () => {
-  assert.match(html, /<p class="set-hint">The clock appears while idle\. Running timers always show time remaining\.[^<]*<\/p>/);
-  const r = findTop('#ns-panel-set .settings-categories .set-hint')[0];
-  assert.ok(r, '.set-hint has a Settings rule');
-  assert.equal(decl(r.body, 'grid-column'), '1 / -1');
-  assert.match(decl(r.body, 'font'), /12px/);
-  assert.equal(decl(r.body, 'color'), 'var(--text-secondary)');
-});
 
 test('F10: Settings section cards are raised to --bg-card with a hairline', () => {
   const sel = '#ns-panel-set .settings-categories > .option-section';
@@ -200,16 +192,16 @@ test('F10: Settings section cards are raised to --bg-card with a hairline', () =
 });
 
 test('F11: collapsible setting groups use the app disclosure (no inline style, no browser marker, focus ring)', () => {
-  const groups = [...html.matchAll(/<details class="advanced-settings-group"><summary([^>]*)>/g)];
-  assert.equal(groups.length, 6, 'six collapsible groups');
-  assert.ok(groups.every(m => m[1] === ''), 'the summaries carry no inline style');
-  const s = '#ns-panel-set .advanced-settings-group > summary';
+  assert.doesNotMatch(html, /advanced-settings-group/, 'no switch hides behind a disclosure');
+  const folds = [...html.matchAll(/<details class="settings-help-details set-fold"><summary>([^<]*)</g)].map(m => m[1]);
+  assert.ok(folds.length >= 6);
+  const s = '#ns-panel-set .settings-help-details > summary';
   assert.equal(lastDecl(s, 'list-style'), 'none');
   assert.equal(lastDecl(`${s}::-webkit-details-marker`, 'display'), 'none');
-  assert.match(lastDecl(`${s}::after`, 'transform'), /rotate\(-45deg\)/);
-  assert.match(lastDecl('#ns-panel-set .advanced-settings-group[open] > summary::after', 'transform'), /rotate\(45deg\)/);
+  assert.match(lastDecl(`${s}::before`, 'transform'), /rotate\(-45deg\)/);
+  assert.match(lastDecl('#ns-panel-set .settings-help-details[open] > summary::before', 'transform'), /rotate\(45deg\)/);
   assert.match(lastDecl(`${s}:focus-visible`, 'outline'), /2px solid var\(--accent-cyan\)/);
-  assert.ok(lastDecl(`${s}:hover`, 'background'), 'a hover wash');
+  assert.ok(lastDecl(`${s}:hover`, 'color'), 'a hover state');
 });
 
 test('F12: no scroller opts out of the slim ::-webkit-scrollbar (scrollbar-width / -color bring back arrow buttons)', () => {

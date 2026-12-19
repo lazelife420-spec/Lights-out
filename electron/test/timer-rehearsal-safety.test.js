@@ -29,7 +29,7 @@ test('ritual rehearsal uses immutable run mode even before the countdown exists'
     ritualMode: { onStep: fn => { callback = fn; }, onComplete() {}, onCancel() {} },
     settingsStore: { getSection: () => ({ enabled: true, nightLightOnDim: true, dryRun: false }) },
     contentBlocker: { blockSites: () => { external++; } }, smartLights: { applyScene: () => { external++; } },
-    applyDimPhase: (_r, _t, mode) => { dimMode = mode.dryRun; }
+    applyNightLight: mode => { dimMode = mode.dryRun; }
   });
   c.setupRitualCallbacks();
   for (const id of ['block', 'dim', 'lights']) callback({ id }, {}, { dryRun: true }, 1);

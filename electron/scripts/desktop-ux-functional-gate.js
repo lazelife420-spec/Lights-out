@@ -777,12 +777,6 @@ async function getShellNavState(s) {
     settingsVisible: getComputedStyle(document.getElementById('ns-panel-set')).display !== 'none',
     activeModal: document.querySelector('.modal.active')?.id || null,
     testmodePill: document.getElementById('testmode-pill')?.textContent || null,
-    readiness: {
-      phone: document.getElementById('rdy-phone')?.textContent || null,
-      lights: document.getElementById('rdy-lights')?.textContent || null,
-      network: document.getElementById('rdy-network')?.textContent || null,
-      safety: document.getElementById('rdy-safety')?.textContent || null
-    },
     recentEvents: (window.__desktopUxGateEvents || []).slice(-20)
   })`);
 }
@@ -1092,8 +1086,10 @@ async function runShellNavGate() {
     requireGate(remnants === 0, 'top-menu remnants still in DOM', { remnants });
     results.assertions.push({ step: 'no-menu-remnants', remnants });
 
-    const navCount = await s.eval(`document.querySelectorAll('.ns-nav-item').length`);
-    requireGate(navCount === 7, 'unified shell nav must have exactly 7 items', { navCount });
+    // Eight destinations since the Lights page (f2695c7): name them, not just count them.
+    const navTabs = await s.eval(`[...document.querySelectorAll('.ns-nav-item')].map(b => b.dataset.nsTab).join(',')`);
+    const navCount = navTabs.split(',').length;
+    requireGate(navTabs === 'lib,lights,modes,sch,devices,stats,set,help', 'unified shell nav must be exactly Timer, Lights, Modes, Schedule, Devices, Proof, Settings, Help', { navTabs });
     results.assertions.push({ step: 'nav-count', navCount });
 
     // Native-click navigation through each destination.
@@ -1107,10 +1103,6 @@ async function runShellNavGate() {
     await s.click('#nav-sch');
     await waitFor(`document.querySelector('.ns-nav-item.active')?.dataset?.nsTab === 'sch'`, 'Schedule nav active after native click');
     addShot(phase, await s.screenshot('shellnav-schedule.png'));
-
-    await s.click('#nav-devices');
-    await waitFor(`document.querySelector('.ns-nav-item.active')?.dataset?.nsTab === 'devices'`, 'Devices nav active after native click');
-    addShot(phase, await s.screenshot('shellnav-devices.png'));
 
     await s.click('#nav-stats');
     await waitFor(`document.querySelector('.ns-nav-item.active')?.dataset?.nsTab === 'stats'`, 'Stats nav active after native click');
@@ -1157,8 +1149,8 @@ async function runShellNavGate() {
     requireGate(state.testmodePill && state.testmodePill.includes('TEST MODE'), 'TEST MODE pill absent in dry-run', state.testmodePill);
     await s.click('#nav-set');
     await waitFor(`getComputedStyle(document.getElementById('ns-panel-set')).display !== 'none'`, 'Settings open for Test Mode toggle');
-    await s.click('.settings-rail-btn[data-settings-category="power-safety"]', { hitWaitMs: 3000 });
-    await s.condition(`document.querySelector('.settings-rail-btn.active')?.dataset.settingsCategory === 'power-safety'`, 3000, 'Power & Safety category selected');
+    await s.click('.settings-rail-btn[data-settings-category="bedtime"]', { hitWaitMs: 3000 });
+    await s.condition(`document.querySelector('.settings-rail-btn.active')?.dataset.settingsCategory === 'bedtime'`, 3000, 'Power & Safety category selected');
     await s.click('#chk-dryrun');
     await waitFor(`state.dryRun === false`, 'Test Mode checkbox disabled dry run');
     state = await getShellNavState(s);
@@ -1169,11 +1161,6 @@ async function runShellNavGate() {
     await s.click('#modal-close');
     await waitFor(`document.querySelector('.ns-nav-item.active')?.dataset?.nsTab === 'lib'`, 'back to Tonight');
 
-    // Readiness strip: real status populated (not placeholder em-dash).
-    await s.condition(`document.getElementById('rdy-phone')?.textContent && document.getElementById('rdy-phone').textContent !== '—'`, 5000, 'readiness strip populated');
-    state = await getShellNavState(s);
-    results.assertions.push({ step: 'readiness', readiness: state.readiness });
-    requireGate(Object.values(state.readiness).every(v => v && v !== '—'), 'readiness strip not populated', state.readiness);
     addShot(phase, await s.screenshot('shellnav-tonight-idle.png'));
 
     // Keyboard: Enter on a focused nav item activates it.
@@ -1380,8 +1367,8 @@ async function armAndStartMode(s, modeId, phase) {
   requireGate(results.hero.title.includes(expected.title) && results.hero.duration === String(expected.durationSeconds / 60), `${modeId} hero title/duration did not project selected plan`, results.hero);
   requireGate(
     results.hero.action === expected.action
-      && results.hero.playLabel === 'Start timer'
-      && Boolean(results.hero.playAriaLabel && results.hero.playAriaLabel.startsWith(`Start ${expected.title}, `)),
+      && /^Start (timer|test run)$/.test(results.hero.playLabel)
+      && Boolean(results.hero.playAriaLabel && results.hero.playAriaLabel.startsWith(`${results.hero.playLabel}: ${expected.title}, `)),
     `${modeId} hero action/CTA did not project selected plan`,
     results.hero
   );
@@ -1487,8 +1474,8 @@ async function runUseTonightGate() {
       requireGate(restored?.durationSeconds === expected.durationSeconds && restored?.action === expected.action, `${modeId} restored execution values drifted`, restored);
       requireGate(
         hero2.title.includes(expected.title)
-          && hero2.playLabel === 'Start timer'
-          && Boolean(hero2.playAriaLabel && hero2.playAriaLabel.startsWith(`Start ${expected.title}, `)),
+          && /^Start (timer|test run)$/.test(hero2.playLabel)
+          && Boolean(hero2.playAriaLabel && hero2.playAriaLabel.startsWith(`${hero2.playLabel}: ${expected.title}, `)),
         `${modeId} restored hero projection drifted`,
         hero2
       );
@@ -1536,8 +1523,8 @@ async function runSettingsGate() {
       results.push({ ...size, layout });
     }
 
-    for (const category of ['power-safety', 'protection', 'appearance', 'advanced']) {
-      await s.click(`[data-settings-category="${category}"]`);
+    for (const category of ['bedtime', 'blocking', 'look', 'app']) {
+      await s.click(`.settings-rail-btn[data-settings-category="${category}"]`);
       const selected = await s.eval(`({
         rail: document.querySelector('.settings-rail-btn.active')?.dataset?.settingsCategory || null,
         content: document.querySelector('.settings-category-active')?.dataset?.settingsCategory || null,
@@ -1751,8 +1738,8 @@ async function runWarmSettingsTogglePass(s) {
   await s.condition(`getComputedStyle(document.getElementById('ns-panel-set')).display !== 'none'`, 5000, 'warm Settings workspace open for Test Mode toggle');
   results.push({ step: 'settings-open' });
 
-  await s.click('.settings-rail-btn[data-settings-category="power-safety"]');
-  await s.condition(`document.querySelector('.settings-rail-btn.active')?.dataset.settingsCategory === 'power-safety'`, 3000, 'warm Power & Safety category selected');
+  await s.click('.settings-rail-btn[data-settings-category="bedtime"]');
+  await s.condition(`document.querySelector('.settings-rail-btn.active')?.dataset.settingsCategory === 'bedtime'`, 3000, 'warm Power & Safety category selected');
   await s.click('#chk-dryrun');
   await s.condition(`state.dryRun === false`, 5000, 'warm Test Mode checkbox disabled');
   let indicator = await s.eval(`document.getElementById('testmode-pill')?.textContent`);

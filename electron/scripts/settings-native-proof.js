@@ -147,8 +147,8 @@ class CdpSession {
       if (stillClosed) throw new Error('Could not open Settings panel');
     }
     const current = await this.eval(`(document.querySelector('.settings-rail-btn.active')?.dataset?.settingsCategory || '')`);
-    if (current !== 'general') {
-      await this.click('.settings-rail-btn[data-settings-category="general"]');
+    if (current !== 'overview') {
+      await this.click('.settings-rail-btn[data-settings-category="overview"]');
       await wait(100);
     }
   }
@@ -346,8 +346,8 @@ async function main() {
     await wait(300);
     if (await app.session.eval(helpers.isSetVisible)) controlsResult.passed.push('sidebar opens Settings');
     else controlsResult.failed.push('sidebar did not open Settings');
-    if (await app.session.eval(helpers.activeRail) === 'general') controlsResult.passed.push('default category is General');
-    else controlsResult.failed.push('default category not General: ' + await app.session.eval(helpers.activeRail));
+    if (await app.session.eval(helpers.activeRail) === 'overview') controlsResult.passed.push('Settings opens on At a glance');
+    else controlsResult.failed.push('Settings did not open on At a glance: ' + await app.session.eval(helpers.activeRail));
 
     // return to Tonight via Back
     await app.session.click('#modal-close');
@@ -379,15 +379,14 @@ async function main() {
     // categories
     await app.session.ensureSettingsOpen();
     const categories = [
-      ['general', 'General'],
-      ['power-safety', 'Power & Safety'],
-      ['wind-down', 'Ambience'],
-      ['phone', 'Phone Companion'],
-      ['protection', 'Protection'],
-      ['accountability', 'Accountability'],
-      ['automations', 'Automations'],
-      ['appearance', 'Appearance & Sound'],
-      ['advanced', 'Advanced']
+      ['overview', 'At a glance'],
+      ['bedtime', 'When time’s up'],
+      ['automatic', 'Automatic'],
+      ['lighting', 'Lights'],
+      ['phone', 'Phone & people'],
+      ['blocking', 'Blocking'],
+      ['look', 'Look & sound'],
+      ['app', 'App & Pro']
     ];
 
     for (const [cat, label] of categories) {
@@ -402,118 +401,51 @@ async function main() {
       }
     }
 
-    // Save proof: change focus-blocklist and save
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const originalBlocklist = await app.session.eval(helpers.focusBlocklistValue);
-    await app.session.eval(`document.getElementById('focus-blocklist').value = 'chrome,discord'`);
-    await app.session.click('#btn-save-opt');
-    await wait(500);
-
-    await app.session.click('[data-ns-tab="set"]');
-    await wait(300);
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const savedBlocklist = await app.session.eval(helpers.focusBlocklistValue);
-    if (savedBlocklist === 'chrome,discord') controlsResult.passed.push('Save persisted focus-blocklist');
-    else controlsResult.failed.push('Save did not persist focus-blocklist: ' + savedBlocklist);
-
-    // restore original
-    await app.session.eval(`document.getElementById('focus-blocklist').value = ${JSON.stringify(originalBlocklist)}`);
-    await app.session.click('#btn-save-opt');
-    await wait(500);
-
-    // Cancel proof: change focus-blocklist and run-at-login, cancel
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const origBlocklist2 = await app.session.eval(helpers.focusBlocklistValue);
-    const origRunLogin = await app.session.eval(helpers.runLoginValue);
-    const persistedBeforeCancel = await app.session.eval(`(async () => { const s = await window.electronAPI.getAppSettings(); return s.app; })()`);
-    await app.session.eval(`document.getElementById('focus-blocklist').value = 'not,saved'`);
-    await app.session.eval(`document.getElementById('chk-run-login').checked = ${!origRunLogin}`);
-    await app.session.click('#btn-cancel-opt');
-    await wait(500);
-
-    controlsResult.debug = controlsResult.debug || {};
-    controlsResult.debug.cancel = {
-      persistedBeforeCancel,
-      panelHiddenAfter: await app.session.eval(helpers.isSetHidden),
-      libVisibleAfter: await app.session.eval(helpers.panelLibVisible)
+    // Settings has no Save button. A change is written by itself, and leaving
+    // by Back or Escape writes whatever is still waiting.
+    const openBlocklist = async () => {
+      await app.session.ensureSettingsOpen();
+      await app.session.click('.settings-rail-btn[data-settings-category="bedtime"]');
+      await wait(100);
     };
+    const changeBlocklist = value => app.session.eval(`(() => { const el = document.getElementById('focus-blocklist'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    const storedBlocklist = () => app.session.eval(`(async () => { const s = await window.electronAPI.getAppSettings(); return (s.app.focusBlocklist || []).join(','); })()`);
 
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const afterCancelBlocklist = await app.session.eval(helpers.focusBlocklistValue);
-    const afterCancelRunLogin = await app.session.eval(helpers.runLoginValue);
-    if (afterCancelBlocklist === origBlocklist2 && afterCancelRunLogin === origRunLogin) {
-      controlsResult.passed.push('Cancel reverted both changes');
-    } else {
-      controlsResult.failed.push(`Cancel revert failed: blocklist=${afterCancelBlocklist} vs ${origBlocklist2}, runLogin=${afterCancelRunLogin} vs ${origRunLogin}`);
-    }
+    await openBlocklist();
+    const originalBlocklist = await app.session.eval(helpers.focusBlocklistValue);
+    await changeBlocklist('chrome,discord');
+    await wait(900);
+    if (await storedBlocklist() === 'chrome,discord') controlsResult.passed.push('a change saves by itself');
+    else controlsResult.failed.push('the change was not saved: ' + await storedBlocklist());
 
-    // Back proof: change a staged setting, click Back, reopen, verify discarded.
-    // (UI-R3 P13: Test Mode is data-live -- "Applies now" -- so it is no
-    // longer part of the discard proof; see the positive proof below.)
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const origBlocklist3 = await app.session.eval(helpers.focusBlocklistValue);
-    await app.session.eval(`document.getElementById('focus-blocklist').value = 'back,not,saved'`);
+    await changeBlocklist('back');
     await app.session.click('#modal-close');
-    await wait(400);
+    await wait(900);
+    if (await app.session.eval(helpers.isSetHidden) && await storedBlocklist() === 'back') controlsResult.passed.push('Back closes and keeps the change');
+    else controlsResult.failed.push('Back lost the change: ' + await storedBlocklist());
 
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const afterBackBlocklist = await app.session.eval(helpers.focusBlocklistValue);
-    if (afterBackBlocklist === origBlocklist3) {
-      controlsResult.passed.push('Back to Tonight discarded the staged change');
-    } else {
-      controlsResult.failed.push(`Back discard failed: blocklist=${afterBackBlocklist} vs ${origBlocklist3}`);
-    }
+    await openBlocklist();
+    await changeBlocklist('escape');
+    await app.session.key('Escape', 'Escape', 27);
+    await wait(900);
+    if (await app.session.eval(helpers.isSetHidden) && await app.session.eval(helpers.panelLibVisible) && await storedBlocklist() === 'escape') controlsResult.passed.push('Escape closes to the Timer and keeps the change');
+    else controlsResult.failed.push('Escape lost the change or left Settings open: ' + await storedBlocklist());
 
-    // Applies-now proof: a real change event on #chk-dryrun persists at once,
-    // and Cancel does not revert it. The original value is restored the same
-    // way afterwards, so the harness never leaves the app in a changed mode.
+    // Test Mode writes itself. The original value is restored the same way, so
+    // the harness never leaves the app in a changed mode.
     await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="power-safety"]`);
+    await app.session.click('.settings-rail-btn[data-settings-category="bedtime"]');
     const origDryRun = await app.session.eval(helpers.dryRunValue);
-    const setDryRunLive = value => app.session.eval(`(() => { const el = document.getElementById('chk-dryrun'); el.checked = ${value}; el.dispatchEvent(new Event('change', { bubbles: true })); return el.checked; })()`);
+    const setDryRunLive = value => app.session.eval(`(() => { const el = document.getElementById('chk-dryrun'); el.checked = ${value}; el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
     await setDryRunLive(!origDryRun);
-    await wait(400);
-    const dirtyAfterLive = await app.session.eval(`document.getElementById('ns-panel-set')?.classList.contains('is-dirty') || false`);
-    await app.session.click('#btn-cancel-opt');
     await wait(500);
     const persistedDryRun = await app.session.eval(`(async () => { const s = await window.electronAPI.getAppSettings(); return Boolean(s.app && s.app.dryRun); })()`);
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="power-safety"]`);
-    const afterCancelDryRun = await app.session.eval(helpers.dryRunValue);
-    if (persistedDryRun === !origDryRun && afterCancelDryRun === !origDryRun && !dirtyAfterLive) {
-      controlsResult.passed.push('Test Mode applies now: persisted, survived Cancel, never marked unsaved');
-    } else {
-      controlsResult.failed.push(`Test Mode applies-now failed: persisted=${persistedDryRun}, afterCancel=${afterCancelDryRun}, expected=${!origDryRun}, dirty=${dirtyAfterLive}`);
-    }
+    if (persistedDryRun === !origDryRun) controlsResult.passed.push('Test Mode is saved at once');
+    else controlsResult.failed.push(`Test Mode was not saved: ${persistedDryRun}`);
     await setDryRunLive(origDryRun);
-    await wait(400);
-    await app.session.click('#btn-cancel-opt');
-    await wait(400);
-
-    // Escape proof
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const origBlocklist4 = await app.session.eval(helpers.focusBlocklistValue);
-    await app.session.eval(`document.getElementById('focus-blocklist').value = 'escape,not,saved'`);
-    // Move focus out of the input so the global Escape handler closes Settings.
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    await app.session.key('Escape', 'Escape', 27);
     await wait(500);
-    if (await app.session.eval(helpers.isSetHidden) && await app.session.eval(helpers.panelLibVisible)) {
-      controlsResult.passed.push('Escape closes Settings to Tonight');
-    } else {
-      controlsResult.failed.push('Escape did not close Settings');
-    }
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const afterEscape = await app.session.eval(helpers.focusBlocklistValue);
-    if (afterEscape === origBlocklist4) controlsResult.passed.push('Escape discarded the edit');
-    else controlsResult.failed.push(`Escape did not discard: ${afterEscape} vs ${origBlocklist4}`);
+    await app.session.click('#modal-close');
+    await wait(400);
 
     // 10-cycle regression: behavior and state stability
     const baseline = await app.session.eval(`(async () => ({
@@ -522,74 +454,20 @@ async function main() {
       remainingSeconds: state.remainingSeconds,
       rc: await (window.electronAPI.getRemoteControl ? window.electronAPI.getRemoteControl() : Promise.resolve({ mode: 'off' }))
     }))()`);
-    let cycleErrors = [];
-
+    const cycleErrors = [];
     for (let i = 0; i < 10; i++) {
-      await app.session.ensureSettingsOpen();
-      await app.session.click(`.settings-rail-btn[data-settings-category="power-safety"]`);
-      await app.session.click(`.settings-rail-btn[data-settings-category="general"]`);
-      if (i % 2 === 0) {
-        await app.session.eval(`document.getElementById('focus-blocklist').value = 'cycle-${i}'`);
-        await app.session.click('#btn-cancel-opt');
-      } else {
-        await app.session.click('#btn-save-opt');
-      }
-      await wait(250);
-      if (!await app.session.eval(helpers.isSetHidden)) {
-        cycleErrors.push(`cycle ${i} did not return to Tonight`);
-        await app.session.click('#modal-close');
-        await wait(200);
-      }
+      await openBlocklist();
+      await changeBlocklist(`cycle-${i}`);
+      await app.session.click('#modal-close');
+      await wait(700);
+      if (!await app.session.eval(helpers.isSetHidden)) cycleErrors.push(`cycle ${i} did not return to the Timer`);
+      if (await storedBlocklist() !== `cycle-${i}`) cycleErrors.push(`cycle ${i} was not saved`);
     }
-
-    if (cycleErrors.length === 0) controlsResult.passed.push('ten cycles all returned to Tonight');
+    if (cycleErrors.length === 0) controlsResult.passed.push('ten open, change, leave cycles all saved');
     else controlsResult.failed.push(...cycleErrors);
-
-    // After ten cycles, a single category click must still produce exactly one transition.
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="wind-down"]`);
-    await wait(100);
-    const postCycleRail = await app.session.eval(helpers.activeRail);
-    const postCycleVisible = await app.session.eval(helpers.visibleCategory);
-    if (postCycleRail === 'wind-down' && postCycleVisible === 'wind-down') {
-      controlsResult.passed.push('post-cycle single category click produces one transition');
-    } else {
-      controlsResult.failed.push(`post-cycle transition: rail=${postCycleRail}, visible=${postCycleVisible}`);
-    }
-
-    // A single Save must still persist exactly once.
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    await app.session.eval(`document.getElementById('focus-blocklist').value = 'post-cycle-save'`);
-    await app.session.click('#btn-save-opt');
-    await wait(500);
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const postCycleSaved = await app.session.eval(helpers.focusBlocklistValue);
-    if (postCycleSaved === 'post-cycle-save') {
-      controlsResult.passed.push('post-cycle single Save persists once');
-      // restore
-      await app.session.eval(`document.getElementById('focus-blocklist').value = ''`);
-      await app.session.click('#btn-save-opt');
-      await wait(500);
-    } else {
-      controlsResult.failed.push(`post-cycle Save did not persist: ${postCycleSaved}`);
-    }
-
-    // A single Cancel must still reload and discard.
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const beforeCancelValue = await app.session.eval(helpers.focusBlocklistValue);
-    await app.session.eval(`document.getElementById('focus-blocklist').value = 'post-cycle-cancel'`);
-    await app.session.click('#btn-cancel-opt');
-    await wait(400);
-    await app.session.ensureSettingsOpen();
-    await app.session.click(`.settings-rail-btn[data-settings-category="advanced"]`);
-    const afterCancelValue = await app.session.eval(helpers.focusBlocklistValue);
-    if (afterCancelValue === beforeCancelValue) {
-      controlsResult.passed.push('post-cycle single Cancel reloads once and discards');
-    } else {
-      controlsResult.failed.push(`post-cycle Cancel did not discard: ${afterCancelValue} vs ${beforeCancelValue}`);
-    }
+    await openBlocklist();
+    await changeBlocklist(originalBlocklist);
+    await wait(900);
 
     // No companion restart and no timer mutation across the cycles.
     const afterCycles = await app.session.eval(`(async () => ({
@@ -619,20 +497,17 @@ async function main() {
 
     const views = [
       ['tonight', '[data-ns-tab="lib"]'],
-      ['general', `.settings-rail-btn[data-settings-category="general"]`],
-      ['power-safety', `.settings-rail-btn[data-settings-category="power-safety"]`],
-      ['protection', `.settings-rail-btn[data-settings-category="protection"]`],
-      ['appearance', `.settings-rail-btn[data-settings-category="appearance"]`],
-      ['advanced', `.settings-rail-btn[data-settings-category="advanced"]`]
+      ['overview', `.settings-rail-btn[data-settings-category="overview"]`],
+      ['bedtime', `.settings-rail-btn[data-settings-category="bedtime"]`],
+      ['blocking', `.settings-rail-btn[data-settings-category="blocking"]`],
+      ['look', `.settings-rail-btn[data-settings-category="look"]`],
+      ['app', `.settings-rail-btn[data-settings-category="app"]`]
     ];
 
     async function focusCategoryControl(category) {
       const selectors = {
-        general: '#grace-minutes',
-        'power-safety': '#chk-force-shutdown',
-        protection: '#focus-blocklist',
-        appearance: '#clock-scale',
-        advanced: '#idle-threshold-seconds'
+        bedtime: '#grace-minutes',
+        look: '#cz-clockface'
       };
       const selector = selectors[category] || '#grace-minutes';
       await app.session.eval(`(function(){ const el = document.querySelector('${selector}'); if (el) { el.focus(); el.style.outline = '3px solid #76c9ff'; el.style.outlineOffset = '2px'; } })()`);
@@ -650,13 +525,13 @@ async function main() {
         controlsResult.screenshots.push({ name: `${size.name}-${viewName}`, path: shot.path, size: shot.size, dimensions: metrics });
       }
       // focused control screenshot per size
-      await app.session.click('.settings-rail-btn[data-settings-category="general"]');
+      await app.session.click('.settings-rail-btn[data-settings-category="bedtime"]');
       await wait(120);
-      await focusCategoryControl('general');
+      await focusCategoryControl('bedtime');
       await wait(120);
-      const focusedShot = await app.session.screenshot(`${size.name}-focused-general.png`);
+      const focusedShot = await app.session.screenshot(`${size.name}-focused-bedtime.png`);
       const focusedMetrics = await app.session.metrics();
-      controlsResult.screenshots.push({ name: `${size.name}-focused-general`, path: focusedShot.path, size: focusedShot.size, dimensions: focusedMetrics });
+      controlsResult.screenshots.push({ name: `${size.name}-focused-bedtime`, path: focusedShot.path, size: focusedShot.size, dimensions: focusedMetrics });
       // restore Tonight before next size
       await app.session.click('[data-ns-tab="lib"]');
       await wait(120);

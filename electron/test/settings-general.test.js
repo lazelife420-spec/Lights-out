@@ -1,6 +1,6 @@
 'use strict';
 
-// F2: Settings › General is a real page built only from features that exist.
+// F2: Settings › App & Pro is a real page built only from features that exist.
 //
 // - Run at login stays first; a truthful Startup note sits under it and its
 //   claims are pinned to the code (login passes --no-auto-start, launch only
@@ -68,38 +68,39 @@ function settingsSection(category) {
   const out = [];
   sections.forEach((s, idx) => {
     if (s.category !== category) return;
-    const end = idx + 1 < sections.length ? sections[idx + 1].at : html.indexOf('</div>\n      <div class="modal-footer', s.at);
+    const end = idx + 1 < sections.length ? sections[idx + 1].at : html.indexOf('<footer class="app-footer">', s.at);
     out.push(html.slice(s.at, end));
   });
   return out.join('\n');
 }
 
-test('General holds Run at login first, the startup note, the idle clock, About & updates and Your data', () => {
-  const general = settingsSection('general');
-  const order = ['id="chk-run-login"', 'id="set-startup-note"', 'Idle clock', 'id="cz-clock-format"',
-    'id="set-app-version"', 'id="set-updater-status"', 'id="btn-set-check-update"', 'id="btn-set-shortcuts"', 'id="set-data-note"'];
-  let last = -1;
-  for (const needle of order) {
-    const at = general.indexOf(needle);
-    assert.ok(at > last, `${needle} is in General, in order`);
-    last = at;
+test('each Settings page holds what its name says', () => {
+  const holds = {
+    bedtime: ['chk-dryrun', 'sel-action', 'grace-minutes', 'chk-busy-guard', 'chk-still-here', 'chk-forceshutdown', 'chk-fadevolume-dim', 'focus-blocklist', 'snooze-limit', 'chk-override-tax', 'chk-lastlight'],
+    automatic: ['chk-run-login', 'chk-calendar-autostart', 'chk-autopilot', 'set-startup-note', 'ng-stay-asleep', 'ng-update-guard', 'chk-alarm', 'chk-bedtime-reminder', 'chk-idle-detect', 'chk-weekly-recap'],
+    lighting: ['sel-light-provider', 'chk-smart-lights', 'btn-test-lights'],
+    phone: ['btn-mode-wifi', 'btn-family-scan', 'chk-accountability'],
+    blocking: ['chk-wifi-guard', 'chk-content-blocker'],
+    look: ['cz-theme', 'cz-accent', 'cz-clockface', 'cz-clock-format', 'cz-clock-date', 'btn-open-clock-studio', 'cz-volume', 'btn-reset-customize'],
+    app: ['pro-panel', 'set-app-version', 'set-updater-status', 'btn-set-check-update', 'set-data-note', 'btn-erase-history', 'btn-copy-diagnostics', 'btn-set-shortcuts']
+  };
+  for (const [page, ids] of Object.entries(holds)) {
+    const section = settingsSection(page);
+    for (const id of ids) assert.ok(section.includes(`id="${id}"`), `${id} is on ${page}`);
   }
-  assert.ok(general.indexOf('<input') === general.indexOf('<input type="checkbox" id="chk-run-login"'), 'Run at login is the first control');
-  assert.match(general, /Run at login \(start minimized and idle\)/);
-  assert.match(general, /The ring shows local time until you start/);
+  assert.ok(settingsSection('bedtime').indexOf('<input') === settingsSection('bedtime').indexOf('<input type="checkbox" id="chk-dryrun"'), 'Test Mode is the first switch');
   assert.doesNotMatch(html, /id="chk-clock-mode"/, 'the obsolete clock-hiding toggle is not offered');
-  assert.match(general, /<select id="cz-clock-format" data-live="1">/, '#cz-clock-format stays live');
-  assert.ok(!/style="/.test(general), 'no inline styles in General');
+  assert.match(html, /<select id="cz-clock-format" data-live="1">/, '#cz-clock-format stays live');
 });
 
-test('the clock toggle and Time Format left Appearance; clock face/style/size stayed', () => {
-  const appearance = settingsSection('appearance');
-  assert.ok(!appearance.includes('id="chk-clock-mode"'));
-  assert.ok(!appearance.includes('id="cz-clock-format"'));
-  for (const id of ['cz-clockface', 'cz-clock-scale', 'cz-clock-date', 'cz-clock-style', 'cz-clock-dial', 'cz-clock-hands']) {
-    assert.ok(appearance.includes(`id="${id}"`), `#${id} stays in Appearance`);
+test('settings read as one line each: a name, then the control', () => {
+  const rows = [...html.matchAll(/<div class="option-group set-row[^"]*"[^>]*>/g)];
+  assert.ok(rows.length > 45, `${rows.length} one-line settings`);
+  for (const m of html.matchAll(/<label class="checkbox-label[^"]*"[^>]*>\s*<input type="checkbox" id="((?:chk|ng)-[^"]+)"/g)) {
+    assert.ok(/^chk-hue-bridge/.test(m[1]), `${m[1]} still puts the box before its words`);
   }
 });
+
 
 test('every id in the document is unique (General does not duplicate About ids)', () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
@@ -226,7 +227,7 @@ function updaterBox() {
   };
   box.api.getAppVersion = async () => '11.1.3';
   vm.createContext(box);
-  vm.runInContext(['writeUpdaterLine', 'updateDownloadOffer', 'installedStaysNote', 'renderUpdaterStatus', 'runUpdateCheck', 'applyAppVersion']
+  vm.runInContext(['writeUpdaterLine', 'updateDownloadOffer', 'installedStaysNote', 'withdrawnNote', 'renderUpdaterStatus', 'runUpdateCheck', 'applyAppVersion']
     .map(name => extractFunction(updaterJs, name)).join('\n') + '\nthis.check = runUpdateCheck; this.render = renderUpdaterStatus; this.version = applyAppVersion;', box);
   return box;
 }

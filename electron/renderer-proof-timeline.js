@@ -11,6 +11,20 @@ const PROOF_NIGHT_STATUS = {
   problem: { label: 'Needs a look', tone: 'bad' }
 };
 
+// A night with a real timer says what Windows says about it (main adds
+// night.outcome). "Ran" alone is left for lights, Wi-Fi and schedules.
+const PROOF_NIGHT_OUTCOME = {
+  confirmed: { label: 'Windows confirmed', tone: 'ok' },
+  ended: { label: 'Ended, unconfirmed', tone: 'soft' },
+  refuted: { label: 'Did not happen', tone: 'bad' },
+  cancelled: { label: 'Cancelled', tone: 'quiet' }
+};
+function proofNightStatus(night) {
+  const summary = night.summary || {};
+  const own = PROOF_NIGHT_STATUS[summary.status] || PROOF_NIGHT_STATUS.quiet;
+  return summary.status === 'ran' && summary.timerRuns > 0 ? PROOF_NIGHT_OUTCOME[night.outcome] || own : own;
+}
+
 function proofNightClock(at) {
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return '';
@@ -41,6 +55,7 @@ function proofNightEventText(e) {
   switch (e.kind) {
     case 'timer.started': return `Timer started${e.action ? `, ending in ${PROOF_ACTION_WORD[e.action] || e.action}` : ''}${test}`;
     case 'timer.ended': return `Timer ${PROOF_RESULT_WORD[e.result] || e.result}${e.test && e.result !== 'dry_run_completed' ? test : ''}`;
+    case 'lights.restore': return 'Timer stopped, but some lights did not confirm they were put back';
     case 'lights.off': return e.confirmed
       ? `Lights off, confirmed${e.attempts === 2 ? ' on the second try' : ''}`
       : `Lights off not confirmed${e.attempts === 2 ? ' after a second try' : ''}${e.code ? ` (${e.code})` : ''}`;
@@ -72,7 +87,7 @@ function proofNightHeadline(summary) {
 }
 
 function proofNightItem(night, { tonight = false } = {}) {
-  const status = PROOF_NIGHT_STATUS[night.summary && night.summary.status] || PROOF_NIGHT_STATUS.quiet;
+  const status = proofNightStatus(night);
   const li = document.createElement('li');
   li.className = 'proof-night';
   li.dataset.tone = tonight ? 'open' : status.tone;
@@ -143,6 +158,13 @@ async function renderProofTimeline() {
     empty.textContent = 'Your first night is sealed after noon tomorrow.';
     empty.hidden = (data.nights || []).length > 0;
   }
+  // Without Pro the list shows the last 7 nights; every night is still sealed.
+  if (data.proofLimited && data.total > data.proofLimited) {
+    const more = document.createElement('li');
+    more.className = 'proof-nights-more';
+    more.textContent = `Showing the last ${data.proofLimited} of ${data.total} sealed nights. All of them are kept; Lights Out Pro shows and exports the full history.`;
+    list.append(more);
+  }
   if (fp) fp.textContent = data.key && data.key.available ? data.key.fingerprint
     : data.key && data.key.code === 'NO_KEY' ? 'Made when the first night is sealed' : 'Unavailable (sealing paused)';
   const exportBtn = document.getElementById('btn-proof-nights-export');
@@ -168,11 +190,53 @@ document.getElementById('btn-proof-nights-verify')?.addEventListener('click', as
   }
 });
 
+// Pro trial: Export shows what the signed file would hold, here in the app;
+// saving the file needs a Pro key (proAccess PREVIEW_ONLY). Not an error.
+function proofExportPreviewText(p) {
+  if (!p || !p.success) return '';
+  const span = p.first && p.last && p.first !== p.last ? ` (${proofNightDate(p.first)} to ${proofNightDate(p.last)})` : p.last ? ` (${proofNightDate(p.last)})` : '';
+  return `The export would hold ${p.count} signed night${p.count === 1 ? '' : 's'}${span}, signed by your key ${p.fingerprint || '—'}.`;
+}
+async function showProofExportPreview() {
+  const box = document.getElementById('proof-export-preview');
+  if (!box) return false;
+  let p = null;
+  try { p = await api.previewProofTimelineExport?.(); } catch { p = null; }
+  if (!p || !p.success || !p.previewOnly) return false;
+  const st = window.LightsOutPro && window.LightsOutPro.status;
+  const early = st && st.trial && st.trial.early;
+  box.textContent = '';
+  const what = document.createElement('p');
+  what.textContent = proofExportPreviewText(p);
+  const why = document.createElement('p');
+  why.textContent = 'This is a preview. Saving the signed proof file is part of Lights Out Pro and is not included in the trial. Your nights stay sealed either way, and Check signatures stays free.';
+  const buy = document.createElement('a');
+  buy.className = 'btn-secondary';
+  buy.id = 'proof-export-buy';
+  buy.href = (st && st.buyUrl) || 'https://theprooffoundry.com/lights-out/#pro';
+  buy.target = '_blank';
+  buy.rel = 'noreferrer';
+  buy.textContent = early ? `Buy Pro to save · Early Upgrade ${early.price} (reg. ${early.regular})` : `Buy Pro to save · ${(st && st.price) || '$19'} once`;
+  const terms = document.createElement('p');
+  terms.id = 'proof-export-buy-terms';
+  terms.className = 'proof-export-buy-terms';
+  terms.hidden = !early;
+  terms.textContent = early ? early.disclosure || '' : '';
+  if (early && early.note) buy.title = early.note;
+  box.append(what, why, buy, terms);
+  box.hidden = false;
+  return true;
+}
+
 document.getElementById('btn-proof-nights-export')?.addEventListener('click', async () => {
   const out = document.getElementById('proof-nights-check');
+  const st = window.LightsOutPro && window.LightsOutPro.status;
+  if (st && Array.isArray(st.previewOnly) && st.previewOnly.includes('proofExport') && await showProofExportPreview()) return;
   let result = null;
   try { result = await api.exportProofTimeline?.(); } catch { result = null; }
   if (!out || !result || result.code === 'CANCELLED') return;
   out.dataset.tone = result.success ? 'ok' : 'bad';
-  out.textContent = result.success ? `Saved ${result.count} signed night${result.count === 1 ? '' : 's'}.` : 'Could not save the export.';
+  out.textContent = result.success ? `Saved ${result.count} signed night${result.count === 1 ? '' : 's'}.`
+    : result.code === 'PRO_REQUIRED' || result.code === 'PRO_KEY_REQUIRED' ? result.message : 'Could not save the export.';
+  if (result.code === 'PRO_KEY_REQUIRED') { out.textContent = ''; await showProofExportPreview(); }
 });

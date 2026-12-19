@@ -1,0 +1,9 @@
+{
+  "_comment": "Where Buy Pro goes. buyUrl is the ONE checkout URL: the Lights Out Pro page on cachevault.theprooffoundry.com (the Paddle-approved checkout domain; the apex theprooffoundry.com is not approved for checkout). That page opens the live Pro price pri_01m9bbjj60ebax2sz71ggv4qzg (product pro_01m9bbjj0qgc0n346qrfaa10wk, USD 19); priceId/productId here are records only, the app never calls Paddle. https only. placeholder: false shows a working Buy button, so the Pro page must be live before this build is published; true says 'checkout opens soon'. early: the early-buyer price for trial days 1..days; Buy then carries ?discount_code=<code> (a Paddle discount, USD 5 off the Pro price). The days count from the moment each person starts their own trial; there is no calendar end date. discountId is a record only (Paddle dsc_01ma5e9y2hz1wk6fbqzekw9xp5: flat $5, this price only, no expiry). An optional early_upgrade_campaign_ends (ISO date, UTC) would end the offer for everyone on that day; one that cannot be read turns the offer off.",
+  "buyUrl": "https://cachevault.theprooffoundry.com/lights-out-pro",
+  "priceId": "pri_01m9bbjj60ebax2sz71ggv4qzg",
+  "productId": "pro_01m9bbjj0qgc0n346qrfaa10wk",
+  "price": "$19",
+  "placeholder": false,
+  "early": { "code": "LOEARLY7", "price": "$14", "days": 7, "discountId": "dsc_01ma5e9y2hz1wk6fbqzekw9xp5" }
+}

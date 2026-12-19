@@ -13,12 +13,13 @@ No account.
 No subscription.
 No ads.
 
-Everything in v11.7.0 is free, including whole-house Modes (one tap for the
-PC, the lights and the Wi-Fi) and a signed proof timeline with a checkable
-receipt for every night. After v11.7.0 those become Lights Out Pro, a one-time
-$19 key, for new users. If you use v11.7.0 before Pro opens, you keep them with
-a free founder key. The core (lights, schedules, timers, Wi-Fi Guard) stays
-free for everyone, and keys are checked offline with no account
+The core (lights, schedules, timers, Wi-Fi Guard, Modes, receipts) stays free
+for everyone, and everything that was in 11.6.0 stays free. Lights Out Pro is a
+one-time $19 key for your Windows PCs, with a free 14-day trial: whole-house
+Modes for real (one tap for the PC, the lights and the Wi-Fi), full proof
+history and export, Wi-Fi off-times by device, sunset light rules and the night
+guards. Used 11.6.0 or earlier before Pro opened, or joined the beta? Ask for a
+free founder key. The phone app is free. Keys are checked offline with no account
 ([pricing](PRICING.md)).
 
 Installer, portable build, SHA256 checksums, and proof-backed releases are all public.
@@ -76,8 +77,8 @@ Installer, portable build, SHA256 checksums, and proof-backed releases are all p
   idle (Clock Mode) - choose the countdown ring or an analog clock face and
   recolor the hands. Start common timers (28 min / 1 hour), or pause / resume /
   snooze / cancel straight from the tray. The live countdown stays in the tray
-  tooltip. `Ctrl+Shift+X` cancels from anywhere; `Ctrl+Shift+S` only shows or
-  hides the window.
+  tooltip. `Ctrl+Shift+X` cancels from any program while a
+  timer runs.
 - **Wind-down phase** with ambient visuals (fireplace, rain, starfield, aurora),
   a warm color shift, and optional Night Light / media pause.
 - **Extras, all opt-in:** saved profiles, phone control on your own network, a

@@ -142,15 +142,6 @@ async function proveUiLayouts(cdp) {
   try {
     await cdp.click('#nav-lib');
     await new Promise(resolve => setTimeout(resolve, 700));
-    const nativeReadiness = await cdp.evaluate(`(() => [...document.querySelectorAll('.rdy-label')].map(el => {
-      const range = document.createRange(); range.selectNodeContents(el);
-      const ink = range.getBoundingClientRect(); const box = el.getBoundingClientRect();
-      return { label: el.textContent, dpr: devicePixelRatio, width: box.width, height: box.height,
-        inkWidth: ink.width, inkHeight: ink.height, columns: getComputedStyle(el.parentElement).gridTemplateColumns,
-        fits: ink.width <= box.width + 1 && ink.height <= box.height + 1 };
-    }))()`);
-    fs.writeFileSync(path.join(proofDir, 'ui-native-readiness.json'), JSON.stringify(nativeReadiness, null, 2));
-    assert.ok(nativeReadiness.every(label => label.fits), 'readiness labels must fit at native display scaling');
     // Every theme the user can pick (read from the app's own picker), not a
     // hard-coded pair: v11.3.4 shipped a layout fault in four unchecked themes.
     const themes = await uiThemes(cdp);
@@ -158,7 +149,7 @@ async function proveUiLayouts(cdp) {
       await cdp.evaluate(`document.body.dataset.theme = ${JSON.stringify(theme)}`);
       for (const size of [{ width: 900, height: 640 }, { width: 900, height: 800 }, { width: 1280, height: 800 }]) {
         await cdp.command('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false });
-        for (const route of ['lib', 'devices']) {
+        for (const route of ['lib', 'set']) {
           await cdp.click('#nav-' + route);
           await new Promise(resolve => setTimeout(resolve, 700));
           const measured = await cdp.evaluate(`(() => {
@@ -176,20 +167,14 @@ async function proveUiLayouts(cdp) {
               boxes.push({ id: card.id, title, status, overlaps: overlaps(title, status) });
             }
             const dashboard = document.querySelector('.dashboard');
-            const rail = panel.querySelector('.readiness-strip');
-            const footerTop = document.querySelector('.app-footer').getBoundingClientRect().top;
             const factOverflow = [...panel.querySelectorAll('.plan-facts dd')].some(el => el.scrollWidth > el.clientWidth + 1);
-            const railOverflow = [...panel.querySelectorAll('.rdy-value')].some(el => el.scrollWidth > el.clientWidth + 1);
-            return { width: innerWidth, height: innerHeight, boxes, factOverflow, railOverflow,
-              railFits: !rail || rail.getBoundingClientRect().bottom <= footerTop + 1,
+            return { width: innerWidth, height: innerHeight, boxes, factOverflow,
               horizontalOverflow: dashboard.scrollWidth > dashboard.clientWidth + 1,
               panelOverflow: panel.scrollWidth > panel.clientWidth + 1 };
           })()`);
           assert.equal(measured.horizontalOverflow, false, `${theme} ${size.width}x${size.height} ${route}: dashboard overflow`);
           assert.equal(measured.panelOverflow, false, `${theme} ${size.width}x${size.height} ${route}: panel overflow`);
           assert.equal(measured.factOverflow, false, 'plan facts must fit their columns');
-          assert.equal(measured.railOverflow, false, 'readiness values must fit their cells');
-          assert.equal(measured.railFits, true, 'the readiness strip must fit above the footer');
           assert.ok(measured.boxes.every(box => !box.overlaps), 'device status overlaps its heading');
           if (route === 'lib') {
             const startVisible = await cdp.evaluate(`(() => {
@@ -219,25 +204,15 @@ async function proveUiLayouts(cdp) {
         await new Promise(resolve => setTimeout(resolve, 900));
         const late = await cdp.evaluate(`(() => {
           const panel = document.getElementById('ns-panel-lib');
-          const out = document.getElementById('plan-out-at');
-          const fact = out && out.closest('.plan-fact');
-          const next = fact && fact.nextElementSibling;
-          const range = document.createRange(); if (out) range.selectNodeContents(out);
-          const ink = out ? range.getBoundingClientRect() : null;
-          const rail = panel.querySelector('.readiness-strip');
-          const footerTop = document.querySelector('.app-footer').getBoundingClientRect().top;
+          const out = [...panel.querySelectorAll('#one-tap-btn-sub, #ns-play-sub')].find(el => el.getClientRects().length);
           const dashboard = document.querySelector('.dashboard');
           return { text: out ? out.textContent : '',
-            gapToNext: ink && next ? next.getBoundingClientRect().left - ink.right : null,
-            factOverflow: [...panel.querySelectorAll('.plan-facts dd')].some(el => el.scrollWidth > el.clientWidth + 1),
-            railFits: !rail || rail.getBoundingClientRect().bottom <= footerTop + 1,
+            clipped: Boolean(out) && out.scrollWidth > out.clientWidth + 1,
             horizontalOverflow: dashboard.scrollWidth > dashboard.clientWidth + 1 };
         })()`);
         const label = `${theme} 900x640 after midnight`;
-        assert.match(late.text, /tomorrow/, `${label}: the plan must end tomorrow (renderer clock shift took effect)`);
-        assert.equal(late.factOverflow, false, `${label}: plan facts must fit their columns`);
-        assert.ok(late.gapToNext === null || late.gapToNext >= 0, `${label}: the end time must not run into Ends with`);
-        assert.equal(late.railFits, true, `${label}: the readiness strip must fit above the footer`);
+        assert.match(late.text, /\b(?:12|0?0):\d\d\b/, `${label}: the plan must end after midnight (renderer clock shift took effect)`);
+        assert.equal(late.clipped, false, `${label}: the end time on Start must not be cut off`);
         assert.equal(late.horizontalOverflow, false, `${label}: dashboard overflow`);
         const name = `ui-${theme}-900x640-lib-after-midnight.png`;
         await cdp.screenshot(name);
@@ -414,7 +389,7 @@ async function rendererSnapshot(cdp) {
     // Must list every .ns-nav-item in index.html, in order (guarded by
     // test/e2e-contract.test.js). The Lights page itself is proved by
     // light-control-electron-proof against simulated bulbs, not clicked here.
-    const expectedNavIds = ['nav-lib', 'nav-lights', 'nav-modes', 'nav-sch', 'nav-devices', 'nav-stats', 'nav-set', 'nav-help'];
+    const expectedNavIds = ['nav-lib', 'nav-lights', 'nav-modes', 'nav-sch', 'nav-stats', 'nav-set', 'nav-help'];
     const navReady = Boolean(
       proof?.ready === true &&
       navItems.length === expectedNavIds.length &&
@@ -807,14 +782,13 @@ async function main() {
     await cdp.screenshot('night-modes-current-build.png');
     const schNav = await proveNavItem(cdp, readiness, 'nav-sch');
     await cdp.screenshot('schedule-current-build.png');
-    const devicesNav = await proveNavItem(cdp, readiness, 'nav-devices');
-    await cdp.screenshot('devices-current-build.png');
     const statsNav = await proveNavItem(cdp, readiness, 'nav-stats');
     await cdp.screenshot('proof-current-build.png');
     const libNav = await proveNavItem(cdp, readiness, 'nav-lib');
     await cdp.screenshot('tonight-current-build.png');
     const helpNav = await proveNavItem(cdp, readiness, 'nav-help', { opensModal: true });
     const setNav = await proveNavItem(cdp, readiness, 'nav-set');
+    await cdp.screenshot('settings-current-build.png');
     const menuStartInvocations = await cdp.evaluate(`window.__desktopUxProof.getStartInvocations()`);
     const menuPowerActions = await cdp.evaluate(`window.__desktopUxProof.getRealPowerActions()`);
     assert.deepEqual(menuStartInvocations, [], 'nav input triggered the timer shortcut');
@@ -909,7 +883,6 @@ async function main() {
       nav: {
         modes: { active: modesNav.activated.active },
         schedule: { active: schNav.activated.active },
-        devices: { active: devicesNav.activated.active },
         stats: { active: statsNav.activated.active },
         lib: { active: libNav.activated.active },
         help: { modalOpened: helpNav.opened.activeModal, escapeClosed: helpNav.closed.activeModal },

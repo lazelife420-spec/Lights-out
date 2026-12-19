@@ -336,9 +336,9 @@ function liftStatement(source, marker) {
   return source.slice(start, i + 2);
 }
 
-const WIRED = ['isCompletionInFlight', 'hasCancellableRun', 'refreshTrayMenu', 'snoozeMenuLabel', 'emitTimerUpdate',
+const WIRED = ['isCompletionInFlight', 'hasCancellableRun', 'refreshTrayMenu', 'nextSnoozeCost', 'snoozeMenuLabel', 'emitTimerUpdate',
   'setTaskbarProgress', 'applyTaskbarPresence', 'cancelFromTaskbar', 'refreshShellSurfaces', 'reapplyTaskbarAfterShow',
-  'pauseTimer', 'resumeTimer', 'clampSnoozeLimit', 'snoozeTimer', 'cancelTimer', 'executePowerAction', 'completeTimer', 'formatAction'];
+  'pauseTimer', 'resumeTimer', 'clampSnoozeLimit', 'snoozeTimer', 'cancelSentence', 'cancelTimer', 'executePowerAction', 'completeTimer', 'formatAction'];
 
 function mainSandbox({ qaPowerLock = false, dispatch } = {}) {
   const win = stubWindow();
@@ -363,6 +363,7 @@ function mainSandbox({ qaPowerLock = false, dispatch } = {}) {
     timerState: { running: false, paused: false, dryRun: true, action: 'shutdown', totalSeconds: 0, remainingSeconds: 0, endsAt: null, phase: 'idle', gracePeriod: 2 },
     activeReceiptId: null,
     completionGuardController: null,
+    powerRequested: false,
     lastLifecycleCheckpointAt: 0,
     lastTaskbarProgress: null,
     taskbarReapplyTimer: null,
@@ -407,6 +408,15 @@ function mainSandbox({ qaPowerLock = false, dispatch } = {}) {
   return { context, win, log, run: context.run, lastMenu };
 }
 
+test('main.js: a Real run shows the same snooze cost on the taskbar and in the tray', () => {
+  const s = mainSandbox();
+  startRun(s, { dryRun: false });
+  assert.deepEqual(tips(s.win.calls.thumbar.at(-1)), ['Pause', 'Snooze +5 min (logged)', 'Cancel Timer']);
+  s.context.overrideTax.assessSnoozeCost = () => ({ level: 2, tomorrowAfter: 30 });
+  s.run.applyTaskbarPresence();
+  assert.equal(tips(s.win.calls.thumbar.at(-1))[1], 'Snooze +5 min (tomorrow 30 min shorter)');
+});
+
 function startRun(s, { dryRun }) {
   Object.assign(s.context.timerState, {
     running: true, paused: false, dryRun, action: 'shutdown', totalSeconds: 1800, remainingSeconds: 1500,
@@ -423,13 +433,13 @@ test('main.js: the thumbnail toolbar drives the real pause/resume/snooze/cancel,
 
   startRun(s, { dryRun: true });
   assert.equal(s.win.calls.overlay.at(-1).file, 'overlay-test-16.png', 'amber badge for Test Mode');
-  assert.deepEqual(tips(s.win.calls.thumbar.at(-1)), ['Pause', 'Snooze +5 min (logged)', 'Cancel Timer'], 'snooze cost label shared with the tray');
+  assert.deepEqual(tips(s.win.calls.thumbar.at(-1)), ['Pause', 'Snooze +5 min', 'Cancel Timer'], 'a Test Mode snooze costs nothing, and says so');
 
   s.win.calls.thumbar.at(-1)[0].click();
   assert.equal(s.context.timerState.paused, true, 'Pause ran pauseTimer');
   assert.equal(s.win.calls.overlay.at(-1).file, 'overlay-test-paused-16.png');
   assert.equal(s.win.calls.progress.at(-1).mode, 'paused', 'taskbar progress behaviour kept');
-  assert.deepEqual(tips(s.win.calls.thumbar.at(-1)), ['Resume', 'Snooze +5 min (logged)', 'Cancel Timer']);
+  assert.deepEqual(tips(s.win.calls.thumbar.at(-1)), ['Resume', 'Snooze +5 min', 'Cancel Timer']);
 
   s.win.calls.thumbar.at(-1)[0].click();
   assert.equal(s.context.timerState.paused, false, 'Resume ran resumeTimer');

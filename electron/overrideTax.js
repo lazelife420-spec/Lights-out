@@ -7,6 +7,7 @@
 
 const path = require('path');
 const { writeTmpVerifyRename, safeLoadJson } = require('./durableJsonStore');
+const { nightKey } = require('./streaks');
 
 const TAX_FILE = 'override-tax.json';
 
@@ -17,6 +18,8 @@ const DEFAULTS = {
   sessionSnoozeCount: 0,
   // Accumulated "debt" — how many minutes tomorrow's timer should be shortened.
   tomorrowDebt: 0,
+  // The night (YYYY-MM-DD) that debt was last added to.
+  debtNight: null,
   // History of override tax events for auditing.
   history: [],
   // Settings (user-configurable).
@@ -76,13 +79,14 @@ function save() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Call on timer start — resets session snooze count.
-// Settings › Your data › Erase history: snooze history and tomorrow's
+// Settings › App & Pro › Erase history: snooze history and tomorrow's
 // shortening go; the snooze settings stay.
 function clearHistory() {
   const data = load();
-  const previous = { history: data.history, tomorrowDebt: data.tomorrowDebt, sessionSnoozeCount: data.sessionSnoozeCount };
+  const previous = { history: data.history, tomorrowDebt: data.tomorrowDebt, debtNight: data.debtNight, sessionSnoozeCount: data.sessionSnoozeCount };
   data.history = [];
   data.tomorrowDebt = 0;
+  data.debtNight = null;
   data.sessionSnoozeCount = 0;
   try {
     if (writeTmpVerifyRename(getPath(), data)) return true;
@@ -97,8 +101,10 @@ function resetSession() {
   save();
 }
 
-// Call before allowing a snooze. Returns the cost assessment.
-function assessSnoozeCost() {
+// Call before allowing a snooze. Returns the cost assessment. `friend` is the
+// name of whoever really gets a message about it ('' when nobody does): the
+// dialog used to say a partner would be told when none was set up.
+function assessSnoozeCost({ friend = '' } = {}) {
   const data = load();
   const cfg = data.config;
   if (!cfg.enabled) {
@@ -119,26 +125,26 @@ function assessSnoozeCost() {
     consequences.push({
       type: 'logged',
       severity: 'medium',
-      message: `Snooze #${count} will be logged.`,
+      message: `Snooze #${count} goes on tonight's record.`,
       icon: '\u{1F4DD}'
     });
   }
 
-  if (level >= 1 && cfg.notifyOnEscalation) {
+  if (level >= 1 && friend) {
     consequences.push({
       type: 'accountability',
       severity: 'high',
-      message: `Your accountability partner will be notified of snooze #${count}.`,
+      message: `${friend} gets a message about snooze #${count}.`,
       icon: '\u{1F4E2}'
     });
   }
 
   if (level >= 2) {
-    const debt = Math.min(cfg.tightenMinutes * (level - 1), cfg.maxTighten);
-    consequences.push({
+    const debt = tomorrowAfter(data, cfg);
+    if (debt > 0) consequences.push({
       type: 'tighten',
       severity: 'high',
-      message: `Tomorrow's timer will start ${debt} min earlier.`,
+      message: `Tomorrow's timer will be ${debt} min shorter.`,
       icon: '\u23F0'
     });
   }
@@ -148,7 +154,7 @@ function assessSnoozeCost() {
     consequences.push({
       type: 'reason',
       severity: 'high',
-      message: `You must type a reason to snooze.`,
+      message: 'It needs a reason this time.',
       icon: '\u270D\uFE0F'
     });
   }
@@ -161,12 +167,18 @@ function assessSnoozeCost() {
     consequences,
     requireReason,
     tomorrowDebt: data.tomorrowDebt,
+    tomorrowAfter: level >= 2 ? tomorrowAfter(data, cfg) : data.tomorrowDebt,
     tightenMinutes: cfg.tightenMinutes
   };
 }
 
+// What tomorrow's timer loses once this snooze is taken (recordSnooze's sum).
+function tomorrowAfter(data, cfg) {
+  return data.tomorrowDebt + Math.max(0, Math.min(cfg.tightenMinutes, cfg.maxTighten - data.tomorrowDebt));
+}
+
 // Call after snooze is confirmed. Records the cost and applies penalties.
-function recordSnooze(reason) {
+function recordSnooze(reason, { now = new Date() } = {}) {
   const data = load();
   const cfg = data.config;
   if (!cfg.enabled) {
@@ -180,6 +192,7 @@ function recordSnooze(reason) {
   if (level >= 2) {
     const addDebt = Math.max(0, Math.min(cfg.tightenMinutes, cfg.maxTighten - data.tomorrowDebt));
     data.tomorrowDebt += addDebt;
+    if (addDebt > 0) data.debtNight = nightKey(now);
   }
 
   // Record in history.
@@ -206,12 +219,18 @@ function getTomorrowDebt() {
   return data.tomorrowDebt;
 }
 
-// Consume the debt (apply it to today's timer start, then zero it out).
-function consumeDebt() {
+// Minutes to take off the run that is starting, then the debt is paid. "Tomorrow"
+// means a later night: a run started on the night it was earned keeps its full
+// length. A run too short to take it (maxMinutes) leaves the debt for a longer
+// one. A debt saved by an older build has no night and counts as earlier.
+function consumeDebt({ maxMinutes = Infinity, now = new Date() } = {}) {
   const data = load();
   if (!data.config.enabled) return 0;
   const debt = data.tomorrowDebt;
+  if (!(debt > 0) || debt > maxMinutes) return 0;
+  if (data.debtNight && data.debtNight === nightKey(now)) return 0;
   data.tomorrowDebt = 0;
+  data.debtNight = null;
   save();
   return debt;
 }

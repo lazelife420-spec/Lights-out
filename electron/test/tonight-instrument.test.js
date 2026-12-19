@@ -74,7 +74,7 @@ const C = 2 * Math.PI * 90;
 const at = (h, m, s = 0) => new Date(2026, 9, 6, h, m, s).getTime();
 
 function createInstrument({ now = at(23, 40), state: stateOverrides = {} } = {}) {
-  const ids = ['plan-out-at', 'plan-out-at-label', 'ns-hero-label', 'session-phase', 'session-ends', 'ns-meta-reach'];
+  const ids = ['session-phase', 'session-ends'];
   const elements = Object.fromEntries(ids.map(id => [id, el()]));
   const frames = [];
   const body = { classList: createClassList(), style: {} };
@@ -120,10 +120,10 @@ function createInstrument({ now = at(23, 40), state: stateOverrides = {} } = {})
     ...['formatIdleClockTime', 'formatClock', 'formatClockTarget'].map(n => extractFunction(utilsSource, n)),
     ...['actionLabel', 'formatEndTime', 'inputValue', 'inputSeconds', 'planSecondsNow',
       'updateIdleBezel', 'clearIdleBezel', 'idleBezelLabel', 'planEndsPastBedtime', 'setTextIfChanged',
-      'updatePlanFacts', 'updateSessionHead', 'countdownRingLabel', 'planReachText'].map(n => extractFunction(rendererSource, n))
+      'updateSessionHead', 'countdownRingLabel'].map(n => extractFunction(rendererSource, n))
   ].join('\n');
   vm.runInContext(`${source}
-this.__t = { ORIGIN_LABELS, updateIdleBezel, clearIdleBezel, idleBezelLabel, planEndsPastBedtime, updatePlanFacts, updateSessionHead, countdownRingLabel, planReachText, formatEndTime, get bezelKey() { return bezelKey; } };`, sandbox);
+this.__t = { ORIGIN_LABELS, updateIdleBezel, clearIdleBezel, idleBezelLabel, planEndsPastBedtime, updateSessionHead, countdownRingLabel, formatEndTime, get bezelKey() { return bezelKey; } };`, sandbox);
   const flushFrames = () => { while (frames.length) frames.shift()(); };
   return { ...sandbox.__t, state, elements, body, els: sandbox.els, flushFrames, frames, Date: sandbox.Date };
 }
@@ -224,29 +224,6 @@ test('past bedtime compares only with the most recent bedtime within 12 h (midni
   assert.equal(t.planEndsPastBedtime(new Date(at(23, 0)), 'soon'), false);
 });
 
-test('plan facts: Ends at from the same plan Start reads, a mode-aware dt, and one eyebrow at any hour', () => {
-  const t = createInstrument();
-  t.updatePlanFacts();
-  assert.equal(t.elements['plan-out-at'].textContent, '00:08 · tomorrow');
-  assert.equal(t.elements['plan-out-at-label'].textContent, 'If started now');
-  assert.equal(t.elements['ns-hero-label'].textContent, 'TIMER PLAN');
-
-  const real = createInstrument({ now: at(10, 0), state: { dryRun: false, armedNightMode: { action: 'sleep', durationSeconds: 5400 } } });
-  real.updatePlanFacts();
-  assert.equal(real.elements['plan-out-at'].textContent, '11:30 · today', 'an armed Night Mode uses its own duration');
-  assert.equal(real.elements['plan-out-at-label'].textContent, 'If started now');
-  assert.equal(real.elements['ns-hero-label'].textContent, 'TIMER PLAN');
-
-  // textContent only, and only when it changes.
-  let writes = 0;
-  const target = t.elements['plan-out-at'];
-  let value = target.textContent;
-  Object.defineProperty(target, 'textContent', { get: () => value, set: v => { writes++; value = v; } });
-  t.updatePlanFacts();
-  t.updatePlanFacts();
-  assert.equal(writes, 0);
-});
-
 test('formatEndTime follows the 12h/24h setting and keeps its Idle sentinel (Fire 02)', () => {
   const ends = new Date(at(1, 8) + 86400000).toISOString();
   const h24 = createInstrument({ state: { clockFormat: '24h' } });
@@ -259,7 +236,7 @@ test('formatEndTime follows the 12h/24h setting and keeps its Idle sentinel (Fir
   assert.equal(h12.formatEndTime('not a date'), 'Idle');
   const run = createInstrument({ state: { running: true, phase: 'focus', dryRun: true, clockFormat: '12h', endsAt: ends } });
   run.updateSessionHead();
-  assert.equal(run.elements['session-ends'].textContent, 'Test ends 1:08 AM · tomorrow');
+  assert.equal(run.elements['session-ends'].textContent, 'Test ends 1:08\u00a0AM · tomorrow', 'the time never breaks across two lines');
 });
 
 test('countdown ring states the actual end in the chosen time format without promising power actions in Test Mode', () => {
@@ -413,11 +390,3 @@ test('the run grace comes only from the timer payload and is cleared when the ru
   assert.doesNotMatch(ring, /has-station|runGraceMinutes/, 'updateRing never draws the station');
 });
 
-test('Controls lists only verified sources and never implies the power action reaches them', () => {
-  const t = createInstrument();
-  assert.equal(t.planReachText(null, null), 'This PC');
-  assert.equal(t.planReachText({ mode: 'off', clients: 3 }, null), 'This PC');
-  assert.equal(t.planReachText({ mode: 'local', clients: 1 }, null), 'This PC + 1 connected device');
-  assert.equal(t.planReachText({ mode: 'wifi', clients: 2 }, { enabled: true, verifiedConfigKey: 'k' }), 'This PC + 2 connected devices + Lights');
-  assert.equal(t.planReachText({ mode: 'wifi', clients: 0 }, { enabled: true, verifiedConfigKey: '' }), 'This PC', 'unverified lights are not listed');
-});

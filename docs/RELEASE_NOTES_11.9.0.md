@@ -1,65 +1,80 @@
 # Lights Out v11.9.0 (Windows)
 
-Mornings feel like a reward, the night sky comes into the app, and the Wi-Fi
-timers are easier to set up and easier to see.
+Put your PC to bed on your schedule, and see what Windows says woke it. This
+release rebuilds every screen around one big dial, adds a morning report, and
+opens Lights Out Pro with a free 14-day trial.
 
-v11.9.0 includes everything in v11.8.0 (`docs/RELEASE_NOTES_11.8.0.md`),
-plus the changes below. The Android app is unchanged.
+It includes everything from the unreleased v11.7.0 and v11.8.0
+(`docs/RELEASE_NOTES_11.7.0.md`, `docs/RELEASE_NOTES_11.8.0.md`). The full list
+is in `CHANGELOG.md`.
 
+## Download
 
-## A new look: Signal Set
+- `Lights-Out-Setup-v11.9.0.exe`: the installer
+- `Lights-Out-Portable-v11.9.0-win-x64.zip`: extract, then run `Lights Out.exe`
+- `SHA256SUMS.txt`: check the file you downloaded before you run it
 
-Lights Out has a new mark: a sun on the horizon drawn as Wi-Fi arcs, because it puts the lights, the Wi-Fi and the PC to bed together. You will see it on the taskbar, in the tray and on your phone. The tray icon now shows the night as it runs: the arcs set while the timer counts down, and when the run ends they go out one by one. Every tab has a new look built from the same idea: a night sky over a lavender horizon.
+The builds are not code-signed, so Windows SmartScreen may warn on first run.
 
-## Good morning
+## The Timer is a dial you can turn
 
-- After a night that ended as planned, the Tonight page opens with a
-  greeting ("Good morning"), your streak ("49 nights in a row.") and, on the
-  right nights, a milestone ("A full week of nights on time."). The card
-  glows teal when Windows verified the ending.
-- Milestones at 3, 7, 14, 21, 30, 50, 75, 100, 150, 200 and 365 nights also
-  show in the streak celebration.
+- A heavy knob with 5-minute clicks; hold Shift for single minutes, or click the
+  glass and type a time. 15m, 30m, 1h and 2h sit under it.
+- One Start button runs what is on screen. The last minute counts down on the
+  dial itself, with Snooze and Cancel beside it.
+- The ring is a clock too: it points at now, and a click on a time ends the timer
+  then. Analog and Hybrid have four watch dials, and the glass can show the moon,
+  an aurora, embers or your own picture behind the clock and the countdown.
+- The final warning comes to the front, even from the tray. Esc asks twice
+  before it cancels a real run, and Quit asks first.
 
-## Tonight's sky
+## The morning after
 
-- **Moonrise** and **Seasons**, two new Clock Studio faces. Moonrise draws
-  tonight's real moon phase, Seasons shows the season and a greeting.
-- A **Moon** layer for your own faces, and the tokens `{moon}` ("First
-  quarter"), `{moonlit}` ("55%"), `{season}` and `{greeting}`.
-- The Last Light finale lists tonight's moon and ends on "Time reclaimed.
-  Goodnight." Its timing is unchanged.
-- The moon is worked out on this PC from the date. Nothing is fetched.
+- **Free:** the shutdown or sleep checked against Windows' own log, the time your
+  PC woke, and your last 30 nights at a glance.
+- **Pro:** what woke it, such as the power button, a wake timer or a mouse. If
+  Windows did not record a cause, it says Unknown.
 
-## Wi-Fi timers
+## Lights Out Pro: $19 once, free for 14 days
 
-- **A Wi-Fi timer the PC slept through now still happens.** If the PC was
-  asleep (or Lights Out was closed) when a Wi-Fi timer should have started,
-  the block starts when the PC wakes and lasts only until the end of that
-  night's window. It never starts after the window has ended, or with less
-  than 5 minutes of it left. Recent routine outcomes and the receipt say
-  "Started late, when the PC woke". Before, the whole night was skipped.
-- If Wi-Fi Guard is not set up yet, Schedule says so and offers **Set up
-  Wi-Fi Guard**, which opens the right settings. It no longer suggests adding
-  a timer while Add is unavailable.
-- The Wi-Fi Guard card on the Devices page now lists your Wi-Fi timers: the
-  timer and its hours, how many are saved when Run Wi-Fi timers is off, or
-  what is blocked right now and when Wi-Fi comes back.
-- "WiFi Guard" is now spelled "Wi-Fi Guard" everywhere.
-- Real router behaviour is still not proven. Wi-Fi Guard stays
-  **Experimental**.
+Lights Out stays free, and everything that was in 11.6.0 stays free. Pro adds
+whole-house Modes for real (rehearsing them in Test Mode is free), what woke
+the PC, Stay asleep tonight, the Windows Update restart guard, When my video
+ends, Wi-Fi off-times by device with a coverage check, sunset light rules, and
+the full signed history with export.
 
-## Smaller fixes
+- The trial starts when you press the button, not when you install. No account,
+  no card, and nothing is sent online. When it ends, nothing is deleted.
+- Keys are checked offline and work on every Windows PC you personally use, with
+  every 11.x update. A later major version may be a paid upgrade, at a discount
+  for Pro owners.
+- Used 11.6.0 or earlier before Pro opened, or joined the beta? Email
+  support@theprooffoundry.com for a free founder key, sent privately.
+- Pro is for the Windows app; the phone
+  app is free and has no Pro.
 
-- Schedule's jump bar now marks the part you jumped to, and each part stops
-  just under the bar instead of behind it.
+## Every screen, rebuilt
 
-## Under the hood
+- Lights is a mixing desk, Schedule shows the week, Proof prints last night on a
+  paper strip, and Settings is 8 plain sections that save by themselves.
+- Six themes: Midnight (now warm graphite), Carbon, Aurora, Ember, Tide and Dawn.
+- A new mark and app icon. The tray icon shows the night as it runs.
+- First run asks how this PC should end, when, and what starts it.
 
-- Electron 45.8.1 (was 43.9.1), eslint 10.17.0, koffi 3.5.0, sharp 0.35.6
-  and ws 8.23.3, all pinned to exact versions. The Electron 44 and 45
-  breaking changes were checked against the app: the preload loads only
-  `electron`, permissions are denied by default, and neither the removed
-  clipboard nor tracing APIs are used.
-- `@peculiar/x509` stays at 2.2.0. Version 3 signs the phone pairing
-  certificate differently and needs its own review first.
-- Tests: 2,509 unit tests and 424 smoke checks pass; lint has no errors.
+## Fixed
+
+- Every Copy button works again.
+- A First Light alarm always still wakes the PC, also with Stay asleep tonight on.
+- A Wi-Fi timer the PC slept through starts when it wakes, for the rest of that
+  night only.
+- Blocked websites no longer stay blocked after a quit, a crash or a restart.
+- Damaged settings start in Test Mode with a message, and the old file is kept.
+
+## Good to know
+
+- Wi-Fi Guard is still **Experimental**. The router types were tested on
+  simulated routers, not proven on real ones.
+- Lights Out reads Windows Update. It never installs, delays or changes updates.
+- Ctrl+Shift+S, P and W are off until you turn them on in Settings, App & Pro.
+  Ctrl+Shift+X still cancels a running timer from anywhere.
+- The Electron runtime is 45.8.1.

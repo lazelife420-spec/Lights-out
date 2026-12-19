@@ -193,8 +193,16 @@ async function main() {
     assert.equal(lan.settings.enabled, false, 'Wi-Fi Guard switched itself on');
     const qaStart = nextMinute();
     const qaEnd = new Date(qaStart.getTime() + 5 * 60000);
-    const qaSaved = await app.evaluate(`api.saveWifiTimers([{ id: 'wifi-proof-qa', label: 'Proof QA', repeat: 'once', date: '${qaStart.getFullYear()}-${String(qaStart.getMonth() + 1).padStart(2, '0')}-${String(qaStart.getDate()).padStart(2, '0')}',
-      start: '${hhmm(qaStart)}', end: '${hhmm(qaEnd)}', devices: ['${TABLET}'] }])`);
+    // Wi-Fi off-times are Pro: on a free profile this exact save is refused
+    // and nothing is kept; the free 14-day trial, started as a user would,
+    // opens them.
+    const qaTimer = `[{ id: 'wifi-proof-qa', label: 'Proof QA', repeat: 'once', date: '${qaStart.getFullYear()}-${String(qaStart.getMonth() + 1).padStart(2, '0')}-${String(qaStart.getDate()).padStart(2, '0')}',
+      start: '${hhmm(qaStart)}', end: '${hhmm(qaEnd)}', devices: ['${TABLET}'] }]`;
+    const refused = await app.evaluate(`api.saveWifiTimers(${qaTimer})`);
+    assert.equal(refused.code, 'PRO_REQUIRED', refused.message);
+    const trial = await app.evaluate('api.startProTrial()');
+    assert.equal(trial.success, true, trial.message);
+    const qaSaved = await app.evaluate(`api.saveWifiTimers(${qaTimer})`);
     assert.equal(qaSaved.success, true, qaSaved.message);
     assert.equal(qaSaved.runTimers, false, 'saving a timer turned Run Wi-Fi timers on');
     const on = await app.evaluate('api.setRunWifiTimers(true)');

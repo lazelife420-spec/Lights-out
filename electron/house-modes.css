@@ -1,28 +1,56 @@
 /* Whole-house Modes on the Modes page (renderer-house-modes.js).
-   Static cards: a name, what it sets, Start and Edit. No motion. */
-.hm-section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; max-width: 1180px; }
+   Static cards: the room it makes, what it sets, Start and Edit. No motion. */
+.hm-section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .hm-section[hidden] { display: none; }
 .hm-section .nm-tier-head { justify-content: space-between; }
 .hm-sub { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
-.hm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.hm-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(258px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .hm-card {
-  display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 10px;
-  padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 12px;
-  background: rgba(255, 255, 255, 0.02);
+  display: flex; flex-direction: column; align-items: stretch; overflow: hidden;
+  border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-card);
 }
-.hm-card--editing { grid-column: 1 / -1; display: block; }
-.hm-card-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.hm-card-name { font-size: 13.5px; font-weight: 650; color: var(--text-primary); }
-.hm-card-summary { font-size: 12px; color: var(--text-secondary); }
-.hm-card-note { font-size: 11.5px; color: var(--text-muted); }
-.hm-card-actions { display: flex; gap: 6px; flex: none; }
+.hm-card--editing { grid-column: 1 / -1; display: block; max-width: none; padding: 18px; }
+/* The window. --glow is how much light the Mode leaves on, --light its colour. */
+.hm-card { --light: 255, 170, 96; --glow: 0.5; }
+.hm-card[data-look="night"] { --light: 255, 138, 62; --glow: 0.5; }
+.hm-card[data-look="dim"] { --light: 255, 186, 120; --glow: 0.75; }
+.hm-card[data-look="bright"] { --light: 255, 240, 218; --glow: 1; }
+.hm-card[data-look="proof-foundry"] { --light: 0, 212, 178; --glow: 0.8; }
+.hm-card[data-look="off"] { --light: 120, 130, 160; --glow: 0.1; }
+.hm-card[data-look="none"] { --light: 150, 156, 176; --glow: 0.3; }
+.hm-window {
+  --r: 128px;
+  position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 176px; padding: 18px 20px;
+  background:
+    linear-gradient(rgba(var(--light), calc(var(--glow) * 0.9)), rgba(var(--light), calc(var(--glow) * 0.9))) 50% calc(100% - 20px) / calc(var(--r) * 2 + 34px) 3px no-repeat,
+    linear-gradient(#0a0b0e, #0a0b0e) 0 100% / 100% 20px no-repeat,
+    radial-gradient(circle at 50% calc(100% - 20px), rgba(var(--light), calc(var(--glow) * 1)) 0 28px, transparent 29px 47px, rgba(var(--light), calc(var(--glow) * 0.62)) 48px 62px, transparent 63px 81px, rgba(var(--light), calc(var(--glow) * 0.34)) 82px 96px, transparent 97px 115px, rgba(var(--light), calc(var(--glow) * 0.16)) 116px var(--r), transparent calc(var(--r) + 1px)),
+    radial-gradient(90% 120% at 50% 100%, rgba(var(--light), calc(var(--glow) * 0.42)), transparent 72%),
+    linear-gradient(180deg, #0b0d13, #11131a);
+  color: #f6f1e8;
+}
+.hm-card-name { font: 400 25px/1.15 var(--font-title); letter-spacing: -0.005em; overflow-wrap: anywhere; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8); }
+.hm-length { flex: none; font: 300 25px/1.15 var(--font-title); font-variant-numeric: tabular-nums; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8); }
+.hm-length small { margin-left: 4px; font: 500 13px/1 var(--font-ui); }
+.hm-steps { flex: 1; display: grid; align-content: start; margin: 0; padding: 14px 20px 4px; list-style: none; }
+.hm-step { display: grid; grid-template-columns: 20px 66px minmax(0, 1fr); align-items: start; gap: 0 10px; padding: 7px 0; font: 400 13.5px/1.4 var(--font-ui); color: var(--text-primary); }
+.hm-step::before { content: ''; width: 18px; height: 18px; background: var(--accent-text, var(--accent-cyan)); mask: var(--sign) center / contain no-repeat; }
+.hm-step[data-step="lights"] { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17.5h6M10 20.5h4M8.6 14.6A6.4 6.4 0 1 1 15.4 14.6c-.7.6-.9 1.2-.9 2.9h-5c0-1.7-.2-2.3-.9-2.9Z'/%3E%3C/svg%3E"); }
+.hm-step[data-step="wifi"] { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9.5a13 13 0 0 1 18 0M6.2 13a8.4 8.4 0 0 1 11.6 0M9.4 16.4a3.8 3.8 0 0 1 5.2 0M12 19.4v.1'/%3E%3C/svg%3E"); }
+.hm-step[data-step="pc"] { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='12' rx='2'/%3E%3Cpath d='M9 20.5h6'/%3E%3C/svg%3E"); }
+.hm-step-name { color: var(--text-secondary); }
+.hm-step-why { display: block; font-size: 12px; line-height: 1.4; color: var(--accent-amber); }
+.hm-step:not([data-state="on"])::before { background: var(--text-muted); }
+.hm-step[data-state="off"] .hm-step-what { color: var(--text-secondary); }
+.hm-card-actions { display: flex; gap: 10px; flex: none; padding: 12px 20px 20px; }
 .hm-empty { margin: 0; font-size: 12px; color: var(--text-muted); }
 .hm-empty[hidden] { display: none; }
 .hm-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 14px; }
 .hm-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .hm-field-label { font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-secondary); }
 .hm-editor :is(input, select) { width: 100%; min-height: 36px; }
-.hm-card-actions .hm-start { min-width: 76px; }
+.hm-card-actions .hm-start { flex: 1; min-height: 46px; font-size: 15px; }
+.hm-card-actions .hm-edit { justify-content: center; min-width: 72px; min-height: 46px; }
 .hm-hint { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--text-muted); }
 .hm-editor-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
 .hm-delete { margin-left: auto; }

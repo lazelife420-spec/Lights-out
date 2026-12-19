@@ -318,3 +318,45 @@ test('installer: the live record shape (v11.5.1) resolves both ways', () => {
   assert.equal(asPortable.distribution, 'portable-zip');
   assert.equal(asPortable.assetName, 'Lights-Out-Portable-v11.5.1-win-x64.zip');
 });
+
+// The shape the site publishes for a withdrawn product (schema v1).
+function withdrawnTruth(release = {}, rest = {}) {
+  return truth({ ...rest, release: { releaseStatus: 'PUBLIC_RELEASE', publicVersion: '11.1.3', withdrawnVersion: null, withdrawalReason: null, ...release } });
+}
+
+test('updater: a withdrawn release is never offered, even with its download left on', () => {
+  const cases = [
+    withdrawnTruth({ withdrawnVersion: '11.1.3', withdrawalReason: 'Packaging defect.' }),
+    withdrawnTruth({ releaseStatus: 'WITHDRAWN' }),
+    withdrawnTruth({}, { state: 'withdrawn' }),
+    withdrawnTruth({ releaseStatus: 'WITHDRAWN', publicVersion: null, withdrawnVersion: '11.1.3' }, { state: 'withdrawn', download: { available: false, url: null } })
+  ];
+  for (const data of cases) {
+    for (const installKind of ['installed', 'portable']) {
+      const result = policy.resolveTruth(data, current, { installKind });
+      assert.equal(result.available, false);
+      assert.equal(result.code, 'RELEASE_WITHDRAWN');
+      assert.equal(result.downloadUrl, undefined);
+      assert.equal(result.currentWithdrawn, undefined, 'this PC is on an older, sound version');
+    }
+  }
+});
+
+test('updater: a PC on the withdrawn version is told, with or without a newer one', () => {
+  const back = policy.resolveTruth(withdrawnTruth({ publicVersion: '11.1.1', withdrawnVersion: current, withdrawalReason: 'Timer\n fault. ' }), current);
+  assert.equal(back.available, false);
+  assert.equal(back.currentWithdrawn, true);
+  assert.equal(back.withdrawalReason, 'Timer fault.');
+  const fixed = policy.resolveTruth(withdrawnTruth({ withdrawnVersion: current }), current);
+  assert.equal(fixed.available, true, 'the fixed release is still offered');
+  assert.equal(fixed.currentWithdrawn, true);
+  const gone = policy.resolveTruth(withdrawnTruth({ releaseStatus: 'WITHDRAWN', publicVersion: null, withdrawnVersion: current }), current);
+  assert.equal(gone.code, 'RELEASE_WITHDRAWN');
+  assert.equal(gone.currentWithdrawn, true);
+});
+
+test('updater: an older withdrawn version changes nothing for a sound release', () => {
+  const result = policy.resolveTruth(withdrawnTruth({ withdrawnVersion: '11.0.0' }), current);
+  assert.equal(result.available, true);
+  assert.equal(result.currentWithdrawn, undefined);
+});

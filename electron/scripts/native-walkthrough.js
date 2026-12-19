@@ -177,22 +177,22 @@ async function main() {
 
       // 2. Open settings and select General
       await cdp.evaluate(`openSettingsPanel()`);
-      await cdp.evaluate(`switchSettingsCategory('general')`);
+      await cdp.evaluate(`switchSettingsCategory('overview')`);
       await new Promise(r => setTimeout(r, 200));
       await cdp.screenshot(`settings_${res.name}_general.png`);
 
       // 3. Switch to Power & Safety
-      await cdp.evaluate(`switchSettingsCategory('power-safety')`);
+      await cdp.evaluate(`switchSettingsCategory('bedtime')`);
       await new Promise(r => setTimeout(r, 200));
       await cdp.screenshot(`settings_${res.name}_power_safety.png`);
 
       // 4. Switch to Protection
-      await cdp.evaluate(`switchSettingsCategory('protection')`);
+      await cdp.evaluate(`switchSettingsCategory('blocking')`);
       await new Promise(r => setTimeout(r, 200));
       await cdp.screenshot(`settings_${res.name}_protection.png`);
 
       // 5. Switch to Appearance & Sound
-      await cdp.evaluate(`switchSettingsCategory('appearance')`);
+      await cdp.evaluate(`switchSettingsCategory('look')`);
       await new Promise(r => setTimeout(r, 200));
       await cdp.screenshot(`settings_${res.name}_appearance_sound.png`);
     }

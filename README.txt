@@ -1,10 +1,10 @@
-Lights Out: light control, schedules, Wi-Fi control and timers for Windows (v11.7.0)
+Lights Out: light control, schedules, Wi-Fi control and timers for Windows (v11.9.0)
 Forged by The Proof Foundry. MIT License.
 
 APP (Electron)
   dist-native\win-unpacked\Lights Out.exe  - native unpacked Windows launcher
-  dist-native\Lights-Out-Setup-v11.7.0.exe - NSIS installer
-  dist-native\Lights-Out-Portable-v11.7.0-win-x64.zip - portable ZIP
+  dist-native\Lights-Out-Setup-v11.9.0.exe - NSIS installer
+  dist-native\Lights-Out-Portable-v11.9.0-win-x64.zip - portable ZIP
   Build from source: cd electron && npm ci && npm run electron:provision && npm run build
 
 OTHER FILES
@@ -15,13 +15,13 @@ Settings:             %APPDATA%\lights-out-electron\settings.json (userData\sett
                       Quit Lights Out (tray > Quit) before editing it: the app
                       rewrites settings.json while it runs, so an edit made while
                       it is open is lost. Then start it again.
-Emergency cancel:     Ctrl+Shift+X from anywhere (also during Last Light, until the
-                      power request is sent) or the tray's cancel. Esc in the window
-                      also cancels, but it closes an open dialog or panel first (or
-                      leaves a focused field): at
-                      the imminent-action warning Esc only closes the warning and
-                      the countdown keeps going, so use its Cancel timer button or
-                      Ctrl+Shift+X. Ctrl+Shift+S only shows/hides the window.
+Emergency cancel:     Ctrl+Shift+X from any program while a timer runs (also during
+                      Last Light, until the power request is sent) or the tray's
+                      cancel. Esc twice in the window also cancels (once in Test
+                      Mode or the last minute), but it closes an open dialog or
+                      panel first: at the imminent-action warning Esc only closes
+                      the warning and the countdown keeps going, so use its
+                      Cancel timer button or Ctrl+Shift+X.
 Quick-start hotkeys:  Ctrl+Shift+L and Ctrl+Shift+1..4 are off by default. To turn
                       them on, quit Lights Out (tray > Quit), set
                       "globalQuickStartShortcuts": true in the "app" section of

@@ -126,10 +126,10 @@ function validateRequest(request) {
 function setupState() {
   const config = smartLights.getConfig();
   if (!['wiz', 'hue', 'http'].includes(config.provider)) {
-    return refuse('NOT_SET_UP', 'Choose and verify your lights in Settings › Lighting first.');
+    return refuse('NOT_SET_UP', 'Choose and verify your lights in Settings › Lights first.');
   }
   if (!smartLights.isVerifiedForSetup()) {
-    return refuse('NOT_VERIFIED', 'Verify your lights in Settings › Lighting first. Nothing was changed.');
+    return refuse('NOT_VERIFIED', 'Verify your lights in Settings › Lights first. Nothing was changed.');
   }
   return { success: true, config };
 }

@@ -46,7 +46,7 @@ test('packaged-truth-smoke expects exactly the nav items index.html has, in orde
   const smoke = fs.readFileSync(path.join(ELECTRON_ROOT, 'scripts', 'packaged-truth-smoke.js'), 'utf8');
   const listed = smoke.match(/const expectedNavIds = (\[[^\]]*\]);/);
   assert.ok(listed, 'packaged-truth-smoke.js declares expectedNavIds');
-  assert.ok(shellIds.length >= 7, 'index.html nav items found');
+  assert.ok(shellIds.length >= 6, 'index.html nav items found');
   assert.deepEqual(JSON.parse(listed[1].replace(/'/g, '"')), shellIds);
 });
 

@@ -91,7 +91,7 @@ function createElement(overrides = {}) {
 // persistArmedNightMode, renderArmedModeBanner, clamp) is a tracked no-op
 // stub, so assertions can confirm they were (or weren't) called without
 // depending on their real implementations.
-function createTonightsPlanSandbox({ state, elsOverrides = {}, actionButtons = [], quickChips = [] } = {}) {
+function createTonightsPlanSandbox({ state, elsOverrides = {}, actionButtons = [] } = {}) {
   const calls = { render: 0, persistSelectedProfile: [], renderProfiles: 0, persistArmedNightMode: 0, renderArmedModeBanner: 0 };
 
   const elements = {
@@ -99,9 +99,6 @@ function createTonightsPlanSandbox({ state, elsOverrides = {}, actionButtons = [
     'ns-preview-time': createElement(),
     'ns-play-label': createElement(),
     'ns-play-btn': createElement(),
-    'ns-hero-source': createElement({ display: 'none' }),
-    'ns-hero-source-name': createElement(),
-    'ns-meta-ending': createElement(),
     'plan-finale': createElement(),
     'plan-suspend-warning': createElement(),
     ...(elsOverrides.elements || {})
@@ -113,7 +110,6 @@ function createTonightsPlanSandbox({ state, elsOverrides = {}, actionButtons = [
     getElementById: id => elements[id] || null,
     querySelectorAll: selector => {
       if (selector === '[data-action]' || selector === '#action-chips-row [data-action]') return actionButtons;
-      if (selector === '#plan-quick-start .chip[data-min]') return quickChips;
       return [];
     }
   };
@@ -203,9 +199,8 @@ test('Tonight\'s Plan summary reflects a manual timer\'s duration and action', (
 
   assert.equal(elements['ns-hero-title'].textContent, 'Countdown');
   assert.equal(elements['ns-preview-time'].textContent, '45 min');
-  assert.equal(elements['ns-play-label'].textContent, 'Start timer');
-  assert.equal(elements['ns-play-btn'].getAttribute('aria-label'), 'Start timer: Countdown, 45 min, Sleep, Test Mode, no PC power action');
-  assert.equal(elements['ns-hero-source'].style.display, 'none');
+  assert.equal(elements['ns-play-label'].textContent, 'Start test run');
+  assert.equal(elements['ns-play-btn'].getAttribute('aria-label'), 'Start test run: Countdown, 45 min, Sleep, Test Mode, no PC power action');
 });
 
 for (const [seconds, label] of [
@@ -222,7 +217,7 @@ for (const [seconds, label] of [
     renderTonightHero();
     assert.equal(elements['ns-hero-title'].textContent, 'Countdown');
     assert.equal(elements['ns-preview-time'].textContent, label);
-    assert.equal(elements['ns-play-btn'].getAttribute('aria-label'), `Start timer: Countdown, ${label}, Sleep, Test Mode, no PC power action`);
+    assert.equal(elements['ns-play-btn'].getAttribute('aria-label'), `Start test run: Countdown, ${label}, Sleep, Test Mode, no PC power action`);
     assert.equal(JSON.stringify(state), before, 'Presentation must not mutate timer or plan state');
   });
 }
@@ -231,13 +226,13 @@ test('one name per session: a typed ring name names the plan; the stored default
   const typed = createTonightsPlanSandbox({ state: baseState({ action: 'sleep', timerName: 'Reading', settingsLoaded: true, dryRun: true }) });
   typed.renderTonightHero();
   assert.equal(typed.elements['ns-hero-title'].textContent, 'Reading');
-  assert.equal(typed.elements['ns-play-label'].textContent, 'Start timer');
-  assert.equal(typed.elements['ns-play-btn'].getAttribute('aria-label'), 'Start timer: Reading, 28 min, Sleep, Test Mode, no PC power action');
+  assert.equal(typed.elements['ns-play-label'].textContent, 'Start test run');
+  assert.equal(typed.elements['ns-play-btn'].getAttribute('aria-label'), 'Start test run: Reading, 28 min, Sleep, Test Mode, no PC power action');
   for (const timerName of ['Last Call', '', '   ', undefined]) {
     const plain = createTonightsPlanSandbox({ state: baseState({ action: 'sleep', timerName, settingsLoaded: true, dryRun: true }) });
     plain.renderTonightHero();
     assert.equal(plain.elements['ns-hero-title'].textContent, 'Countdown', String(timerName));
-    assert.equal(plain.elements['ns-play-label'].textContent, 'Start timer', String(timerName));
+    assert.equal(plain.elements['ns-play-label'].textContent, 'Start test run', String(timerName));
   }
   // An armed Night Mode or a loaded My Mode still wins over a typed name.
   const armed = createTonightsPlanSandbox({ state: baseState({ action: 'shutdown', timerName: 'Reading', settingsLoaded: true, dryRun: false, armedNightMode: { nightModeId: 'wind', nightModeTitle: 'Wind Down', durationSeconds: 5400, action: 'shutdown' } }) });
@@ -255,7 +250,7 @@ test('one name per session: a typed ring name names the plan; the stored default
   assert.equal(mode.elements['ns-play-label'].textContent, 'Start timer');
 });
 
-test('loading a profile shows its name as the plan source ("From: <name>")', () => {
+test('loading a profile names the plan after it, and the picker shows the name', () => {
   const profile = { id: 'p1', name: 'Hard Stop', action: 'shutdown', mode: 'duration', seconds: 900 };
   const state = baseState({ action: 'shutdown', currentProfileId: 'p1', profiles: [profile] });
   const { elements, els, renderTonightHero } = createTonightsPlanSandbox({ state });
@@ -265,8 +260,6 @@ test('loading a profile shows its name as the plan source ("From: <name>")', () 
 
   assert.equal(elements['ns-hero-title'].textContent, 'Hard Stop');
   assert.equal(elements['ns-preview-time'].textContent, '15 min');
-  assert.equal(elements['ns-hero-source'].style.display, '');
-  assert.equal(elements['ns-hero-source-name'].textContent, 'Hard Stop');
 });
 
 test('manually editing action after a profile load clears the profile identity and reverts the plan to Custom', () => {
@@ -280,7 +273,6 @@ test('manually editing action after a profile load clears the profile identity a
 
   // Sanity: profile is credited before any edit.
   renderTonightHero();
-  assert.equal(elements['ns-hero-source'].style.display, '');
 
   // setAction is the manual-action-selector's own entry point -- exercising
   // it here proves the selector's edit path, not just checkProfileMatch in
@@ -294,7 +286,6 @@ test('manually editing action after a profile load clears the profile identity a
   renderTonightHero();
   assert.equal(elements['ns-hero-title'].textContent, 'Countdown');
   assert.equal(elements['ns-preview-time'].textContent, '15 min');
-  assert.equal(elements['ns-hero-source'].style.display, 'none');
 });
 
 test('manually editing duration after a profile load also clears the profile identity', () => {
@@ -351,43 +342,22 @@ test('Night Modes continue showing their own correct plan, unaffected by profile
   assert.equal(elements['ns-play-label'].textContent, 'Start timer');
   // Night Modes are credited by the existing armed-mode banner, not the
   // profile-source line -- showing both would be two competing labels.
-  assert.equal(elements['ns-hero-source'].style.display, 'none');
 });
 
-// UI-R3 P03: the hero's one fact ("Ends with") is the action this plan really
-// runs -- never the static 'Clearance: Clear' / 'Proof: Tomorrow morning'.
-test('hero "Ends with" names the real action for a manual timer (sleep)', () => {
-  const state = baseState({ action: 'sleep' });
-  const { elements, renderTonightHero, actionLabel } = createTonightsPlanSandbox({ state });
-
-  renderTonightHero();
-
-  assert.ok(elements['ns-meta-ending'].textContent.startsWith(actionLabel('sleep')), elements['ns-meta-ending'].textContent);
-  assert.equal(elements['ns-meta-ending'].textContent, 'Sleep');
-});
-
-test('hero "Ends with" names the loaded profile\'s action (Hard Stop, shutdown)', () => {
+// The ending row is the one place the plan's ending is named: it presses the
+// chip of the action this plan really runs.
+test('the ending row presses the action the plan runs: manual, loaded profile, armed Night Mode', () => {
+  const pressed = (state, set) => {
+    const actionButtons = [actionButton('sleep'), actionButton('shutdown')];
+    const { els, renderTonightHero } = createTonightsPlanSandbox({ state, actionButtons });
+    if (set) els.timerInput.value = set;
+    renderTonightHero();
+    return actionButtons.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.action);
+  };
+  assert.deepEqual(pressed(baseState({ action: 'sleep' })), ['sleep']);
   const profile = { id: 'p1', name: 'Hard Stop', action: 'shutdown', mode: 'duration', seconds: 900 };
-  const state = baseState({ action: 'shutdown', currentProfileId: 'p1', profiles: [profile] });
-  const { elements, els, renderTonightHero, actionLabel } = createTonightsPlanSandbox({ state });
-  els.timerInput.value = '15';
-
-  renderTonightHero();
-
-  assert.ok(elements['ns-meta-ending'].textContent.startsWith(actionLabel('shutdown')), elements['ns-meta-ending'].textContent);
-});
-
-test('hero "Ends with" follows an armed Night Mode\'s own action, not state.action', () => {
-  const state = baseState({
-    action: 'shutdown',
-    armedNightMode: { nightModeId: 'movie', nightModeTitle: 'Movie Wind-Down', durationSeconds: 5400, action: 'sleep', ritualId: 'standard' }
-  });
-  const { elements, renderTonightHero, actionLabel } = createTonightsPlanSandbox({ state });
-
-  renderTonightHero();
-
-  assert.ok(elements['ns-meta-ending'].textContent.startsWith(actionLabel('sleep')), elements['ns-meta-ending'].textContent);
-  assert.ok(!elements['ns-meta-ending'].textContent.startsWith(actionLabel('shutdown')));
+  assert.deepEqual(pressed(baseState({ action: 'shutdown', currentProfileId: 'p1', profiles: [profile] }), '15'), ['shutdown']);
+  assert.deepEqual(pressed(baseState({ action: 'shutdown', armedNightMode: { nightModeId: 'movie', nightModeTitle: 'Movie Wind-Down', durationSeconds: 5400, action: 'sleep', ritualId: 'standard' } })), ['sleep']);
 });
 
 test('hero keeps power ending separate from the Last Light setting (#plan-finale)', () => {
@@ -396,63 +366,21 @@ test('hero keeps power ending separate from the Last Light setting (#plan-finale
   const { elements, renderTonightHero } = createTonightsPlanSandbox({ state, elsOverrides: { elements: { 'sel-lastlight-sequence': sequenceSelect } } });
 
   renderTonightHero();
-  assert.equal(elements['ns-meta-ending'].textContent, 'Shutdown');
   assert.equal(elements['plan-finale'].hidden, true);
   assert.equal(elements['plan-finale'].textContent, '');
 
   state.lastLight.enabled = true;
   renderTonightHero();
-  assert.equal(elements['ns-meta-ending'].textContent, 'Shutdown');
   assert.equal(elements['plan-finale'].hidden, false);
   assert.equal(elements['plan-finale'].textContent, 'Last Light setting: Exit the Grid');
 });
 
-test('quick-start chip aria-labels reflect state.action and mode truthfully without mutating state', () => {
-  const chip15 = createElement({ dataset: { min: '15' } });
-  const chip60 = createElement({ dataset: { min: '60' } });
-  chip15.textContent = '15m';
-  chip60.textContent = '1h';
-  const state = baseState({ action: 'sleep', settingsLoaded: true, dryRun: true });
-  const { renderTonightHero } = createTonightsPlanSandbox({ state, quickChips: [chip15, chip60] });
-  renderTonightHero();
-  assert.equal(chip15.getAttribute('aria-label'), '15m: start 15 min immediately, Sleep, Test Mode, no PC power action; replaces selected mode');
-  assert.equal(chip60.getAttribute('aria-label'), '1h: start 1 h immediately, Sleep, Test Mode, no PC power action; replaces selected mode');
-  state.dryRun = false;
-  renderTonightHero();
-  assert.equal(chip15.getAttribute('aria-label'), '15m: start 15 min immediately, Sleep, REAL action; replaces selected mode');
-});
-
 test('the hero markup carries no fabricated plan facts', () => {
   assert.doesNotMatch(indexHtmlSource, /ns-meta-clearance|Tomorrow morning/);
-  // UI-R3 P06: the plan facts are a <dl>; every value starts empty or as a
-  // neutral placeholder and is written from state by the renderer.
-  assert.match(indexHtmlSource, /<dd id="ns-meta-ending"><\/dd>/);
-  assert.match(indexHtmlSource, /<dd id="plan-out-at">--:--<\/dd>/);
+  // The line on each Start is empty or neutral until the renderer writes it.
+  assert.match(indexHtmlSource, /id="ns-play-sub"><\/span>/);
+  assert.match(indexHtmlSource, /id="one-tap-btn-sub">Checking…<\/span>/);
   assert.doesNotMatch(indexHtmlSource, /Clearance/);
-});
-
-test('renderTonightHero stays null-safe for the P06 plan ids it does not own', () => {
-  // ns-hero-label, plan-out-at(-label) and ns-meta-reach are written by
-  // render()/updateReadiness(), never by renderTonightHero; stubbing them here
-  // proves the hero neither reads nor clobbers them.
-  const extra = {
-    'ns-hero-label': createElement(),
-    'plan-out-at': createElement(),
-    'plan-out-at-label': createElement(),
-    'ns-meta-reach': createElement()
-  };
-  for (const el of Object.values(extra)) el.textContent = 'untouched';
-  const state = baseState({ action: 'sleep' });
-  const { elements, renderTonightHero } = createTonightsPlanSandbox({ state, elsOverrides: { elements: extra } });
-  renderTonightHero();
-  assert.equal(elements['ns-hero-title'].textContent, 'Countdown');
-  assert.equal(elements['ns-preview-time'].textContent, '28 min');
-  assert.equal(elements['ns-play-label'].textContent, 'Start timer');
-  for (const id of Object.keys(extra)) assert.equal(elements[id].textContent, 'untouched', id);
-  // ...and with none of them present (getElementById returns null) it still renders.
-  const bare = createTonightsPlanSandbox({ state: baseState({ action: 'shutdown' }) });
-  bare.renderTonightHero();
-  assert.equal(bare.elements['ns-meta-ending'].textContent, 'Shutdown');
 });
 
 test('editing the action while a Night Mode is armed and it no longer matches clears the armed mode (existing contract, unchanged)', () => {
@@ -555,8 +483,6 @@ test('a Lock profile shows its source, and manually editing away from it clears 
   els.timerInput.value = '5';
 
   renderTonightHero();
-  assert.equal(elements['ns-hero-source'].style.display, '');
-  assert.equal(elements['ns-hero-source-name'].textContent, 'Quick Lock');
   assert.equal(elements['ns-hero-title'].textContent, 'Quick Lock');
   assert.equal(elements['ns-preview-time'].textContent, '5 min');
 
@@ -567,7 +493,6 @@ test('a Lock profile shows its source, and manually editing away from it clears 
 
   renderTonightHero();
   assert.equal(elements['ns-hero-title'].textContent, 'Countdown');
-  assert.equal(elements['ns-hero-source'].style.display, 'none');
 });
 
 test('Start executes the same canonical action Tonight\'s Plan displays when Lock is selected -- no hidden mismatch', () => {
@@ -602,7 +527,7 @@ function clockProfile(overrides = {}) {
 test('a loaded clock-mode profile stays attributed across passive re-renders (no user edit)', () => {
   const profile = clockProfile();
   const state = baseState({ action: 'lock', currentProfileId: 'clock-1', profiles: [profile] });
-  const { elements, checkProfileMatch, renderTonightHero } = createTonightsPlanSandbox({ state });
+  const { checkProfileMatch, renderTonightHero } = createTonightsPlanSandbox({ state });
 
   // Simulate several passive passes -- none represent a user edit, so none
   // pass durationEdited=true. Loading + rendering alone must never clear it.
@@ -612,16 +537,13 @@ test('a loaded clock-mode profile stays attributed across passive re-renders (no
   renderTonightHero();
 
   assert.equal(state.currentProfileId, 'clock-1', 'passively re-rendering must never clear a clock-mode profile the user has not touched');
-  assert.equal(elements['ns-hero-source'].style.display, '');
-  assert.equal(elements['ns-hero-source-name'].textContent, 'Bedtime Lock');
 });
 
 test('a typed duration edit clears a loaded clock-mode profile', () => {
   const profile = clockProfile();
   const state = baseState({ action: 'lock', currentProfileId: 'clock-1', profiles: [profile] });
-  const { els, calls, checkProfileMatch, elements, renderTonightHero } = createTonightsPlanSandbox({ state });
+  const { els, calls, checkProfileMatch, renderTonightHero } = createTonightsPlanSandbox({ state });
   renderTonightHero();
-  assert.equal(elements['ns-hero-source'].style.display, '', 'sanity: profile credited before the edit');
 
   // Mirrors renderer.js's timerInput 'input' handler, which now calls
   // checkProfileMatch(true) after a typed edit.

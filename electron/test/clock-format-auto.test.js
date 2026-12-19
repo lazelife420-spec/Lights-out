@@ -38,7 +38,7 @@ test('auto is the shipped default and the option is offered', () => {
   const settings = fs.readFileSync(path.join(__dirname, '..', 'settings.js'), 'utf8');
   assert.match(settings, /clockFormat: 'auto'/);
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.match(html, /<option value="auto">Automatic \(Windows region\)<\/option>/);
+  assert.match(html, /<option value="auto">Same as Windows<\/option>/);
 });
 
 // v11.3.3 audit follow-up: 'auto' reads the Windows regional format main

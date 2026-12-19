@@ -1,6 +1,6 @@
 'use strict';
 
-// Settings › Your data › Erase history. One place that knows what "history"
+// Settings › App & Pro › Erase history. One place that knows what "history"
 // means, so the button and its tests agree:
 //   - run receipts (Proof page, Full ledger)
 //   - streaks, nightly stats and achievements

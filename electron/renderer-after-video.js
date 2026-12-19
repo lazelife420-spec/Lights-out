@@ -1,4 +1,4 @@
-/* "After this video" on the Timer page (afterMedia.js in main).
+/* "When my video ends" on the Timer page (afterMedia.js in main).
    Press it while a video or song is playing: Lights Out waits for it to stop,
    then starts a short timer (1, 2, 5 or 10 min) with the ending, Test Mode
    and routine chosen above, so there is still a countdown to cancel. Nothing
@@ -43,7 +43,7 @@
       });
     } catch { result = null; }
     btn.disabled = false;
-    if (!result) { notify('After this video is not available here.', 'warning'); return; }
+    if (!result) { notify('Waiting for a video is not available here.', 'warning'); return; }
     if (!result.success) { notify(result.message || 'Could not wait for your video. Nothing was started.', 'warning'); return; }
     show(result);
     notify('Waiting for your video to end.', 'success');

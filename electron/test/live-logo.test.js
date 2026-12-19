@@ -112,7 +112,7 @@ test('main uses the live logo for the tray, with the old icons as fallback', () 
   // One tap from the tray runs the first whole-house Mode on the same path
   // as the window, and says what happened, Test Mode included.
   assert.match(main, /Put the house to bed · /);
-  assert.match(main, /ipcMain\.handle\('start-house-mode'[\s\S]{0,200}fromPrimaryWindow\(event\)[\s\S]{0,120}startHouseModeNow\(id, 'this-pc'\)/);
+  assert.match(main, /ipcMain\.handle\('start-house-mode'[\s\S]{0,200}fromPrimaryWindow\(event\)[\s\S]{0,120}startHouseModeNow\(id, 'this-pc', tonight\)/);
   assert.match(main, /startHouseModeNow\(mode\.id, 'tray'\)/);
   assert.match(main, /Test Mode run started\. Nothing will power off\./);
 });

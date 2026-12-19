@@ -270,6 +270,11 @@ function studioDrawHands(now = studioPreviewDate()) {
   svg.querySelector('.analog-hand.hour')?.setAttribute('transform', `rotate(${hr * 30 + min * 0.5} 50 50)`);
   svg.querySelector('.analog-hand.minute')?.setAttribute('transform', `rotate(${min * 6 + sec * 0.1} 50 50)`);
   svg.querySelector('.analog-hand.second')?.setAttribute('transform', `rotate(${sec * 6} 50 50)`);
+  // The preview shows the same rendered dial as the Timer page.
+  if (typeof WatchFace !== 'undefined') {
+    const dial = clockStudio.draft?.dial;
+    WatchFace.turn(svg, { now, dial: dial === 'auto' ? 'bars' : dial, hourDeg: hr * 30 + min * 0.5, minuteDeg: min * 6 + sec * 0.1 });
+  }
   const hybrid = clockStudio.showAs === 'hybrid';
   const digital = svg.querySelector('.analog-digital');
   if (digital) digital.textContent = hybrid ? (typeof formatIdleClockTime === 'function' ? formatIdleClockTime(now, false) : now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '';
@@ -426,14 +431,7 @@ function studioAdopt(app, legacy) {
   }
   if (app && app.clockStudioFace) state.clockStudioFace = app.clockStudioFace;
   if (app && Array.isArray(app.clockFaceLibrary)) state.clockFaceLibrary = app.clockFaceLibrary;
-  if (els.czClockStyle) els.czClockStyle.value = state.clockStyle;
-  if (els.czClockDial) els.czClockDial.value = state.clockDial;
-  if (els.czClockScale) els.czClockScale.value = String(state.clockScale);
-  if (els.czClockScaleVal) els.czClockScaleVal.textContent = `${Math.round(Number(state.clockScale) * 100)}%`;
-  if (els.czClockHands) els.czClockHands.value = effectiveClockHandColor(state.clockHandColor);
   if (els.czClockDate) els.czClockDate.checked = Boolean(state.clockShowDate);
-  if (els.czClockSeconds) els.czClockSeconds.checked = state.clockSeconds !== false;
-  if (els.czClockSweep) els.czClockSweep.checked = state.clockSweep !== false;
   if (els.analogClock) els.analogClock.classList.remove('sweep');
   applyClockStyle();
   render();
@@ -453,7 +451,6 @@ async function studioUse() {
     if (switchToAnalog) {
       state.clockFace = target;
       if (els.czClockFace) els.czClockFace.value = target;
-      if (typeof updateClockStyleVisibility === 'function') updateClockStyleVisibility();
     }
     studioAdopt(app, legacy);
     clockStudio.original = studioCurrentFace();
@@ -588,7 +585,7 @@ async function studioExportFile() {
 
 async function studioCopy() {
   try {
-    await navigator.clipboard.writeText(JSON.stringify(studioMergeFace(clockStudio.draft)));
+    await api.copyText(JSON.stringify(studioMergeFace(clockStudio.draft)));
     studioSetStatus('Copied. Paste it into a message to share this face.');
   } catch {
     studioSetStatus('Could not copy to the clipboard.');

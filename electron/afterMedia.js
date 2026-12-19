@@ -41,7 +41,7 @@ function createWatcher({ readState, now = () => Date.now(), onStop, onExpire = (
     if (!GRACE_CHOICES.includes(graceSeconds)) return { success: false, code: 'INVALID_REQUEST', message: 'Choose 1, 2, 5 or 10 minutes after the video.' };
     const state = await read();
     if (state.status === 'unknown') return { success: false, code: 'MEDIA_UNKNOWN', message: 'Lights Out cannot see what is playing on this PC, so it cannot wait for it. Nothing was started.' };
-    if (state.status !== 'Playing') return { success: false, code: 'NOT_PLAYING', message: 'Nothing is playing right now. Start your video, then press After this video.' };
+    if (state.status !== 'Playing') return { success: false, code: 'NOT_PLAYING', message: 'Nothing is playing right now. Start your video, then press When my video ends.' };
     const t = now();
     armed = { since: t, expiresAt: t + maxWaitMs, appId: state.appId || '', quiet: 0, options: { ...options }, graceSeconds };
     onChange(view());

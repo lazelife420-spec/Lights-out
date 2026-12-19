@@ -526,6 +526,9 @@ test('Fire 10 receiptRunSpan: known only for an honest countdown span', () => {
   assert.equal(s.formatRunLength(10), '<1m');
   assert.equal(s.formatRunLength(1500), '25m');
   assert.equal(s.receiptRunDetail(cancelled), 'ran <1m of 25m');
+  // Builds before 11.9.0 wrote 0 left on every cancel: say Planned, not Ran 25m.
+  assert.equal(span({ ...cancelled, remainingSeconds: 0 }).known, false);
+  assert.equal(span({ ...cancelled, remainingSeconds: 0, timerElapsedAt: '2026-12-19T18:30:24.337Z' }).known, true, 'cancelled after the countdown really ended');
   const done = { result: 'power_executed', dryRun: false, durationSeconds: 1500, remainingSeconds: 0, snoozeCount: 0 };
   assert.deepEqual(span(done), { plannedSec: 1500, ranSec: 1500, known: true });
   assert.equal(s.receiptRunDetail(done), '25m', 'a full run shows its length once');

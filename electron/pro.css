@@ -1,0 +1,318 @@
+/* Lights Out Pro look: restraint and craft (renderer-pro.js sets body[data-pro]).
+ *
+ * Free is complete and looks finished: nothing here dims, nags or locks the
+ * free app's look. Pro (and the trial) adds three quiet things:
+ *  1. an aurora line: a faint teal-to-lavender-to-rose shimmer that rides
+ *     just above the horizon under each page title and drifts slowly;
+ *  2. an engraved Pro plate (Settings › General and About): dark metal,
+ *     letters cut in, the Signal Set mark etched beside them;
+ *  3. a one-time sweep along the horizon at the moment Pro or the trial
+ *     turns on.
+ * Reduced motion turns every movement off. No truth surface changes. */
+
+:root {
+  --pro-aurora: linear-gradient(90deg, rgba(0, 210, 180, 0) 0%, rgba(61, 240, 212, 0.55) 18%, rgba(169, 156, 245, 0.6) 46%, rgba(255, 157, 181, 0.42) 70%, rgba(169, 156, 245, 0) 92%);
+  --pro-metal: linear-gradient(180deg, #c6cbe3 0%, #9ba2c5 46%, #8c93b8 54%, #a7adce 100%);
+  --pro-cut: #0f1120;
+  --pro-cut-shine: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+/* Midnight is bare metal and lamplight: the plate is brass. */
+body:not([data-theme="dawn"]) {
+  --pro-metal: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px), linear-gradient(180deg, #f0dfc2 0%, #cdb48c 46%, #b89c71 54%, #d8c19b 100%);
+  --pro-cut: #22170a;
+}
+
+/* -- Header badge ----------------------------------------------------------- */
+.pro-badge {
+  align-self: center;
+  margin-left: 10px;
+  padding: 3px 10px 3px 9px;
+  border-radius: 999px;
+  font: 600 11px/1.4 var(--sig-display, 'Segoe UI');
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d9d3ff;
+  background: rgba(20, 24, 44, 0.7);
+  border: 1px solid rgba(169, 156, 245, 0.35);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.pro-badge[data-edition="pro"] {
+  color: transparent;
+  background: linear-gradient(180deg, #1c2036, #121524) padding-box, var(--pro-aurora) border-box;
+  border: 1px solid transparent;
+}
+.pro-badge[data-edition="pro"]::before {
+  content: 'Pro';
+  background: linear-gradient(90deg, #8ff3e0, #c9c2ff 60%, #ffc2d1);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pro-badge[data-edition="trial"] { border-style: dashed; letter-spacing: 0.06em; text-transform: none; }
+.pro-badge[data-edition="offer"] { border-style: dashed; letter-spacing: 0.06em; text-transform: none; opacity: 0.72; }
+.pro-badge[data-edition="offer"]:hover { opacity: 1; }
+.pro-badge:focus-visible { outline: 2px solid var(--sig-teal, #00d2b4); outline-offset: 2px; }
+
+/* -- 1. The aurora line above the horizon ------------------------------------- */
+body:is([data-pro="pro"], [data-pro="trial"]) .page-head::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 18%;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: var(--pro-aurora) 0 0 / 200% 100%;
+  opacity: 0.9;
+  filter: blur(0.4px) drop-shadow(0 0 6px rgba(143, 243, 224, 0.45)) drop-shadow(0 -2px 10px rgba(169, 156, 245, 0.35));
+  animation: pro-aurora-drift 14s ease-in-out infinite alternate;
+}
+body[data-pro="trial"] .page-head::before { opacity: 0.6; }
+@keyframes pro-aurora-drift { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+
+/* 3. The unlock: one sweep of light along the horizon. */
+body.pro-unlocking .page-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 26%;
+  height: 3px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(143, 243, 224, 0.95), rgba(143, 243, 224, 0));
+  animation: pro-sweep 1.4s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+@keyframes pro-sweep { from { transform: translateX(-30%); opacity: 0; } 15% { opacity: 1; } to { transform: translateX(380%); opacity: 0; } }
+
+/* -- 2. The engraved plate ---------------------------------------------------- */
+.pro-panel { position: relative; }
+.pro-plate {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  margin: 2px 0 12px;
+  padding: 7px 14px 7px 11px;
+  border-radius: 9px;
+  background: var(--pro-metal);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 10px 24px -14px rgba(0, 0, 0, 0.9);
+}
+.pro-panel:is([data-edition="pro"], [data-edition="trial"]) .pro-plate { display: inline-flex; }
+.pro-plate-mark {
+  width: 22px;
+  height: 15px;
+  background: var(--pro-cut);
+  -webkit-mask: var(--sig-glyph) center / contain no-repeat;
+  mask: var(--sig-glyph) center / contain no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.28));
+}
+.pro-plate-word {
+  font: 700 15px/1 var(--sig-display, 'Segoe UI');
+  letter-spacing: 0.32em;
+  color: var(--pro-cut);
+  text-shadow: var(--pro-cut-shine);
+}
+.pro-plate-id {
+  font: 600 10.5px/1 Consolas, 'Cascadia Mono', monospace;
+  letter-spacing: 0.14em;
+  color: var(--pro-cut);
+  text-shadow: var(--pro-cut-shine);
+}
+
+.pro-state { margin: 0 0 8px; font-size: 14px; color: var(--text-primary); }
+.pro-panel[data-edition="pro"] .pro-state { color: var(--text-primary); font-weight: 600; }
+.pro-features { margin: 0 0 12px; padding-left: 18px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }
+.pro-panel[data-edition="pro"] :is(.pro-features, #pro-note) { display: none; }
+.pro-panel .pro-buy { text-decoration: none; display: inline-flex; align-items: center; }
+.pro-key-row { display: flex; gap: 8px; align-items: center; margin: 12px 0 6px; flex-wrap: wrap; }
+.pro-key-row label { color: var(--text-secondary); font-size: 13px; }
+.pro-key-row input { flex: 1 1 240px; min-width: 0; font-family: Consolas, monospace; }
+
+/* About: a small plate beside the version chip. */
+.about-pro-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 7px;
+  background: var(--pro-metal);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font: 700 11px/1 var(--sig-display, 'Segoe UI');
+  letter-spacing: 0.28em;
+  color: var(--pro-cut);
+  text-shadow: var(--pro-cut-shine);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.about-pro-plate[hidden] { display: none; }
+.about-pro-plate .pro-plate-mark { width: 16px; height: 11px; }
+.about-pro-plate em { font: 600 9.5px/1 Consolas, monospace; letter-spacing: 0.12em; font-style: normal; }
+
+/* Nightly proof: the "last 7 of N" line without Pro. */
+.proof-nights-more { list-style: none; color: var(--text-secondary); font-size: 12.5px; padding: 8px 2px 2px; }
+
+/* -- End-of-trial recap ----------------------------------------------------- */
+.pro-recap {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 6, 14, 0.66);
+}
+.pro-recap-card {
+  width: min(460px, calc(100vw - 48px));
+  padding: 26px 28px 22px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(24, 31, 60, 0.97), rgba(11, 14, 30, 0.98));
+  border: 1px solid rgba(169, 156, 245, 0.25);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+  position: relative;
+}
+.pro-recap-card::after {
+  content: '';
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 0;
+  height: 1px;
+  background: var(--pro-aurora);
+  opacity: 0.6;
+}
+.pro-recap-card h2 { margin: 0 0 6px; font: 600 22px var(--sig-display, 'Segoe UI'); color: #eef1ff; }
+.pro-recap-sub { margin: 0 0 10px; color: #c9c2ff; }
+.pro-recap-card ul { margin: 0 0 14px; padding: 0; list-style: none; }
+.pro-recap-card li { padding: 7px 0; border-bottom: 1px solid rgba(169, 156, 245, 0.1); color: #cfd6e0; }
+.pro-recap-card li b { font: 700 18px var(--sig-display, 'Segoe UI'); color: #8ff3e0; margin-right: 4px; }
+.pro-recap-keep { color: #8f9bbd; font-size: 12.5px; line-height: 1.5; margin: 0 0 16px; }
+.pro-recap-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pro-recap-actions a { text-decoration: none; display: inline-flex; align-items: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  body:is([data-pro="pro"], [data-pro="trial"]) .page-head::before { animation: none; }
+  body.pro-unlocking .page-head::after { animation: none; display: none; }
+}
+
+/* -- Trial bar (1 line under the header, in the flow) ------------------------- */
+.pro-trial-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 3px 18px;
+  font: 12px/1.4 var(--sig-body, 'Segoe UI');
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+  /* In the page flow, but above the painted backdrop layers (as the header and footer are). */
+  position: relative;
+  z-index: 5;
+  -webkit-app-region: no-drag;
+}
+.pro-trial-bar[hidden], body.mini-mode .pro-trial-bar, body.fullscreen-clock-mode .pro-trial-bar { display: none; }
+/* The nav rail sits under the header, 80px wide (as the dashboard padding allows for). */
+body:not(.mini-mode):not(.fullscreen-clock-mode) .pro-trial-bar { margin-left: 80px; }
+.pro-trial-bar[data-tone="amber"] { color: var(--text-primary); border-bottom-color: var(--accent-amber); background: color-mix(in srgb, var(--accent-amber) 10%, var(--bg-secondary)); }
+.pro-trial-bar-early { color: var(--text-primary); font-weight: 600; }
+.pro-trial-bar-countdown { color: var(--text-muted); }
+/* "Pro trial · day 3 of 14 · Early Upgrade · $14 (reg. $19) · ends in 4d 22h" */
+.pro-trial-bar-terms { color: var(--text-muted); }
+.pro-buy-terms, .pro-reminder-terms, .proof-export-buy-terms { margin: 4px 0 0; font-size: 11px; line-height: 1.45; color: var(--text-muted); }
+.pro-trial-bar-early::before, .pro-trial-bar-terms::before, .pro-trial-bar-countdown::before { content: '\00B7'; margin-right: 6px; color: var(--text-muted); font-weight: 400; }
+.pro-trial-bar-gap { flex: 1; }
+.pro-trial-bar-buy { padding: 1px 10px; border-radius: 4px; border: 1px solid var(--border-strong); color: var(--accent-cyan); font-weight: 600; font-size: 11px; text-decoration: none; }
+.pro-trial-bar[data-tone="amber"] .pro-trial-bar-buy { border-color: var(--accent-amber); color: var(--accent-amber); }
+body[data-theme="dawn"] .pro-trial-bar-buy { color: #4a3d96; border-color: #8d83c4; }
+.pro-trial-bar-buy:focus-visible { outline: 2px solid var(--sig-teal, #00d2b4); outline-offset: 2px; }
+
+/* -- One-time reminder card (corner, not a dialog) ---------------------------- */
+/* Lower left, past the nav rail and above the footer: over the clock face,
+   never over Start timer or One Tap in the right column. */
+.pro-reminder {
+  position: fixed;
+  left: calc(80px + 18px);
+  bottom: calc(var(--footer-h, 40px) + 12px);
+  z-index: 900;
+  width: 340px;
+  max-width: calc(100vw - 116px);
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+body.mini-mode .pro-reminder { display: none; }
+.pro-reminder h3 { margin: 0 0 6px; font-size: 13px; }
+.pro-reminder p { margin: 6px 0; line-height: 1.5; }
+.pro-reminder ul { margin: 4px 0 0 18px; padding: 0; line-height: 1.7; }
+.pro-reminder-keep { color: var(--text-muted); font-size: 11px; }
+
+/* -- Proof export preview (trial) ------------------------------------------- */
+.proof-export-preview { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; border: 1px dashed var(--border-strong); background: var(--bg-secondary); font-size: 12px; color: var(--text-primary); }
+.proof-export-preview p { margin: 0 0 6px; line-height: 1.5; }
+.proof-export-preview .btn-secondary { display: inline-block; text-decoration: none; }
+
+/* Night guards (Pro): Settings › General, and Morning Proof's wake line. */
+.night-guards { display: grid; gap: 10px; }
+.night-guards .ng-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.night-guards .ng-row input { margin-top: 3px; }
+.night-guards .ng-row b { display: block; font-weight: 600; }
+.night-guards .ng-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ng-report { font-size: 13px; line-height: 1.45; color: var(--text-secondary, #b8bfd6); }
+.ng-report p { margin: 2px 0; }
+.ng-report[data-tone="warn"] { color: var(--sig-amber, #f2b84b); }
+.ng-report[data-tone="pro"] { color: var(--text-muted, #8f9bbd); font-style: italic; }
+.ns-proof-wake { margin: 6px 0 0; font-size: 13px; color: var(--text-secondary, #b8bfd6); }
+.ns-proof-wake[data-kind="timer"], .ns-proof-wake[data-kind="device"] { color: var(--sig-amber, #f2b84b); }
+.pro-tag { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 6px; border: 1px dashed currentColor; border-radius: 999px; opacity: 0.7; vertical-align: middle; }
+#night-guards label.ng-row { display: grid; grid-template-columns: 20px 1fr; column-gap: 10px; align-items: start; }
+#night-guards label.ng-row > input[type="checkbox"] { width: 16px; height: 16px; margin: 3px 0 0; }
+#night-guards label.ng-row > span { display: block; }
+#night-guards label.ng-row .help-text { display: block; margin-top: 2px; }
+
+.pro-founder { margin: 10px 0 4px; font-size: 0.86rem; color: var(--text-secondary, #a9acc0); line-height: 1.5; }
+.pro-founder a { margin-left: 4px; }
+.pro-founder .link-button { background: none; border: 0; padding: 0 0 0 10px; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.pro-founder-line { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* Quick controls (renderer-quick-controls.js): a small panel above the footer. */
+.footer-right { position: relative; }
+.qc-panel { position: absolute; right: 0; bottom: calc(100% + 10px); width: 300px; z-index: 60; padding: 14px 16px 12px; border-radius: 14px;
+  background: var(--surface-2, #14172a); border: 1px solid rgba(255, 255, 255, 0.09); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45); }
+.qc-panel[hidden] { display: none; }
+.qc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.qc-close { background: none; border: 0; color: var(--text-secondary); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 4px; }
+.qc-mode { margin: 0; font-size: 13px; color: var(--text); }
+.qc-mode[data-real="true"] { color: var(--accent-red, #ef7d7d); }
+.qc-link { margin: 2px 0 10px; font-size: 12px; }
+.qc-row { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; color: var(--text); cursor: pointer; }
+.qc-row input { width: 16px; height: 16px; margin: 0; }
+.qc-row em.pro-tag { font-style: normal; margin-left: 6px; }
+.qc-facts { margin: 8px 0 10px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.qc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Overnight, on the Timer page: what happens after the timer. */
+.overnight { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.overnight[hidden], .overnight [hidden] { display: none; }
+.overnight-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.overnight-switch { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; font-size: 13px; color: var(--text-primary); cursor: pointer; }
+/* The tag is for people deciding; with Pro or the trial on it is noise. */
+.overnight .pro-tag, .qc-actions .pro-tag { font-style: normal; margin-left: 5px; }
+body:is([data-pro="pro"], [data-pro="trial"]) :is(.overnight, .qc-panel) .pro-tag { display: none; }
+.overnight-what { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+.overnight-video { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+.overnight p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.overnight .overnight-warn { padding: 8px 11px; border-radius: 8px; background: rgba(var(--amber-rgb), 0.1); color: var(--accent-amber); }
+.ns-wake-stop { margin-left: 8px; padding: 5px 11px; border: 0; border-radius: 6px; background: #1b1916; color: #ffe3c4; font: 600 12px/1.2 var(--font-ui, 'Segoe UI', sans-serif); cursor: pointer; }
+.ns-wake-stop[hidden] { display: none; }
+
+.overnight-alarm { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.overnight-alarm[hidden], #ng-alarm[hidden] { display: none; }

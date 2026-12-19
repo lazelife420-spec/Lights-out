@@ -145,3 +145,18 @@ test('isAnyScheduleActive: true if any schedule in the list is active, false for
   assert.equal(cb.isAnyScheduleActive(null, WED_2PM), false);
   assert.equal(cb.isAnyScheduleActive(undefined, WED_2PM), false);
 });
+
+test('a QA launch cannot write the real hosts file, by PowerShell or directly', async () => {
+  const file = require.resolve('../contentBlocker');
+  delete require.cache[file];
+  const locked = require('../contentBlocker');
+  delete require.cache[file];
+  const calls = [];
+  const io = { runCommand: async c => { calls.push(c); }, fileSystem: { writeFileSync: p => calls.push(p) } };
+  locked.lockRealHosts();
+  assert.equal(await locked.__writeHosts('x', io), false);
+  assert.deepEqual(calls, []);
+  assert.equal(await locked.__writeHosts('x', { ...io, hostsPath: path.join(os.tmpdir(), 'lo-fake-hosts') }), true, 'a test file is still writable');
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  assert.match(main, /if \(QA_POWER_LOCK \|\| INSTALLER_QA_MODE\) contentBlocker\.lockRealHosts\(\);/);
+});

@@ -162,3 +162,13 @@ Publication is never agent-performed.
 `AUTOMATED_TESTED` < `PACKAGED_TESTED` < `EMULATOR_TESTED` <
 `PHYSICAL_DEVICE_PROVEN` < `PUBLIC_RELEASED`; `DEFERRED`/`BLOCKED` orthogonal.
 Claims: PROVEN / SUPPORTED / INFERENCE / UNKNOWN.
+
+## Waiting for the next Android release
+
+- **PC timer Snooze and Cancel from the phone's notification shade.** Built in
+  June on the old protocol (`feat/android-companion-notifications` `5337cbe`,
+  closed PR 4) and not portable as is. Today it needs the phone's pairing key
+  handed from the phone page to Android-protected storage, a Kotlin client for
+  challenge auth and protocol v3 commands, a foreground service with
+  notification permission, and a physical-phone check. Logged 2026-12-18; it
+  ships with an Android release, not with Windows 11.9.0.

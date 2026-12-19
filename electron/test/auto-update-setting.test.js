@@ -1,6 +1,6 @@
 'use strict';
 
-// Settings › About & updates: "Check for updates automatically". Source-level:
+// Settings › App & Pro: "Check for updates automatically". Source-level:
 // no network, no Electron. The automatic check (launch + every 4 hours) runs
 // only while the setting is on; Check for updates is never gated by it.
 

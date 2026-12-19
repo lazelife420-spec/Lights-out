@@ -63,53 +63,79 @@ test('the dial clamps to the duration stepper\'s own bounds (1..480 min)', () =>
   assert.equal(Dial.minutesFromSeconds(99999), 480);
 });
 
-test('drag maps about 6 px to a minute: up is longer, down shorter, Shift is 5-minute steps', () => {
-  assert.equal(Dial.PX_PER_STEP, 6);
-  assert.equal(Dial.dragMinutes(45, -6), 46);
-  assert.equal(Dial.dragMinutes(45, -5), 45, 'less than a full step never changes the value');
-  assert.equal(Dial.dragMinutes(45, 5), 45);
-  assert.equal(Dial.dragMinutes(45, -60), 55);
-  assert.equal(Dial.dragMinutes(45, 60), 35);
-  assert.equal(Dial.dragMinutes(45, -6, true), 50);
-  assert.equal(Dial.dragMinutes(45, 12, true), 35);
-  assert.equal(Dial.dragMinutes(470, -600), 480, 'clamped at the stepper max');
-  assert.equal(Dial.dragMinutes(3, 600), 1, 'clamped at the stepper min');
-  assert.ok(Number.isInteger(Dial.dragMinutes(45.7, -13)), 'always whole minutes');
-});
+// Screen points on a 200 px dial centred on (100, 100): degrees clockwise from
+// 12 o'clock, out on the knob unless a radius is given.
+const DIAL_RECT = { left: 0, top: 0, width: 200, height: 200 };
+const at = (deg, radius = 80) => ({ x: 100 + radius * Math.sin(deg * Math.PI / 180), y: 100 - radius * Math.cos(deg * Math.PI / 180) });
+function turn(drag, fromDeg, toDeg, fine = false, radius = 80) {
+  const dir = Math.sign(toDeg - fromDeg);
+  let d = drag;
+  for (let a = fromDeg + dir; dir > 0 ? a <= toDeg : a >= toDeg; a += dir) { const p = at(a, radius); d = Dial.moveDrag(d, p.x, p.y, DIAL_RECT, fine); }
+  return d;
+}
 
-test('a drag starts only past the threshold, and Shift re-anchors without a jump', () => {
-  let d = Dial.startDrag(45, 100);
-  d = Dial.moveDrag(d, 98);
-  assert.equal(d.moved, false);
+test('turning the knob: half a degree is a minute on the 12-hour ring, in 5-minute clicks', () => {
+  assert.equal(Dial.DEG_PER_MINUTE, 0.5);
+  let d = Dial.startDrag(45, at(0).x, at(0).y);
+  d = turn(d, 0, 30);
+  assert.equal(d.minutes, 105, '30 degrees is one hour');
+  d = turn(d, 30, 0);
+  assert.equal(d.minutes, 45, 'turning back returns to where it was');
+  d = turn(Dial.startDrag(28, at(350).x, at(350).y), 350, 370);
+  assert.equal(d.minutes, 70, 'past 12 o\'clock, 28 + 40, seated on a 5-minute click');
+  d = Dial.startDrag(45, at(0).x, at(0).y);
+  d = Dial.moveDrag(d, at(0).x + 1, at(0).y, DIAL_RECT);
+  assert.equal(d.moved, false, 'a tremor is not a turn');
   assert.equal(d.minutes, 45);
-  d = Dial.moveDrag(d, 96);
-  assert.equal(d.moved, true, '4 px is a drag');
-  assert.equal(d.minutes, 45, 'but not yet a step');
-  d = Dial.moveDrag(d, 40);
-  assert.equal(d.minutes, 55);
-  d = Dial.moveDrag(d, 40, true);
-  assert.equal(d.minutes, 55, 'pressing Shift keeps the value');
-  d = Dial.moveDrag(d, 34, true);
-  assert.equal(d.minutes, 60);
-  d = Dial.moveDrag(d, 34, false);
-  assert.equal(d.minutes, 60, 'releasing Shift keeps the value');
-  d = Dial.moveDrag(d, 28, false);
-  assert.equal(d.minutes, 61);
-  assert.equal(d.startMinutes, 45, 'the starting value is kept for Escape');
 });
 
-test('keyboard: arrows +/-1 (Shift 5), PageUp/PageDown +/-5, Home/End min/max, others are not the dial\'s', () => {
-  assert.equal(Dial.keyMinutes(45, 'ArrowUp'), 46);
-  assert.equal(Dial.keyMinutes(45, 'ArrowRight'), 46);
-  assert.equal(Dial.keyMinutes(45, 'ArrowDown'), 44);
-  assert.equal(Dial.keyMinutes(45, 'ArrowLeft'), 44);
-  assert.equal(Dial.keyMinutes(45, 'ArrowUp', true), 50);
-  assert.equal(Dial.keyMinutes(45, 'ArrowDown', true), 40);
-  assert.equal(Dial.keyMinutes(45, 'PageUp'), 50);
-  assert.equal(Dial.keyMinutes(45, 'PageDown'), 40);
+test('Shift gears the knob down to single minutes and never jumps the value', () => {
+  let d = turn(Dial.startDrag(45, at(0).x, at(0).y), 0, 10, true);
+  assert.equal(d.minutes, 49, '10 degrees at one fifth: 4 minutes');
+  d = turn(d, 10, 11);
+  assert.ok(Math.abs(d.minutes - 49) <= 5, 'letting go of Shift carries on from here');
+});
+
+test('the knob stops dead at both ends and answers at once when turned back', () => {
+  let d = turn(Dial.startDrag(470, at(0).x, at(0).y), 0, 90);
+  assert.equal(d.minutes, 480);
+  d = turn(d, 90, 80);
+  assert.equal(d.minutes, 460, 'no slack to wind back');
+  d = turn(Dial.startDrag(10, at(0).x, at(0).y), 0, -90);
+  assert.equal(d.minutes, 1);
+});
+
+test('a hand resting on the edge between two clicks does not chatter', () => {
+  let d = turn(Dial.startDrag(45, at(0).x, at(0).y), 0, 10);
+  const seated = d.minutes;
+  let changes = 0;
+  for (let i = 0; i < 20; i++) { const p = at(10 + 1.25 + (i % 2 ? 0.1 : -0.1)); const n = Dial.moveDrag(d, p.x, p.y, DIAL_RECT); if (n.minutes !== d.minutes) changes++; d = n; }
+  assert.ok(changes <= 1, `${changes} changes around ${seated}`);
+});
+
+test('near the middle a push still turns it, without wild angles', () => {
+  const step = Dial.turnBetween({ x: 100, y: 99 }, { x: 101, y: 100 }, DIAL_RECT);
+  assert.ok(Math.abs(step) < 2, `${step} degrees for a one-pixel move at the centre`);
+  assert.ok(Dial.turnBetween(at(0), at(10), DIAL_RECT) > 9.9);
+  assert.ok(Dial.turnBetween(at(10), at(0), DIAL_RECT) < -9.9);
+  assert.equal(Dial.turnBetween({ x: 0, y: 0 }, { x: 5, y: 5 }, null), 0);
+});
+
+test('keyboard: arrows one click (Shift a minute), PageUp/PageDown an hour, Home/End min/max, others are not the dial\'s', () => {
+  assert.equal(Dial.keyMinutes(45, 'ArrowUp'), 50);
+  assert.equal(Dial.keyMinutes(45, 'ArrowRight'), 50);
+  assert.equal(Dial.keyMinutes(45, 'ArrowDown'), 40);
+  assert.equal(Dial.keyMinutes(45, 'ArrowLeft'), 40);
+  assert.equal(Dial.keyMinutes(28, 'ArrowUp'), 30, 'an odd value moves to the next click');
+  assert.equal(Dial.keyMinutes(28, 'ArrowDown'), 25);
+  assert.equal(Dial.keyMinutes(45, 'ArrowUp', true), 46);
+  assert.equal(Dial.keyMinutes(45, 'ArrowDown', true), 44);
+  assert.equal(Dial.keyMinutes(45, 'PageUp'), 105);
+  assert.equal(Dial.keyMinutes(105, 'PageDown'), 45);
   assert.equal(Dial.keyMinutes(45, 'Home'), 1);
   assert.equal(Dial.keyMinutes(45, 'End'), 480);
   assert.equal(Dial.keyMinutes(1, 'ArrowDown'), 1);
+  assert.equal(Dial.keyMinutes(1, 'ArrowUp'), 5);
   assert.equal(Dial.keyMinutes(478, 'PageUp'), 480);
   for (const key of [' ', 'Enter', 'Escape', 'Tab', '5', 'a']) assert.equal(Dial.keyMinutes(45, key), null, key);
 });
@@ -211,31 +237,37 @@ function createHarness({ seconds = 2700, interactive = true, applyResult = true 
   const win = new EventTarget();
   const readout = { value: new FakeEl(), ends: new FakeEl() };
   const plan = { seconds, interactive };
-  const calls = { apply: [], dragChange: [] };
+  const calls = { apply: [], dragChange: [], hand: [], release: [], edit: [] };
   const controller = Dial.createController({
     container, dial, readout, win, body,
     isInteractive: () => plan.interactive,
     getSeconds: () => plan.seconds,
     apply: next => { calls.apply.push(next); if (applyResult) plan.seconds = next; return applyResult; },
     describe: s => ({ duration: `${s / 60} min`, target: '23:45 · today' }),
-    onDragChange: active => calls.dragChange.push(active)
+    onDragChange: active => calls.dragChange.push(active),
+    onHand: raw => calls.hand.push(raw),
+    onRelease: speed => calls.release.push(speed),
+    onEdit: digit => calls.edit.push(digit)
   });
-  const drag = (fromY, toY, props = {}) => {
-    fire(container, 'pointerdown', pointer({ clientY: fromY, ...props }));
-    const dir = Math.sign(toY - fromY);
-    for (let y = fromY + dir * 2; dir ? (dir < 0 ? y >= toY : y <= toY) : false; y += dir * 2) fire(container, 'pointermove', pointer({ clientY: y, ...props }));
+  // Turn by hand, a degree at a time, out on the knob.
+  const drag = (fromDeg, toDeg, props = {}) => {
+    const place = deg => { const p = at(deg); return pointer({ clientX: p.x, clientY: p.y, ...props }); };
+    fire(container, 'pointerdown', place(fromDeg));
+    const dir = Math.sign(toDeg - fromDeg);
+    for (let a = fromDeg + dir; dir > 0 ? a <= toDeg : a >= toDeg; a += dir) fire(container, 'pointermove', place(a));
   };
   return { container, dial, body, win, readout, plan, calls, controller, drag };
 }
 
-test('idle drag up: whole-minute steps go through apply(), the readout shows the plan, release keeps it', () => {
+test('idle turn: 5-minute clicks go through apply(), the readout shows the plan, release keeps it', () => {
   const h = createHarness();
-  h.drag(160, 100);
+  h.drag(0, 25);
   assert.equal(h.controller.isDragging(), true);
   assert.ok(h.container.classes.has('is-dragging') && h.body.classes.has('dial-dragging'));
   assert.deepEqual(h.calls.dragChange, [true]);
-  assert.deepEqual(h.calls.apply, Array.from({ length: 10 }, (_, i) => (46 + i) * 60), 'one apply per whole minute, never a repeat');
-  assert.equal(h.readout.value.textContent, '55 min');
+  assert.deepEqual(h.calls.apply, Array.from({ length: 10 }, (_, i) => (50 + i * 5) * 60), 'one apply per click, never a repeat');
+  assert.equal(h.readout.value.textContent, '95 min');
+  assert.ok(Math.abs(h.calls.hand.at(-1) - 95) < 0.01, 'the drawn knob follows the hand itself');
   assert.equal(h.readout.ends.textContent, 'Ends 23:45 · today');
   assert.equal(h.dial.focusCount, 1, 'the slider takes focus on press');
   assert.equal(h.dial.getAttribute('data-pointer-focus'), '', 'pointer focus: no keyboard focus ring after a drag');
@@ -244,7 +276,8 @@ test('idle drag up: whole-minute steps go through apply(), the readout shows the
   assert.equal(h.controller.isDragging(), false);
   assert.ok(!h.container.classes.has('is-dragging') && !h.body.classes.has('dial-dragging'));
   assert.deepEqual(h.calls.dragChange, [true, false]);
-  assert.equal(h.plan.seconds, 55 * 60, 'release keeps the value');
+  assert.equal(h.plan.seconds, 95 * 60, 'release keeps the value');
+  assert.equal(h.calls.release.length, 1);
   assert.ok(!h.container.captured.has(1));
   fire(h.dial, 'keydown', { key: 'Shift' });
   assert.equal(h.dial.getAttribute('data-pointer-focus'), null, 'any key brings the keyboard focus ring back');
@@ -252,8 +285,8 @@ test('idle drag up: whole-minute steps go through apply(), the readout shows the
 
 test('Escape while dragging restores the starting value through the same apply()', () => {
   const h = createHarness();
-  h.drag(100, 160);
-  assert.equal(h.plan.seconds, 35 * 60);
+  h.drag(0, -10);
+  assert.equal(h.plan.seconds, 25 * 60);
   const esc = fire(h.win, 'keydown', { key: 'Escape' });
   assert.equal(esc.defaultPrevented, true, 'the global Escape handler never sees it');
   assert.equal(h.calls.apply.at(-1), 2700);
@@ -265,7 +298,7 @@ test('Escape while dragging restores the starting value through the same apply()
 
 test('inert while running or paused: no drag, wheel or key reaches apply() and global keys keep their meaning', () => {
   const h = createHarness({ interactive: false });
-  h.drag(160, 60);
+  h.drag(0, 50);
   fire(h.container, 'pointerup', pointer({ clientY: 60 }));
   const wheel = fire(h.container, 'wheel', { clientX: 100, clientY: 100, deltaY: -100, deltaX: 0, deltaMode: 0, shiftKey: false });
   const keys = ['ArrowUp', 'PageUp', 'Home', 'End', ' '].map(key => fire(h.dial, 'keydown', { key, code: key === ' ' ? 'Space' : key }));
@@ -285,7 +318,7 @@ test('inert while running or paused: no drag, wheel or key reaches apply() and g
 
 test('a run that starts mid-drag ends the drag at once and writes nothing more, not even on Escape', () => {
   const h = createHarness();
-  h.drag(160, 130);
+  h.drag(0, 15);
   const before = h.calls.apply.length;
   assert.ok(before > 0);
   h.plan.interactive = false; // e.g. a countdown started from the phone or the tray
@@ -305,7 +338,7 @@ test('a run that starts mid-drag ends the drag at once and writes nothing more, 
   assert.equal(p.container.captured.size, 0, 'the pointer is released at once');
   // sync() (every render) also ends a drag the moment the gate closes.
   const g = createHarness();
-  g.drag(160, 130);
+  g.drag(0, 15);
   const n = g.calls.apply.length;
   g.plan.interactive = false;
   g.controller.sync();
@@ -315,7 +348,7 @@ test('a run that starts mid-drag ends the drag at once and writes nothing more, 
 
 test('apply() refusing a write (the shared path\'s run guard) ends the drag', () => {
   const h = createHarness({ applyResult: false });
-  h.drag(160, 140);
+  h.drag(0, 10);
   assert.equal(h.calls.apply.length, 1);
   assert.equal(h.controller.isDragging(), false);
 });
@@ -327,6 +360,11 @@ test('a click is not a drag; right button, secondary pointers, own controls and 
   fire(h.container, 'pointerup', pointer({ clientY: 99 }));
   assert.deepEqual(h.calls.apply, []);
   assert.deepEqual(h.calls.dragChange, [], 'no readout for a click');
+  assert.deepEqual(h.calls.edit, [''], 'a click on the glass asks for hours and minutes');
+  const metal = at(90, 85);
+  fire(h.container, 'pointerdown', pointer({ clientX: metal.x, clientY: metal.y }));
+  fire(h.container, 'pointerup', pointer({ clientX: metal.x, clientY: metal.y }));
+  assert.equal(h.calls.edit.length, 1, 'a click on the metal does nothing');
 
   const right = fire(h.container, 'pointerdown', pointer({ button: 2 }));
   assert.equal(right.defaultPrevented, false);
@@ -342,19 +380,19 @@ test('a click is not a drag; right button, secondary pointers, own controls and 
   assert.deepEqual(h.calls.apply, []);
 
   const touch = createHarness();
-  touch.drag(160, 148, { pointerType: 'touch', pointerId: 4 });
-  assert.deepEqual(touch.calls.apply, [46 * 60, 47 * 60], 'touch and pen drag like the mouse');
+  touch.drag(0, 5, { pointerType: 'touch', pointerId: 4 });
+  assert.deepEqual(touch.calls.apply, [50 * 60, 55 * 60], 'touch and pen drag like the mouse');
 });
 
 test('keyboard and wheel step through apply(); Space is swallowed so the slider never starts a run', () => {
   const h = createHarness();
   const up = fire(h.dial, 'keydown', { key: 'ArrowUp' });
   assert.equal(up.defaultPrevented, true, 'the global ArrowUp (+1 via the stepper) does not also fire');
-  assert.equal(h.plan.seconds, 46 * 60);
-  fire(h.dial, 'keydown', { key: 'PageDown' });
-  assert.equal(h.plan.seconds, 41 * 60);
+  assert.equal(h.plan.seconds, 50 * 60);
+  fire(h.dial, 'keydown', { key: 'PageUp' });
+  assert.equal(h.plan.seconds, 110 * 60);
   fire(h.dial, 'keydown', { key: 'ArrowRight', shiftKey: true });
-  assert.equal(h.plan.seconds, 46 * 60);
+  assert.equal(h.plan.seconds, 111 * 60);
   fire(h.dial, 'keydown', { key: 'Home' });
   assert.equal(h.plan.seconds, 60);
   fire(h.dial, 'keydown', { key: 'ArrowDown' });
@@ -366,18 +404,19 @@ test('keyboard and wheel step through apply(); Space is swallowed so the slider 
   const ctrl = fire(h.dial, 'keydown', { key: 'ArrowDown', ctrlKey: true });
   assert.equal(ctrl.defaultPrevented, false, 'modified keys stay global');
   const digit = fire(h.dial, 'keydown', { key: '3' });
-  assert.equal(digit.defaultPrevented, false);
+  assert.equal(digit.defaultPrevented, true, 'typing a number is typing the time, not a global preset start');
+  assert.deepEqual(h.calls.edit, ['3']);
   assert.equal(h.calls.apply.length, 5);
 
   const w = createHarness();
   const wheelUp = fire(w.container, 'wheel', { clientX: 100, clientY: 100, deltaY: -100, deltaX: 0, deltaMode: 0, shiftKey: false });
   assert.equal(wheelUp.defaultPrevented, true);
-  assert.equal(w.plan.seconds, 46 * 60);
+  assert.equal(w.plan.seconds, 50 * 60);
   fire(w.container, 'wheel', { clientX: 100, clientY: 100, deltaY: 0, deltaX: 100, deltaMode: 0, shiftKey: true });
-  assert.equal(w.plan.seconds, 41 * 60, 'Shift+wheel (Chromium sends deltaX) steps 5');
+  assert.equal(w.plan.seconds, 49 * 60, 'Shift+wheel (Chromium sends deltaX) steps one minute');
   const outside = fire(w.container, 'wheel', { clientX: 1, clientY: 1, deltaY: -100, deltaX: 0, deltaMode: 0, shiftKey: false });
   assert.equal(outside.defaultPrevented, false);
-  assert.equal(w.plan.seconds, 41 * 60);
+  assert.equal(w.plan.seconds, 49 * 60);
 });
 
 test('sync() keeps the slider semantics in step with the plan and the gate', () => {
@@ -444,21 +483,22 @@ function createRendererDial({ state: overrides = {}, dom = {} } = {}) {
 
 test('the dial writes through the stepper\'s own path (applyTonightDuration), idle', () => {
   const r = createRendererDial();
-  fire(r.container, 'pointerdown', pointer({ clientY: 160 }));
-  for (let y = 158; y >= 148; y -= 2) fire(r.container, 'pointermove', pointer({ clientY: y }));
-  fire(r.container, 'pointerup', pointer({ clientY: 148 }));
-  assert.equal(r.els.timerInput.value, 47, 'the duration input follows the dial');
+  const place = deg => { const p = at(deg); return pointer({ clientX: p.x, clientY: p.y }); };
+  fire(r.container, 'pointerdown', place(0));
+  for (let a = 1; a <= 5; a++) fire(r.container, 'pointermove', place(a));
+  fire(r.container, 'pointerup', place(5));
+  assert.equal(r.els.timerInput.value, 55, 'the duration input follows the dial');
   const chain = r.calls.filter(([name]) => name !== 'render' && name !== 'releaseOutcomeHold');
   assert.deepEqual(chain, [
-    ['setInputFromSeconds', 46 * 60], ['checkArmedModeMatch'], ['checkProfileMatch', true], ['persistTonightDuration'],
-    ['setInputFromSeconds', 47 * 60], ['checkArmedModeMatch'], ['checkProfileMatch', true], ['persistTonightDuration']
-  ], 'each whole minute runs the stepper chain: input, plan, identity checks, durationSeconds save');
+    ['setInputFromSeconds', 50 * 60], ['checkArmedModeMatch'], ['checkProfileMatch', true], ['persistTonightDuration'],
+    ['setInputFromSeconds', 55 * 60], ['checkArmedModeMatch'], ['checkProfileMatch', true], ['persistTonightDuration']
+  ], 'each click runs the stepper chain: input, plan, identity checks, durationSeconds save');
   assert.ok(r.calls.some(([name]) => name === 'releaseOutcomeHold'), 'a drag ends the completion hold like any setup edit');
 
   const sec = createRendererDial({ state: { unit: 'sec' } });
   sec.els.timerInput.value = '2700';
   fire(sec.dial, 'keydown', { key: 'ArrowUp' });
-  assert.equal(sec.els.timerInput.value, 2760, 'a sec-unit input is written in seconds');
+  assert.equal(sec.els.timerInput.value, 3000, 'a sec-unit input is written in seconds');
 });
 
 test('the renderer dial is inert while running, paused, in a ritual, mini, fullscreen, before settings load and more', () => {
@@ -529,8 +569,8 @@ test('markup: one focusable role=slider inside the instrument, loaded before ren
   const ring = htmlSource.slice(htmlSource.indexOf('<div class="ring-container">'), htmlSource.indexOf('<div class="clock-face-controls"'));
   assert.match(ring, /<div class="tonight-dial" id="tonight-dial" role="slider" tabindex="-1" aria-label="Timer duration" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="480" aria-valuenow="\d+" aria-valuetext="[^"]+" aria-disabled="true" aria-describedby="tonight-dial-desc">/);
   assert.match(ring, /id="tonight-dial-readout" aria-hidden="true"[\s\S]*id="tonight-dial-value"[\s\S]*id="tonight-dial-ends"/);
-  assert.match(ring, /class="tonight-dial-hint" aria-hidden="true">[\s\S]*Drag up or down<\/span>/);
-  assert.match(ring, /class="dial-half dial-half-min" aria-hidden="true">[\s\S]*class="dial-half dial-half-hr" aria-hidden="true">/);
+  assert.match(ring, /class="tonight-dial-hint" aria-hidden="true">[\s\S]*Turn to set<\/span>/);
+  assert.doesNotMatch(ring, /dial-half/, 'no hidden halves: the whole knob is one control');
   assert.equal((htmlSource.match(/role="slider"/g) || []).length, 1);
   const dialAt = htmlSource.indexOf('<script src="tonightDial.js"></script>');
   assert.ok(dialAt > 0 && dialAt < htmlSource.indexOf('<script src="renderer.js"></script>'));
@@ -547,35 +587,4 @@ test('styles: no drag region, no selection, a grab cursor, the preview only whil
   assert.match(block, /body\.dial-dragging:not\(\.is-running\):not\(\.is-paused\) \.timer-section \.ring-progress \{[^}]*opacity: 1;/);
   assert.match(block, /@media \(prefers-reduced-motion: reduce\)/);
   assert.doesNotMatch(block, /-webkit-app-region: drag/);
-});
-
-test('v11.8: the left half sets minutes, the right half sets hours', () => {
-  const rect = { left: 100, width: 200, top: 0, height: 200 };
-  assert.equal(Dial.sideOf(150, rect), 'minutes');
-  assert.equal(Dial.sideOf(250, rect), 'hours');
-  assert.equal(Dial.sideOf(200, rect), 'minutes', 'the centre line belongs to minutes, the finer unit');
-  assert.equal(Dial.PX_PER_HOUR, 22);
-  assert.equal(Dial.dragMinutes(28, -22, false, 60), 88, 'one hour up keeps the minutes');
-  assert.equal(Dial.dragMinutes(28, -21, false, 60), 28, 'less than a full hour step changes nothing');
-  assert.equal(Dial.dragMinutes(150, 44, false, 60), 30);
-  assert.equal(Dial.dragMinutes(30, 44, false, 60), 1, 'clamped at the minimum');
-  assert.equal(Dial.dragMinutes(420, -66, true, 60), 480, 'clamped at 8 h; Shift does not change an hour step');
-  let d = Dial.startDrag(45, 100, 'hours');
-  assert.equal(d.side, 'hours');
-  d = Dial.moveDrag(d, 56);
-  assert.equal(d.minutes, 165, 'two hours up from 45 min');
-  d = Dial.startDrag(45, 100);
-  assert.equal(d.side, 'minutes');
-  d = Dial.moveDrag(d, 88);
-  assert.equal(d.minutes, 47);
-});
-
-test('v11.8: a drag that starts on the right half steps whole hours through apply()', () => {
-  const h = createHarness({ seconds: 1800 });
-  fire(h.container, 'pointerdown', pointer({ clientX: 160, clientY: 100 }));
-  fire(h.container, 'pointermove', pointer({ clientX: 160, clientY: 56 }));
-  assert.equal(h.plan.seconds, (30 + 120) * 60);
-  fire(h.container, 'pointerup', pointer({ clientX: 160, clientY: 56 }));
-  fire(h.container, 'wheel', { clientX: 160, clientY: 100, deltaY: -120, deltaMode: 0, shiftKey: false, deltaX: 0 });
-  assert.equal(h.plan.seconds, (30 + 180) * 60, 'the wheel on the right half adds an hour');
 });

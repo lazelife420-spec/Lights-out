@@ -1,6 +1,6 @@
-// Emergency Override: you CAN stay up, but it costs.
-// Logs a REAL night as an override (not a clean night), notifies your
-// accountability partner, shows you the math, and requires you to type a reason.
+// Stay up and log it (the emergency override): stops the timer, logs a REAL
+// night as an override (not a clean night), tells your friend if one is set up,
+// and shows how much of the night is left.
 
 const accountability = require('./accountability');
 const streaks = require('./streaks');
@@ -54,33 +54,32 @@ function getOverrideConsequences(timerState) {
       message: 'Test Mode: nothing is written to your streak or routine records.',
       icon: '\u{1F9EA}'
     });
-  } else if (streak > 0) {
+  } else {
     consequences.push({
       type: 'streak',
       severity: 'high',
-      message: `Tonight will be logged as an override, not a clean night (current streak: ${streak}).`,
+      message: `Tonight will be logged as an override, not a clean night${streak > 0 ? ` (current streak: ${streak})` : ''}.`,
       icon: '\u{1F525}'
     });
   }
 
   // 2. Accountability partner will be notified.
-  if (!timerState?.dryRun && accConfig.enabled && accConfig.partners?.length) {
+  const partner = accConfig.enabled ? (accConfig.partners || []).find(p => p && p.url) : null;
+  if (!timerState?.dryRun && partner) {
     consequences.push({
       type: 'accountability',
       severity: 'high',
-      message: timerState?.dryRun
-        ? 'Your partner will get a Test Mode notice that you overrode the timer.'
-        : `Your partner will be notified that you overrode the timer.`,
+      message: `${String(partner.name || '').trim() || 'Your friend'} gets a message that you stayed up.`,
       icon: '\u{1F4E2}'
     });
   }
 
   // 3. Sleep math.
-  if (sleepIf30 > 0) {
+  if (sleepIf30 > 0 && sleepIf30 < 12) {
     consequences.push({
       type: 'math',
       severity: 'medium',
-      message: `+30 min = ${sleepIf30.toFixed(1)}h sleep. +60 min = ${sleepIf60.toFixed(1)}h sleep.`,
+      message: `Up 30 more minutes leaves ${sleepIf30.toFixed(1)} h until ${wakeTime}. An hour leaves ${sleepIf60.toFixed(1)} h.`,
       icon: '\u{1F4CA}'
     });
   }
@@ -90,7 +89,7 @@ function getOverrideConsequences(timerState) {
     consequences.push({
       type: 'time',
       severity: 'medium',
-      message: `You're already ${minutesPastBedtime} min past your ${bedtime} lights-out time.`,
+      message: `It is ${minutesPastBedtime} min past your ${bedtime} lights-out time.`,
       icon: '\u{23F0}'
     });
   }

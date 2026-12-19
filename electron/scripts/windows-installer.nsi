@@ -68,6 +68,8 @@ Var QaMode
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Lights Out.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open Lights Out"
 !insertmacro MUI_PAGE_FINISH
+; Buyer review: say what stays behind before the buyer confirms the uninstall.
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Lights Out will be removed from this PC. Your schedules, receipts and settings stay in $APPDATA\lights-out-electron, so reinstalling picks up where you left off. Delete that folder afterwards to remove them too."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
@@ -202,19 +204,26 @@ FunctionEnd
 !macro CHECK_LIGHTS_OUT_RUNNING TARGET_DIR ACTION_LABEL
   Push $0
   Push $1
+  ${Do}
   System::Call 'kernel32::SetEnvironmentVariableW(w "LO_CHECK_DIR", w "${TARGET_DIR}")'
   nsExec::ExecToStack `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -WindowStyle Hidden -Command "$$dir = [IO.Path]::GetFullPath($$env:LO_CHECK_DIR).TrimEnd([char]92); $$hits = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $$_.Name -ieq 'Lights Out.exe' -and $$_.ExecutablePath -and ([IO.Path]::GetFullPath((Split-Path -Parent $$_.ExecutablePath)).TrimEnd([char]92) -ieq $$dir) }); if ($$hits.Count -gt 0) { exit 10 }"`
   Pop $0
   Pop $1
   System::Call 'kernel32::SetEnvironmentVariableW(w "LO_CHECK_DIR", i 0)'
-  ${If} $0 == 10
-    IfSilent +2 0
-      MessageBox MB_OK|MB_ICONSTOP "Lights Out is currently running in:$\r$\n${TARGET_DIR}$\r$\n$\r$\nPlease quit Lights Out before continuing with ${ACTION_LABEL}."
+  ${If} $0 != 10
+    ${ExitDo}
+  ${EndIf}
+  ; Closing the window only sends the app to the tray, so say where Quit is and let the
+  ; person try again. A silent run stops here, as before.
+  ${IfNot} ${Silent}
+  ${AndIf} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Lights Out is still running, so ${ACTION_LABEL} cannot continue yet.$\r$\n$\r$\nClosing its window is not enough: right-click the Lights Out icon next to the clock (it may be behind the small arrow), choose Quit, then click Retry." IDRETRY`
+  ${Else}
     Pop $1
     Pop $0
     SetErrorLevel 2
     Abort
   ${EndIf}
+  ${Loop}
   Pop $1
   Pop $0
 !macroend
@@ -241,6 +250,15 @@ Function un.onInit
   ReadEnvStr $QaMode "LIGHTS_OUT_INSTALLER_QA"
   !insertmacro CHECK_LIGHTS_OUT_RUNNING "$INSTDIR" "uninstall"
 FunctionEnd
+
+; Buyer review: Electron runtime files that earlier builds (11.6.0 and before) shipped in
+; $INSTDIR and this build does not. Neither the old subtree cleanup nor this build's manifest
+; knew them, so an upgrade left them behind and the uninstaller left the folder. Exact names only.
+!macro REMOVE_LEGACY_RUNTIME_FILES
+  Delete "$INSTDIR\dxil.dll"
+  Delete "$INSTDIR\libEGL.dll"
+  Delete "$INSTDIR\libGLESv2.dll"
+!macroend
 
 Section "Lights Out (required)" SecApp
   SectionIn RO
@@ -285,7 +303,7 @@ Section "Lights Out (required)" SecApp
     ${If} ${Errors}
       Pop $3
       IfSilent +2 0
-        MessageBox MB_OK|MB_ICONSTOP "Lights Out.exe in:$\r$\n$INSTDIR$\r$\nis in use and cannot be replaced.$\r$\n$\r$\nPlease quit Lights Out before continuing with installation."
+        MessageBox MB_OK|MB_ICONSTOP "Lights Out.exe in:$\r$\n$INSTDIR$\r$\nis in use and cannot be replaced.$\r$\n$\r$\nRight-click the Lights Out icon next to the clock, choose Quit, then run this installer again."
       SetErrorLevel 2
       Abort
     ${EndIf}
@@ -298,6 +316,7 @@ Section "Lights Out (required)" SecApp
     StrCpy $0 "$INSTDIR\locales"
     Call RemoveAppOwnedSubtree
     Pop $0
+    !insertmacro REMOVE_LEGACY_RUNTIME_FILES
   ${EndIf}
 
   SetOutPath "$INSTDIR"
@@ -338,6 +357,7 @@ SectionEnd
 Section "Uninstall"
   ; Remove only the exact files and directories packaged by Lights Out (never RMDir /r "$INSTDIR").
   !include "${UNINSTALL_MANIFEST}"
+  !insertmacro REMOVE_LEGACY_RUNTIME_FILES
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 

@@ -1101,6 +1101,7 @@
     // syncMutationControls(), and is not cleared by a disconnect.
     let lastSeenAt = 0;
     let pendingOperation = null;
+    let unconfirmedOperation = null;
     // When the Fire 05 outcome strip was shown (0 = hidden).
     let outcomeShownAt = 0;
     let lastCommandResult = null;
@@ -1114,6 +1115,7 @@
       not_idle: 'A Lights Out run is already active on this PC',
       ritual_active: 'A wind-down ritual is already active on this PC',
       no_active_timer: 'No active timer on this PC',
+      snooze_refused: 'Not snoozed: this run has reached its snooze limit. Cancel still works.',
       already_paused: 'Timer is already paused',
       already_running: 'Timer is already running',
       mode_unknown: 'That mode was not found on this PC',
@@ -1917,7 +1919,34 @@
 
     function discardPendingForConnectionLoss() {
       if (!pendingOperation) return;
+      const lost = pendingOperation;
       clearPending();
+      holdUnconfirmed(lost, 'The connection dropped before the PC confirmed. Checking again when it is back.');
+    }
+
+    // A command with no answer is neither done nor failed, and is never sent
+    // again by itself. Say so until the PC's next state shows where it stands.
+    function holdUnconfirmed(operation, message) {
+      if (!operation || (operation.kind !== 'cancel' && operation.kind !== 'snooze')) return;
+      unconfirmedOperation = operation;
+      if (pendingErrorTimeout) clearTimeout(pendingErrorTimeout);
+      pendingErrorTimeout = null;
+      setPendingMessage(message, true);
+    }
+
+    function unconfirmedVerdict(kind, state) {
+      const active = Boolean(state.running || state.paused);
+      if (kind === 'cancel') return active ? 'Still running on the PC. Tap Stop again to stop it.' : 'No timer is running on the PC now.';
+      return active ? 'Snooze was not confirmed. Check the time left before you tap again.' : 'No timer is running on the PC now.';
+    }
+
+    function settleUnconfirmed(state) {
+      if (!unconfirmedOperation || pendingOperation) return;
+      const { kind } = unconfirmedOperation;
+      unconfirmedOperation = null;
+      setPendingMessage(unconfirmedVerdict(kind, state), true);
+      if (pendingErrorTimeout) clearTimeout(pendingErrorTimeout);
+      pendingErrorTimeout = setTimeout(() => setPendingMessage(''), 8000);
     }
 
     function beginPending(operation) {
@@ -1934,6 +1963,7 @@
         };
       }
       pendingOperation = operation;
+      unconfirmedOperation = null;
       if (operation.kind === 'start' || operation.kind === 'startNightMode') hideOutcome();
       setPendingMessage('Waiting for PC…');
       syncMutationControls();
@@ -2590,9 +2620,9 @@
             // Amber by default; red only when the next snooze costs tomorrow.
             taxInd.classList.toggle('is-danger', cost.level >= 2);
             const msgs = [];
-            if (cost.level >= 2) msgs.push(`Tomorrow: -${tax.tomorrowDebt + 15}m`);
+            if (cost.level >= 2) msgs.push(`Tomorrow ${cost.tomorrowAfter ?? tax.tomorrowDebt} min shorter`);
             if (cost.requireReason) msgs.push('Reason required');
-            else msgs.push(`Snooze #${cost.snoozeNumber} will be logged`);
+            else msgs.push(`Snooze #${cost.snoozeNumber} goes on tonight\u2019s record`);
             taxMsg.textContent = msgs.join(' \u00B7 ');
           } else {
             taxInd.style.display = 'none';
@@ -2601,6 +2631,7 @@
 
         syncOutcomeWithState(latestState);
         confirmPendingFromState(latestState);
+        settleUnconfirmed(latestState);
         syncMutationControls();
         updateNightModeRunType();
         updateIdleSafetyBanner();

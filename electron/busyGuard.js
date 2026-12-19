@@ -1,6 +1,6 @@
 'use strict';
 
-// Busy guard (Settings › Wind-down, "Wait while this PC is busy", off by
+// Busy guard (Settings › When time’s up, "Wait while this PC is busy", off by
 // default). When a real timer reaches its end and a download, upload, big
 // copy or heavy job is still running, Lights Out waits before the power
 // request instead of cutting it off, then goes ahead. Shutter, Adios and

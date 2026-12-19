@@ -1,12 +1,14 @@
 /* global api, state, showToast, notify, startTimer, handleSidebarNavigation, openSettingsCategory, formatClock, SoundSystem */
-// One tap (v11.8): the Timer screen leads with one big "Put the house to bed"
-// button, a guided first night follows the first run, and the detailed timer
-// sits behind "Custom timer".
+// The Timer page's plan: one time (the dial), one ending (the row of chips)
+// and one Start. The list at the top names what happens with it: a
+// whole-house Mode (lights, Wi-Fi and this PC) or just this PC.
 //
-// - The button runs the first whole-house Mode through main's
-//   start-house-mode, the same path as Modes › Whole house › Start. Main
-//   validates the mode, applies Test Mode and owns every guard; nothing here
-//   is trusted for safety.
+// - A Mode starts through main's start-house-mode, the same path as Modes ›
+//   Whole house › Start, with the time and ending on screen. Main validates
+//   both, applies Test Mode and owns every guard; nothing here is trusted for
+//   safety. Picking a Mode sets the dial and the ending to that Mode's own;
+//   changing either changes tonight only, never the saved Mode.
+// - Just this PC starts the plain timer (startTonightPlan in renderer.js).
 // - Every line on the card comes from main's plan for that mode
 //   (list-house-modes), so a step that would be skipped says so before the
 //   tap, never after.
@@ -18,8 +20,8 @@
 // ── Model (pure; unit-tested in test/one-tap.test.js) ──────────────────────
 const OneTapModel = (() => {
   'use strict';
-  const VERBS = Object.freeze({ sleep: 'sleeps', shutdown: 'shuts down', hibernate: 'hibernates', lock: 'locks' });
-  const ENDINGS = Object.freeze({ sleep: 'sleep', shutdown: 'shut down', hibernate: 'hibernate', lock: 'lock' });
+  const VERBS = Object.freeze({ sleep: 'sleeps', shutdown: 'shuts down', restart: 'restarts', hibernate: 'hibernates', lock: 'locks' });
+  const ENDINGS = Object.freeze({ sleep: 'sleep', shutdown: 'shut down', restart: 'restart', hibernate: 'hibernate', lock: 'lock' });
   const FINISHED = Object.freeze(['completed', 'dry_run_completed', 'cancelled', 'interrupted', 'blocked', 'missed']);
 
   function primary(modes) {
@@ -61,7 +63,8 @@ const OneTapModel = (() => {
     return out;
   }
 
-  // The line under the button: the mode, when the PC ends, and the mode.
+  // The line on the button: when this PC ends, and the Mode's name if one is
+  // picked.
   function buttonSub(mode, opts = {}) {
     if (!mode) return '';
     const now = opts.now instanceof Date ? opts.now : new Date();
@@ -69,9 +72,9 @@ const OneTapModel = (() => {
     const clock = typeof opts.formatClock === 'function'
       ? opts.formatClock(at)
       : at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    // The TEST chip on the button already names Test Mode; say it once.
-    if (opts.dryRun) return `${mode.name} · test run ends ${clock}`;
-    return `${mode.name} · PC ${VERBS[mode.action] || 'ends'} at ${clock}`;
+    const what = opts.dryRun ? (VERBS[mode.action] ? `pretends to ${ENDINGS[mode.action]} at ${clock}` : `test run ends ${clock}`)
+      : VERBS[mode.action] ? `PC ${VERBS[mode.action]} at ${clock}` : `ends at ${clock}, PC stays on`;
+    return mode.name ? `${mode.name} · ${what}` : what.charAt(0).toUpperCase() + what.slice(1);
   }
 
   // The proof line: the latest finished run, in plain words.
@@ -94,20 +97,21 @@ const OneTapModel = (() => {
       blocked: 'was blocked',
       missed: 'was missed'
     }[receipt.result];
+    if (receipt.result === 'dry_run_completed') return `Last test finished ${day} at ${clock}. See the receipt`;
     return `Last run ${words} ${day} at ${clock}. See the receipt`;
   }
 
-  // The guide. ctx: { dryRun, hasFinishedRun, lightsReady, wifiReady,
-  // oneTapUsed, proofSeen } -> steps in order. Optional steps never block
-  // "done".
+  // The guide. ctx: { dryRun, hasFinishedRun, lightsReady, oneTapUsed,
+  // proofSeen } -> steps in order. Optional steps never block "done".
+  // Router control is not offered here until it is proven on real routers;
+  // it stays in Settings, marked Experimental.
   function firstNightSteps(ctx = {}) {
     return [
       ctx.dryRun
         ? { id: 'rehearse', title: 'Rehearse once', sub: 'A 1-minute run in Test Mode. Nothing powers off; you get a receipt.', done: Boolean(ctx.hasFinishedRun), go: 'rehearse', goLabel: 'Rehearse now' }
         : { id: 'rehearse', title: 'Do one short run', sub: 'You chose Real. Your first run really ends this PC; cancel any time before it ends.', done: Boolean(ctx.hasFinishedRun) },
       { id: 'lights', title: 'Connect your lights', sub: 'WiZ, Hue or a webhook. About a minute.', optional: true, done: Boolean(ctx.lightsReady), go: 'lights', goLabel: 'Set up' },
-      { id: 'wifi', title: 'Pause Wi-Fi for chosen devices', sub: 'Needs your router or a webhook. Experimental.', optional: true, done: Boolean(ctx.wifiReady), go: 'wifi', goLabel: 'Set up' },
-      { id: 'tonight', title: 'Tonight, tap Put the house to bed', sub: 'Lights, Wi-Fi and this PC, together.', done: Boolean(ctx.oneTapUsed) },
+      { id: 'tonight', title: ctx.house === false ? `Tonight, press ${ctx.dryRun ? 'Start test run' : 'Start timer'}` : 'Tonight, tap Put the house to bed', sub: ctx.house === false ? 'Pick a Mode at the top to bring your lights in too.' : 'Your lights and this PC, together.', done: Boolean(ctx.oneTapUsed) },
       { id: 'proof', title: 'In the morning, check the receipt', sub: 'Proof shows what really happened, step by step.', done: Boolean(ctx.proofSeen), go: 'proof', goLabel: 'Open Proof' }
     ];
   }
@@ -116,7 +120,7 @@ const OneTapModel = (() => {
   // not repeated; a step that failed is.
   function startToast(res, mode = {}) {
     if (!res || !res.success) return (res && res.message) || 'Nothing was changed.';
-    const bits = [res.dryRun ? 'Test run started. Nothing will power off.' : `The house is winding down. This PC ${VERBS[mode.action] || 'ends'} in ${lengthText(mode.minutes)}; cancel any time.`];
+    const bits = [res.dryRun ? 'Test run started. Nothing will power off.' : `The house is winding down. ${VERBS[mode.action] ? `This PC ${VERBS[mode.action]}` : 'The timer ends'} in ${lengthText(mode.minutes)}; cancel any time.`];
     const s = res.steps || {};
     if (s.lights && s.lights.status === 'done') bits.push('Lights set.');
     else if (s.lights && s.lights.status === 'failed') bits.push(`Lights: ${s.lights.reason}.`);
@@ -182,16 +186,16 @@ function startFirstNightGuide() {
   if (!root || !custom || !toggle) return;
 
   const hasApi = typeof api !== 'undefined' && api && typeof api.listHouseModes === 'function';
-  const CUSTOM_OPEN_KEY = 'lightsout.customTimerOpen';
+  const PLAN_KEY = 'lightsout.plan';
   // The browser preview has no house modes: it shows the default card so the
   // layout can be reviewed, and the button says it needs the app.
+  const PLAN_WORDS = Object.freeze({ sleep: 'Sleep', shutdown: 'Shut down', restart: 'Restart', hibernate: 'Hibernate', lock: 'Lock', none: 'Done' });
   const PREVIEW_MODE = Object.freeze({
     id: 'house-quiet', name: 'Quiet Evening', lights: { kind: 'builtin', id: 'night' }, wifi: 'block', minutes: 30, action: 'sleep',
     plan: { lights: { run: false, reason: 'smart lights are not set up' }, wifi: { run: false, reason: 'Wi-Fi Guard is off' } }
   });
 
   let modes = [];
-  let wifiReady = false;
   let lightsReady = false;
   let latest = null;
   let hasFinishedRun = false;
@@ -213,17 +217,54 @@ function startFirstNightGuide() {
   const dryRun = () => typeof state !== 'undefined' && Boolean(state.dryRun);
   const settingsLoaded = () => typeof state === 'undefined' || Boolean(state.settingsLoaded);
 
-  // A new user (first run v11.8) starts with the timer folded away; someone
-  // upgrading keeps it open where they left it, until they fold it.
-  function customOpen() {
-    let saved = null;
-    try { saved = localStorage.getItem(CUSTOM_OPEN_KEY); } catch { saved = null; }
-    if (saved === '1' || saved === '0') return saved === '1';
-    return !readFirstNight().active;
+  // What Start runs. A new user leads with the house; someone who used the
+  // plain timer before this page had one plan keeps the plain timer until they
+  // pick a Mode. A Night Mode or My Mode loaded from Modes is this PC only.
+  function loadedPlan() {
+    if (typeof state === 'undefined') return '';
+    if (state.armedNightMode) return state.armedNightMode.nightModeTitle || 'Night Mode';
+    const own = state.currentProfileId && (state.profiles || []).find(p => p.id === state.currentProfileId);
+    return own ? own.name : '';
   }
-  function setCustomOpen(open) {
-    try { localStorage.setItem(CUSTOM_OPEN_KEY, open ? '1' : '0'); } catch { /* session only */ }
+  function readPlan() {
+    try {
+      const saved = localStorage.getItem(PLAN_KEY);
+      if (saved === 'house' || saved === 'pc') return saved;
+      return readFirstNight().active || localStorage.getItem('lightsout.customTimerOpen') === '0' ? 'house' : 'pc';
+    } catch { return 'pc'; }
+  }
+  const houseMode = () => (loaded && readPlan() === 'house' && !loadedPlan() ? OneTapModel.primary(modes) : null);
+  const planSeconds = () => Math.max(1, Math.round(typeof planSecondsNow === 'function' ? planSecondsNow() : 1800));
+  const planAction = () => (typeof state === 'undefined' ? 'sleep' : (state.armedNightMode ? state.armedNightMode.action : state.action));
+  const tonight = mode => ({ ...mode, minutes: planSeconds() / 60, action: planAction() });
+
+  // Picking a Mode (and opening the app with one picked) sets the dial and the
+  // ending to the Mode's own. Edits after that are tonight's.
+  let applied = '';
+  function applyMode(mode) {
+    if (typeof state === 'undefined' || !settingsLoaded() || state.running || state.paused) return;
+    const key = `${mode.id}:${mode.minutes}:${mode.action}`;
+    if (applied === key) return;
+    applied = key;
+    state.unit = 'min';
+    setInputFromSeconds(mode.minutes * 60);
+    setAction(mode.action);
+  }
+  async function choose(value) {
+    if (value === 'loaded') return;
+    if (typeof clearArmedNightMode === 'function') clearArmedNightMode();
+    if (typeof clearCurrentProfile === 'function') clearCurrentProfile();
+    applied = '';
+    try { localStorage.setItem(PLAN_KEY, value === 'pc' ? 'pc' : 'house'); } catch { /* session only */ }
+    if (value !== 'pc') await pickPrimary(value);
     render();
+  }
+
+  let moreOpen = false;
+  function setMoreOpen(open) {
+    moreOpen = open;
+    custom.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
   }
 
   async function load() {
@@ -232,7 +273,6 @@ function startFirstNightGuide() {
         const res = await api.listHouseModes();
         if (res && res.success) {
           modes = Array.isArray(res.modes) ? res.modes : [];
-          wifiReady = Boolean(res.wifiReady);
           lightsReady = Boolean(res.lightsReady);
         }
         try {
@@ -282,7 +322,7 @@ function startFirstNightGuide() {
     if (where === 'lights') {
       if (typeof openSettingsCategory === 'function') await openSettingsCategory('lighting');
     } else if (where === 'wifi') {
-      if (typeof openSettingsCategory === 'function') await openSettingsCategory('protection');
+      if (typeof openSettingsCategory === 'function') await openSettingsCategory('blocking');
     } else if (where === 'proof') {
       if (typeof handleSidebarNavigation === 'function') await handleSidebarNavigation('stats');
     } else if (where === 'modes') {
@@ -292,7 +332,7 @@ function startFirstNightGuide() {
       // A rehearsal is one minute, but it must never become the user's plan:
       // remember the plan and put it back when the rehearsal ends or is
       // cancelled (applyTimerPayload in renderer.js). 11.8.0 fix: before this,
-      // the Custom timer was left at 1 min after a rehearsal.
+      // the timer was left at 1 min after a rehearsal.
       if (typeof rememberPlanForRehearsal === 'function') rememberPlanForRehearsal();
       if (typeof startTimer === 'function') await startTimer(60);
     }
@@ -306,8 +346,8 @@ function startFirstNightGuide() {
       dryRun: dryRun(),
       hasFinishedRun,
       lightsReady,
-      wifiReady,
       oneTapUsed: Boolean(fn.oneTapAt),
+      house: Boolean(houseMode()),
       proofSeen: Boolean(fn.proofSeenAt)
     });
     const show = Boolean(fn.active && !fn.dismissed) && loaded;
@@ -321,6 +361,8 @@ function startFirstNightGuide() {
     list.replaceChildren();
     let nextMarked = false;
     for (const step of steps) {
+      // One step at a time: the next one, with its button.
+      if (step.done || step.optional || nextMarked) continue;
       const li = el('li', 'first-night-step');
       li.dataset.step = step.id;
       li.classList.toggle('is-done', step.done);
@@ -349,56 +391,66 @@ function startFirstNightGuide() {
   }
 
   function render() {
-    const mode = OneTapModel.primary(modes);
-    const show = loaded && Boolean(mode);
-    root.hidden = !show;
-    toggle.hidden = !show;
-    const open = !show || customOpen();
-    custom.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    document.body.classList.toggle('one-tap-home', show && !open);
-    if (show) {
+    const base = houseMode();
+    if (base) applyMode(base);
+    const mode = base ? tonight(base) : null;
+    const opts = { dryRun: dryRun(), formatClock: clockOf };
+    const checking = !settingsLoaded();
+    root.hidden = !mode;
+    $('one-tap-btn').hidden = !mode;
+    $('ns-play-btn').hidden = Boolean(mode);
+    if (mode) {
       const sceneName = mode.lights ? (sceneNames[mode.lights.id] || 'your scene') : '';
-      $('one-tap-parts').replaceChildren(...OneTapModel.parts(mode, { dryRun: dryRun(), sceneName }).map(partRow));
-      const sub = !settingsLoaded() ? 'Checking mode…' : OneTapModel.buttonSub(mode, { dryRun: dryRun(), formatClock: clockOf });
+      // This PC's own line is the ending row and the button.
+      $('one-tap-parts').replaceChildren(...OneTapModel.parts(mode, { dryRun: dryRun(), sceneName }).filter(p => p.key !== 'pc').map(partRow));
+      const sub = checking ? 'Checking mode…' : OneTapModel.buttonSub(mode, opts);
       $('one-tap-btn-sub').textContent = sub;
       const btn = $('one-tap-btn');
       btn.classList.toggle('is-test', dryRun());
       btn.setAttribute('aria-label', `Put the house to bed: ${sub}`);
-      btn.disabled = busy || !settingsLoaded();
-      const pickWrap = $('one-tap-pick-wrap');
-      const pick = $('one-tap-pick');
-      pickWrap.hidden = modes.length < 2;
-      if (modes.length >= 2) {
-        const want = modes.map(m => `${m.id}:${m.name}`).join('|');
-        if (pick.dataset.key !== want) {
-          pick.replaceChildren(...modes.map(m => { const o = el('option', null, m.name); o.value = m.id; return o; }));
-          pick.dataset.key = want;
-        }
-        pick.value = mode.id;
-      }
-      const proof = $('one-tap-proof');
-      const line = OneTapModel.proofLine(latest, { formatClock: clockOf });
-      proof.hidden = !line;
-      if (line) $('one-tap-proof-text').textContent = line;
-      const ct = $('custom-timer-toggle-sub');
-      if (ct && typeof state !== 'undefined') {
-        const mins = Math.round((Number(state.totalSeconds) || 0) / 60);
-        const label = actionLabelSafe();
-        ct.textContent = open ? 'Hide' : [mins ? OneTapModel.lengthText(mins) : '', label, 'quick starts, rituals'].filter(Boolean).join(' · ');
-      }
+      btn.disabled = busy || checking;
+    } else {
+      $('ns-play-sub').textContent = checking ? 'Checking mode…' : OneTapModel.buttonSub({ minutes: planSeconds() / 60, action: planAction() }, opts);
     }
+    // The headline: the ending, and the clock time it lands on.
+    $('plan-line-do').textContent = PLAN_WORDS[planAction()] || PLAN_WORDS.none;
+    $('plan-line-at').textContent = checking ? '' : `at ${clockOf(new Date(Date.now() + planSeconds() * 1000))}`;
+    renderPick(base);
+    const line = OneTapModel.proofLine(latest, { formatClock: clockOf });
+    const told = $('morning-note');
+    $('one-tap-proof').hidden = !line || Boolean(told && !told.hidden);
+    if (line) $('one-tap-proof-text').textContent = line;
     renderGuide();
+    drawn = viewKey();
   }
 
-  function actionLabelSafe() {
-    try { return typeof actionLabel === 'function' ? actionLabel() : ''; } catch { return ''; }
+  function renderPick(base) {
+    const pick = $('one-tap-pick');
+    const own = loadedPlan();
+    const list = [...(own ? [{ id: 'loaded', name: own }] : []), ...modes.map(m => ({ id: m.id, name: m.name })), { id: 'pc', name: 'Just this PC' }];
+    const want = JSON.stringify(list);
+    if (pick.dataset.key !== want) {
+      pick.replaceChildren(...list.map(m => { const o = el('option', null, m.name); o.value = m.id; return o; }));
+      pick.dataset.key = want;
+    }
+    $('one-tap-pick-wrap').hidden = list.length < 2;
+    pick.value = own ? 'loaded' : base ? base.id : 'pc';
+  }
+
+  // render() in renderer.js calls this every second while idle; the card is
+  // redrawn only when something it shows has changed.
+  let drawn = '';
+  function viewKey() {
+    const note = $('morning-note');
+    return [planSeconds(), planAction(), dryRun(), settingsLoaded(), loadedPlan(), readPlan(), Math.floor(Date.now() / 60000), note ? note.hidden : ''].join('|');
   }
 
   async function start() {
     if (busy) return;
-    const mode = OneTapModel.primary(modes);
+    const mode = houseMode();
     if (!mode) return;
+    const plan = { seconds: planSeconds(), action: planAction() };
+    if (typeof planTooFar === 'function' && planTooFar()) { toast(PLAN_TOO_FAR, 'warning'); return; }
     if (!settingsLoaded()) { toast('Loading your settings…'); return; }
     if (!hasApi) { toast('Open the Lights Out app to put the house to bed. This preview changes nothing.'); return; }
     busy = true;
@@ -407,8 +459,8 @@ function startFirstNightGuide() {
       const check = await goodnightCheck(mode.id);
       if (!check) { toast('That Mode just changed. Check the card and tap again.', 'error'); return; }
       chime(check.ok);
-      const res = await api.startHouseMode(mode.id);
-      const msg = OneTapModel.startToast(res, check.mode);
+      const res = await api.startHouseMode(mode.id, plan);
+      const msg = OneTapModel.startToast(res, { ...check.mode, minutes: plan.seconds / 60, action: plan.action });
       const head = res && res.success && check.line ? `${check.line} ` : '';
       toast(head + msg, res && res.success ? (check.ok ? 'success' : 'warning') : 'error');
       if (res && res.success) writeFirstNight({ oneTapAt: new Date().toISOString() });
@@ -466,19 +518,20 @@ function startFirstNightGuide() {
   }
 
   $('one-tap-btn').addEventListener('click', start);
-  $('one-tap-pick').addEventListener('change', event => pickPrimary(event.target.value));
+  // Just this PC counts as tonight's start too, once the timer really runs.
+  $('ns-play-btn').addEventListener('click', () => {
+    setTimeout(() => { if (readFirstNight().active && state.running) writeFirstNight({ oneTapAt: new Date().toISOString() }); }, 1500);
+  });
+  $('one-tap-pick').addEventListener('change', event => void choose(event.target.value));
   $('one-tap-proof-link').addEventListener('click', () => go('proof'));
-  toggle.addEventListener('click', () => setCustomOpen(custom.hidden));
+  toggle.addEventListener('click', () => setMoreOpen(!moreOpen));
   $('first-night-hide').addEventListener('click', () => { writeFirstNight({ dismissed: true }); render(); });
 
-  // The ring's Start and ending badge follow the button while the custom
-  // timer is folded away (renderer-hero.js reads this).
-  window.oneTapPlan = () => {
-    const mode = OneTapModel.primary(modes);
-    if (root.hidden || !custom.hidden || !mode) return null;
-    return { action: mode.action, target: 'one-tap-btn' };
-  };
-  window.openCustomTimer = () => { if (custom.hidden) setCustomOpen(true); };
+  // The ring's Start and the Space key press the one Start on screen.
+  window.oneTapPlan = () => (houseMode() ? { target: 'one-tap-btn' } : null);
+  window.startOneTap = () => void start();
+  window.openCustomTimer = () => void choose('pc');
+  window.syncOneTap = () => { if (loaded && drawn !== viewKey()) render(); };
   window.refreshOneTap = () => load();
 
   // Re-read when the Timer screen is shown (Modes, lights or Wi-Fi Guard may
@@ -500,15 +553,11 @@ function startFirstNightGuide() {
     new MutationObserver(() => {
       const test = document.body.classList.contains('test-mode');
       const running = document.body.classList.contains('is-running');
-      // Setting a duration on the ring is the custom timer: open it, so the
-      // ring, Start and the plan all describe the same run.
-      if (document.body.classList.contains('dial-dragging') && custom.hidden && !root.hidden) setCustomOpen(true);
       if (test !== wasTest) { wasTest = test; render(); }
       // A run just ended: a new receipt may exist.
       if (wasRunning && !running) setTimeout(load, 1500);
       wasRunning = running;
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
-  setInterval(() => { if (!root.hidden) render(); }, 30000);
   load();
 })();

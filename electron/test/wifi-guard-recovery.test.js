@@ -212,9 +212,11 @@ test('a failed recovery hook stops the adapter from being disabled', async () =>
 
 test('main wires the record, launch recovery and quit restore', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
-  assert.match(main, /journal: wifiRecoveryJournal,\s*block: \(config, hooks\) => wifiGuard\.blockInternet\(config, hooks\)/);
+  assert.match(main, /journal: wifiRecoveryJournal,\s*block: \(config, hooks\) => guardBlock\(config, hooks\)/);
   assert.match(main, /getFilePath: \(\) => path\.join\(app\.getPath\('userData'\), 'wifi-guard-recovery\.json'\)/);
   assert.match(main, /recoverInterruptedWifiBlock\(\)\.catch\(/);
+  assert.match(main, /async function guardBlock\(config, hooks\) \{\s*const result = await wifiGuard\.blockInternet\(config, hooks\);/);
+  assert.equal((main.match(/wifiGuard\.(?:un)?blockInternet\(/g) || []).length, 2, 'every block and restore goes through guardBlock / guardUnblock');
   const quit = main.slice(main.indexOf("app.on('before-quit', (event) => {"));
   assert.match(quit, /if \(!quitWifiRestoreAttempted && wifiLifecycle\.hasUnretainedPending\(\)\) \{[\s\S]*?event\.preventDefault\(\);[\s\S]*?wifiLifecycle\.restoreForQuit\(\)[\s\S]*?QUIT_WIFI_RESTORE_TIMEOUT_MS[\s\S]*?\.finally\(\(\) => app\.quit\(\)\)/);
 });

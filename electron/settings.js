@@ -388,6 +388,11 @@ const DEFAULTS = {
     forceShutdown: false,
     // Ctrl+Shift+L / Ctrl+Shift+1..4 start a timer from inside any app. Off by
     // default: they collide with common app shortcuts (main.js).
+    // Ctrl+Shift+S, P and W in every program (main.js registerWindowShortcuts).
+    // Off: those keys belong to other apps all day.
+    globalWindowShortcuts: false,
+    // Where the desktop widget was left ({ x, y }), or null for the top left.
+    widgetPlace: null,
     globalQuickStartShortcuts: false,
     muteSystem: false,
     graceMinutes: 2,
@@ -429,6 +434,7 @@ const DEFAULTS = {
     clockFace: 'digital',
     // Analog/hybrid clock customization.
     clockStyle: 'modern',          // 'modern' | 'bold' | 'minimal' | 'neon' | 'classic'
+    clockBackdrop: 'none',        // the picture on the timer's glass (renderer-backdrop.js)
     clockDial: 'bars',             // 'bars' | 'minutes' | 'arabic' | 'roman' | 'auto'
     clockFormat: 'auto',           // 'auto' (Windows region) | '12h' | '24h'
     clockScale: 1,                 // 0.8 - 1.35
@@ -578,7 +584,7 @@ const DEFAULTS = {
   },
   // Light scenes (docs/LIGHT_CONTROL_V1.md, step 3): saved looks for the
   // Lights page, validated by lightScenes.js on every read and import. A
-  // section of its own: Settings › Lighting saves never touch it, and an
+  // section of its own: Settings › Lights saves never touch it, and an
   // older build keeps it as it is (deepMerge keeps unknown sections).
   lightScenes: {
     scenes: []
@@ -632,15 +638,34 @@ function quarantineCorruptFile(filePath) {
   }
 }
 
+// null, or 'damaged' when neither the settings file nor its backup could be
+// read. main.js says so at launch; the run settings then start in Test Mode.
+let loadProblem = null;
+function getLoadProblem() { return loadProblem; }
+
+// A virus scanner or a backup program can hold the file for a moment at sign-in.
+// That is not a damaged file: try again before giving up on it.
+function readWithRetrySync(filePath, maxAttempts = 6) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return fs.readFileSync(filePath, 'utf8');
+    } catch (error) {
+      if (!error || !RETRYABLE_RENAME_CODES.has(error.code) || attempt >= maxAttempts - 1) throw error;
+      sleepSync(50 * (attempt + 1));
+    }
+  }
+}
+
 function tryParseSettingsFile(filePath) {
   if (!fs.existsSync(filePath)) return null;
-  const raw = fs.readFileSync(filePath, 'utf8');
+  const raw = readWithRetrySync(filePath);
   if (!raw || !raw.trim()) return null;
   return JSON.parse(raw);
 }
 
 function load() {
   unavailableSecrets.clear();
+  loadProblem = null;
   let file;
   try {
     file = getConfigPath();
@@ -691,10 +716,14 @@ function load() {
   }
 
   // PRIMARY_AND_BACKUP_CORRUPT or FIRST_RUN: use DEFAULTS.
+  cache = clone(DEFAULTS);
   if (fs.existsSync(file) || fs.existsSync(bakFile)) {
     console.error('Settings: both primary and backup are corrupt. Starting with defaults.');
+    // Whether Test Mode was on is unknown, so nothing may power off until the
+    // person says so.
+    loadProblem = 'damaged';
+    cache.app.dryRun = true;
   }
-  cache = clone(DEFAULTS);
   syncClockFace(cache.app, null);
   return cache;
 }
@@ -1179,6 +1208,7 @@ function getActiveTimer() {
 }
 
 module.exports = {
+  getLoadProblem,
   DEFAULTS,
   load,
   save,

@@ -71,8 +71,9 @@ test('markup: needle, tail and tip in one rotating group; a ring tick for runs',
   assert.match(hand[1], /class="second-tip"/);
   assert.match(hand[1], /class="second-weight"/);
   assert.match(htmlSrc, /<g class="ring-seconds" id="ring-seconds">/);
-  assert.match(htmlSrc, /id="cz-clock-second-color"[^>]*data-live="1"/);
-  assert.match(htmlSrc, /id="cz-clock-second-auto"/);
+  // Clock Studio is the one place to change it (Settings repeated it until 11.9).
+  assert.doesNotMatch(htmlSrc, /id="cz-clock-(second|hour|dial|marker)/);
+  assert.match(htmlSrc, /id="cs-color-second"/);
 });
 
 test('styles: own colour with a theme fallback, hidden with the second hand, no tween on the ring tick', () => {
@@ -95,10 +96,7 @@ test('the colour is saved with the other clock preferences and defaults to the t
 
 test('step 3: hour, dial and marker colours and the second-hand shape', () => {
   assert.match(htmlSrc, /<circle class="analog-dial" cx="50" cy="50" r="46.5"\/>\s*<circle class="analog-rim"/, 'the dial fill sits under everything');
-  for (const id of ['cz-clock-second-shape', 'cz-clock-hour-color', 'cz-clock-dial-color', 'cz-clock-marker-color']) {
-    assert.match(htmlSrc, new RegExp(`id="${id}"[^>]*data-live="1"`), id);
-  }
-  for (const id of ['cz-clock-hour-auto', 'cz-clock-dial-auto', 'cz-clock-marker-auto']) assert.match(htmlSrc, new RegExp(`id="${id}"`));
+  for (const id of ['cs-second-shape', 'cs-color-hour', 'cs-color-dial', 'cs-color-markers']) assert.match(htmlSrc, new RegExp(`id="${id}"`), id);
   // A colour applies only when set, and outranks the Dawn and style rules.
   assert.match(cssSrc, /:root body \.analog-clock\.has-hour-color \.analog-hand\.hour \{ stroke: var\(--clock-hour-color\); \}/);
   assert.match(cssSrc, /:root body \.analog-clock\.has-dial-color \.analog-dial \{ fill: var\(--clock-dial-color\); \}/);

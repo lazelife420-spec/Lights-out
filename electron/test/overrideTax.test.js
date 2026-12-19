@@ -56,13 +56,15 @@ test('assessSnoozeCost: first snooze is free', () => {
   assert.strictEqual(cost.consequences.length, 0);
 });
 
-test('assessSnoozeCost: second snooze has level 1 (logged + accountability)', () => {
+test('assessSnoozeCost: second snooze has level 1, and names a friend only when one is told', () => {
   overrideTax.resetSession();
   overrideTax.recordSnooze(); // consume the free one
   const cost = overrideTax.assessSnoozeCost();
   assert.strictEqual(cost.level, 1);
   assert.ok(cost.consequences.some(c => c.type === 'logged'));
-  assert.ok(cost.consequences.some(c => c.type === 'accountability'));
+  assert.ok(!cost.consequences.some(c => c.type === 'accountability'));
+  const told = overrideTax.assessSnoozeCost({ friend: 'Sam' }).consequences.find(c => c.type === 'accountability');
+  assert.strictEqual(told.message, 'Sam gets a message about snooze #2.');
 });
 
 test('assessSnoozeCost: third snooze adds tighten penalty', () => {
@@ -71,7 +73,9 @@ test('assessSnoozeCost: third snooze adds tighten penalty', () => {
   overrideTax.recordSnooze(); // 2nd (level 1)
   const cost = overrideTax.assessSnoozeCost();
   assert.strictEqual(cost.level, 2);
-  assert.ok(cost.consequences.some(c => c.type === 'tighten'));
+  // What the dialog says is what recordSnooze then charges.
+  assert.ok(cost.consequences.some(c => c.type === 'tighten' && c.message === `Tomorrow's timer will be ${cost.tomorrowAfter} min shorter.`));
+  assert.strictEqual(overrideTax.recordSnooze().tomorrowDebt, cost.tomorrowAfter);
 });
 
 test('assessSnoozeCost: 4th snooze requires reason', () => {
@@ -104,9 +108,28 @@ test('consumeDebt: returns and zeroes accumulated debt', () => {
   overrideTax.recordSnooze();
   overrideTax.recordSnooze();
   overrideTax.recordSnooze(); // accumulates 15 min
-  const debt = overrideTax.consumeDebt();
+  const debt = overrideTax.consumeDebt({ now: new Date(Date.now() + 2 * 86400000) });
   assert.strictEqual(debt, 15);
   assert.strictEqual(overrideTax.getTomorrowDebt(), 0);
+});
+
+test('consumeDebt: never on the night it was earned, and kept when the run is too short', () => {
+  const night = new Date(2026, 11, 18, 23, 30), later = new Date(2026, 11, 19, 1, 30), next = new Date(2026, 11, 19, 22, 0);
+  overrideTax.resetSession();
+  for (let i = 0; i < 3; i++) overrideTax.recordSnooze(null, { now: night }); // 15 min
+  assert.strictEqual(overrideTax.consumeDebt({ now: later }), 0); // after midnight, same night
+  assert.strictEqual(overrideTax.getTomorrowDebt(), 15);
+  assert.strictEqual(overrideTax.consumeDebt({ now: next, maxMinutes: 10 }), 0);
+  assert.strictEqual(overrideTax.getTomorrowDebt(), 15);
+  assert.strictEqual(overrideTax.consumeDebt({ now: next, maxMinutes: 15 }), 15);
+  assert.strictEqual(overrideTax.consumeDebt({ now: next }), 0);
+});
+
+test('consumeDebt: a debt saved by an older build (no night) counts as earlier', () => {
+  const data = overrideTax._load();
+  data.tomorrowDebt = 30;
+  data.debtNight = null;
+  assert.strictEqual(overrideTax.consumeDebt(), 30);
 });
 
 test('resetSession: zeroes session count without clearing debt', () => {

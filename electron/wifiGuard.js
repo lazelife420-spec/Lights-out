@@ -92,7 +92,7 @@ function safeRouterTarget(routerIp) {
   return (net.isIP(ip) !== 0 && isPrivateOrLocal(ip)) ? ip : null;
 }
 
-const ROUTER_PROVIDERS = new Set(['tplink', 'asus', 'netgear', 'hitron']);
+const ROUTER_PROVIDERS = new Set(['tplink', 'asus', 'netgear', 'hitron', 'unifi', 'mikrotik']);
 
 function extractCookieHeader(setCookie) {
   if (!setCookie) return '';
@@ -112,7 +112,9 @@ const DRIVERS = {
   tplink: routerDrivers.createTplink(),
   asus: routerDrivers.createAsus({ post: routerPost }),
   netgear: routerDrivers.createNetgear({ post: routerPost }),
-  hitron: routerDrivers.createHitron({ post: routerPost })
+  hitron: routerDrivers.createHitron({ post: routerPost }),
+  unifi: routerDrivers.createUnifi({ post: routerPost }),
+  mikrotik: routerDrivers.createMikrotik({ post: routerPost })
 };
 
 // Generic HTTP webhook (for any router with a REST API or automation hook).
@@ -401,7 +403,7 @@ function httpPostWithMeta(url, body, extraHeaders = {}, { allowSelfSigned = fals
       res.on('end', () => {
         const result = Buffer.concat(chunks).toString('utf8');
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          done(null, { body: result, status: res.statusCode, cookieHeader: extractCookieHeader(res.headers['set-cookie']) });
+          done(null, { body: result, status: res.statusCode, cookieHeader: extractCookieHeader(res.headers['set-cookie']), csrf: String(res.headers['x-updated-csrf-token'] || res.headers['x-csrf-token'] || '') });
         } else if (acceptRedirect && res.statusCode >= 300 && res.statusCode < 400) {
           // Hitron's web login answers with a redirect; the caller reads the
           // target path (never followed here) and the session cookie.

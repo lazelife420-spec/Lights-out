@@ -94,6 +94,7 @@ function createSandbox({ app = {}, pausedCount = 0, holdPause = false, failNight
   const code = [
     extractStatement(mainSource, 'const windDownChanges = '),
     extractFunction(mainSource, 'userWindowOpacity'),
+    extractFunction(mainSource, 'applyNightLight'),
     extractFunction(mainSource, 'applyDimPhase'),
     extractFunction(mainSource, 'restoreAfterTimer'),
     'globalThis.applyDimPhase = applyDimPhase; globalThis.restoreAfterTimer = restoreAfterTimer;'

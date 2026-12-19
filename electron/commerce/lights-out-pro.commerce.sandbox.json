@@ -1,0 +1,21 @@
+{
+  "schema": "pf.product-commerce/v1",
+  "product": "lights-out-pro",
+  "edition": "Pro",
+  "license": "one-time, offline, LO1- key",
+  "issuer": "electron/scripts/issue-license.js",
+  "paddle": {
+    "environment": "sandbox",
+    "priceIds": ["pri_01ma3jbdzj1qwfyfk6877b4638"],
+    "currency": "USD",
+    "unitAmount": "1900",
+    "earlyDiscount": {
+      "code": "LOEARLY7",
+      "discountIds": ["dsc_01ma3jbeghbkbmfrbksgt9bc6k"],
+      "amount": "500",
+      "netTotal": "1400"
+    }
+  },
+  "refundDays": 30,
+  "note": "Paddle SANDBOX ids (product pro_01ma3jbdwbevnm5jjdr09p261c, read 2026-12-18). For live, copy to a private file with the live price pri_01m9bbjj60ebax2sz71ggv4qzg and the live LOEARLY7 discount id. Amounts in cents; netTotal is total minus tax."
+}

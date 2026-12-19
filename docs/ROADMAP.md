@@ -78,6 +78,9 @@ real hardware. The owner's v11.7.0 hardware check covers the first six:
 
 ## Next (after v11.7.0)
 
+- Waiting for an Android release: PC timer Snooze/Cancel from the phone's
+  notification shade (see ANDROID_STANDALONE_ROADMAP.md, logged 2026-12-18).
+
 In order. Each line is removed when it ships.
 
 1. **First 10 real users.** Parents and people who leave PCs on overnight.

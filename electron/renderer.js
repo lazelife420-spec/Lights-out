@@ -432,16 +432,11 @@ const els = {
   btnMinus: document.getElementById('btn-minus'),
   panelSet: document.getElementById('ns-panel-set'),
   modalClose: document.getElementById('modal-close'),
-  btnCancelOpt: document.getElementById('btn-cancel-opt'),
-  btnSaveOpt: document.getElementById('btn-save-opt'),
   selAction: document.getElementById('sel-action'),
   graceMinutes: document.getElementById('grace-minutes'),
   chkForceShutdown: document.getElementById('chk-forceshutdown'),
   chkMute: document.getElementById('chk-mute'),
   testmodePill: document.getElementById('testmode-pill'),
-  rdyPhone: document.getElementById('rdy-phone'),
-  rdyLights: document.getElementById('rdy-lights'),
-  rdySafety: document.getElementById('rdy-safety'),
   chkRunLogin: document.getElementById('chk-run-login'),
   focusBlocklist: document.getElementById('focus-blocklist'),
   chkDryRun: document.getElementById('chk-dryrun'),
@@ -463,7 +458,6 @@ const els = {
   scheduleTime: document.getElementById('schedule-time'),
   // Smart Lights elements
   chkSmartLights: document.getElementById('chk-smart-lights'),
-  lightsConfig: document.getElementById('lights-config'),
   selLightProvider: document.getElementById('sel-light-provider'),
   selLightMode: document.getElementById('sel-light-mode'),
   lightDimMinutes: document.getElementById('light-dim-minutes'),
@@ -515,20 +509,9 @@ const els = {
   clockSecond: document.getElementById('clock-second'),
   analogDigital: document.getElementById('analog-digital'),
   analogDate: document.getElementById('analog-date'),
-  czClockStyle: document.getElementById('cz-clock-style'),
-  czClockDial: document.getElementById('cz-clock-dial'),
   czClockFormat: document.getElementById('cz-clock-format'),
-  czClockScale: document.getElementById('cz-clock-scale'),
-  czClockScaleVal: document.getElementById('cz-clock-scale-val'),
-  czClockHands: document.getElementById('cz-clock-hands'),
-  czClockSecondColor: document.getElementById('cz-clock-second-color'),
-  czClockSecondAuto: document.getElementById('cz-clock-second-auto'),
-  czClockSecondHint: document.getElementById('cz-clock-second-hint'),
   ringSeconds: document.getElementById('ring-seconds'),
   czClockDate: document.getElementById('cz-clock-date'),
-  czClockSeconds: document.getElementById('cz-clock-seconds'),
-  czClockSweep: document.getElementById('cz-clock-sweep'),
-  clockStyleGroup: document.getElementById('clock-style-group'),
   profilesList: document.getElementById('profiles-list'),
   btnExportProfiles: document.getElementById('btn-export-profiles'),
   btnImportProfiles: document.getElementById('btn-import-profiles'),
@@ -557,6 +540,7 @@ const els = {
   chkStillHere: document.getElementById('chk-still-here'),
   chkAutoUpdateCheck: document.getElementById('chk-auto-update-check'),
   chkWeeklyRecap: document.getElementById('chk-weekly-recap'),
+  chkWindowShortcuts: document.getElementById('chk-window-shortcuts'),
   chkBedtimeReminder: document.getElementById('chk-bedtime-reminder'),
   chkCalendarAutostart: document.getElementById('chk-calendar-autostart'),
   chkNightlightDim: document.getElementById('chk-nightlight-dim'),
@@ -743,7 +727,6 @@ const els = {
   // Emergency Override
   overrideModal: document.getElementById('override-modal'),
   overrideConsequences: document.getElementById('override-consequences'),
-  overrideReasonInput: document.getElementById('override-reason-input'),
   btnOverrideConfirm: document.getElementById('btn-override-confirm'),
   btnOverrideCancel: document.getElementById('btn-override-cancel'),
 
@@ -824,7 +807,7 @@ const els = {
   updaterStatusText: document.getElementById('updater-status-text'),
   btnCheckUpdate: document.getElementById('btn-check-update'),
   updaterDownload: document.getElementById('updater-download'),
-  // Settings › General: the same version and updater line as About (own ids).
+  // Settings › App & Pro: the same version and updater line as About (own ids).
   setAppVersion: document.getElementById('set-app-version'),
   setUpdaterStatus: document.getElementById('set-updater-status'),
   setUpdaterStatusText: document.getElementById('set-updater-status-text'),
@@ -837,7 +820,7 @@ const els = {
   btnSetAlarm: document.getElementById('btn-set-alarm'),
   btnRemoveAlarm: document.getElementById('btn-remove-alarm'),
   alarmStatus: document.getElementById('alarm-status'),
-  // Focus Sessions active UI (Settings › Automations)
+  // Focus Sessions active UI (Settings › Automatic)
   focusActive: document.getElementById('focus-active'),
   focusRing: document.getElementById('focus-ring'),
   focusRemaining: document.getElementById('focus-remaining'),
@@ -953,6 +936,7 @@ const state = {
   // Analog/hybrid clock customization.
   clockStyle: 'modern',
   clockDial: 'bars',
+  clockBackdrop: 'none',
   clockFormat: 'auto',
   clockScale: 1,
   clockShowDate: false,
@@ -1263,7 +1247,7 @@ function actionLabel(action = state.action) {
 
 // The keys persistClockPrefs writes (a live clock control never carries the
 // rest of collectAppSettings()).
-const CLOCK_PREF_KEYS = ['clockFace', 'clockHybrid', 'clockStyle', 'clockDial', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep'];
+const CLOCK_PREF_KEYS = ['clockFace', 'clockHybrid', 'clockStyle', 'clockDial', 'clockBackdrop', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep'];
 
 // -- What still runs in Test Mode (UI-R3 Fire 02) ------------------------------
 // Test Mode rehearses the in-app scene and skips automatic external effects (see
@@ -1290,7 +1274,7 @@ async function refreshWindDownFacts() {
   setWindDownFacts(pickWindDownFacts({ app: appSettings && appSettings.app, contentBlocker: cbConfig, wifiGuard: wifiConfig, lights: lightConfig }));
 }
 
-// Settings › Power & Safety (both modes; amber in Test Mode) and Tonight's
+// Settings › When time’s up (both modes; amber in Test Mode) and Tonight's
 // plan (Test Mode only) describe which automatic effects are skipped. Static text,
 // written only on change; hidden while settings load or when nothing runs.
 function renderWindDownScope() {
@@ -1318,7 +1302,7 @@ function renderWindDownScope() {
     `Skipped in Test Mode: ${labels.join(' · ')}.`);
 }
 
-// UI-R3 P13: Settings › Power & Safety tells the truth about the end of the
+// UI-R3 P13: Settings › When time’s up tells the truth about the end of the
 // timer. Reads only canonical state (dryRun, action, graceMinutes). Static:
 // the hero never animates (no transition on it in CSS either).
 const FORCE_SHUTDOWN_NO_EFFECT = ['sleep', 'hibernate', 'lock', 'logout', 'none'];
@@ -1540,18 +1524,9 @@ function planEndsPastBedtime(endAt, bedtime) {
   return after > 0 && after <= 12 * 3600 * 1000;
 }
 
-// Idle plan facts (render() and the idle tick; never renderTonightHero, whose
-// contract sandbox has no clock helpers). textContent only, written only when
-// the text changes, so the minute-granular "Ends at" costs nothing per tick.
+// Written only when the text changes, so a per-second render costs nothing.
 function setTextIfChanged(el, text) {
   if (el && el.textContent !== text) el.textContent = text;
-}
-
-function updatePlanFacts(now = new Date()) {
-  const secs = planSecondsNow();
-  setTextIfChanged(document.getElementById('plan-out-at'), formatClockTarget(new Date(now.getTime() + secs * 1000), now));
-  setTextIfChanged(document.getElementById('plan-out-at-label'), 'If started now');
-  setTextIfChanged(document.getElementById('ns-hero-label'), 'TIMER PLAN');
 }
 
 // -- The Tonight dial ---------------------------------------------------------
@@ -1581,7 +1556,7 @@ function createTonightDial(applyDuration) {
   return TonightDial.createController({
     container,
     dial,
-    readout: { value: document.getElementById('tonight-dial-value'), ends: document.getElementById('tonight-dial-ends'), side: document.getElementById('tonight-dial-side') },
+    readout: { value: document.getElementById('tonight-dial-value'), ends: document.getElementById('tonight-dial-ends') },
     win: window,
     body: document.body,
     isInteractive: tonightDialInteractive,
@@ -1600,7 +1575,15 @@ function createTonightDial(applyDuration) {
     onDragChange: active => {
       if (active) releaseOutcomeHold();
       render();
-    }
+    },
+    // The drawn knob (renderer-knob.js): appearance, the spin after a flick
+    // and the typed time, which comes back through apply() above.
+    onGrab: () => window.lightsOutKnob?.grab(),
+    onHand: (raw, fine) => window.lightsOutKnob?.hold(raw, fine),
+    onRelease: speed => window.lightsOutKnob?.release(speed),
+    onEdit: digit => window.lightsOutKnob?.edit(digit),
+    onRim: (x, y) => window.lightsOutKnob?.rim(x, y),
+    onSync: () => window.lightsOutKnob?.sync()
   });
 }
 
@@ -1620,7 +1603,8 @@ function updateSessionHead(now = new Date()) {
   const ends = state.paused ? 'On hold until you resume'
     : !known ? (state.dryRun ? 'Test Mode session' : state.action === 'none' ? 'Ends with no PC action' : `${actionLabel()} at the end`)
       : (state.dryRun ? `Test ends ${endText}` : state.action === 'none' ? `Ends ${endText}` : `${actionLabel()} at ${endText}`);
-  setTextIfChanged(document.getElementById('session-ends'), ends);
+  // "4:56 PM" never breaks across two lines of the big headline.
+  setTextIfChanged(document.getElementById('session-ends'), ends.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2'));
 }
 
 function countdownRingLabel(now = new Date()) {
@@ -1787,7 +1771,13 @@ let settingsReturnTab = 'lib';
 // the first category, same reasoning as the nsActiveTab restore guard in
 // renderer-settings.js: a modal's internal navigation is transient session
 // state, not something that should leak into the next launch.
-function switchSettingsCategory(categoryId) {
+// Older names still used by links around the app and by saved notifications.
+const SETTINGS_CATEGORY_ALIAS = { general: 'app', 'power-safety': 'bedtime', 'wind-down': 'bedtime', protection: 'blocking', accountability: 'phone', automations: 'automatic', appearance: 'look', advanced: 'app', devices: 'overview' };
+function devicesVisible() {
+  return Boolean(els.panelSet && els.panelSet.style.display !== 'none' && els.panelDevices?.classList.contains('settings-category-active'));
+}
+function switchSettingsCategory(requested) {
+  const categoryId = SETTINGS_CATEGORY_ALIAS[requested] || requested;
   document.querySelectorAll('.settings-rail-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.settingsCategory === categoryId);
     if (btn.dataset.settingsCategory === categoryId) btn.setAttribute('aria-current', 'page');
@@ -1798,6 +1788,10 @@ function switchSettingsCategory(categoryId) {
     section.classList.toggle('settings-category-active', section.dataset.settingsCategory === categoryId);
   });
   if (typeof renderSettingsCategoryInfo === 'function') renderSettingsCategoryInfo(categoryId);
+  if (categoryId === 'overview') {
+    if (typeof renderDevicesPanel === 'function') void renderDevicesPanel();
+    if (typeof startFamilyPeerRefresh === 'function') startFamilyPeerRefresh();
+  } else if (typeof stopFamilyPeerRefresh === 'function') stopFamilyPeerRefresh();
 }
 
 // Display names for the Back button's accessible name -- must match
@@ -1813,8 +1807,8 @@ function openSettingsPanel() {
   updateLastLightUIFromState();
   loadRemoteControlState();
   setSidebarSelection('set');
-  switchSettingsCategory('general');
   applyMainPanelVisibility('set');
+  switchSettingsCategory('overview');
   // The Back button always returns to settingsReturnTab (see
   // closeSettingsPanel()), which is not always Tonight -- keep its
   // accessible name honest about the actual destination.
@@ -1822,7 +1816,7 @@ function openSettingsPanel() {
   els.modalClose?.setAttribute('aria-label', `Back to ${returnLabel}`);
   // UI-R3 P13: a freshly opened panel holds no unsaved edits.
   els.panelSet?.classList?.remove('is-dirty');
-  if (els.setDirtyNote) els.setDirtyNote.textContent = 'No unsaved changes';
+  if (els.setDirtyNote) els.setDirtyNote.textContent = SETTINGS_SAVE_NOTE;
   // General's updater line shows the last known result (no network).
   if (typeof refreshUpdaterStatus === 'function') refreshUpdaterStatus();
   // Fire 02: Power & Safety's Test Mode note re-reads the persisted wind-down.
@@ -1854,12 +1848,48 @@ function closeSettingsPanel() {
   if (isSensibleFocusTarget(target)) target.focus();
 }
 
+// Settings has no Save button: each change is written a moment after it is
+// made, one write at a time, and leaving Settings writes whatever is left.
+const SETTINGS_SAVE_NOTE = 'Changes save by themselves';
+let settingsSaveTimer = null;
+let settingsSaveRunning = null;
+let settingsSaveAgain = false;
+function queueSettingsSave(delayMs = 250) {
+  clearTimeout(settingsSaveTimer);
+  els.panelSet?.classList?.add('is-dirty');
+  if (els.setDirtyNote) els.setDirtyNote.textContent = 'Saving…';
+  settingsSaveTimer = setTimeout(() => { settingsSaveTimer = null; void runSettingsSave(); }, delayMs);
+}
+async function runSettingsSave() {
+  if (settingsSaveRunning) { settingsSaveAgain = true; return settingsSaveRunning; }
+  settingsSaveRunning = (async () => {
+    let ok = true;
+    do {
+      settingsSaveAgain = false;
+      ok = await saveSettingsPanel({ quiet: true });
+    } while (settingsSaveAgain);
+    if (els.setDirtyNote && !settingsSaveTimer) els.setDirtyNote.textContent = ok ? 'Saved' : 'Not saved. Change it again to retry.';
+    return ok;
+  })();
+  try { return await settingsSaveRunning; } finally { settingsSaveRunning = null; }
+}
+async function flushSettingsSave() {
+  if (settingsSaveTimer) { clearTimeout(settingsSaveTimer); settingsSaveTimer = null; return runSettingsSave(); }
+  return settingsSaveRunning || true;
+}
+
 // Persist everything currently shown in the Settings panel to the desktop.
-async function saveSettingsPanel() {
+// quiet: the automatic save after one change. It never reads the PC action
+// back from the form (its own listener already set it) and never rewrites a
+// field the person may be typing in.
+async function saveSettingsPanel(opts) {
+  const quiet = opts?.quiet === true;
   // Only a real choice from the select: a value it does not list reads as ''
   // there, and an empty ending used to be saved and then run as Shutdown.
   // Every ending the desktop timer accepts ('none' = No PC action).
-  if (['shutdown', 'restart', 'sleep', 'hibernate', 'lock', 'logout', 'none'].includes(els.selAction.value)) state.action = els.selAction.value;
+  if (!quiet) {
+    if (['shutdown', 'restart', 'sleep', 'hibernate', 'lock', 'logout', 'none'].includes(els.selAction.value)) state.action = els.selAction.value;
+  }
   state.graceMinutes = clamp(Number(els.graceMinutes.value) || 0, 0, 10);
   state.forceShutdown = els.chkForceShutdown.checked;
   state.muteSystem = els.chkMute.checked;
@@ -1947,12 +1977,17 @@ async function saveSettingsPanel() {
       state.runAtLogin = saved.runAtLogin;
       if (els.chkRunLogin) els.chkRunLogin.checked = saved.runAtLogin;
     }
-    applyWifiGuardSettings(saved?.wifiGuard);
-    applyContentBlockerSettings(saved?.contentBlocker);
-    applyAccountabilitySettings(saved?.accountability);
+    if (!quiet) {
+      applyWifiGuardSettings(saved?.wifiGuard);
+      applyContentBlockerSettings(saved?.contentBlocker);
+      applyAccountabilitySettings(saved?.accountability);
+    } else if (typeof setupFirstSwitches !== 'undefined') {
+      const parts = { 'chk-wifi-guard': saved?.wifiGuard, 'chk-content-blocker': saved?.contentBlocker, 'chk-accountability': saved?.accountability };
+      setupFirstSwitches.forEach(settle => settle(parts));
+    }
   } catch (error) {
     ok = false;
-    notify(`Login settings failed: ${error.message || error}`, 'warning', 4500);
+    notify(`Settings were not saved: ${error.message || error}`, 'warning', 4500);
   }
 
   try {
@@ -1961,10 +1996,17 @@ async function saveSettingsPanel() {
     // Remember the key the form sent (main never returns it), so the next
     // Save can tell an untouched field from a newly typed key.
     state.smartLights = { ...(await api.saveSmartLightConfig(state.smartLights)), hueUsername: sentUser };
-    if (els.chkSmartLights) els.chkSmartLights.checked = Boolean(state.smartLights.enabled);
+    // Quiet: the switch stays where the person put it so the setup below it
+    // stays open; the pill beside it says what is really in force.
+    if (!quiet && els.chkSmartLights) els.chkSmartLights.checked = Boolean(state.smartLights.enabled);
     if (typeof renderLightsStatePill === 'function') renderLightsStatePill(state.smartLights);
-    if (requestedLights && !state.smartLights.enabled) {
-      notify('Settings saved. Smart lights stay off until this exact setup is verified: WiZ or Hue with Verify connection, a webhook with Send test action.', 'warning');
+    if (quiet) {
+      const waiting = document.getElementById('smart-lights-desc');
+      if (waiting) waiting.textContent = requestedLights && !state.smartLights.enabled
+        ? 'One step left: check the connection above. Your lights are not used until that passes.'
+        : 'They dim as your timer runs down.';
+    } else if (requestedLights && !state.smartLights.enabled) {
+      notify('Settings saved. Smart lights stay off until this exact setup is verified: WiZ or Hue with Check connection, a webhook with Flash them once.', 'warning');
     } else {
       notify('Settings saved', 'success');
     }
@@ -1975,7 +2017,7 @@ async function saveSettingsPanel() {
 
   if (ok) {
     els.panelSet?.classList?.remove('is-dirty');
-    if (els.setDirtyNote) els.setDirtyNote.textContent = 'No unsaved changes';
+    if (els.setDirtyNote) els.setDirtyNote.textContent = SETTINGS_SAVE_NOTE;
   }
   // Fire 02: the Test Mode notes follow what is now persisted (a partial
   // failure re-reads too, so they never describe the unsaved form). typeof-
@@ -1987,7 +2029,7 @@ async function saveSettingsPanel() {
   return ok;
 }
 
-// ── Light cues (Settings › Lighting › 04) ──────────────────────────────────
+// ── Light cues (Settings › Lights › 04) ──────────────────────────────────
 // Opt-in, all off by default. Preview plays the SAVED, verified setup once
 // (including in Test Mode); automatic cues are skipped in Test Mode.
 const LIGHT_CUE_CHECKBOXES = { bedtime: 'chk-light-cue-bedtime', autopilotSoon: 'chk-light-cue-autopilot', remote: 'chk-light-cue-remote' };
@@ -2159,7 +2201,7 @@ async function discardSettingsPanelChanges() {
     }
     // UI-R3 P13: the form now shows the persisted values again.
     els.panelSet?.classList?.remove('is-dirty');
-    if (els.setDirtyNote) els.setDirtyNote.textContent = 'No unsaved changes';
+    if (els.setDirtyNote) els.setDirtyNote.textContent = SETTINGS_SAVE_NOTE;
   } catch (error) {
     console.error('discardSettingsPanelChanges failed:', error);
     notify('Could not restore persisted settings', 'warning');
@@ -2250,7 +2292,6 @@ function applyMainPanelVisibility(panel) {
   if (els.panelLib) els.panelLib.style.display = panel === 'lib' ? '' : 'none';
   if (els.panelModes) els.panelModes.style.display = panel === 'modes' ? '' : 'none';
   if (els.panelSch) els.panelSch.style.display = panel === 'sch' ? '' : 'none';
-  if (els.panelDevices) els.panelDevices.style.display = panel === 'devices' ? '' : 'none';
   if (els.panelLights) els.panelLights.style.display = panel === 'lights' ? '' : 'none';
   if (els.panelStats) els.panelStats.style.display = panel === 'stats' ? '' : 'none';
   // Settings is a full sibling panel too (see openSettingsPanel/closeSettingsPanel)
@@ -2273,11 +2314,10 @@ function applyMainPanelVisibility(panel) {
   // Light rules re-read their list (settings only) each time Schedule opens.
   if (panel === 'sch' && typeof window === 'object' && typeof window.refreshLightRules === 'function') window.refreshLightRules();
   if (panel === 'sch' && typeof window === 'object' && typeof window.refreshWifiTimers === 'function') window.refreshWifiTimers();
-  // The Devices peer refresh runs only while Devices is the visible panel.
+  // The peer refresh runs only while Settings › At a glance is on screen
+  // (switchSettingsCategory starts it).
   // typeof-guarded: navigation sandboxes extract this without the Devices code.
-  if (panel === 'devices') {
-    if (typeof startFamilyPeerRefresh === 'function') startFamilyPeerRefresh();
-  } else if (typeof stopFamilyPeerRefresh === 'function') {
+  if (panel !== 'set' && typeof stopFamilyPeerRefresh === 'function') {
     stopFamilyPeerRefresh();
   }
   // Lights are read only while the Lights page is the visible panel
@@ -2345,7 +2385,7 @@ async function renderStatusPanel() {
 // data-state drives the status dot: live (connected, pulsing) | ok | warn |
 // off | error.
 const DEVICE_CARD_STATES = ['live', 'ok', 'warn', 'off', 'error'];
-const WIFI_GUARD_METHOD_LABEL = { adapter: 'Wi-Fi adapter', tplink: 'TP-Link router', hitron: 'Hitron gateway', asus: 'ASUS router', netgear: 'Netgear router', webhook: 'Custom webhook', firewall: 'Unavailable' };
+const WIFI_GUARD_METHOD_LABEL = { adapter: 'Wi-Fi adapter', tplink: 'TP-Link router', hitron: 'Hitron gateway', asus: 'ASUS router', netgear: 'Netgear router', unifi: 'UniFi console', mikrotik: 'MikroTik router', webhook: 'Custom webhook', firewall: 'Unavailable' };
 const LIGHTS_BEHAVIOR_LABEL = { gradual_dim: 'Gradual dim', warm_dim: 'Warm shift + dim', off_at_end: 'Off at end only',
   hourglass: 'Room Hourglass', orbit: 'Orbit', ember: 'Ember trail' };
 // The WiZ experiences follow the whole countdown; Off at End dims nothing, so
@@ -2535,7 +2575,7 @@ function describeRejectedPairing(rc) {
 
 // UI-R3 Fire 07: why the phone companion failed, in one calm line. Reads only
 // rc.errorCode and rc.port: never the address, the pairing code, the raw
-// error text or the port owner's process details (Settings › Phone & Network
+// error text or the port owner's process details (Settings › Phone & people
 // keeps the full detail; the card's link opens it).
 const PHONE_ANSWER_FAILURES = Object.freeze(['HTTP_HEALTH_FAILED', 'PAIR_CHECK_FAILED', 'WEBSOCKET_UPGRADE_FAILED']);
 function describePhoneFailure(rc) {
@@ -2744,7 +2784,7 @@ els.deviceFamilyPeers?.addEventListener('click', (event) => {
 // While Devices is visible: re-read the peer list every 5 s so 'seen' times
 // and expiry stay true. Stopped as soon as another panel is shown.
 async function refreshFamilyPeers() {
-  if (!els.panelDevices || els.panelDevices.style.display === 'none') {
+  if (!devicesVisible()) {
     stopFamilyPeerRefresh();
     return;
   }
@@ -2921,7 +2961,7 @@ els.btnDeviceWifiRestore?.addEventListener('click', async () => {
 els.btnDevicesRefresh?.addEventListener('click', () => { void renderDevicesPanel(); });
 // Live: re-read when the companion broadcasts a change while Devices is open.
 api.onRemoteControlStatus?.(() => {
-  if (els.panelDevices && els.panelDevices.style.display !== 'none') void renderDevicesPanel();
+  if (devicesVisible()) void renderDevicesPanel();
 });
 document.querySelectorAll('[data-devices-settings]').forEach(btn => {
   btn.addEventListener('click', () => openSettingsCategory(btn.dataset.devicesSettings));
@@ -2940,51 +2980,8 @@ els.statusPill?.addEventListener('click', async () => {
   if (els.panelSet && els.panelSet.style.display !== 'none') els.chkDryRun?.focus();
 });
 
-// UI-R3 Fire 03: a readiness cell opens the place where you fix it. Phone and
-// Network land on the Phone card (Network's value is the companion's remote
-// mode), Lights on the Lights card, each with a brief static outline; Safety
-// takes the footer pill's idle path (Power & Safety, focus on Test Mode).
-// Idle only: render() disables the rows during a session and this re-checks.
-// It navigates and never reads or writes the mode.
-const RDY_DEVICE_TARGETS = ['device-card-phone', 'device-card-lights'];
-let rdyFocusTimer = null;
-let rdyFocusCard = null;
-async function openReadinessTarget(go) {
-  if (state.running || state.paused) return false;
-  if (go === 'settings:power-safety') {
-    await openSettingsCategory('power-safety');
-    if (els.panelSet && els.panelSet.style.display !== 'none') els.chkDryRun?.focus();
-    return true;
-  }
-  if (!RDY_DEVICE_TARGETS.includes(go)) return false;
-  if (await handleSidebarNavigation('devices') !== true) return false;
-  const card = document.getElementById(go);
-  if (!card) return false;
-  if (!card.hasAttribute('tabindex')) card.setAttribute('tabindex', '-1');
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  card.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
-  card.focus?.({ preventScroll: true });
-  // One highlight at a time: a repeat click restarts it on the new card.
-  clearTimeout(rdyFocusTimer);
-  rdyFocusCard?.classList.remove('is-focus');
-  card.classList.add('is-focus');
-  rdyFocusCard = card;
-  rdyFocusTimer = setTimeout(() => {
-    card.classList.remove('is-focus');
-    if (rdyFocusCard === card) rdyFocusCard = null;
-    rdyFocusTimer = null;
-  }, 1200);
-  return true;
-}
-document.getElementById('readiness-strip')?.addEventListener('click', (event) => {
-  const row = event.target?.closest?.('.rdy-row[data-rdy-go]');
-  if (!row || row.disabled) return;
-  void openReadinessTarget(row.dataset.rdyGo);
-});
-
-// UI-R1 readiness strip: Phone/Lights/Network/Safety from REAL status
-// sources — same data the stats panel already uses, no new telemetry.
-// Async + debounced (render() runs every tick while a timer is active).
+// What can operate tonight's plan, read from the companion and the lights.
+// Debounced (render() runs every tick while a timer is active).
 let readinessFetchedAt = 0;
 // Smart-lights CONFIGURATION summary for the Last Light facts panel
 // (renderer-lastlight-alarm.js). Describes setup only, never actuation.
@@ -3013,89 +3010,23 @@ function timerShortcutSurfaceBlocked(doc = document) {
 // refuses a second start), so Space there falls through to pause/resume.
 function spaceOwnedByFocus(target) {
   if (!target || target.nodeType !== 1) return false;
-  if ((state.running || state.paused) && target.closest?.('.chips-row > .chip[data-min], #ns-play-btn')) return false;
+  if ((state.running || state.paused) && target.closest?.('#ns-play-btn, #one-tap-btn')) return false;
   if (/^(BUTTON|A|SUMMARY|TEXTAREA|INPUT|SELECT)$/.test(target.tagName)) return true;
   if (target.isContentEditable) return true;
   return Boolean(target.closest?.('button, a[href], summary, textarea, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="checkbox"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"], [role="radio"]'));
 }
-// Readiness Safety tile: synchronous, no IPC, so render() can keep it truthful
-// on every frame without polling the network status below.
-function updateReadinessSafety() {
-  if (!els.rdySafety) return;
-  // One truth grammar: Test Mode is amber, a REAL action is red. Before the
-  // saved settings are applied it reads "Checking…" in muted text.
-  const warned = els.warningCard && els.warningCard.style.display !== 'none';
-  const eff = state.armedNightMode?.action || state.action;
-  const safetyText = !state.settingsLoaded ? 'Checking…'
-    : warned ? (state.dryRun ? 'Warnings · Test Mode' : 'Warnings · REAL')
-    : (state.dryRun ? 'Test Mode' : `REAL · ${actionLabel(eff)}`);
-  if (els.rdySafety.textContent !== safetyText) els.rdySafety.textContent = safetyText;
-  els.rdySafety.classList.toggle('warn', state.settingsLoaded && state.dryRun);
-  els.rdySafety.classList.toggle('real', state.settingsLoaded && !state.dryRun);
-}
-
 async function updateReadiness(force = false) {
-  if (!els.rdyPhone) return;
-  updateReadinessSafety();
   const now = Date.now();
   if (!force && now - readinessFetchedAt < 5000) return;
   readinessFetchedAt = now;
-  // "Controls" on the plan (P06): what can operate this plan, from the same
-  // two verified reads. It never claims the power action reaches another PC.
-  let reachRc = null;
-  let reachLights = null;
-  try {
-    const rc = await api.getRemoteControl?.();
-    reachRc = rc || null;
-    const mode = rc?.mode || 'off';
-    if (els.rdyPhone) {
-      const phone = describePhoneReadiness(rc);
-      els.rdyPhone.textContent = phone.label;
-      // The network reach (formerly its own cell) rides in the tooltip.
-      const reach = mode === 'wifi' ? `Wi-Fi · ${rc.lanIp}` : mode === 'local' ? 'This PC only' : 'Local only';
-      els.rdyPhone.title = `${rc?.statusLabel || phone.label} · ${reach}`;
-      els.rdyPhone.classList.toggle('ok', phone.tone === 'ok' || phone.tone === 'live');
-      els.rdyPhone.classList.toggle('warn', phone.tone === 'warn');
-      els.rdyPhone.classList.toggle('real', phone.tone === 'error');
-    }
-  } catch {
-    if (els.rdyPhone) {
-      els.rdyPhone.textContent = 'Unavailable';
-      els.rdyPhone.title = 'Phone status could not be read';
-      els.rdyPhone.classList.remove('ok', 'warn');
-      els.rdyPhone.classList.add('real');
-    }
-  }
   try {
     const lights = await api.getSmartLightConfig?.();
-    reachLights = lights || null;
     // Same reading as the Devices card (describeLightsReadiness).
     const lightsReadiness = describeLightsReadiness(lights);
     lastLightsSummary = lightsReadiness.label;
-    if (els.rdyLights) {
-      els.rdyLights.textContent = lightsReadiness.label;
-      els.rdyLights.classList.toggle('ok', lightsReadiness.tone === 'ok');
-      els.rdyLights.classList.toggle('warn', lightsReadiness.tone === 'warn');
-    }
   } catch {
     const lightsReadiness = describeLightsReadiness(null);
     lastLightsSummary = lightsReadiness.label;
-    if (els.rdyLights) {
-      els.rdyLights.textContent = lightsReadiness.label;
-      els.rdyLights.classList.remove('ok', 'warn');
-    }
-  }
-  setTextIfChanged(document.getElementById('ns-meta-reach'), planReachText(reachRc, reachLights));
-}
-
-function planReachText(rc, lights) {
-  try {
-    const clients = Number(rc?.clients) || 0;
-    return 'This PC'
-      + (rc && rc.mode && rc.mode !== 'off' && clients > 0 ? ` + ${clients} connected device${clients > 1 ? 's' : ''}` : '')
-      + (lights?.enabled && lights.verifiedConfigKey ? ' + Lights' : '');
-  } catch {
-    return 'This PC';
   }
 }
 
@@ -3234,6 +3165,8 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
     if (typeof renderSchedulePage === 'function') void renderSchedulePage();
     handled = true;
   }
+  // Devices became the first page of Settings.
+  if (tab === 'devices') tab = 'set';
   if (tab === 'set') {
     openSettingsPanel();
     handled = true;
@@ -3247,14 +3180,6 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
     // below, which every real destination still goes through.
     openHelpPanel(restoreTarget);
     return true;
-  }
-  if (tab === 'devices') {
-    applyMainPanelVisibility('devices');
-    // typeof-guarded like updateReadiness above: navigation sandboxes
-    // extract this router without the device-status machinery.
-    if (typeof renderDevicesPanel === 'function') void renderDevicesPanel();
-    if (typeof startFamilyPeerRefresh === 'function') startFamilyPeerRefresh();
-    handled = true;
   }
   if (tab === 'lights') {
     // applyMainPanelVisibility starts the Lights page's live read.
@@ -3282,7 +3207,7 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
   }
 
   setSidebarSelection(tab);
-  if (persist && ['lib', 'lights', 'modes', 'sch', 'devices', 'stats'].includes(tab)) {
+  if (persist && ['lib', 'lights', 'modes', 'sch', 'stats'].includes(tab)) {
     try { api.saveAppSettings({ app: { nsActiveTab: tab } }); } catch (_) {}
   }
   // Land focus on the now-current nav item -- covers the case where
@@ -3343,7 +3268,7 @@ function renderFooterTruth(isIdle) {
   const pill = els.statusPill;
   pill.className = 'status-pill';
   pill.dataset.truth = !state.settingsLoaded ? 'checking' : (state.dryRun ? 'test' : 'real');
-  // Idle: the shortcut to Settings › Power & Safety. UI-R3 Fire 03: during a
+  // Idle: the shortcut to Settings › When time’s up. UI-R3 Fire 03: during a
   // session it is the way back to Tonight, so it is enabled only while Tonight
   // is off screen (no panel element counts as on screen: stays disabled).
   const tonightVisible = !els.panelLib || els.panelLib.style.display !== 'none';
@@ -3465,6 +3390,8 @@ function render() {
   document.querySelectorAll('[data-clock-choice]').forEach(button => {
     button.setAttribute('aria-pressed', button.dataset.clockChoice === state.clockFace ? 'true' : 'false');
   });
+  if (typeof Backdrop === 'object') Backdrop.render({ scene: state.clockBackdrop, idle: idleClockVisible && !state.fullscreenClock && !state.miniMode });
+  if (typeof renderNextDial === 'function') renderNextDial(idleClockVisible && !state.fullscreenClock && !state.miniMode);
   const readoutLabel = document.getElementById('timer-readout-label');
   setTextIfChanged(readoutLabel, state.paused ? 'Paused'
     : state.running ? 'Time remaining' : outcomeHold ? 'Complete' : 'Ready · not started');
@@ -3538,6 +3465,10 @@ function render() {
   if (outcomeHold && els.timerSub) {
     setTextIfChanged(els.timerSub, state.lastOutcome === 'dryrun' && state.outcomeSkipConfirmed ? 'no power action ran' : '');
   }
+  // The finished face says so in a word, not in spent zeros. "Good night"
+  // claims nothing about the PC; the receipt holds what is known.
+  if (outcomeHold && els.timerMain) els.timerMain.textContent = state.lastOutcome === 'dryrun' ? 'Done' : 'Good night';
+  els.timerMain?.classList?.toggle('tm-said', outcomeHold);
 
   // Exactly one of the two ring writers runs: the idle bezel (analog / hybrid
   // face) or the countdown ring. The bezel path keeps the room fully lit.
@@ -3554,7 +3485,7 @@ function render() {
   if (!bezelDrawn && isIdle && typeof tonightDial !== 'undefined' && tonightDial?.isDragging()) {
     updateRing(TonightDial.previewRatio(tonightDial.previewMinutes()), 1);
   }
-  if (isIdle) updatePlanFacts(now);
+  if (isIdle && typeof window !== 'undefined') window.syncOneTap?.();
   else updateSessionHead(now);
 
   // While a finished real run is still finishing (before dispatch), only Stop
@@ -3679,20 +3610,8 @@ function render() {
       : `${actionLabel()} runs when this reaches 0:00.`;
     if (els.warningModalText && els.warningModalText.textContent !== warnText) els.warningModalText.textContent = warnText;
   }
-  // Readiness Safety follows the same truth on every render. Only the sync
-  // tile: the network part of updateReadiness keeps its own refresh points.
-  if (typeof updateReadinessSafety === 'function') updateReadinessSafety();
-
   // Footer truth bar (UI-R3 Fire 02: its own function, below).
   renderFooterTruth(isIdle);
-  // UI-R3 Fire 03: the readiness cells lead somewhere only while idle with
-  // settings loaded (the same gate as the pill's idle shortcut). Disabled
-  // rows keep their values at full strength (CSS); only the chevron hides.
-  const rdyLocked = !(isIdle && state.settingsLoaded);
-  document.querySelectorAll('.rdy-row[data-rdy-go]').forEach(row => {
-    if (row.disabled !== rdyLocked) row.disabled = rdyLocked;
-  });
-
   // Phase class on body for ring animations + warm shift.
   document.body.className = document.body.className.replace(/phase-\w+/g, '').trim();
   if (state.running && state.phase && state.phase !== 'idle') {
@@ -3732,13 +3651,13 @@ function render() {
     if (els.graceMinutes) els.graceMinutes.value = state.graceMinutes;
   }
 
-  // Settings › Power & Safety: the Test Mode / REAL consequence, from the
+  // Settings › When time’s up: the Test Mode / REAL consequence, from the
   // canonical state only (never from a form control).
   renderSafetyTruth();
   // Fire 02: what Test Mode does not hold back (Settings and Tonight's plan).
   renderWindDownScope();
   // Fire 07: the Devices Test Mode notes follow a Test Mode switch at once.
-  if (els.panelDevices && els.panelDevices.style.display !== 'none' && typeof syncDeviceScopeNotes === 'function') syncDeviceScopeNotes();
+  if (typeof devicesVisible === 'function' && devicesVisible() && typeof syncDeviceScopeNotes === 'function') syncDeviceScopeNotes();
 
   // Schedule › One night only and its Tonight note, from the same value
   // inputSeconds() reads; then Schedule's static Test Mode / REAL truth.
@@ -3746,6 +3665,21 @@ function render() {
   if (typeof renderScheduleTruth === 'function') renderScheduleTruth();
   // The Tonight dial follows the plan and its gate on every render.
   if (typeof tonightDial !== 'undefined' && tonightDial) tonightDial.sync();
+}
+
+// The small dial button beside Analog and Hybrid: one press, the next dial.
+const DIAL_NAMES = { bars: 'bars', minutes: 'minute marks', arabic: 'numbers', roman: 'Roman numerals' };
+function nextClockDial() {
+  const dials = Object.keys(DIAL_NAMES);
+  return dials[(dials.indexOf(resolveClockDial()) + 1) % dials.length];
+}
+function renderNextDial(idle) {
+  const button = document.getElementById('clock-dial-next');
+  if (!button) return;
+  button.hidden = !idle || !['analog', 'hybrid'].includes(state.clockFace) || Boolean(document.body?.classList?.contains('custom-clock-chosen'));
+  if (button.hidden) return;
+  const label = `Change the dial. Next: ${DIAL_NAMES[nextClockDial()]}`;
+  if (button.title !== label) { button.title = label; button.setAttribute('aria-label', label); }
 }
 
 function resolveClockDial() {
@@ -3840,6 +3774,8 @@ function updateAnalogHands(now) {
   const hrDeg = hr * 30 + min * 0.5;
   if (els.clockHour) els.clockHour.setAttribute('transform', `rotate(${hrDeg} 50 50)`);
   if (els.clockMinute) els.clockMinute.setAttribute('transform', `rotate(${minDeg} 50 50)`);
+  // The rendered dial and lit hands, where the face allows them.
+  if (typeof WatchFace !== 'undefined') WatchFace.turn(els.analogClock, { now, dial: resolveClockDial(), hourDeg: hrDeg, minuteDeg: minDeg });
 
   // Second hand: a CSS-driven smooth sweep (premium watch glide) when enabled and
   // the second hand is shown; otherwise the classic per-second tick via attribute.
@@ -4043,9 +3979,7 @@ function renderTonightHero() {
   const titleEl = document.getElementById('ns-hero-title');
   const previewEl = document.getElementById('ns-preview-time');
   const playLabelEl = document.getElementById('ns-play-label');
-  const sourceEl = document.getElementById('ns-hero-source');
-  const sourceNameEl = document.getElementById('ns-hero-source-name');
-  if (!titleEl && !previewEl && !playLabelEl && !sourceEl) return;
+  if (!titleEl && !previewEl && !playLabelEl) return;
 
   const armed = state.armedNightMode;
   const profile = (!armed && state.currentProfileId) ? state.profiles.find(p => p.id === state.currentProfileId) : null;
@@ -4055,23 +3989,19 @@ function renderTonightHero() {
   const durationSeconds = armed ? armed.durationSeconds : inputSeconds();
   const effectiveAction = armed ? armed.action : state.action;
 
-  if (titleEl) titleEl.textContent = planTitle;
+  if (titleEl) {
+    titleEl.textContent = planTitle;
+    // The picker beside it already names a loaded Mode.
+    titleEl.hidden = Boolean(armed || profile) || planTitle === 'Countdown';
+  }
   if (previewEl) previewEl.textContent = formatDuration(durationSeconds);
-  if (playLabelEl) playLabelEl.textContent = 'Start timer';
+  // In Test Mode the button says it is a rehearsal before it is pressed.
+  const startWords = state.settingsLoaded && state.dryRun ? 'Start test run' : 'Start timer';
+  if (playLabelEl) playLabelEl.textContent = startWords;
   const playButton = document.getElementById('ns-play-btn');
   const modeLabel = !state.settingsLoaded ? 'checking mode' : (state.dryRun ? 'Test Mode, no PC power action' : 'REAL action');
-  if (playButton) playButton.setAttribute('aria-label', `Start timer: ${planTitle}, ${formatDuration(durationSeconds)}, ${actionLabel(effectiveAction)}, ${modeLabel}`);
-  // Quick starts use state.action and clear the saved identity, unlike Start.
-  // Only describe that existing behavior here; their handlers stay unchanged.
-  document.querySelectorAll('#plan-quick-start .chip[data-min]').forEach(chip => {
-    // The name starts with the visible text ("15m") so voice control can say it.
-    const shown = String(chip.textContent || '').trim();
-    chip.setAttribute('aria-label', `${shown ? `${shown}: start` : 'Start'} ${formatDuration(Number(chip.dataset.min) * 60)} immediately, ${actionLabel(state.action)}, ${modeLabel}; replaces selected mode`);
-  });
-  // Keep the power ending separate from the selected Last Light setting.
+  if (playButton) playButton.setAttribute('aria-label', `${startWords}: ${planTitle}, ${formatDuration(durationSeconds)}, ${actionLabel(effectiveAction)}, ${modeLabel}`);
   // A configured finale is not a promise that every run will execute it.
-  const endingEl = document.getElementById('ns-meta-ending');
-  if (endingEl) endingEl.textContent = actionLabel(effectiveAction);
   const finaleEl = document.getElementById('plan-finale');
   if (finaleEl) {
     const seqSel = document.getElementById('sel-lastlight-sequence');
@@ -4079,14 +4009,6 @@ function renderTonightHero() {
     const finaleName = seqOption && seqOption.textContent ? seqOption.textContent.replace(/\s*\*$/, '').trim() : '';
     finaleEl.hidden = !(state.lastLight?.enabled && finaleName);
     finaleEl.textContent = finaleEl.hidden ? '' : `Last Light setting: ${finaleName}`;
-  }
-  if (sourceEl) {
-    if (profile) {
-      if (sourceNameEl) sourceNameEl.textContent = profile.name;
-      sourceEl.style.display = '';
-    } else {
-      sourceEl.style.display = 'none';
-    }
   }
 
   // Manual action selector: reflects whichever action is actually in effect
@@ -4190,7 +4112,17 @@ function clearCurrentProfile() {
 // (the hero CTA, the Space keyboard shortcut, and "Play Tonight Again"
 // replaying last night's plan) goes through this one function, so there is
 // exactly one code path and no duplicate/competing start control.
+// A timer runs for 24 hours at most. A set time further away is refused here:
+// the run would end a day from now, not at the date on screen.
+const PLAN_TOO_FAR = 'A timer can run for up to 24 hours. Pick a nearer time, or use Schedule for a later night.';
+function planTooFar() {
+  return !state.armedNightMode && inputSeconds() > 24 * 60 * 60;
+}
+
 function startTonightPlan() {
+  if (planTooFar()) { notify(PLAN_TOO_FAR, 'warning'); return undefined; }
+  // With a whole-house Mode picked, its Start is the one on screen.
+  if (window.oneTapPlan?.()) return window.startOneTap();
   return startTimer(inputSeconds(), 'play');
 }
 
@@ -4241,10 +4173,24 @@ async function startTimer(seconds = inputSeconds(), origin = null) {
   }
 }
 
+// Escape is pressed by habit, so one press never ends a real run with time left:
+// the second press within 4 seconds does. Test Mode, the last minute and the
+// final steps before the power action stay one press.
+const ESCAPE_CONFIRM_MS = 4000;
+let escapePressedAt = 0;
+function escapeMayCancel(now = Date.now()) {
+  if (state.dryRun || state.finishing === true || Number(state.remainingSeconds) <= 60) return true;
+  if (now - escapePressedAt <= ESCAPE_CONFIRM_MS) { escapePressedAt = 0; return true; }
+  escapePressedAt = now;
+  notify('Press Esc again to cancel the timer.', 'warning', ESCAPE_CONFIRM_MS);
+  return false;
+}
+
 async function cancelTimer() {
   try {
     SoundSystem.playCancel();
-    await api.cancelTimer();
+    const res = await api.cancelTimer();
+    if (res?.tooLate) notify('Cancel came too late: Windows had already been asked. Proof shows what happened.', 'warning', 8000);
     setRunFinishing(false);
     state.running = false;
     state.paused = false;
@@ -4355,7 +4301,6 @@ function showSnoozeTaxModal(cost, seconds) {
           <span class="ov-cq-icon">${loGlyph(glyph, 'ov-cq-glyph')}</span>
           <div>
             <span class="ov-cq-msg">${escapeHtml(String(c?.message ?? ''))}</span>
-            ${sev ? `<span class="ov-cq-sev">${escapeHtml(sev.toUpperCase())}</span>` : ''}
           </div>
         </div>`;
       }).join('');
@@ -4369,6 +4314,7 @@ function showSnoozeTaxModal(cost, seconds) {
     const reasonWrap = document.getElementById('snooze-tax-reason-wrap');
     const reasonInput = document.getElementById('snooze-tax-reason');
     if (reasonWrap) reasonWrap.style.display = cost.requireReason ? '' : 'none';
+    if (reasonInput) reasonInput.value = ''; // never last time's answer
 
     modal.classList.add('active');
 
@@ -4681,7 +4627,7 @@ function setRunFinishing(on) {
 
 // The plan (seconds) to restore after a one-minute rehearsal (renderer-one-tap.js).
 let rehearsalPlanSeconds = null;
-function rememberPlanForRehearsal() {
+function rememberPlanForRehearsal() { // eslint-disable-line no-unused-vars -- called from renderer-one-tap.js
   const seconds = Math.round(Number(inputSeconds()) || 0);
   rehearsalPlanSeconds = seconds > 0 ? seconds : null;
 }
@@ -4766,7 +4712,8 @@ function applyTimerPayload(data) {
     hideWarningModal();
     removeWarmFilter();
     setSessionOutcome('cancelled');
-    notify('Session cancelled', 'info', 3000, { sessionOutcome: true });
+    // A run that could not happen (slept through, clock changed) says so.
+    notify(data.message || 'Session cancelled', data.message ? 'warning' : 'info', data.message ? 9000 : 3000, { sessionOutcome: true });
     if (typeof AmbientVisuals !== 'undefined') AmbientVisuals.stop();
   } else if (data.type === 'still-here') {
     // Main paused the run because the PC is in use near the end (opt-in,
@@ -4802,6 +4749,7 @@ function applyTimerPayload(data) {
     if (outcomeTimer) clearTimeout(outcomeTimer);
     setOutcomeBodyClass(null);
     playSessionArrival();
+    if (data.shortenedMinutes > 0) notify(`Tonight's timer is ${data.shortenedMinutes} min shorter because of extra snoozes on an earlier night.`, 'info', 9000);
     // A loaded Mode's own sound (Studio Store timer preset) wins over Appearance.
     const sc = (typeof storeProfileSoundscape === 'function' && storeProfileSoundscape()) || state.customization.soundscape || 'off';
     if (sc !== 'off') Soundscape.start(sc);
@@ -5076,6 +5024,8 @@ function updateScheduleHint() {
     hint = `${state.armedNightMode.nightModeTitle || 'A mode'} is armed on the Timer page. Pick the time again to use it instead.`;
   } else if (target && past) {
     hint = 'That time has passed. Start would run in 1 min. Clear or pick a new time.';
+  } else if (target && planTooFar()) {
+    hint = PLAN_TOO_FAR;
   } else if (target) {
     const totalMinutes = Math.max(1, Math.round(secondsUntilClockValue(els.scheduleTime.value) / 60));
     const h = Math.floor(totalMinutes / 60);
@@ -5160,7 +5110,8 @@ function wireEvents() {
         // message on top of it would be misleading.
         const opened = await handleSidebarNavigation('set');
         if (opened) {
-          notify(rc?.failed ? 'Companion is unavailable; review the connection error in Settings' : 'Enable and verify Phone Companion in Settings first', rc?.failed ? 'error' : 'info');
+          if (typeof switchSettingsCategory === 'function') switchSettingsCategory('phone');
+          notify(rc?.failed ? 'Your phone could not connect. The reason is shown here.' : 'Choose Same Wi-Fi to connect your phone.', rc?.failed ? 'error' : 'info');
         }
       }
     } catch {
@@ -5171,12 +5122,12 @@ function wireEvents() {
   // Family mode scan and remote controls.
   els.btnFamilyScan?.addEventListener('click', async () => {
     try {
-      els.familyStatus.textContent = 'Scanning...';
+      els.familyStatus.textContent = 'Looking…';
       const peers = await api.getFamilyPeers?.();
       renderFamilyPeers(peers || []);
-      els.familyStatus.textContent = peers?.length ? `${peers.length} peer(s) found` : 'No peers found';
+      els.familyStatus.textContent = peers?.length ? `Found ${peers.length} PC${peers.length === 1 ? '' : 's'}.` : 'None found. Open Lights Out on the other PC and try again.';
     } catch {
-      els.familyStatus.textContent = 'Scan failed';
+      els.familyStatus.textContent = 'The search did not work. Try again.';
     }
   });
 
@@ -5184,27 +5135,58 @@ function wireEvents() {
 // WiFi Guard: block internet for kids at bedtime
 // ─────────────────────────────────────────────────────────────────────────────
 
-if (els.chkWifiGuard) {
-  els.chkWifiGuard.addEventListener('change', () => {
-    const requested = els.chkWifiGuard.checked;
-    const config = collectWifiGuardSettings();
-    const hasSetup = config.provider === 'adapter' || (config.provider === 'webhook'
-      ? /^https?:\/\//i.test(config.webhookUrl)
-      : Boolean(config.routerIp && (config.deviceMacs.length || config.deviceIps.length)));
-    if (requested && !hasSetup) {
-      els.chkWifiGuard.checked = false;
-      els.wifiGuardConfig.style.display = '';
-      if (els.wifiTestResult) els.wifiTestResult.textContent = 'Complete provider setup before enabling Wi-Fi Guard.';
-      return;
-    }
-    els.wifiGuardConfig.style.display = requested ? '' : 'none';
+// A switch whose setup is not finished stays off, opens that setup and says
+// what is missing. It turns on by itself once the missing part is filled in.
+const setupFirstSwitches = [];
+function wireSetupFirst({ toggle, config, note, missing }) {
+  if (!toggle || !config) return;
+  const line = document.getElementById(note);
+  let wanted = false;
+  const say = text => { if (line) { line.textContent = text; line.hidden = !text; } };
+  const ask = text => { wanted = true; toggle.checked = false; config.style.display = ''; say(`Not on yet. ${text} Then it turns on by itself.`); };
+  toggle.addEventListener('change', () => {
+    const lacks = toggle.checked ? missing() : '';
+    if (toggle.checked && lacks && !wanted) { ask(lacks); return; }
+    if (lacks) toggle.checked = false;
+    wanted = false;
+    say('');
+    config.style.display = toggle.checked ? '' : 'none';
+  });
+  const retry = () => {
+    if (!wanted) return;
+    const lacks = missing();
+    if (lacks) { ask(lacks); return; }
+    wanted = false;
+    toggle.checked = true;
+    say('');
+    queueSettingsSave();
+  };
+  config.addEventListener('change', retry);
+  config.addEventListener('click', retry);
+  // main has the last word: what it would not turn on is never shown as on.
+  setupFirstSwitches.push(saved => {
+    const part = saved?.[toggle.id];
+    if (part && toggle.checked && !part.enabled) ask(part.setupError || 'Finish the setup below.');
   });
 }
+
+wireSetupFirst({
+  toggle: els.chkWifiGuard,
+  config: els.wifiGuardConfig,
+  note: 'wifi-needs',
+  missing: () => {
+    const config = collectWifiGuardSettings();
+    if (config.provider === 'adapter') return '';
+    if (config.provider === 'webhook') return /^https?:\/\//i.test(config.webhookUrl) ? '' : 'Add the webhook address below, or pick your router.';
+    if (!config.routerIp) return 'Add your router address and sign-in below.';
+    return config.deviceMacs.length || config.deviceIps.length ? '' : 'Pick at least one device below.';
+  }
+});
 
 if (els.selWifiProvider) {
   els.selWifiProvider.addEventListener('change', () => {
     const p = els.selWifiProvider.value;
-    els.wifiRouterCfg.style.display = ['tplink', 'asus', 'netgear', 'hitron'].includes(p) ? '' : 'none';
+    els.wifiRouterCfg.style.display = ['tplink', 'asus', 'netgear', 'hitron', 'unifi', 'mikrotik'].includes(p) ? '' : 'none';
     els.wifiWebhookCfg.style.display = p === 'webhook' ? '' : 'none';
     const hitronCheck = document.getElementById('wifi-hitron-check');
     if (hitronCheck) hitronCheck.hidden = p !== 'hitron';
@@ -5334,19 +5316,15 @@ api.onMorningBriefing?.(data => {
 // Content Blocker: block social media during wind-down
 // ─────────────────────────────────────────────────────────────────────────────
 
-if (els.chkContentBlocker) {
-  els.chkContentBlocker.addEventListener('change', () => {
-    const requested = els.chkContentBlocker.checked;
+wireSetupFirst({
+  toggle: els.chkContentBlocker,
+  config: els.contentBlockerConfig,
+  note: 'cb-needs',
+  missing: () => {
     const config = collectContentBlockerSettings();
-    if (requested && !config.useDefault && !config.blocklist.length) {
-      els.chkContentBlocker.checked = false;
-      els.contentBlockerConfig.style.display = '';
-      if (els.contentTestResult) els.contentTestResult.textContent = 'Choose the default list or add at least one site before enabling.';
-      return;
-    }
-    els.contentBlockerConfig.style.display = requested ? '' : 'none';
-  });
-}
+    return config.useDefault || config.blocklist.length ? '' : 'Use the built-in list, or add at least one site below.';
+  }
+});
 
 if (els.btnContentBlockTest) {
   els.btnContentBlockTest.addEventListener('click', async () => {
@@ -5377,26 +5355,20 @@ if (els.btnContentUnblockTest) {
 }
 
 api.onContentBlocked?.(data => {
-  if (data?.blocked) notify(`Content blocked: ${data.sites} sites`, 'warning');
+  if (data?.failed) notify(data.message, 'warning', 9000);
+  else if (data?.blocked) notify(`Content blocked: ${data.sites} sites`, 'warning');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Accountability Partner: notify on timer events
 // ─────────────────────────────────────────────────────────────────────────────
 
-if (els.chkAccountability) {
-  els.chkAccountability.addEventListener('change', () => {
-    const requested = els.chkAccountability.checked;
-    const hasWebhook = /^https?:\/\//i.test(els.accWebhookUrl?.value?.trim() || '');
-    if (requested && !hasWebhook) {
-      els.chkAccountability.checked = false;
-      els.accountabilityConfig.style.display = '';
-      if (els.accTestResult) els.accTestResult.textContent = 'Enter and test a webhook before enabling notifications.';
-      return;
-    }
-    els.accountabilityConfig.style.display = requested ? '' : 'none';
-  });
-}
+wireSetupFirst({
+  toggle: els.chkAccountability,
+  config: els.accountabilityConfig,
+  note: 'acc-needs',
+  missing: () => (/^https?:\/\//i.test(els.accWebhookUrl?.value?.trim() || '') ? '' : 'Add where to send the message below.')
+});
 
 if (els.btnAccTest) {
   els.btnAccTest.addEventListener('click', async () => {
@@ -5542,7 +5514,7 @@ if (els.btnRitual) {
     const result = await api.ritualStart?.();
     if (result?.active) showRitualOverlay(result);
     else if (result?.reason === 'run-active') notify('A run is already active. Pause or cancel it first.', 'warning');
-    else if (result?.reason === 'disabled') notify('The ritual is turned off in Settings.', 'info');
+    else if (result?.reason === 'disabled') notify('The guided ritual is switched off on this PC. Nothing was started.', 'info');
   });
 }
 
@@ -5582,7 +5554,7 @@ api.onRitualComplete?.(() => {
 // Focus Sessions: Pomodoro-style deep work
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Settings › Automations (UI-R3 P10). While a session runs the presets hide,
+// Settings › Automatic (UI-R3 P10). While a session runs the presets hide,
 // so a second tap can never silently restart it; they return when it ends.
 function setFocusPresetsHidden(hidden) {
   if (els.focusPresets) els.focusPresets.hidden = hidden;
@@ -5659,17 +5631,16 @@ api.onRealityCheck?.(data => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Emergency Override: stay up but it costs
+// Stay up and log it (the emergency override)
 // ─────────────────────────────────────────────────────────────────────────────
 
 if (els.btnOverrideConfirm) {
   els.btnOverrideConfirm.addEventListener('click', async () => {
-    const reason = els.overrideReasonInput?.value?.trim() || 'No reason given';
     // The main process cancels the active timer as part of executeOverride, so
     // the shutdown is stopped authoritatively even if this handler errors after.
-    await api.executeOverride?.(reason);
+    const result = await api.executeOverride?.();
     hideOverrideModal();
-    notify('Override recorded.', 'warning');
+    notify(result?.timerState?.dryRun ? 'Timer stopped. Test Mode logs nothing.' : 'Timer stopped, and logged as an override.', 'info');
   });
 }
 
@@ -5733,7 +5704,7 @@ if (els.btnProofCopy) {
       }
       const text = buildProofText(receipt);
       if (!text) throw new Error('empty receipt text');
-      await navigator.clipboard.writeText(text);
+      await api.copyText(text);
       showProofCopied();
     } catch { notify('Copy failed', 'error'); }
   });
@@ -5791,7 +5762,7 @@ if (els.btnExportReceipts) {
         ledger += `\n`;
       });
 
-      await navigator.clipboard.writeText(ledger);
+      await api.copyText(ledger);
       notify(`${receipts.length} receipts copied to clipboard`, 'success', 3000);
     } catch (e) {
       notify('Failed to export receipts', 'error');
@@ -5889,17 +5860,6 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
     btn.addEventListener('click', () => setAction(btn.dataset.action));
   });
 
-  document.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      const minutes = Number(chip.dataset.min);
-      state.unit = 'min';
-      setInputFromSeconds(minutes * 60);
-      clearArmedNightMode();
-      clearCurrentProfile();
-      startTimer(minutes * 60);
-    });
-  });
-
   // The Tonight hero CTA is the one primary Start control.
   document.getElementById('ns-play-btn')?.addEventListener('click', () => startTonightPlan());
 
@@ -5942,7 +5902,7 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
       let ledger = `LIGHTS OUT RUN LEDGER\n`;
       ledger += `=====================\n`;
       ledger += `Generated: ${new Date().toLocaleString()}\n`;
-      ledger += `Streak measure: logged non-Test timer endings and emergency overrides; legacy events retained. Not verified Windows actions or measured sleep.\n`;
+      ledger += `Streak measure: logged non-Test timer endings and nights you chose Stay up and log it; legacy events retained. Not verified Windows actions or measured sleep.\n`;
       ledger += `Current Streak: ${summary.streak} nights\n`;
       ledger += `Best Streak: ${summary.bestStreak} nights\n`;
       ledger += `Nights Logged: ${summary.totalNights}\n`;
@@ -5956,7 +5916,7 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
         ledger += `${d.date}: ${status}${d.bedTime ? ` @ ${d.bedTime}` : ''} [${d.action || 'N/A'}]\n`;
       });
       
-      await navigator.clipboard.writeText(ledger);
+      await api.copyText(ledger);
       notify('Streak ledger copied to clipboard!', 'success', 3000);
     } catch (err) {
       notify('Failed to export ledger.', 'error');
@@ -5966,29 +5926,17 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
   els.btnCopyWeeklyReport?.addEventListener('click', async () => {
     try {
       const text = els.weeklyReportText?.textContent || '';
-      await navigator.clipboard.writeText(text);
+      await api.copyText(text);
       notify('Weekly report copied to clipboard!', 'success', 3000);
     } catch (err) {
       notify('Failed to copy weekly report.', 'error');
     }
   });
 
-  // Back to Tonight and Cancel both discard the staged (unsaved) edits and
-  // return to the previous dashboard panel; Save persists them. Controls
-  // marked data-live (Test Mode, the other Power & Safety switches, clock
-  // prefs, Override Tax, Autopilot, blocking schedules, ...) persist the moment
-  // they change and are tagged "Applies now", so Cancel does not revert them.
-  // data-action-scoped controls apply only through their own buttons.
-  // Back and Cancel leave Settings at once, then put the (now hidden) form
-  // back to the saved values. Waiting for that reload first made Back lag
-  // and could bounce a user who had already moved to another page.
+  // Back leaves at once; anything not written yet is written behind it.
   els.modalClose.addEventListener('click', () => {
     closeSettingsPanel();
-    void discardSettingsPanelChanges();
-  });
-  els.btnCancelOpt.addEventListener('click', () => {
-    closeSettingsPanel();
-    void discardSettingsPanelChanges();
+    void flushSettingsSave();
   });
   // No backdrop-click-to-close: Settings is an in-flow panel, not an overlay,
   // so clicking its own background is just clicking the page.
@@ -6002,41 +5950,24 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
     });
   }
 
-  els.btnSaveOpt.addEventListener('click', async () => {
-    if (els.btnSaveOpt.disabled) return;
-    els.btnSaveOpt.disabled = true;
-    els.btnSaveOpt.textContent = 'Saving…';
-    try {
-      if (await saveSettingsPanel()) closeSettingsPanel();
-    } finally {
-      els.btnSaveOpt.disabled = false;
-      els.btnSaveOpt.textContent = 'Save changes';
-    }
-  });
-
   els.selAction.addEventListener('change', () => setAction(els.selAction.value));
 
-  // UI-R3 P13: one delegated listener tracks real unsaved edits. Edits inside
-  // [data-live] (persisted at once) or [data-action-scoped] (applied by their
-  // own buttons), or screen-only previews never make the panel dirty;
-  // everything else waits for Save.
-  const markSettingsDirty = () => {
-    if (!els.panelSet || els.panelSet.style.display === 'none') return;
-    els.panelSet.classList.add('is-dirty');
-    if (els.setDirtyNote) els.setDirtyNote.textContent = 'Unsaved changes';
-  };
+  // One delegated listener saves every other edit. Edits inside [data-live]
+  // save themselves, [data-action-scoped] ones apply through their own
+  // buttons, and [data-preview-only] ones change nothing.
   const isStagedSettingsEdit = target => Boolean(target?.closest)
     && !target.closest('[data-live], [data-action-scoped], [data-preview-only]');
-  ['input', 'change'].forEach(type => {
-    els.settingsCategories?.addEventListener(type, event => {
-      if (isStagedSettingsEdit(event.target)) markSettingsDirty();
-    });
+  els.settingsCategories?.addEventListener('change', event => {
+    if (isStagedSettingsEdit(event.target)) queueSettingsSave();
   });
-  // Staged edits made by clicking (accent swatches, Wi-Fi Guard devices,
-  // Reset to defaults) are only persisted by Save, too.
+  // Typing saves when the field is left; a button that fills a field in
+  // (Select all, Register) sends 'input' itself and saves at once.
+  els.settingsCategories?.addEventListener('input', event => {
+    if (!event.isTrusted && isStagedSettingsEdit(event.target)) queueSettingsSave();
+  });
   els.settingsCategories?.addEventListener('click', event => {
     const staged = event.target?.closest?.('#cz-swatches .swatch, .wifi-device, #btn-reset-customize');
-    if (staged && isStagedSettingsEdit(staged)) markSettingsDirty();
+    if (staged && isStagedSettingsEdit(staged)) queueSettingsSave();
   });
 
   // Persist these advanced options immediately when changed (data-live).
@@ -6133,7 +6064,6 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
   if (els.czClockFace) {
     els.czClockFace.addEventListener('change', () => {
       state.clockFace = CLOCK_FACES.includes(els.czClockFace.value) ? els.czClockFace.value : 'digital';
-      updateClockStyleVisibility();
       render();
       persistClockPrefs();
     });
@@ -6145,23 +6075,23 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
     });
   });
 
-  if (els.czClockStyle) {
-    els.czClockStyle.addEventListener('change', () => {
-      state.clockStyle = els.czClockStyle.value || 'modern';
-      applyClockStyle();
+  if (typeof Backdrop === 'object') Backdrop.bind({
+    choose: id => {
+      state.clockBackdrop = Backdrop.clean(id);
       render();
-      persistClockPrefs();
-    });
-  }
+      try { api.saveAppSettings({ app: { clockBackdrop: state.clockBackdrop } }); } catch (_) { /* no-op */ }
+    },
+    refresh: () => render(),
+    say: text => notify(text, 'error'),
+    studio: () => window.electronAPI?.studio
+  });
 
-  if (els.czClockDial) {
-    els.czClockDial.addEventListener('change', () => {
-      state.clockDial = els.czClockDial.value || 'bars';
-      applyClockStyle();
-      render();
-      persistClockPrefs();
-    });
-  }
+  document.getElementById('clock-dial-next')?.addEventListener('click', () => {
+    state.clockDial = nextClockDial();
+    render();
+    // Only the dial, as setClockFace saves only the face.
+    try { api.saveAppSettings({ app: { clockDial: state.clockDial } }); } catch (_) { /* no-op */ }
+  });
 
   if (els.czClockFormat) {
     els.czClockFormat.addEventListener('change', () => {
@@ -6188,91 +6118,9 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
     });
   }
 
-  if (els.czClockScale) {
-    els.czClockScale.addEventListener('input', () => {
-      state.clockScale = clamp(Number(els.czClockScale.value) || 1, 0.8, 1.35);
-      applyClockStyle();
-      if (els.czClockScaleVal) els.czClockScaleVal.textContent = `${Math.round(state.clockScale * 100)}%`;
-      render();
-    });
-    els.czClockScale.addEventListener('change', persistClockPrefs);
-  }
-
-  if (els.czClockHands) {
-    els.czClockHands.addEventListener('input', () => {
-      state.clockHandColor = els.czClockHands.value || '#9b93d6';
-      applyClockStyle();
-    });
-    // Persist on commit (not on every drag frame).
-    els.czClockHands.addEventListener('change', persistClockPrefs);
-  }
-
-  if (els.czClockSecondColor) {
-    els.czClockSecondColor.addEventListener('input', () => {
-      state.clockSecondColor = sanitizeClockSecondColor(els.czClockSecondColor.value);
-      applyClockStyle();
-    });
-    els.czClockSecondColor.addEventListener('change', persistClockPrefs);
-  }
-  if (els.czClockSecondAuto) {
-    els.czClockSecondAuto.addEventListener('click', () => {
-      state.clockSecondColor = '';
-      applyClockStyle();
-      persistClockPrefs();
-    });
-  }
-
-  // Hour, dial and marker colours: a picker and a button that goes back to
-  // the theme's (or style's) own colour, the same pattern as the second hand.
-  for (const field of CLOCK_PART_COLORS) {
-    const input = document.getElementById(field.input);
-    const reset = document.getElementById(field.reset);
-    if (input) {
-      input.addEventListener('input', () => {
-        state[field.key] = sanitizeClockSecondColor(input.value);
-        applyClockStyle();
-      });
-      input.addEventListener('change', persistClockPrefs);
-    }
-    if (reset) {
-      reset.addEventListener('click', () => {
-        state[field.key] = '';
-        applyClockStyle();
-        persistClockPrefs();
-      });
-    }
-  }
-  const czSecondShape = document.getElementById('cz-clock-second-shape');
-  if (czSecondShape) {
-    czSecondShape.addEventListener('change', () => {
-      state.clockSecondShape = sanitizeClockSecondShape(czSecondShape.value);
-      applyClockStyle();
-      persistClockPrefs();
-    });
-  }
-
-  if (els.czClockSeconds) {
-    els.czClockSeconds.addEventListener('change', () => {
-      state.clockSeconds = els.czClockSeconds.checked;
-      applyClockStyle();
-      render();
-      persistClockPrefs();
-    });
-  }
-
   if (els.czClockDate) {
     els.czClockDate.addEventListener('change', () => {
       state.clockShowDate = els.czClockDate.checked;
-      render();
-      persistClockPrefs();
-    });
-  }
-
-  if (els.czClockSweep) {
-    els.czClockSweep.addEventListener('change', () => {
-      state.clockSweep = els.czClockSweep.checked;
-      // Force a clean re-sync of the sweep animation on the next render.
-      if (els.analogClock) els.analogClock.classList.remove('sweep');
       render();
       persistClockPrefs();
     });
@@ -6307,8 +6155,8 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
       } else if (state.fullscreenClock) {
         exitFullscreenClock();
       } else if (els.panelSet && els.panelSet.style.display !== 'none') {
-        await discardSettingsPanelChanges();
         closeSettingsPanel();
+        void flushSettingsSave();
       } else if (els.importBackupPreviewModal?.classList.contains('active')) {
         closeImportBackupPreview();
       } else if (els.profilesModal?.classList.contains('active')) {
@@ -6326,7 +6174,7 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
         await api.ritualCancel?.();
         hideRitualOverlay();
       } else if (document.getElementById('warning-modal')?.classList.contains('active')) {
-        document.getElementById('warning-modal').classList.remove('active');
+        hideWarningModal();
       } else if (document.getElementById('override-modal')?.classList.contains('active')) {
         document.getElementById('override-modal').classList.remove('active');
       } else if (document.getElementById('snooze-tax-modal')?.classList.contains('active')) {
@@ -6336,7 +6184,7 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
       } else if (document.getElementById('streak-celebration-modal')?.classList.contains('active')) {
         document.getElementById('streak-celebration-modal').classList.remove('active');
       } else if (state.running || state.paused || state.finishing === true) {
-        cancelTimer();
+        if (escapeMayCancel()) cancelTimer();
       }
       return;
     }
@@ -6692,8 +6540,8 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
       a.click();
       URL.revokeObjectURL(url);
       notify(result.redactedCredentials
-        ? 'Data exported. Passwords, tokens and webhook addresses are not included; importing keeps the ones on this PC.'
-        : 'Data exported successfully', 'success');
+        ? 'Exported your settings, Modes and streaks. Not included: night receipts (copy those from Proof, Full ledger), passwords, tokens and webhook addresses.'
+        : 'Exported your settings, Modes and streaks. Night receipts are not included: copy those from Proof, Full ledger.', 'success', 9000);
     } else {
       notify('Export failed: ' + (result.error || 'Unknown error'), 'error');
     }
@@ -6853,13 +6701,19 @@ function updateLightsUI() {
   const provider = els.selLightProvider?.value || state.smartLights.provider || 'none';
   els.selLightMode?.querySelectorAll('option').forEach(option=>{if(['hourglass','orbit','ember'].includes(option.value))option.disabled=provider!=='wiz';});
   if(provider!=='wiz'&&['hourglass','orbit','ember'].includes(els.selLightMode?.value))els.selLightMode.value='gradual_dim';
-  if (els.lightsConfig) {
-    els.lightsConfig.style.display = 'block';
-  }
+  // "Which lights do you have?" comes first; the rest appears once answered.
+  const lightsSetup = document.getElementById('set-lights-more');
+  const lightsDim = document.getElementById('set-lights-dim');
+  if (lightsSetup) lightsSetup.hidden = provider === 'none';
+  if (lightsDim) lightsDim.hidden = provider === 'none';
+  // A webhook cannot be checked without sending it, so it offers no check.
+  if (els.btnTestLights) els.btnTestLights.hidden = provider === 'http';
   if (els.wizConfig) els.wizConfig.style.display = provider === 'wiz' ? 'block' : 'none';
   renderLightCuesCard();
   const wizTargets = document.getElementById('wiz-targets');
   if (wizTargets) wizTargets.hidden = provider !== 'wiz';
+  const wizBeacons = document.getElementById('wiz-beacons');
+  if (wizBeacons) wizBeacons.hidden = provider !== 'wiz';
   if (els.hueConfig) {
     els.hueConfig.style.display = provider === 'hue' ? 'block' : 'none';
   }
@@ -6874,10 +6728,10 @@ function updateLightsUI() {
   if (els.hueLegacyWarning) els.hueLegacyWarning.hidden = !(provider === 'hue' && els.hueLegacyHttp?.checked);
   if (els.lightsVerifyNote) {
     els.lightsVerifyNote.textContent = provider === 'http'
-      ? 'A webhook cannot be checked without firing it, so it is verified only by Send test action below.'
+      ? 'A webhook cannot be checked without sending it. Use Flash them once below.'
       : provider === 'hue'
         ? 'Checks the bridge without changing any light. Checking also saves this light setup.'
-        : provider === 'wiz' ? 'Reads each WiZ light’s status without changing it. Checking also saves this setup.'
+        : provider === 'wiz' ? 'Reads each light’s status without changing it. Checking also saves this setup.'
         : 'Choose WiZ, Philips Hue or HTTP webhook first.';
   }
 }
@@ -6998,6 +6852,11 @@ async function loadInitialData() {
     try { loadStreaks(); } catch (e) { console.error('loadStreaks failed:', e); }
     try { if (typeof initNightModes === 'function') await initNightModes(); } catch (e) { console.error('initNightModes failed:', e); }
 
+    // What main found at launch: a run that could not happen, damaged settings.
+    if (appSettings.startupNotice) {
+      notify(appSettings.startupNotice, 'warning', 15000);
+      api.startupNoticeSeen?.();
+    }
     // Offer recovery of an interrupted timer
     if (appSettings.recoverableTimer) {
       promptTimerRecovery(appSettings.recoverableTimer);
@@ -7115,7 +6974,6 @@ function setClockFace(face) {
   const next = CLOCK_FACES.includes(face) ? face : 'digital';
   state.clockFace = next;
   if (els.czClockFace) els.czClockFace.value = next;
-  updateClockStyleVisibility();
   render();
   // Only the clock face: never flush a staged Settings form from a shortcut.
   try { api.saveAppSettings({ app: { clockFace: next, clockHybrid: next === 'hybrid' } }); } catch (_) { /* no-op */ }
@@ -7156,7 +7014,7 @@ if (els.badgeUpdate) {
 watchForUpdates();
 
 els.btnCheckUpdate?.addEventListener('click', runUpdateCheck);
-// Settings › General: the same update check as About, and a way to the key
+// Settings › App & Pro: the same update check as About, and a way to the key
 // map About already shows.
 els.setBtnCheckUpdate?.addEventListener('click', runUpdateCheck);
 els.setBtnShortcuts?.addEventListener('click', () => {

@@ -99,9 +99,9 @@ test('first run saves only the onboarded flag and the Test Mode choice, never La
     onboardData: { action: 'lock', minutes: 15, runMode: 'test', sound: false },
     api: { saveAppSettings: patch => { saves.push(patch); return Promise.resolve({}); } },
     state: { lastLight: {}, customization: {}, running: false, paused: false, action: 'shutdown' },
-    render() {}, setInputFromSeconds() {}, notify() {}, applyOnboardPlan: () => Promise.resolve()
+    render() {}, setInputFromSeconds() {}, notify() {}, applyOnboardPlan: () => Promise.resolve(), onboardNightly: () => null, onboardStartsItself: () => false
   };
-  vm.runInNewContext(`${extractFunction(read('renderer-onboarding-updater.js'), 'hideOnboarding')}\nhideOnboarding();`, box);
+  vm.runInNewContext(`${extractFunction(read('renderer-onboarding-updater.js'), 'saveOnboarding')}\n${extractFunction(read('renderer-onboarding-updater.js'), 'hideOnboarding')}\nhideOnboarding();`, box);
   assert.equal(saves.length, 1);
   assert.deepEqual({ ...saves[0].app }, { onboarded: true, dryRun: true });
   assert.ok(!saves.some(p => p.lastLight || p.customization));
@@ -300,12 +300,6 @@ test('a run’s end returns the window to the user’s opacity and keeps mini mo
 });
 
 // ------------------------------------------------------------------ CT-01..CT-06
-test('the Idle clock explanation is not a click target', () => {
-  const at = html.indexOf('<span class="set-row-title">Local time until you start</span>');
-  const open = html.lastIndexOf('<', html.lastIndexOf('<span class="set-row-text">', at) - 1);
-  assert.match(html.slice(open, open + 60), /^<div class="checkbox-label set-row-static">/);
-  assert.match(read('styles.css'), /\.settings-categories \.set-row-static \{ cursor: default; \}/);
-});
 
 test('the First Light box shows whether an alarm really exists, including after Cancel', async () => {
   const els = { chkAlarm: { checked: true }, alarmConfig: { style: { display: 'block' } }, alarmStatus: { textContent: '', style: {} } };

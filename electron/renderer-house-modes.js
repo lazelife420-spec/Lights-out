@@ -63,7 +63,31 @@ const HouseModesModel = (() => {
     return out;
   }
 
-  return { ACTIONS, MAX_NAME, newId, fromFields, startMessage, caveats };
+  // The card's three lines: what this Mode does to the lights, the Wi-Fi and
+  // this PC. state: 'on' it will run, 'held' it is wanted but skipped right now
+  // (why says so in a few words, reason in full), 'off' it is left alone.
+  const VERBS = Object.freeze({ sleep: 'Sleeps', shutdown: 'Shuts down', hibernate: 'Hibernates', lock: 'Locks' });
+  function why(step) {
+    return /^Test Mode/.test(step.reason || '') ? 'Skipped in Test Mode' : /QA launch/.test(step.reason || '') ? 'Skipped' : 'Not set up, skipped';
+  }
+  function steps(mode) {
+    const plan = (mode && mode.plan) || {};
+    const scene = /^Lights: (.*) · Wi-Fi (?:blocked|left on) · /.exec(mode.summary || '');
+    const step = (key, name, value, wanted, planned) => {
+      const held = Boolean(wanted && planned && !planned.run);
+      return { key, name, value, state: !wanted ? 'off' : held ? 'held' : 'on', ...(held ? { why: why(planned), reason: planned.reason } : {}) };
+    };
+    const h = Math.floor(mode.minutes / 60);
+    const m = mode.minutes % 60;
+    const length = h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
+    return [
+      step('lights', 'Lights', mode.lights ? (scene ? scene[1] : 'Your scene') : 'Left as they are', Boolean(mode.lights), plan.lights),
+      step('wifi', 'Wi-Fi', mode.wifi === 'block' ? `Blocked for ${length}, then back on` : 'Left on', mode.wifi === 'block', plan.wifi),
+      step('pc', 'This PC', `${VERBS[mode.action] || VERBS.sleep} after ${length}`, true, null)
+    ];
+  }
+
+  return { ACTIONS, MAX_NAME, newId, fromFields, startMessage, caveats, steps };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = HouseModesModel;
@@ -113,18 +137,36 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
   function card(mode) {
     const li = el('li', 'hm-card');
     li.dataset.id = mode.id;
-    const text = el('div', 'hm-card-text');
-    text.appendChild(el('strong', 'hm-card-name', mode.name));
-    text.appendChild(el('span', 'hm-card-summary', mode.summary || ''));
-    const notes = HouseModesModel.caveats(mode.plan);
-    if (notes.length) text.appendChild(el('span', 'hm-card-note', notes.join(' · ')));
-    li.appendChild(text);
+    // The window: the room as this Mode leaves it (house-modes.css draws the
+    // light from data-look), its name, and how long it takes.
+    li.dataset.look = !mode.lights ? 'none' : mode.lights.kind === 'builtin' ? mode.lights.id : 'saved';
+    const view = el('div', 'hm-window');
+    view.appendChild(el('strong', 'hm-card-name', mode.name));
+    const length = el('span', 'hm-length', String(mode.minutes));
+    length.setAttribute('aria-hidden', 'true');
+    length.appendChild(el('small', null, 'min'));
+    view.appendChild(length);
+    li.appendChild(view);
+    // What it does, one line each, and what is skipped right now.
+    const steps = el('ul', 'hm-steps');
+    for (const step of HouseModesModel.steps(mode)) {
+      const row = el('li', 'hm-step');
+      row.dataset.step = step.key;
+      row.dataset.state = step.state;
+      const what = el('span', 'hm-step-what', step.value);
+      if (step.why) { const why = el('small', 'hm-step-why', step.why); why.title = step.reason; what.appendChild(why); }
+      row.append(el('span', 'hm-step-name', step.name), what);
+      steps.appendChild(row);
+    }
+    li.appendChild(steps);
     const actions = el('div', 'hm-card-actions');
     const start = el('button', 'btn-primary btn-compact hm-start', 'Start');
     start.type = 'button';
+    start.setAttribute('aria-label', `Start ${mode.name}`);
     start.addEventListener('click', () => startMode(mode.id));
     const edit = el('button', 'btn-quiet btn-compact hm-edit', 'Edit');
     edit.type = 'button';
+    edit.setAttribute('aria-label', `Edit ${mode.name}`);
     edit.addEventListener('click', async () => { await loadScenes(); editing = mode.id; render(); });
     actions.append(start, edit);
     li.appendChild(actions);
@@ -170,7 +212,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
     const action = el('select', null);
     for (const [value, text] of HouseModesModel.ACTIONS) option(action, value, text, (mode ? mode.action : 'sleep') === value);
     form.append(field('Name', name), field('Lights', scene), field('Wi-Fi', wifi), field('Timer (minutes)', minutes), field('Then the PC', action));
-    if (!state.wifiReady) form.appendChild(el('p', 'hm-hint', 'To block Wi-Fi, turn on Wi-Fi Guard with a router or webhook in Settings › Protection.'));
+    if (!state.wifiReady) form.appendChild(el('p', 'hm-hint', 'To block Wi-Fi, turn on Wi-Fi Guard with a router or webhook in Settings › Blocking.'));
     const row = el('div', 'hm-editor-actions');
     const save = el('button', 'btn-primary btn-compact', 'Save');
     save.type = 'submit';
@@ -242,7 +284,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
   $('btn-add-house-mode').addEventListener('click', async () => { await loadScenes(); editing = 'new'; render(); });
   if (typeof api.onHouseModeWifi === 'function') {
     api.onHouseModeWifi(data => {
-      if (data && !data.success && !data.skipped) toast('Wi-Fi Guard could not confirm the block. Check Settings › Protection.', 'error');
+      if (data && !data.success && !data.skipped) toast('Wi-Fi Guard could not confirm the block. Check Settings › Blocking.', 'error');
     });
   }
   // Settings (Wi-Fi Guard, smart lights, Test Mode) can change elsewhere:

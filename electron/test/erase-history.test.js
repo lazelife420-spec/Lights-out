@@ -1,6 +1,6 @@
 'use strict';
 
-// Settings › Your data › Erase history (historyEraser.js). Temp files and
+// Settings › App & Pro › Erase history (historyEraser.js). Temp files and
 // fakes only: no Electron, no settings file, no timer, lights or network.
 
 const test = require('node:test');

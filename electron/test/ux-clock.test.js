@@ -18,7 +18,7 @@ const at = value => new Date(value).getTime();
 const classes = () => { const values = new Set(); return { add: (...n) => n.forEach(x => values.add(x)), remove: (...n) => n.forEach(x => values.delete(x)), toggle(n, on) { if (on) values.add(n); else values.delete(n); }, contains: n => values.has(n) }; };
 const element = () => ({ textContent: '', hidden: false, title: '', style: {}, classList: classes() });
 function fixture(overrides = {}, now = at('2026-10-19T23:50:00-07:00')) {
-  const clock = { now }, elements = Object.fromEntries(['timer-readout-label', 'timer-wall-clock', 'clock-face-controls', 'plan-out-at', 'plan-out-at-label', 'ns-hero-label', 'session-phase', 'session-ends'].map(id => [id, element()]));
+  const clock = { now }, elements = Object.fromEntries(['timer-readout-label', 'timer-wall-clock', 'clock-face-controls', 'session-phase', 'session-ends'].map(id => [id, element()]));
   class FakeDate extends Date { constructor(...args) { super(...(args.length ? args : [clock.now])); } static now() { return clock.now; } }
   const state = { running: false, paused: false, remainingSeconds: 1320, totalSeconds: 1320, clockMode: false, clockFace: 'digital', clockFormat: '12h', action: 'shutdown', dryRun: false, settingsLoaded: true, unit: 'min', bedtime: '22:00', ...overrides };
   const body = { classList: classes(), style: {} };
@@ -29,17 +29,16 @@ function fixture(overrides = {}, now = at('2026-10-19T23:50:00-07:00')) {
   const presentation = rf.render.slice(0, rf.render.indexOf('  // Briefly label')) + '\n}';
   vm.runInContext([
     ...['formatIdleClockTime', 'formatIdleClockDate', 'formatClock', 'formatClockTarget'].map(n => uf[n] || rf[n]),
-    ...['actionLabel', 'setTextIfChanged', 'inputValue', 'inputSeconds', 'planSecondsNow', 'idleBezelLabel', 'planEndsPastBedtime', 'countdownRingLabel', 'updatePlanFacts', 'updateWallClock'].map(n => rf[n]),
-    presentation, 'this.render = render; this.updatePlanFacts = updatePlanFacts; this.formatClockTarget = formatClockTarget;'
+    ...['actionLabel', 'setTextIfChanged', 'inputValue', 'inputSeconds', 'planSecondsNow', 'idleBezelLabel', 'planEndsPastBedtime', 'countdownRingLabel', 'updateWallClock'].map(n => rf[n]),
+    presentation, 'this.render = render; this.formatClockTarget = formatClockTarget;'
   ].join('\n'), context);
-  return { clock, state, elements, els, context, render: context.render, facts: context.updatePlanFacts };
+  return { clock, state, elements, els, context, render: context.render, ends: () => context.idleBezelLabel(context.planSecondsNow(), new FakeDate()) };
 }
 test('legacy clock OFF still shows real idle time; 22-minute plan is not used as a clock', () => {
-  const t = fixture(); const before = JSON.stringify(t.state); t.render(); t.facts();
+  const t = fixture(); const before = JSON.stringify(t.state); t.render();
   assert.equal(t.els.timerMain.textContent, '11:50 PM');
   assert.equal(t.elements['timer-readout-label'].textContent, 'Ready · not started');
-  assert.equal(t.elements['plan-out-at'].textContent, '12:12 AM · tomorrow');
-  assert.equal(t.elements['plan-out-at-label'].textContent, 'If started now');
+  assert.equal(t.ends(), 'If started now · 12:12 AM · tomorrow');
   assert.equal(JSON.stringify(t.state), before, 'presentation cannot modify plan or legacy settings');
 });
 test('running primary reads the engine snapshot and Now reads wall time', () => {
@@ -80,9 +79,9 @@ test('v11.8: Hybrid draws the hands and the digital time inside the dial', () =>
   assert.equal(t.els.analogDigital.textContent, '11:50 PM');
 });
 test('idle prediction refreshes, including an armed mode, without changing its plan', () => {
-  const t = fixture({ armedNightMode: { durationSeconds: 1320, action: 'sleep' } }); t.facts();
-  assert.equal(t.elements['plan-out-at'].textContent, '12:12 AM · tomorrow');
-  t.clock.now += 60 * 1000; t.facts(); assert.equal(t.elements['plan-out-at'].textContent, '12:13 AM · tomorrow');
+  const t = fixture({ armedNightMode: { durationSeconds: 1320, action: 'sleep' } });
+  assert.equal(t.ends(), 'If started now · 12:12 AM · tomorrow');
+  t.clock.now += 60 * 1000; assert.equal(t.ends(), 'If started now · 12:13 AM · tomorrow');
   assert.equal(t.state.armedNightMode.durationSeconds, 1320); assert.equal(t.state.running, false);
 });
 for (const [now, target, expected] of [

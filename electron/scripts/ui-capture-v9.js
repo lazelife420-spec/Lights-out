@@ -24,12 +24,12 @@ app.whenReady().then(async () => {
   await wait(1500);
   await capture(win, 'v9_cockpit.png');
 
-  // Focus Sessions: Settings > Automations (UI-R3 P10 moved them off Schedule)
+  // Focus Sessions: Settings > Automatic (UI-R3 P10 moved them off Schedule)
   await win.webContents.executeJavaScript(`
     (function(){
       var nav = document.getElementById('nav-set');
       if (nav) nav.click();
-      var rail = document.querySelector('.settings-rail-btn[data-settings-category="automations"]');
+      var rail = document.querySelector('.settings-rail-btn[data-settings-category="automatic"]');
       if (rail) rail.click();
       var sec = document.querySelector('.focus-section');
       if (sec) sec.scrollIntoView({block:'start'});
@@ -57,7 +57,7 @@ app.whenReady().then(async () => {
   await win.webContents.executeJavaScript(`
     (function(){
       if (typeof openSettingsPanel === 'function') openSettingsPanel();
-      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('protection');
+      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('blocking');
       var sec = document.querySelector('.wifi-guard-section');
       if (sec) sec.scrollIntoView({block:'start'});
       return true;
@@ -69,7 +69,7 @@ app.whenReady().then(async () => {
   // Accountability category
   await win.webContents.executeJavaScript(`
     (function(){
-      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('accountability');
+      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('phone');
       var sec = document.querySelector('.accountability-section');
       if (sec) sec.scrollIntoView({block:'start'});
       return true;

@@ -472,7 +472,7 @@ function buildTimeline(mode) {
     if (ritual && typeof ritual === 'object') {
       const configured = Array.isArray(ritual.steps) ? ritual.steps : [];
       warn = ritual.enabled === false || configured.length === 0
-        ? 'Ritual is turned off in Settings'
+        ? 'The guided ritual is switched off on this PC'
         : 'Ritual has no countdown step in Settings';
     }
     return [

@@ -49,7 +49,7 @@ test('the button\'s line names the mode, the time and Test Mode', () => {
   const fmt = d => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   assert.equal(M.buttonSub(mode(), { now, formatClock: fmt }), 'Quiet Evening · PC sleeps at 22:30');
   assert.equal(M.buttonSub(mode({ action: 'shutdown' }), { now, formatClock: fmt }), 'Quiet Evening · PC shuts down at 22:30');
-  assert.equal(M.buttonSub(mode(), { now, formatClock: fmt, dryRun: true }), 'Quiet Evening · test run ends 22:30');
+  assert.equal(M.buttonSub(mode(), { now, formatClock: fmt, dryRun: true }), 'Quiet Evening · pretends to sleep at 22:30');
 });
 
 test('the proof line shows only a finished run', () => {
@@ -59,7 +59,7 @@ test('the proof line shows only a finished run', () => {
   assert.equal(M.proofLine({ result: 'running', startedAt: now.toISOString() }), null);
   const last = M.proofLine({ result: 'completed', endedAt: new Date(2026, 11, 7, 23, 42).toISOString() }, { now, formatClock: fmt });
   assert.equal(last, 'Last run finished last night at 23:42. See the receipt');
-  assert.match(M.proofLine({ result: 'dry_run_completed', endedAt: new Date(2026, 11, 8, 7, 0).toISOString() }, { now, formatClock: fmt }), /test run finished today/);
+  assert.match(M.proofLine({ result: 'dry_run_completed', endedAt: new Date(2026, 11, 8, 7, 0).toISOString() }, { now, formatClock: fmt }), /^Last test finished today at /);
 });
 
 test('the notice after a tap is short and repeats only real failures', () => {
@@ -98,7 +98,7 @@ test('the pre-check reads lights only on a real run, never changes them, and nev
 
 test('the first-night guide ticks from real state; optional steps never block', () => {
   const none = M.firstNightSteps({ dryRun: true });
-  assert.deepEqual(none.map(s => s.id), ['rehearse', 'lights', 'wifi', 'tonight', 'proof']);
+  assert.deepEqual(none.map(s => s.id), ['rehearse', 'lights', 'tonight', 'proof'], 'router control is not part of setup until it is proven');
   assert.equal(none[0].go, 'rehearse');
   assert.equal(M.guideDone(none), false);
   const real = M.firstNightSteps({ dryRun: false });
@@ -117,9 +117,9 @@ test('it starts only through main\'s house-mode path and writes no markup from d
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|outerHTML/);
 });
 
-test('the Timer screen leads with the button; the custom timer keeps every existing control', () => {
+test('the Timer card is one plan: what runs, how it ends, one Start, then tonight\'s extras', () => {
   const card = html.slice(html.indexOf('id="ns-hero-card"'), html.indexOf('<!-- Session console'));
-  const order = ['id="one-tap"', 'id="one-tap-btn"', 'id="first-night"', 'id="custom-timer-toggle"', 'id="custom-timer"', 'id="setup-controls"', 'id="ns-play-btn"', 'id="plan-quick-start"', 'id="btn-ritual"'];
+  const order = ['id="one-tap-pick"', 'id="action-chips-row"', 'id="one-tap"', 'id="one-tap-btn"', 'id="ns-play-btn"', 'id="overnight-stay"', 'id="btn-after-video"', 'id="first-night"', 'id="custom-timer-toggle"', 'id="custom-timer"', 'id="setup-controls"', 'id="sch-once"', 'id="btn-ritual"', 'id="plan-last"'];
   let at = -1;
   for (const id of order) {
     const next = card.indexOf(id);
@@ -127,6 +127,28 @@ test('the Timer screen leads with the button; the custom timer keeps every exist
     at = next;
   }
   assert.match(card, />Put the house to bed</);
+  // Never two Starts: the page shows the one that fits the plan.
+  assert.match(source, /\$\('one-tap-btn'\)\.hidden = !mode;\s*\$\('ns-play-btn'\)\.hidden = Boolean\(mode\);/);
+  // One set of time presets (the dial's keys), one video button.
+  assert.doesNotMatch(card, /plan-quick-start|class="chip" data-min/);
+  assert.equal((card.match(/>When my video ends </g) || []).length, 1);
+});
+
+test('Start sends the time and ending on screen, and says what they are', () => {
+  assert.match(source, /const plan = \{ seconds: planSeconds\(\), action: planAction\(\) \};/);
+  assert.match(source, /api\.startHouseMode\(mode\.id, plan\)/);
+  const formatClock = () => '11:00 PM';
+  assert.equal(M.buttonSub({ name: 'Quiet Evening', minutes: 60, action: 'shutdown' }, { formatClock }), 'Quiet Evening · PC shuts down at 11:00 PM');
+  assert.equal(M.buttonSub({ minutes: 60, action: 'sleep' }, { formatClock }), 'PC sleeps at 11:00 PM');
+  assert.equal(M.buttonSub({ minutes: 60, action: 'none' }, { formatClock }), 'Ends at 11:00 PM, PC stays on');
+  assert.equal(M.buttonSub({ minutes: 60, action: 'sleep' }, { formatClock, dryRun: true }), 'Pretends to sleep at 11:00 PM');
+});
+
+test('the first-night step names the button that is on screen', () => {
+  const title = house => M.firstNightSteps({ dryRun: true, house }).find(s => s.id === 'tonight').title;
+  assert.match(title(true), /Put the house to bed/);
+  assert.match(title(false), /Start test run/);
+  assert.match(M.firstNightSteps({ dryRun: false, house: false }).find(s => s.id === 'tonight').title, /Start timer/);
 });
 
 test('it ships: loaded after the house modes, packaged, linted', () => {
@@ -140,17 +162,18 @@ test('it ships: loaded after the house modes, packaged, linted', () => {
   assert.match(read('one-tap.css'), /prefers-reduced-motion/);
 });
 
-test('first run is two screens and asks Test Mode or Real explicitly', () => {
+test('first run is three screens, asks Test Mode or Real explicitly, and ends on tonight', () => {
   const onb = html.slice(html.indexOf('id="onboarding"'), html.indexOf('<!-- Main Cockpit Container -->'));
-  assert.equal((onb.match(/class="onboarding-step-dot/g) || []).length, 2);
-  assert.equal((onb.match(/class="onboarding-panel/g) || []).length, 2);
+  assert.equal((onb.match(/class="onboarding-step-dot/g) || []).length, 3);
+  assert.equal((onb.match(/class="onboarding-panel/g) || []).length, 3);
   assert.match(onb, /data-run-mode="test" aria-pressed="false"/);
   assert.match(onb, /data-run-mode="real" aria-pressed="false"/);
-  assert.match(onb, /Step 1 of 2/);
+  assert.match(onb, /Step 1 of 3/);
   // No bedtime-only wording and no reminder/app-closing/finale questions.
   assert.doesNotMatch(onb, /bedtime|What distracts you|Pick a Last Light finale|onboard-custom-bed/i);
   const js = read('renderer-onboarding-updater.js');
-  assert.match(js, /els\.onboardNext\.disabled = onboardStep >= ONBOARD_STEPS && !onboardData\.runMode;/);
+  assert.match(js, /els\.onboardNext\.disabled = !onboardStepReady\(\);/);
+  assert.match(js, /if \(!onboardStepReady\(\)\) return;/, 'and the button cannot be forced past it');
 });
 
 test('the install guide walks the SmartScreen moment honestly', () => {

@@ -1,0 +1,296 @@
+/* Every page as its own piece of equipment (full window), cut from
+   the same metal as the timer knob (knob.css owns the materials):
+   Lights is a mixing desk, Modes a row of windows, Schedule a week drum,
+   Devices a patch bay, Proof a printer, Settings a switchboard. */
+
+.sch-drum { display: none; }
+
+:root:root body:is([data-theme], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) {
+  --well-deep: inset 0 3px 8px rgba(0, 0, 0, 0.95), inset 0 0 0 1px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 240, 220, 0.09);
+  --engrave: 0 -1px 0 rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 240, 220, 0.12);
+  --screw: radial-gradient(circle at 38% 32%, #77736d, #35343a 55%, #17171a 72%, transparent 74%);
+  --sans: var(--font-ui, 'Segoe UI', system-ui, sans-serif);
+}
+:root:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) {
+  /* -- Nameplate: one engraved strip in place of the three-line page header -- */
+  & .ns-main-panel > .page-head {
+    align-items: center; min-height: 58px; margin-bottom: 16px; padding: 10px 46px;
+    border: 0; border-radius: 10px;
+    background: var(--screw) 16px 50% / 13px 13px no-repeat, var(--screw) calc(100% - 16px) 50% / 13px 13px no-repeat,
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px), linear-gradient(180deg, #343438, #222226);
+    box-shadow: var(--plate-edge);
+  }
+  & .ns-main-panel > .page-head::after, & .ns-main-panel > .page-head::before { display: none; }
+  & .page-head .page-head-text { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 22px; }
+  & .page-head .page-eyebrow { display: none; }
+  & .page-head .page-title { margin: 0; font-size: 21px; line-height: 1.15; white-space: nowrap; color: #efe6d9; text-shadow: var(--engrave); }
+  & .page-head .page-sub { margin: 0; padding-left: 22px; border-left: 1px solid rgba(0, 0, 0, 0.7); box-shadow: inset 1px 0 0 rgba(255, 240, 220, 0.08); font-size: 12.5px; line-height: 1.4; color: #aaa297; }
+}
+:root:root body:is([data-theme], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) {
+  /* == Lights: a mixing desk ================================================ */
+  & .lights-list { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 0; padding: 14px; border-radius: 16px; background: linear-gradient(180deg, #1b1b1e, #111113); box-shadow: var(--well-deep); }
+  & .lights-list:empty { display: none; }
+  & .light-row {
+    --lv: 0; --bulb: 255, 178, 100;
+    position: relative; display: flex; flex-direction: column; gap: 10px; max-width: 260px; min-height: 420px; padding: 14px 12px 14px; border-radius: 0;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 3px), linear-gradient(90deg, #2d2d31, #242428 50%, #1e1e21);
+    box-shadow: inset 1px 0 0 rgba(255, 240, 220, 0.10), inset -1px 0 0 #070708, inset 0 1px 0 rgba(255, 240, 220, 0.12);
+  }
+  & .light-row[hidden] { display: none; }
+  & .light-row:first-child { border-radius: 10px 0 0 10px; }
+  & .light-row:last-child { border-radius: 0 10px 10px 0; }
+  & .light-head { display: grid; grid-template-columns: 1fr; grid-template-areas: "dot" "title" "state" "power"; justify-items: center; gap: 4px; text-align: center; }
+  /* The lens: lit with the bulb's own colour, as bright as its fader. */
+  & .light-row .light-dot {
+    width: 58px; height: 58px; margin: 8px 0 8px; border-radius: 50%; opacity: 1;
+    background:
+      radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.5), transparent 24%),
+      radial-gradient(circle at 50% 55%, rgba(var(--bulb), calc(0.12 + var(--lv) * 0.88)), rgba(var(--bulb), calc(0.04 + var(--lv) * 0.5)) 55%, #0b0b0d 78%);
+    box-shadow: 0 0 0 4px #0b0b0d, 0 0 0 5px rgba(255, 240, 220, 0.16), 0 0 0 7px #2c2c30, 0 1px 0 8px rgba(255, 240, 220, 0.07),
+      0 0 calc(6px + var(--lv) * 44px) rgba(var(--bulb), calc(var(--lv) * 0.75));
+    transition: box-shadow 220ms ease, background 220ms ease;
+  }
+  & .light-row[data-state="bad"] .light-dot { background: radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.2), transparent 24%), radial-gradient(circle, #3a1416, #0b0b0d 75%); }
+  & .light-title-wrap { align-items: center; padding-top: 4px; }
+  & .light-name { font: 650 14px/1.25 var(--sans); text-shadow: var(--engrave); }
+  & .light-state { min-height: 2.6em; font-size: 11.5px; line-height: 1.3; }
+  & .light-power { margin-top: 2px; }
+  & .light-switch { position: relative; width: 58px; min-width: 0; height: 34px; padding: 0; border: 0; border-radius: 7px; background: linear-gradient(180deg, #17171a 48%, #35353a 52%, #28282c); box-shadow: var(--key-up); color: #a39c92; }
+  & .light-switch[aria-checked="true"] { background: linear-gradient(180deg, #3d3d42, #2b2b2f 48%, #121214 52%); color: #ffd9b0; text-shadow: 0 0 8px rgba(var(--bulb), 0.9); box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 240, 220, 0.1), 0 0 14px rgba(var(--bulb), 0.28); }
+
+  & .light-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 4px; margin-top: 4px; }
+  & .light-field:not([hidden]) { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  & .light-field-name { font: 600 10.5px/1 var(--sans); letter-spacing: 0.04em; color: #a39c92; }
+  & .light-field-value { font: 600 11.5px/1 var(--sans); text-align: center; color: #ffd9b0; }
+  & .light-field input[type="range"] {
+    appearance: none; writing-mode: vertical-lr; direction: rtl; width: 38px; height: 148px; margin: 0; cursor: ns-resize;
+    background:
+      linear-gradient(#050506, #050506) 50% 50% / 5px calc(100% - 10px) no-repeat,
+      repeating-linear-gradient(180deg, transparent 0 11px, rgba(226, 204, 172, 0.24) 11px 12px) 2px 14px / 7px calc(100% - 28px) no-repeat,
+      repeating-linear-gradient(180deg, transparent 0 11px, rgba(226, 204, 172, 0.24) 11px 12px) calc(100% - 2px) 14px / 7px calc(100% - 28px) no-repeat;
+  }
+  & .light-field--white input[type="range"] {
+    background: linear-gradient(180deg, #e2ecff, #ffdeb6 40%, #ff983e) 50% 50% / 3px calc(100% - 14px) no-repeat, linear-gradient(#050506, #050506) 50% 50% / 7px calc(100% - 10px) no-repeat;
+  }
+  & .light-field input[type="range"]::-webkit-slider-runnable-track { width: 38px; height: 100%; background: none; border: 0; }
+  & .light-field input[type="range"]::-webkit-slider-thumb {
+    appearance: none; width: 32px; height: 20px; margin: 0 3px; border: 0; border-radius: 4px;
+    background: linear-gradient(180deg, #55545a, #3a3a3f 42%, rgb(var(--lamp)) 43% 55%, #2e2e32 56%, #1c1c1f);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 228, 0.5), 0 5px 8px rgba(0, 0, 0, 0.85), 0 0 0 1px #080809;
+  }
+  & .light-field--white input[type="range"]::-webkit-slider-thumb { background: linear-gradient(180deg, #55545a, #3a3a3f 42%, #e2ccac 43% 55%, #2e2e32 56%, #1c1c1f); }
+  & .light-field input[type="range"]:active::-webkit-slider-thumb { box-shadow: inset 0 1px 0 rgba(255, 244, 228, 0.5), 0 2px 4px rgba(0, 0, 0, 0.9), 0 0 0 1px #080809, 0 0 16px rgba(var(--bulb), 0.6); }
+  & .light-field input[type="color"] { width: 34px; height: 30px; }
+  & .light-field input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; box-shadow: 0 0 0 2px #0b0b0d, 0 0 0 3px rgba(255, 240, 220, 0.2); }
+  & .light-field--scene select { width: 100%; min-width: 0; padding-inline: 6px 18px; }
+  & .light-hint, & .light-result { text-align: center; }
+  & .light-hint { margin-top: auto; }
+
+  /* Scenes: a row of lit push keys on the desk's bridge. */
+  & .lights-scenes { border-radius: 14px; }
+  & .scene-chip { border: 0; border-radius: 9px; background: var(--key); box-shadow: var(--key-up); transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
+  & .scene-chip:hover:not(:disabled) { filter: brightness(1.12); }
+  & .scene-chip:active:not(:disabled) { transform: translateY(3px); box-shadow: var(--key-down); }
+  & .scene-chip::before { content: ''; display: block; width: 26px; height: 3px; margin-bottom: 7px; border-radius: 2px; background: rgba(var(--lamp), 0.85); box-shadow: 0 0 9px rgba(var(--lamp), 0.6); }
+
+  /* == Modes: windows onto the room ========================================= */
+  & .hm-section { max-width: none; }
+  & .hm-card:not(.hm-card--editing) { border: 0; background: linear-gradient(180deg, #2b2b2f, #1f1f22); box-shadow: var(--plate-edge), 0 18px 26px -12px rgba(0, 0, 0, 0.9); transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  & .hm-card:not(.hm-card--editing):is(:hover, :focus-within) { transform: translateY(-3px); }
+  & .hm-window { box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 240, 220, 0.1); }
+  & .hm-step::before { background: rgb(var(--lamp)); }
+  & :is(.hm-start, .first-night-go.btn-primary, #btn-proof-again.ns-proof-btn-primary, .nm-btn-use-tonight) {
+    border: 0; border-radius: 9px; color: #fff1df; background: radial-gradient(70% 90% at 50% 130%, rgba(var(--lamp), 0.6), transparent 75%), var(--key);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 228, 0.4), inset 0 -2px 0 rgba(var(--lamp), 0.9), 0 3px 0 #111113, 0 8px 14px -4px rgba(var(--lamp), 0.3);
+  }
+  & :is(.hm-start, .first-night-go.btn-primary, #btn-proof-again.ns-proof-btn-primary, .nm-btn-use-tonight) :is(span:not(.btn-truth), svg) { color: inherit; }
+  & :is(.hm-start, .first-night-go.btn-primary, #btn-proof-again.ns-proof-btn-primary, .nm-btn-use-tonight):active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgb(var(--lamp)), 0 0 0 #111113; }
+  & .nm-cards-grid .nm-card { border-radius: 12px; overflow: hidden; transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  & .nm-cards-grid .nm-card:is(:hover, :focus-visible) { transform: translateY(-4px); }
+
+  /* == Schedule: the week drum ============================================== */
+  & .sch-next { border-radius: 16px; }
+  & .sch-next::before, & .sch-next-particles { display: none; }
+  & .sch-next-when { padding: 4px 16px 6px; border-radius: 8px; background: linear-gradient(180deg, #17171a 0 49%, #050506 49% 51%, #1f1f23 51%); box-shadow: var(--well-deep); color: #ffe3c4; }
+  & .sch-next-arc { stroke: rgb(var(--lamp)); }
+  & .sch-drum {
+    position: relative; display: block; margin: 0 0 14px; padding: 12px 18px 16px; border-radius: 16px; overflow: hidden;
+    background: linear-gradient(180deg, #050506, #1c1c1f 14%, #2c2c30 50%, #1a1a1d 86%, #050506); box-shadow: var(--well-deep);
+  }
+  & .drum-scale { position: relative; height: 18px; margin-left: 52px; }
+  & .drum-scale span { position: absolute; top: 0; padding-left: 5px; border-left: 1px solid rgba(226, 204, 172, 0.35); font: 600 10.5px/12px var(--sans); color: #a39c92; }
+  & .drum-lane { display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: center; height: 21px; }
+  & .drum-day { font: 600 11.5px/1 var(--sans); color: #a39c92; }
+  & .drum-lane.is-now .drum-day { color: rgb(var(--lamp)); }
+  & .drum-track { position: relative; height: 13px; border-radius: 3px; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(226, 204, 172, 0.14) calc(25% - 1px) 25%), #0a0a0c; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(255, 240, 220, 0.07); }
+  & .drum-block { position: absolute; top: 2px; bottom: 2px; min-width: 7px; border-radius: 2px; background: linear-gradient(180deg, #ffcf9d, rgb(var(--lamp))); box-shadow: 0 0 10px rgba(var(--lamp), 0.55); }
+  & .drum-block[data-state="off"] { background: none; box-shadow: inset 0 0 0 1px rgba(226, 204, 172, 0.4); }
+  & .drum-block[data-state="test"] { background: var(--accent-amber); }
+  & .drum-needle { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff1df; box-shadow: 0 0 6px rgba(255, 241, 223, 0.8); }
+  & .sch-rule { border: 0; border-radius: 10px; background: #0e0e10; box-shadow: var(--well); }
+  & .sch-rule-t { color: #ffe3c4; }
+}
+:root:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) {
+  /* == Devices: a patch bay ================================================= */
+  & .device-grid { position: relative; gap: 34px 16px; }
+  & .device-card { position: relative; overflow: visible; border-radius: 14px; }
+  & .device-card::after { display: none; }
+  & .device-card:not(#device-card-pc)::before {
+    content: ''; display: block; position: absolute; left: 34px; right: auto; top: -34px; width: 7px; height: 34px; opacity: 1; border: 0; border-radius: 0; transform: none;
+    background: linear-gradient(90deg, #0c0c0e, #3b3a40 45%, #17171a); box-shadow: 2px 3px 5px rgba(0, 0, 0, 0.7);
+  }
+  & .device-card[data-state="ok"]:not(#device-card-pc)::before { background: linear-gradient(90deg, #7a431a, rgb(var(--lamp)) 45%, #8d4d1d); box-shadow: 0 0 12px rgba(var(--lamp), 0.5); }
+  & .device-card:not(#device-card-pc) .device-icon { position: relative; width: 44px; height: 44px; border: 0; border-radius: 50%; color: #a39c92; background: radial-gradient(circle, #08080a 46%, #4a4950 48% 54%, #222226 56%); box-shadow: 0 1px 0 rgba(255, 240, 220, 0.14), 0 2px 5px #000; }
+  & .device-card[data-state="ok"]:not(#device-card-pc) .device-icon { color: rgb(var(--lamp)); }
+  & .device-icon svg { width: 17px; height: 17px; }
+  & .device-status { border: 0; border-radius: 6px; background: #0b0b0d; box-shadow: var(--well); }
+  & .device-title { text-shadow: var(--engrave); }
+  & #device-card-pc .device-rows { padding: 12px 16px; border-radius: 10px; background: #0b0b0d; box-shadow: var(--well-deep); }
+  & #device-card-pc { background: var(--plate); }
+  & #device-card-pc .device-link, & .device-link { color: #e9ddc8; border: 0; border-radius: 8px; background: var(--key); box-shadow: var(--key-up); }
+}
+:root:root body:is([data-theme], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) {
+  /* == Proof: the printer =================================================== */
+  & #proof-card { position: relative; margin-top: 12px; padding: 34px 22px 18px; border-radius: 12px; overflow: visible; background: linear-gradient(180deg, #2e2e32, #1d1d20 64px, #19191c); }
+  & #proof-card::before { content: ''; display: block; position: absolute; inset: 14px 16px auto; height: 12px; width: auto; border: 0; border-radius: 6px; opacity: 1; background: #030304; box-shadow: var(--well-deep); }
+  & .ns-proof-bg { display: none; }
+  & #proof-card :is(.ns-proof-top, .ns-proof-pills, .ns-proof-wake) { margin-inline: 12px; background: linear-gradient(90deg, #d9ccb5, #efe5d3 6%, #efe5d3 94%, #d4c6ae); }
+  & #proof-card .ns-proof-top { position: relative; margin-top: -14px; padding: 24px 22px 14px; border-radius: 0; box-shadow: inset 0 14px 12px -8px rgba(40, 26, 8, 0.6); }
+  & #proof-card .ns-proof-wake { margin-block: 0; padding: 4px 22px 12px; color: #33291c; }
+  & #proof-card .ns-proof-eyebrow { color: #6b5b45; }
+  & #proof-card .ns-proof-title { color: #1d1812; }
+  & #proof-card :is(.ns-proof-sub, .ns-proof-sub .mono) { color: #54472f; }
+  & #proof-card .ns-proof-marks > * { background-color: #1b1916; }
+  & #proof-card .ns-proof-seal { border-radius: 50%; background: #1b1916; box-shadow: 0 0 0 4px #1b1916; }
+  & #proof-card .ns-proof-pills {
+    margin-bottom: 20px; padding: 0 22px 22px; border: 0; border-radius: 0; box-shadow: none;
+    mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 8px) no-repeat, linear-gradient(135deg, #000 50%, transparent 50%) 0 100% / 8px 8px repeat-x;
+  }
+  & #proof-card .ns-proof-pill { border: 0; border-top: 1px dashed rgba(60, 46, 24, 0.5); border-radius: 0; background: none; box-shadow: none; }
+  & #proof-card .ns-pill-label { color: #6b5b45; }
+  & #proof-card :is(.ns-pill-value, .ns-pill-value span) { color: #1d1812; }
+  & #proof-card :is(.ns-pill-note, .ns-pill-of) { color: #54472f; }
+  & #proof-card .proof-span-track { background: rgba(60, 46, 24, 0.25); }
+  & #proof-card .ns-proof-actions { border: 0; }
+  /* Thirty nights, thirty lamps. */
+  & .sg-cells { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 14px 8px; justify-items: center; padding: 18px 16px; border-radius: 12px; background: #0b0b0d; box-shadow: var(--well-deep); }
+  & .sg-cells .sg-cell { width: 20px; height: 20px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #39383d, #131315 70%); box-shadow: 0 0 0 3px #050506, 0 0 0 4px rgba(255, 240, 220, 0.12); }
+  & .sg-cells .sg-cell[data-state="confirmed"] { background: radial-gradient(circle at 40% 34%, #d9fff6, rgb(var(--teal-rgb)) 55%, #04584b); box-shadow: 0 0 0 3px #050506, 0 0 0 4px rgba(255, 240, 220, 0.14), 0 0 14px rgba(var(--teal-rgb), 0.6); }
+  & .sg-cells .sg-cell[data-state="ended"] { background: radial-gradient(circle at 40% 34%, #6fb7aa, #1f5f55 60%, #0d2f2a); }
+  & .sg-cells .sg-cell[data-state="refuted"] { background: radial-gradient(circle at 40% 34%, #ffc9c9, rgb(var(--red-rgb)) 60%, #5c1620); }
+  & .sg-cells .sg-cell[data-state="cancelled"] { background: repeating-linear-gradient(135deg, #55504a 0 3px, #141416 3px 7px); }
+  & .sg-cells .sg-cell[data-state="test"] { background: radial-gradient(circle at 40% 34%, #ffe1a6, var(--accent-amber) 60%, #5c4210); }
+  & .sg-cells .sg-cell[data-today="true"] { outline: 2px solid #efe5d3; outline-offset: 5px; }
+}
+:root:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) {
+  /* == Settings: the switchboard ============================================ */
+  & #ns-panel-set .settings-panel { border-radius: 16px; }
+  & #ns-panel-set .settings-rail { background: #0e0e10; box-shadow: var(--well-deep); border: 0; }
+  & .settings-rail-btn { border: 0; border-radius: 8px; }
+  & .settings-rail-btn.active { background: var(--key); box-shadow: var(--key-up); color: #fff1df; }
+  & .settings-rail-btn.active::before { background: rgb(var(--lamp)); box-shadow: 0 0 10px rgba(var(--lamp), 0.8); }
+  & #ns-panel-set .settings-categories .option-section { border: 0; border-radius: 14px; background: linear-gradient(180deg, #26262a, #1a1a1d); box-shadow: var(--plate-edge); }
+  & #ns-panel-set .settings-categories .option-section > .option-group { border-color: rgba(0, 0, 0, 0.6); box-shadow: 0 1px 0 rgba(255, 240, 220, 0.06); }
+  & .settings-category-intro { border: 0; background: none; }
+
+  & :is(.settings-nav-group, .settings-kicker) { color: #a39c92; }
+  & .settings-rail-btn.active .settings-nav-icon { color: rgb(var(--lamp)); }
+
+  /* Page tabs and tool tiles, in the same metal. */
+  & .page-jump { border: 0; border-radius: 10px; background: #0b0b0d; box-shadow: var(--well); }
+  & .page-jump-chip { border: 0; border-radius: 7px; background: none; color: #a39c92; }
+  & .page-jump-chip:is([aria-current], .is-active, .active) { background: var(--key); box-shadow: var(--key-up); color: #fff1df; }
+  & .nm-tier-count { border: 0; background: #0b0b0d; box-shadow: var(--well); }
+
+  /* == About: the maker's plate ============================================= */
+  & #about-modal .modal-content {
+    background: var(--screw) 14px 14px / 14px 14px no-repeat, var(--screw) calc(100% - 14px) calc(100% - 14px) / 14px 14px no-repeat, var(--screw) 14px calc(100% - 14px) / 14px 14px no-repeat,
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px), linear-gradient(180deg, #333337, #1d1d20);
+    border: 0; box-shadow: var(--plate-edge), 0 40px 90px rgba(0, 0, 0, 0.8);
+  }
+  & #about-modal .about-body { justify-content: flex-start; }
+  & #about-modal .about-hero { flex: none; padding-top: 34px; }
+  & #about-modal :is(.about-hero, .about-body) { background: none; }
+  & #about-modal kbd { border: 0; border-radius: 5px; background: var(--key); box-shadow: var(--key-up); color: #efe6d9; }
+}
+
+@media (max-width: 1099px) {
+  :root:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .page-head .page-sub { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root body :is(.hm-card, .nm-card, .scene-chip, .light-dot) { transition: none !important; }
+  :root:root body :is(.hm-card, .nm-card):is(:hover, :focus-within, :focus-visible) { transform: none !important; }
+}
+
+/* A bat toggle for the Timer page's overnight switch, in every theme. */
+.overnight-switch input { appearance: none; position: relative; width: 38px; height: 20px; margin: 0; flex: none; border-radius: 10px; background: #0b0b0d; box-shadow: inset 0 1px 4px #000, 0 0 0 1px rgba(255, 240, 220, 0.16); cursor: pointer; }
+.overnight-switch input::before { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(180deg, #8d8a86, #4a494d); box-shadow: 0 2px 4px #000; transition: left 120ms ease-out; }
+.overnight-switch input:checked::before { left: 20px; background: linear-gradient(180deg, #ffe0bf, rgb(255, 168, 92)); box-shadow: 0 0 10px rgba(255, 168, 92, 0.7); }
+.overnight-switch input:focus-visible { outline: 2px solid var(--accent-text, #ffd9b0); outline-offset: 2px; }
+
+/* Every other theme keeps its own look; these keep its Timer, Proof and About
+   clear now that the knob's setting and chips are on the face. */
+body:not(.mini-mode):not(.fullscreen-clock-mode)[data-theme="dawn"] {
+  & .timer-section .timer-display.clock-idle { translate: 0 -5cqw; }
+  & .timer-section .timer-display.clock-idle :is(.time-label, .timer-name) { display: none; }
+  & .timer-section .fullscreen-clock-btn { left: auto; right: -6px; bottom: -4px; transform: none; min-width: 34px; min-height: 34px; padding: 8px; justify-content: center; }
+  & .timer-section .fullscreen-clock-btn > span { display: none; }
+  & .knob-plan { bottom: 25%; }
+}
+body.bezel[data-theme="dawn"]:not(.mini-mode):not(.fullscreen-clock-mode) {
+  & .timer-section .timer-display.clock-idle { translate: none; }
+  & .knob-plan { bottom: 28%; padding: 2px 8px 3px; border-radius: 5px; background: var(--bg-card); }
+  & :is(.knob-plan-ends, .hero-badge) { display: none; }
+}
+#proof-card .ns-proof-wake { margin-inline: 20px; }
+body[data-theme="dawn"] #proof-card .ns-proof-wake { color: #7a4a00; }
+.about-hero { flex: none; padding-top: 22px; }
+
+:root:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) {
+  & #ns-panel-devices .device-card .device-link { border: 0; border-radius: 8px; background: var(--key); box-shadow: var(--key-up); color: #e9ddc8; }
+  & #ns-panel-devices .device-card .device-link:active { transform: translateY(2px); box-shadow: var(--key-down); }
+  & .ns-main-panel > .page-head .page-meta { align-self: center; }
+  & .first-night-count, & .first-night .is-done { color: rgb(var(--lamp)); }
+}
+
+/* Settings, the switchboard: a bank of latching keys down the side, one rack
+   module per setting, and breakers you can read from across the room. */
+:root:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-set {
+  & .settings-rail { gap: 7px; padding: 12px 12px 16px; }
+  & .settings-rail-btn { flex: none; min-height: 34px; border: 0; border-radius: 7px; background: var(--key); box-shadow: var(--key-up); color: #cfc6ba; transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
+  & .settings-rail-btn::before { display: none; }
+  & .settings-rail-btn::after { content: ''; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: #0a0a0c; box-shadow: inset 0 1px 2px #000, 0 0 0 1px rgba(255, 240, 220, 0.14); }
+  & .settings-rail-btn:is(.active, :active) { transform: translateY(3px); background: linear-gradient(180deg, #1d1d20, #29292d); box-shadow: var(--key-down); color: #fff1df; }
+  & .settings-rail-btn.active::after { background: radial-gradient(circle at 40% 35%, #ffe8cc, rgb(var(--lamp)) 60%); box-shadow: 0 0 9px rgba(var(--lamp), 0.85); }
+  & .settings-rail-btn.active .settings-nav-icon { color: rgb(var(--lamp)); }
+  & .settings-categories .option-section { padding: 14px; background: linear-gradient(180deg, #0c0c0e, #141416); box-shadow: var(--well-deep); }
+  & .settings-categories .option-section > .option-group {
+    margin: 0 0 8px; padding: 14px 40px 14px 18px; border: 0; border-radius: 8px;
+    background: var(--screw) calc(100% - 14px) 50% / 11px 11px no-repeat, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 3px), linear-gradient(180deg, #2f2f33, #222226);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.14), 0 0 0 1px #060607, 0 3px 6px rgba(0, 0, 0, 0.6);
+  }
+  & .settings-categories .option-section > h3 { margin: 14px 6px 10px; text-shadow: var(--engrave); }
+  & .settings-categories .checkbox-label > input[type="checkbox"], & .night-guards label.ng-row > input[type="checkbox"] {
+    appearance: none; position: relative; flex: none; width: 54px; height: 28px; min-width: 54px; margin: 0; border: 0; border-radius: 5px; transform: none;
+    background: #060607; box-shadow: var(--well);
+  }
+  & .settings-categories .checkbox-label > input[type="checkbox"]::before, & .night-guards label.ng-row > input[type="checkbox"]::before {
+    content: 'OFF'; position: absolute; top: 3px; left: 3px; width: 28px; height: 22px; border: 0; border-radius: 3px; transform: none; opacity: 1;
+    display: grid; place-items: center; font: 700 9px/1 var(--sans); color: #a39c92; clip-path: none;
+    background: linear-gradient(90deg, #4c4b50, #2b2b2f); box-shadow: inset 0 1px 0 rgba(255, 244, 228, 0.3), 0 2px 4px #000; transition: left 110ms ease-out;
+  }
+  & .settings-categories .checkbox-label > input[type="checkbox"]::after, & .night-guards label.ng-row > input[type="checkbox"]::after { display: none; }
+  & .settings-categories .checkbox-label > input[type="checkbox"]:checked::before, & .night-guards label.ng-row > input[type="checkbox"]:checked::before { content: 'ON'; left: 23px; color: #2a1604; background: linear-gradient(180deg, #ffd9b0, rgb(var(--lamp))); box-shadow: 0 0 12px rgba(var(--lamp), 0.55), 0 2px 4px #000; }
+  & .night-guards label.ng-row { grid-template-columns: 54px 1fr; column-gap: 14px; }
+  & #chk-dryrun:checked::before { background: var(--accent-amber); }
+}
+/* About: what the app promises, engraved in wells on the maker's plate. */
+:root:root body:not([data-theme="dawn"]) #about-modal {
+  & .modal-content { border-radius: 10px; }
+  & .about-hero { width: calc(100% - 70px); padding: 24px 0 14px; border-radius: 8px; background: #0b0b0d; box-shadow: inset 0 3px 8px #000, 0 1px 0 rgba(255, 240, 220, 0.12); }
+}
+@media (prefers-reduced-motion: reduce) { :root:root body #ns-panel-set :is(.settings-rail-btn, input)::before { transition: none !important; } }
+/* One Tap's Mode picker: one key with its own arrow. */
+:root:root body:not([data-theme="dawn"]):not(.mini-mode):not(.fullscreen-clock-mode) .one-tap-pick select {
+  padding-right: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%23e6d3b6' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") calc(100% - 11px) 50% / 10px 6px no-repeat, linear-gradient(180deg, #3d3d42, #29292d 55%, #222225) !important;
+}

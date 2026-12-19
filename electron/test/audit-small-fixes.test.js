@@ -98,6 +98,13 @@ test('a cancel with no run tidies up but tells no partner it cancelled', () => {
   assert.match(fn, /if \(accountabilityEvent && hadRun\) sendAccountability\(accountabilityEvent\);/);
 });
 
+test('a cancelled run\'s receipt keeps how much was left, read before the reset', () => {
+  const fn = extractFunction(mainSource, 'cancelTimer');
+  const read = fn.indexOf('const remainingAtCancel = timerState.remainingSeconds;');
+  assert.ok(read > 0 && read < fn.indexOf('timerState.remainingSeconds = 0;'), 'read before the reset');
+  assert.match(fn, /updateRunReceipt\(activeReceiptId, \{\s*endedAt: [^\n]+\s*remainingSeconds: remainingAtCancel,/);
+});
+
 test('autopilot never inherits a saved Force setting', () => {
   const at = autopilotSource.indexOf('const result = startTimerFn({');
   assert.ok(at > 0, 'the autopilot fire call exists');

@@ -57,7 +57,7 @@ app.whenReady().then(async () => {
       // Open Settings (a real panel, see openSettingsPanel in renderer.js)
       // on the Appearance & Sound category, which holds Customize.
       if (typeof openSettingsPanel === 'function') openSettingsPanel();
-      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('appearance');
+      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('look');
       // Scroll to the customize section
       var cz = document.querySelector('.customize-section');
       if (cz) cz.scrollIntoView({block:'start'});

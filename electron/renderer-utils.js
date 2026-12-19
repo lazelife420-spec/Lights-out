@@ -120,7 +120,7 @@ function nightKeyShift(key, days) {
 }
 
 // -- One clock (UI-R3 Fire 02) --------------------------------------------------
-// Every desktop clock string follows Settings › General › Time format. 24-hour
+// Every desktop clock string follows Settings › App & Pro › Time format. 24-hour
 // unless the setting says '12h' (the same fallback as schClockParts), so a
 // sandbox or an early render without state reads 24h. compact = the idle
 // face's '1:08a' form; formatClock never uses it.
@@ -214,7 +214,7 @@ function sessionDisplayName({ nightModeTitle, profileName, timerName } = {}) {
 // provider config carries router credentials, so a config is never spread.
 // A missing section becomes null (windDownEffects lists it as unknown).
 const WIND_DOWN_APP_NAME = /^[A-Za-z0-9 ._-]+$/;           // main.js applyFocusMode
-const WIND_DOWN_LAN_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'hitron', 'webhook']);
+const WIND_DOWN_LAN_PROVIDERS = Object.freeze(['tplink', 'asus', 'netgear', 'hitron', 'unifi', 'mikrotik', 'webhook']);
 function pickWindDownFacts({ app, contentBlocker, wifiGuard, lights } = {}) {
   const section = v => (v && typeof v === 'object' ? v : null);
   const count = v => (Array.isArray(v) ? v.length : 0);

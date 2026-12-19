@@ -127,7 +127,7 @@ function newModeId(modes, random = Math.random) {
 // TP-Link is left out as well: its driver refuses, it cannot confirm a block.
 function wifiReady(wifiConfig) {
   return Boolean(isPlainObject(wifiConfig) && wifiConfig.enabled === true
-    && ['asus', 'netgear', 'hitron', 'webhook'].includes(wifiConfig.provider));
+    && ['asus', 'netgear', 'hitron', 'unifi', 'mikrotik', 'webhook'].includes(wifiConfig.provider));
 }
 
 // The plan for one start, before anything happens. ctx:
@@ -153,9 +153,22 @@ function sceneTurnsLightsOff(ref, savedScenes = []) {
   return false;
 }
 
+// Tonight only: the length and ending set on the Timer page, for one start.
+// The saved Mode keeps its own. Anything out of range refuses the start, so
+// the run is never a different one from the plan on screen.
+const TONIGHT_ACTIONS = Object.freeze([...HOUSE_ACTIONS, 'restart', 'none']);
+function forTonight(mode, tonight) {
+  if (tonight === undefined || tonight === null) return { ok: true, mode };
+  if (!isPlainObject(tonight) || !Number.isInteger(tonight.seconds) || tonight.seconds < 1
+    || tonight.seconds > MAX_MINUTES * 60 || !TONIGHT_ACTIONS.includes(tonight.action)) {
+    return { ok: false, error: 'The time or ending on the Timer page is not valid. Nothing was changed.' };
+  }
+  return { ok: true, mode: { ...mode, seconds: tonight.seconds, action: tonight.action } };
+}
+
 function planStart(mode, ctx = {}) {
   const plan = {
-    timer: { durationSeconds: mode.minutes * 60, action: mode.action },
+    timer: { durationSeconds: mode.seconds || mode.minutes * 60, action: mode.action },
     lights: { run: false, reason: 'left as they are' },
     wifi: { run: false, reason: 'left as it is' }
   };
@@ -194,6 +207,7 @@ module.exports = {
   MAX_MINUTES,
   MODE_ID_PATTERN,
   HOUSE_ACTIONS,
+  forTonight,
   WIFI_CHOICES,
   DEFAULT_MODES,
   validateMode,

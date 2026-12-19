@@ -205,14 +205,14 @@ const LightsPanelModel = (() => {
     }
   }
 
-  // Why the page cannot list lights, and whether Settings › Lighting fixes it.
+  // Why the page cannot list lights, and whether Settings › Lights fixes it.
   // What the page says when it cannot list lights. Main's messages for these
   // codes are written for a refused change ("Nothing was changed."); here
   // nothing was asked for, so the page says what to do instead.
   function setupMessage(result) {
     if (!result) return { text: 'Lights could not be read.', link: false };
-    if (result.code === 'NOT_SET_UP') return { text: 'Choose your lights in Settings › Lighting and verify them to see them here.', link: true };
-    if (result.code === 'NOT_VERIFIED') return { text: 'Verify your lights in Settings › Lighting to see them here.', link: true };
+    if (result.code === 'NOT_SET_UP') return { text: 'Choose your lights in Settings › Lights and verify them to see them here.', link: true };
+    if (result.code === 'NOT_VERIFIED') return { text: 'Verify your lights in Settings › Lights to see them here.', link: true };
     return { text: result.message || 'Lights could not be read.', link: false };
   }
 
@@ -502,6 +502,12 @@ if (typeof document !== 'undefined' && document.getElementById('ns-panel-lights'
     const controls = M.controlsFor(light);
     const isBusy = busy.has(light.id);
     row.li.dataset.state = M.stateTone(light);
+    // The lens shows the bulb's own colour and level (hardware.css).
+    const lamp = typeof window !== 'undefined' ? window.lightsOutHardware?.lampColor(light) : null;
+    if (lamp) {
+      row.li.style.setProperty('--lv', String(light.on === true ? (Number.isFinite(light.level) ? light.level : 100) / 100 : 0));
+      row.li.style.setProperty('--bulb', lamp);
+    }
     row.li.setAttribute('aria-busy', String(isBusy));
     if (refs.name.textContent !== light.name) refs.name.textContent = light.name;
     if (refs.room.textContent !== light.room) refs.room.textContent = light.room;

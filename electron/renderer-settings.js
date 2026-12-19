@@ -90,7 +90,7 @@ function renderWizDevices(devices = wizDeviceDraft) {
     }
     list.append(row);
   }
-  if (!wizDeviceDraft.length) list.textContent = 'Find lights or enter an IP address to begin.';
+  if (!wizDeviceDraft.length) list.textContent = 'Press Find lights, or type an address below.';
   const count = document.getElementById('wiz-selection-count');
   if (count) count.textContent = `${selected.size} selected · up to 32 lights`;
   renderWizRooms();
@@ -138,20 +138,18 @@ function applyWizSettings(config) {
 /* exported renderSettingsCategoryInfo, setupSettingsSearch */
 
 const SETTINGS_CATEGORY_INFO = {
-  general: ['General', 'The essentials for this PC.'],
-  'power-safety': ['Power & Safety', 'Choose how a timer ends and keep the consequences clear.'],
-  'wind-down': ['Ambience', 'What changes on this PC while a timer runs.'],
-  lighting: ['Lighting', 'Bring your WiZ lights, Hue rooms, or webhook into the routine.'],
-  phone: ['Phone Companion', 'Connect your phone and the people sharing this PC.'],
-  protection: ['Protection', 'Keep distracting apps and websites out of the way.'],
-  accountability: ['Accountability', 'Choose the commitments that work for you.'],
-  automations: ['Automations', 'Routines, focus timers, and morning alarms.'],
-  appearance: ['Appearance & Sound', 'Your clock, your colors, your final scene.'],
-  advanced: ['Advanced', 'Additional controls and maintenance.']
+  overview: ['At a glance', 'What Lights Out controls right now.'],
+  bedtime: ['When time’s up', 'What this PC does at the end, and on the way there.'],
+  automatic: ['Automatic', 'What starts, wakes or reminds you without a tap.'],
+  lighting: ['Lights', 'Connect your lights and choose how they dim.'],
+  phone: ['Phone & people', 'Control it from your phone, or tell a friend.'],
+  blocking: ['Blocking', 'Cut Wi-Fi or websites at bedtime.'],
+  look: ['Look & sound', 'Colours, clock and background sound.'],
+  app: ['App & Pro', 'Your licence, updates, data and help.']
 };
 
 function renderSettingsCategoryInfo(category) {
-  const info = SETTINGS_CATEGORY_INFO[category] || SETTINGS_CATEGORY_INFO.general;
+  const info = SETTINGS_CATEGORY_INFO[category] || SETTINGS_CATEGORY_INFO.overview;
   const title = document.getElementById('settings-category-title');
   const description = document.getElementById('settings-category-description');
   if (title) title.textContent = info[0];
@@ -160,28 +158,61 @@ function renderSettingsCategoryInfo(category) {
   if (content) content.scrollTop = 0;
 }
 
+// Everyday words for a setting whose own name says something else.
+const SETTINGS_SEARCH_WORDS = {
+  'chk-run-login': 'startup start up autostart login boot launch',
+  'chk-calendar-autostart': 'autostart schedule routine',
+  'chk-autopilot': 'autostart bedtime learn',
+  'cz-theme': 'dark light mode skin appearance',
+  'chk-dryrun': 'safe practice rehearse demo real',
+  'sel-action': 'power off turn off shutdown restart sleep hibernate lock log out ending action',
+  'grace-minutes': 'grace countdown delay warning cancel',
+  'chk-forceshutdown': 'close apps unsaved',
+  'chk-mute': 'sound quiet silent',
+  'chk-alarm': 'wake up morning',
+  'btn-erase-history': 'delete clear remove privacy reset data',
+  'btn-set-shortcuts': 'hotkeys keybinds',
+  'remote-mode-description': 'qr pair companion android iphone mobile app remote',
+  'chk-accountability': 'discord slack partner webhook',
+  'chk-wifi-guard': 'internet router network block kids tablet',
+  'chk-content-blocker': 'sites youtube tiktok instagram reddit social hosts',
+  'light-provider-segments': 'wiz hue govee lifx bulb lamp smart home assistant',
+  'btn-copy-diagnostics': 'bug help support feedback contact'
+};
+// "wifi", "Wi-Fi" and "wi fi" are one word; so are color and colour.
+const searchable = text => String(text).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').replace(/colour/g, 'color').replace(/licence/g, 'license');
+
 function setupSettingsSearch() {
   const input = document.getElementById('settings-search');
   const results = document.getElementById('settings-search-results');
   if (!input || !results) return;
   const close = () => { results.hidden = true; results.replaceChildren(); input.setAttribute('aria-expanded', 'false'); };
   input.addEventListener('input', () => {
-    close(); const query = input.value.trim().toLocaleLowerCase();
+    close(); const query = searchable(input.value);
     if (query.length < 2) return;
     const entries = [];
     for (const [category, info] of Object.entries(SETTINGS_CATEGORY_INFO)) {
-      if (info.join(' ').toLocaleLowerCase().includes(query)) entries.push({ text: info[0], category, label: document.getElementById('settings-category-title') });
+      if (searchable(info.join(' ')).includes(query)) entries.push({ text: info[0], category, label: document.getElementById('settings-category-title') });
     }
     document.querySelectorAll('.settings-categories .option-section[data-settings-category]').forEach(section => {
       const category = section.dataset.settingsCategory;
-      section.querySelectorAll('h3, .option-group > label, .set-row-title').forEach(label => {
+      section.querySelectorAll('h3, .option-group > label:not(:has(.set-row-title)), .set-row-title').forEach(label => {
         const text = label.textContent.trim().replace(/\s+/g, ' ');
-        if (text.toLocaleLowerCase().includes(query) && !entries.some(entry => entry.text === text)) entries.push({ text, category, label });
+        // The line under a setting is searched too, so "volume" or "unsaved"
+        // finds it even when its name says something else.
+        const more = label.parentElement?.querySelector(':scope > .set-row-desc')?.textContent || '';
+        const group = label.closest('.option-group');
+        const words = group ? Object.keys(SETTINGS_SEARCH_WORDS).filter(id => group.querySelector(`#${id}`)).map(id => SETTINGS_SEARCH_WORDS[id]).join(' ') : '';
+        const named = searchable(text).includes(query);
+        if ((named || searchable(more).includes(query) || words.split(' ').some(word => word.startsWith(query)) || searchable(words).includes(query))
+          && !entries.some(entry => entry.text === text)) entries.push({ text, category, label, named });
       });
     });
+    // A setting with the word in its name comes before one that only mentions it.
+    entries.sort((a, b) => Number(b.named === true) - Number(a.named === true));
     results.hidden = false;
     input.setAttribute('aria-expanded', 'true');
-    if (!entries.length) { results.textContent = 'No matching settings.'; return; }
+    if (!entries.length) { results.textContent = 'Nothing by that name. Try a shorter word.'; return; }
     for (const entry of entries.slice(0, 7)) {
       const button = document.createElement('button'); button.type = 'button';
       const title = document.createElement('span'); title.textContent = entry.text;
@@ -252,7 +283,7 @@ function setupSettingsSearch() {
       }
       renderWizDevices([...known.values()]);
       document.getElementById('wiz-addresses')?.dispatchEvent(new Event('input', { bubbles: true }));
-      if(status) status.textContent=`Found ${lights.length} light${lights.length === 1 ? '' : 's'} (WiZ, LIFX or Govee). Select the lights or room to control, then Verify connection.`;
+      if(status) status.textContent=`Found ${lights.length} light${lights.length === 1 ? '' : 's'} (WiZ, LIFX or Govee). Select the lights or room to control, then Check connection.`;
     } catch { if(status) status.textContent='Discovery could not finish. Enter the light IP addresses to connect directly.'; }
     finally { button.disabled=false; }
   });
@@ -287,12 +318,13 @@ function collectAppSettings() {
       : (typeof state.clockMode === 'boolean' ? state.clockMode : (els.chkClockMode?.checked ?? true)),
     clockFace: state.clockFace || els.czClockFace?.value || 'digital',
     clockHybrid: (state.clockFace || els.czClockFace?.value) === 'hybrid',
-    clockStyle: state.clockStyle || els.czClockStyle?.value || 'modern',
-    clockDial: state.clockDial || els.czClockDial?.value || 'bars',
+    clockStyle: state.clockStyle || 'modern',
+    clockDial: state.clockDial || 'bars',
+    clockBackdrop: state.clockBackdrop || 'none',
     clockFormat: state.clockFormat || els.czClockFormat?.value || 'auto',
-    clockScale: Number.isFinite(Number(state.clockScale)) ? Number(state.clockScale) : Number(els.czClockScale?.value || 1),
+    clockScale: Number.isFinite(Number(state.clockScale)) ? Number(state.clockScale) : 1,
     clockShowDate: Boolean(state.clockShowDate),
-    clockHandColor: state.clockHandColor || els.czClockHands?.value || '#9b93d6',
+    clockHandColor: state.clockHandColor || '#9b93d6',
     clockSecondColor: sanitizeClockSecondColor(state.clockSecondColor),
     clockHourColor: sanitizeClockSecondColor(state.clockHourColor),
     clockDialColor: sanitizeClockSecondColor(state.clockDialColor),
@@ -352,6 +384,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   if (els.chkStillHere) els.chkStillHere.checked = app.stillHerePause === true;
   if (els.chkAutoUpdateCheck) els.chkAutoUpdateCheck.checked = app.autoUpdateCheck !== false;
   if (els.chkWeeklyRecap) els.chkWeeklyRecap.checked = app.weeklyRecapNotify === true;
+  if (els.chkWindowShortcuts) els.chkWindowShortcuts.checked = app.globalWindowShortcuts === true;
   if (els.chkBedtimeReminder) els.chkBedtimeReminder.checked = app.bedtimeReminderEnabled !== false;
   // #chk-calendar-autostart is not an app-section field: it mirrors
   // calendar.autoStartFromEvents, synced with Schedule's #cal-auto-start by
@@ -378,6 +411,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   if (els.czClockFace) els.czClockFace.value = state.clockFace;
   state.clockStyle = app.clockStyle || 'modern';
   state.clockDial = app.clockDial || 'bars';
+  state.clockBackdrop = app.clockBackdrop || 'none';
   state.clockFormat = ['auto', '12h', '24h'].includes(app.clockFormat) ? app.clockFormat : 'auto';
   state.clockScale = Number.isFinite(Number(app.clockScale)) ? clamp(Number(app.clockScale), 0.8, 1.35) : 1;
   state.clockShowDate = !!app.clockShowDate;
@@ -399,17 +433,9 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   state.clockFaceByMode = app.clockFaceByMode && typeof app.clockFaceByMode === 'object' && !Array.isArray(app.clockFaceByMode) ? app.clockFaceByMode : {};
   state.clockSeconds = app.clockSeconds !== false;
   state.clockSweep = app.clockSweep !== false;
-  if (els.czClockStyle) els.czClockStyle.value = state.clockStyle;
-  if (els.czClockDial) els.czClockDial.value = state.clockDial;
   if (els.czClockFormat) els.czClockFormat.value = state.clockFormat;
-  if (els.czClockScale) els.czClockScale.value = String(state.clockScale);
-  if (els.czClockScaleVal) els.czClockScaleVal.textContent = `${Math.round(state.clockScale * 100)}%`;
-  if (els.czClockHands) els.czClockHands.value = effectiveClockHandColor(state.clockHandColor);
   if (els.czClockDate) els.czClockDate.checked = state.clockShowDate;
-  if (els.czClockSeconds) els.czClockSeconds.checked = state.clockSeconds;
-  if (els.czClockSweep) els.czClockSweep.checked = state.clockSweep;
   applyClockStyle();
-  updateClockStyleVisibility();
   state.bedtime = app.bedtime || '';
   // Restore timer name.
   if (!preserveTonightPlan && app.timerName && els.timerName) {
@@ -420,7 +446,7 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   if (typeof syncTimerNameDefault === 'function') syncTimerNameDefault();
   // Restore northstar sidebar tab. If it is a modal/settings tab (set/help),
   // migrate it to 'lib' on disk and navigate to 'lib' by default.
-  if (app.nsActiveTab === 'set' || app.nsActiveTab === 'help') {
+  if (['set', 'help', 'devices'].includes(app.nsActiveTab)) {
     app.nsActiveTab = 'lib';
     await api.saveAppSettings({ app: { nsActiveTab: 'lib' } }).catch(error => {
       console.error('Failed to migrate legacy active tab:', error);
@@ -541,35 +567,12 @@ function applyClockStyle() {
   if (secondColor) document.body.style.setProperty('--clock-second-color', secondColor);
   else document.body.style.removeProperty('--clock-second-color');
   document.body.classList.toggle('hide-ring-seconds', state.clockSeconds === false);
-  if (els.czClockSecondColor && secondColor) els.czClockSecondColor.value = secondColor;
-  if (els.czClockSecondAuto) els.czClockSecondAuto.disabled = !secondColor;
-  if (els.czClockSecondHint) els.czClockSecondHint.textContent = secondColor ? 'Your colour. Match theme goes back to the theme’s.' : 'Follows the theme.';
-  // Step 3 controls: hour, dial and marker colours (applied by applyFaceLook).
-  for (const field of CLOCK_PART_COLORS) {
-    const value = sanitizeClockSecondColor(state[field.key]);
-    const input = document.getElementById(field.input);
-    const reset = document.getElementById(field.reset);
-    const hint = document.getElementById(field.hint);
-    if (input && value) input.value = value;
-    if (reset) reset.disabled = !value;
-    if (hint) hint.textContent = value ? field.setText : field.unsetText;
-  }
-  const shape = sanitizeClockSecondShape(state.clockSecondShape);
-  const shapeSelect = document.getElementById('cz-clock-second-shape');
-  if (shapeSelect && shapeSelect.value !== shape && shape !== 'none') shapeSelect.value = shape;
   const clockScale = String(clamp(Number(state.clockScale) || 1, 0.8, 1.35));
   els.analogClock.style.setProperty('--clock-scale', clockScale);
   els.timerDisplay?.style.setProperty('--clock-scale', clockScale);
   buildAnalogTicks();
   buildAnalogNumerals();
   buildAnalogArabic();
-}
-
-// Clock customization controls only apply to analog/hybrid faces; hide them for digital.
-function updateClockStyleVisibility() {
-  if (!els.clockStyleGroup) return;
-  const showsAnalog = state.clockFace === 'analog' || state.clockFace === 'hybrid';
-  els.clockStyleGroup.style.display = showsAnalog ? '' : 'none';
 }
 
 let loadedWifiWebhookHeaders = {};
@@ -624,7 +627,8 @@ function applyWifiGuardSettings(wifi) {
   loadedWifiWebhookHeaders = (wifi.webhookHeaders && typeof wifi.webhookHeaders === 'object' && !Array.isArray(wifi.webhookHeaders))
     ? { ...wifi.webhookHeaders }
     : {};
-  const supportedProvider = wifi.provider !== 'firewall';
+  // Neither can block another device, so a saved one reads as off.
+  const supportedProvider = !['firewall', 'tplink'].includes(wifi.provider);
   if (els.chkWifiGuard) els.chkWifiGuard.checked = supportedProvider && !!wifi.enabled;
   if (els.wifiGuardConfig) els.wifiGuardConfig.style.display = supportedProvider && wifi.enabled ? '' : 'none';
   if (els.selWifiProvider) {
@@ -914,9 +918,9 @@ function sanitizeClockSecondShape(value) {
 
 // The per-part colour controls (Clock Studio step 3). '' = not set.
 const CLOCK_PART_COLORS = [
-  { key: 'clockHourColor', lookKey: 'hourColor', input: 'cz-clock-hour-color', reset: 'cz-clock-hour-auto', hint: 'cz-clock-hour-hint', cssVar: '--clock-hour-color', className: 'has-hour-color', setText: 'Your colour. Match theme goes back to the theme’s.', unsetText: 'Follows the theme.' },
-  { key: 'clockDialColor', lookKey: 'dialColor', input: 'cz-clock-dial-color', reset: 'cz-clock-dial-auto', hint: 'cz-clock-dial-hint', cssVar: '--clock-dial-color', className: 'has-dial-color', setText: 'Your colour fills the dial. No fill lets the theme show through.', unsetText: 'No fill: the theme shows through.' },
-  { key: 'clockMarkerColor', lookKey: 'markerColor', input: 'cz-clock-marker-color', reset: 'cz-clock-marker-auto', hint: 'cz-clock-marker-hint', cssVar: '--clock-marker-color', className: 'has-marker-color', setText: 'Your colour for ticks, numerals and rim.', unsetText: 'Ticks and numerals follow the style.' }
+  { key: 'clockHourColor', lookKey: 'hourColor', cssVar: '--clock-hour-color', className: 'has-hour-color' },
+  { key: 'clockDialColor', lookKey: 'dialColor', cssVar: '--clock-dial-color', className: 'has-dial-color' },
+  { key: 'clockMarkerColor', lookKey: 'markerColor', cssVar: '--clock-marker-color', className: 'has-marker-color' }
 ];
 
 function hexToRgbTriplet(hex) {
@@ -1057,6 +1061,9 @@ function setupCustomizeHandlers() {
   els.chkAutoUpdateCheck?.addEventListener('change', () => {
     api.saveAppSettings?.({ app: { autoUpdateCheck: els.chkAutoUpdateCheck.checked } });
   });
+  els.chkWindowShortcuts?.addEventListener('change', () => {
+    api.saveAppSettings?.({ app: { globalWindowShortcuts: els.chkWindowShortcuts.checked } });
+  });
   els.chkWeeklyRecap?.addEventListener('change', () => {
     api.saveAppSettings?.({ app: { weeklyRecapNotify: els.chkWeeklyRecap.checked } });
   });
@@ -1087,6 +1094,8 @@ function showWarningModal(_message) {
 function hideWarningModal() {
   state._warnStart = null;
   els.warningModal?.classList.remove('active');
+  // main brought the window to the front for this; it goes back to normal.
+  api.warningClosed?.();
 }
 
 // Warm shift: during the dim phase, body.warm-shift shows a faint amber wash
@@ -1120,7 +1129,7 @@ function setupWarningHandlers() {
     if (event.target === els.warningModal) hideWarningModal();
   });
 }
-// -- Settings › Your data › Erase history ---------------------------------
+// -- Settings › App & Pro › Erase history ---------------------------------
 // Two steps: Erase history… opens the inline question (Keep focused); only
 // Erase deletes. Main refuses while a timer is running or paused.
 function setupEraseHistory() {
@@ -1167,7 +1176,7 @@ function setupEraseHistory() {
   });
 }
 
-// Settings › Advanced › Report a problem. Copy diagnostics asks main for an
+// Settings › App & Pro › Report a problem. Copy diagnostics asks main for an
 // allow-listed summary (diagnostics.js) and puts it on the clipboard; nothing
 // is sent. The bug form is a fixed GitHub URL with no data in it.
 function setupReportProblem() {

@@ -82,7 +82,7 @@ test('a deadline slept through by more than 5 minutes is missed: no power reques
   assert.deepEqual(s.calls.restoreReasons, ['missed'], 'wind-down is undone without restarting media');
   assert.equal(s.calls.updates.at(-1).type, 'cancelled');
   assert.equal(s.calls.updates.at(-1).data.reason, 'missed');
-  assert.match(s.calls.notices.at(-1), /passed while this PC was asleep\. Nothing was run/);
+  assert.match(s.calls.notices.at(-1), /passed while this PC was asleep or its clock was changed\. Nothing was run/);
   assert.equal(s.context.timerState.running, false);
   assert.equal(s.context.activeReceiptId, null);
 });
@@ -136,8 +136,8 @@ test('every cancel path still works while a completion prepares its power reques
   assert.equal(s.api.hasCancellableRun(), false, 'truly idle');
   s.context.completionGuardController = {};
   assert.equal(s.api.hasCancellableRun(), true, 'native Sleep/Hibernate pre-commit can be aborted');
-  const shortcut = between("globalShortcut.register('Ctrl+Shift+X'", "globalShortcut.register('Ctrl+Shift+W'");
-  assert.match(shortcut, /if \(hasCancellableRun\(\)\) \{\s*cancelTimer\(\);/);
+  const shortcut = between("globalShortcut.register('Ctrl+Shift+X'", "  // No Ctrl+Shift+A");
+  assert.match(shortcut, /if \(hasCancellableRun\(\)\) \{\s*(?:const cancelled = )?cancelTimer\(\);/);
   assert.match(liftFunction(mainSource, 'familyCommandHandler'), /case 'cancel':\s*if \(!hasCancellableRun\(\)\)/);
   assert.match(mainSource, /case 'cancel': \{\s*const wasActive = hasCancellableRun\(\);/);
   assert.match(mainSource, /label: 'Cancel pending power action'/);
@@ -170,17 +170,23 @@ test('the grace warning fires on crossing the threshold, not on exact equality',
   assert.doesNotMatch(tick, /remainingSeconds === timerState\.gracePeriod \* 60/);
 });
 
-test('quick-start global shortcuts are opt-in; cancel, pause, snooze and show stay registered', () => {
+test('global shortcuts: quick starts and window keys are opt-in; cancel, pause and snooze only while a run counts', () => {
   const register = liftFunction(mainSource, 'registerGlobalShortcuts');
   assert.match(register, /globalQuickStartShortcuts === true\) registerQuickStartShortcuts\(\);/);
   for (const key of ['L', '1', '2', '3', '4']) {
     assert.doesNotMatch(register, new RegExp(`'Ctrl\\+Shift\\+${key}'`), `Ctrl+Shift+${key} is not registered by default`);
   }
-  for (const key of ['X', 'Space', 'Z', 'S']) assert.match(register, new RegExp(`'Ctrl\\+Shift\\+${key}'`));
+  for (const key of ['X', 'Space', 'Z', 'S', 'P', 'W']) assert.doesNotMatch(register, new RegExp(`'Ctrl\\+Shift\\+${key}'`), `Ctrl+Shift+${key} is not held while idle`);
+  assert.match(register, /globalWindowShortcuts === true\) registerWindowShortcuts\(\);/);
+  const run = liftFunction(mainSource, 'registerRunShortcuts');
+  for (const key of ['X', 'Space', 'Z']) assert.match(run, new RegExp(`'Ctrl\\+Shift\\+${key}'`));
+  const win = liftFunction(mainSource, 'registerWindowShortcuts');
+  for (const key of ['S', 'P', 'W']) assert.match(win, new RegExp(`'Ctrl\\+Shift\\+${key}'`));
   const quick = liftFunction(mainSource, 'registerQuickStartShortcuts');
   for (const key of ['L', '1', '2', '3', '4']) assert.match(quick, new RegExp(`'Ctrl\\+Shift\\+${key}'`));
   const settingsSource = fs.readFileSync(path.join(root, 'settings.js'), 'utf8');
   assert.match(settingsSource, /globalQuickStartShortcuts: false,/);
+  assert.match(settingsSource, /globalWindowShortcuts: false,/);
 });
 
 test('a jump-list timer reaches a running app, limited to the jump-list presets', () => {

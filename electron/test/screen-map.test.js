@@ -24,21 +24,19 @@ test('Modes: Whole house, then My Modes, then Presets, then Not available yet', 
   assert.match(panel, /<h2 class="page-title">Pick a Mode, tap once<\/h2>/);
 });
 
-test('Schedule jump bar: every chip points at a section that exists once', () => {
-  const sch = html.slice(html.indexOf('id="ns-panel-sch"'));
+test('Schedule tabs: every tab has something to show and every block belongs to a tab', () => {
+  const sch = html.slice(html.indexOf('id="ns-panel-sch"'), html.indexOf('id="ns-panel-stats"'));
   const nav = sch.slice(sch.indexOf('<nav class="page-jump"'), sch.indexOf('</nav>'));
-  const targets = [...nav.matchAll(/data-jump=(?:"([^"]+)"|'([^']+)')/g)].map(m => m[1] || m[2]);
-  assert.deepEqual(targets.length, 5);
-  for (const t of targets) {
-    const id = t.startsWith('#') ? `id="${t.slice(1)}"` : t.slice(1, -1);
-    const outside = html.replace(nav, '');
-    assert.equal((outside.split(id).length - 1), 1, `${t} must match exactly one element`);
-  }
-  assert.ok(html.indexOf('id="sch-jump"') < html.indexOf('id="sch-rules"'), 'the bar sits above the first section');
+  const tabs = [...nav.matchAll(/data-part-tab="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(tabs, ['timers', 'dates', 'lights', 'wifi', 'calendars']);
+  const named = new Set([...sch.matchAll(/data-part="([^"]+)"/g)].flatMap(m => m[1].split(' ')));
+  assert.deepEqual([...named].sort(), [...tabs].sort());
+  for (const open of sch.match(/<(?:section|details) class="sch-section[^>]*>/g)) assert.match(open, /data-part="/, open);
   assert.match(html, /href="page-jump.css"/);
   assert.match(html, /src="renderer-page-jump.js"/);
   assert.ok(pkg.build.files.includes('renderer-page-jump.js'));
   assert.ok(pkg.build.files.includes('page-jump.css'));
+  assert.ok(pkg.build.files.includes('settings-page.css'));
 });
 
 test('Check calendar with nothing filled in says what to paste', () => {

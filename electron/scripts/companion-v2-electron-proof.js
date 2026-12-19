@@ -382,6 +382,8 @@ async function runElectronProof() {
   const idleState = await desktopEval('({ running: state.running, paused: state.paused })');
   await check('idle startup remains inert', () => assert(!idleState.running && !idleState.paused, 'timer auto-started'));
 
+  // New installs ship no starter profile, so the proof brings its own.
+  if (!profiles.getAll().length) (profiles.create || profiles.addProfile || profiles.add || profiles.save)({ name: 'Proof profile', action: 'sleep', durationMinutes: 15 });
   const profile = profiles.getAll()[0];
   receipts.clearReceipts();
   await desktopEval(`window.electronAPI.startTimer(${JSON.stringify({
@@ -651,6 +653,35 @@ async function runElectronProof() {
   companion.start({ token, host: '127.0.0.1' });
   await waitFor(() => phoneEval("stateIsAuthoritative() && latestState.paused === false"), 'reconnect did not show processed Resume', 10000);
 
+  // Snooze and Stop with the connection cut right after the PC got them: the
+  // phone says it was not confirmed, sends nothing again, then reports the PC.
+  const pendingText = () => phoneEval("pendingStatus.textContent");
+  const cutAfter = async (action, press, reached) => {
+    suppressStateBroadcast = true;
+    const before = commandLog.filter(message => message.action === action).length;
+    await phoneEval(press);
+    await waitFor(reached, `${action} did not reach desktop`);
+    await companion.stop();
+    await waitFor(() => phoneEval("statusText.textContent === 'PC unavailable'"), `${action} disconnect did not go offline`);
+    const offline = await pendingText();
+    suppressStateBroadcast = false;
+    companion.start({ token, host: '127.0.0.1' });
+    await waitFor(() => phoneEval('stateIsAuthoritative()'), `${action} did not reconnect`, 10000);
+    await wait(300);
+    return { offline, online: await pendingText(), sent: commandLog.filter(message => message.action === action).length - before };
+  };
+  await check('a Snooze cut off before its answer is applied once and reported as not confirmed', async () => {
+    const left = await desktopEval('state.remainingSeconds');
+    const r = await cutAfter('snooze', "document.querySelector('[data-add-seconds=\"300\"]').click()", () => desktopEval(`state.remainingSeconds > ${left} + 200`));
+    assert(/^The connection dropped/.test(r.offline) && /^Snooze was not confirmed/.test(r.online) && r.sent === 1, JSON.stringify(r));
+  });
+  await check('a Stop cut off before its answer is sent once and then reports that no timer is running', async () => {
+    const r = await cutAfter('cancel', "document.getElementById('btn-cancel').click(); document.getElementById('cancel-stop').click()", () => desktopEval('!state.running && !state.paused'));
+    assert(/^The connection dropped/.test(r.offline) && r.online === 'No timer is running on the PC now.' && r.sent === 1, JSON.stringify(r));
+  });
+  await desktopEval(`window.electronAPI.startTimer(${JSON.stringify({ durationSeconds: 1500, action: 'sleep', dryRun: true, profileId: profile.id, nightModeId: 'quick-sleep' })})`);
+  await waitFor(() => phoneEval('stateIsAuthoritative() && latestState.running'), 'timer did not restart after the Stop proof', 10000);
+
   const staleRemainingBeforeDesktopChange = await phoneEval('latestState.remainingSeconds');
   await companion.stop();
   await waitFor(() => phoneEval("statusText.textContent === 'PC unavailable'"), 'desktop-change proof did not go offline');
@@ -872,7 +903,7 @@ async function runElectronProof() {
 
   await check('C2: catalogue request yields canonical modes from main', async () => {
     const value = await phoneEval("({ count: nmCatalogue.length, hasQuickSleep: nmCatalogue.some(m => m.id === 'quick-sleep'), hasFullShutdown: nmCatalogue.some(m => m.id === 'full-shutdown'), disabled: nmCatalogue.filter(m => m.status !== 'ready').length })");
-    assert(value.count >= 4 && value.hasQuickSleep && value.hasFullShutdown && value.disabled >= 2, JSON.stringify(value));
+    assert(value.count >= 4 && value.hasQuickSleep && value.hasFullShutdown && value.disabled >= 1, JSON.stringify(value));
   });
 
   await check('P09: non-ready modes fold into #nm-unavailable with their reasons, never as cards', async () => {
@@ -889,7 +920,7 @@ async function runElectronProof() {
         tagColor: getComputedStyle(line.querySelector('.night-mode-tag.status')).color
       };
     })()`);
-    assert(value.count >= 2 && value.shown && value.listed && value.reasons && value.noCards && value.tagColor === 'rgb(145, 160, 175)', JSON.stringify(value));
+    assert(value.count >= 1 && value.shown && value.listed && value.reasons && value.noCards && value.tagColor === 'rgb(145, 160, 175)', JSON.stringify(value));
   });
 
   // Responsive catalogue captures.

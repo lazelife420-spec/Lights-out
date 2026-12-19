@@ -53,7 +53,7 @@ function boot({ known, download = async () => ({ success: false, code: 'UNUSED' 
   };
   const box = { els, api, Promise };
   vm.createContext(box);
-  vm.runInContext(['writeUpdaterLine', 'updateDownloadOffer', 'installedStaysNote', 'renderUpdaterStatus', 'showUpdateAvailable', 'watchForUpdates']
+  vm.runInContext(['writeUpdaterLine', 'updateDownloadOffer', 'installedStaysNote', 'withdrawnNote', 'renderUpdaterStatus', 'showUpdateAvailable', 'watchForUpdates']
     .map(name => extractFunction(updaterSource, name)).join('\n') + '\nwatchForUpdates();', box);
   return { els, fire: data => listener(data), hasListener: () => typeof listener === 'function' };
 }
@@ -143,4 +143,32 @@ test('a failed installer download says so and keeps the button', async () => {
   await click(app.els.updaterDownload);
   assert.equal(app.els.updaterStatusText.textContent, 'Update download failed (UPDATE_DIGEST_MISMATCH)');
   assert.equal(app.els.updaterDownload.style.display, '');
+});
+
+test('a withdrawn version says so in About, and never claims to be the latest', async () => {
+  const app = boot({ known: { available: false, currentVersion: '11.9.0', latestVersion: '11.6.0', currentWithdrawn: true, withdrawalReason: 'Timer fault.' } });
+  await settle();
+  assert.equal(app.els.badgeUpdate.style.display, 'none');
+  assert.equal(app.els.updaterDownload.style.display, 'none', 'nothing to download');
+  assert.equal(app.els.updaterStatusText.textContent, 'This version (v11.9.0) was withdrawn. Reason: Timer fault. Get the current version from theprooffoundry.com/lights-out.');
+  app.fire({ ...OFFER, currentVersion: '11.5.0', currentWithdrawn: true, withdrawalReason: '' });
+  assert.equal(app.els.updaterStatusText.textContent, 'This version (v11.5.0) was withdrawn. Update available: v11.5.1');
+  assert.equal(app.els.updaterDownload.style.display, '', 'the fixed version can be downloaded');
+  app.fire({ available: false, currentVersion: '11.5.0', error: 'The current release is withdrawn', code: 'RELEASE_WITHDRAWN' });
+  assert.match(app.els.updaterStatusText.textContent, /latest release was withdrawn.*keep using this version/);
+});
+
+test('main.js and the periodic check pass a withdrawal on, with one Windows message', () => {
+  const body = extractFunction(read('main.js'), 'onUpdateFound');
+  const sent = [], toasts = [];
+  const box = { withdrawnNoticeShown: false, showNativeNotification: (t, b) => toasts.push(b), mainWindow: { isDestroyed: () => false, webContents: { send: (c, d) => sent.push(d) } } };
+  vm.createContext(box);
+  vm.runInContext(body + '\nthis.found = onUpdateFound;', box);
+  box.found({ available: false, currentVersion: '11.9.0' });
+  assert.deepEqual([sent.length, toasts.length], [0, 0]);
+  box.found({ available: false, currentVersion: '11.9.0', currentWithdrawn: true });
+  box.found({ available: false, currentVersion: '11.9.0', currentWithdrawn: true });
+  assert.equal(sent.length, 2);
+  assert.deepEqual(toasts, ['This version (v11.9.0) was withdrawn. Open About to see what to do.']);
+  assert.equal((read('updater.js').match(/result\.available \|\| result\.currentWithdrawn/g) || []).length, 2);
 });

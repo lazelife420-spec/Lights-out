@@ -1,12 +1,11 @@
-/* One tap (v11.8, renderer-one-tap.js): the Timer screen leads with
-   "Put the house to bed", then the first-night guide, then the folded custom
-   timer. Motion is limited to hover/press feedback and turns off under
-   prefers-reduced-motion. */
+/* The Timer page's plan card (renderer-one-tap.js): what runs, how it ends,
+   one Start, and tonight's extras. Motion is limited to hover/press feedback
+   and turns off under prefers-reduced-motion. */
 
 #ns-hero-card .one-tap[hidden],
 #ns-hero-card .first-night[hidden],
 #ns-hero-card .custom-timer[hidden],
-#ns-hero-card .custom-timer-toggle[hidden],
+#ns-hero-card :is(.one-tap-btn, .ns-play-btn, .ns-hero-title)[hidden],
 #ns-hero-card .one-tap-proof[hidden],
 #ns-hero-card .one-tap-pick[hidden] { display: none; }
 
@@ -14,13 +13,6 @@
 
 /* -- The card ------------------------------------------------------------- */
 #ns-hero-card .one-tap { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.one-tap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; }
-.one-tap-eyebrow {
-  display: inline-flex; align-items: center; gap: 10px;
-  font: 650 11px/1 var(--font-ui, 'Segoe UI', system-ui, sans-serif);
-  letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--pf-teal);
-}
-.one-tap-eyebrow::before { content: ''; width: 18px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--pf-teal)); }
 .one-tap-pick select {
   min-height: 28px; max-width: 200px; padding: 3px 28px 3px 10px;
   border: 1px solid var(--border-color); border-radius: 8px;
@@ -124,46 +116,66 @@
 .first-night-optional { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .first-night-go { white-space: nowrap; }
 
-/* -- Custom timer fold ---------------------------------------------------- */
-#ns-hero-card .custom-timer-toggle {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 12px 2px 2px; margin: 0;
-  border: 0; border-top: 1px solid rgba(38, 55, 70, 0.7); background: none; cursor: pointer; text-align: left;
-  color: var(--text-primary);
+/* -- The card ------------------------------------------------------------- */
+:root:root:root:root:root:root body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card {
+  gap: 14px; padding: 20px 22px 16px; max-height: calc(100vh - 206px); overflow-y: auto; scroll-padding-block: 12px;
+  & .plan-head { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+  & .plan-head-text { color: var(--text-primary); font: 650 19px/1.2 var(--font-ui); letter-spacing: -0.01em; }
+  & .ns-hero-title { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--text-secondary); font: 500 13px/1.3 var(--font-ui); letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+  & .one-tap-pick { margin-left: auto; }
+  & .one-tap-pick select { min-height: 34px; max-width: 220px; padding: 4px 32px 4px 12px; color: var(--text-primary); font: 600 13px/1.2 var(--font-ui); }
+  & .plan-ending { display: flex; flex-direction: column; gap: 8px; }
+  & .plan-row-label { color: var(--text-secondary); font: 500 13px/1.35 var(--font-ui); }
+  & .action-chips-row { display: grid; grid-template-columns: repeat(6, minmax(max-content, 1fr)); gap: 2px; justify-content: stretch; width: 100%; margin: 0; padding: 4px; border-radius: 12px; }
+  & .action-chip { justify-content: center; min-height: 38px; padding: 0 4px; border-radius: 9px; font-size: 12.5px; letter-spacing: 0; text-align: center; white-space: nowrap; }
+  & .one-tap { gap: 0; }
+  & .one-tap-part { min-height: 40px; }
+  & :is(.one-tap-btn, .ns-play-btn) { display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; height: auto; min-height: 64px; margin: 2px 0 4px; padding: 10px 18px; border-radius: 14px; text-align: left; }
+  & :is(.one-tap-btn, .ns-play-btn)[hidden] { display: none; }
+  & .ns-play-btn > .glyph-solid { width: 22px; height: 22px; margin: 0 4px; }
+  & .ns-play-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  & :is(.ns-play-label, .one-tap-btn-title) { font: 700 18px/1.15 var(--font-ui); letter-spacing: -0.01em; }
+  & :is(.ns-play-sub, .one-tap-btn-sub) { overflow: hidden; opacity: 0.82; font: 550 12.5px/1.35 var(--font-ui); letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+  & .one-tap-btn .one-tap-moon { width: 40px; height: 40px; }
+  & .one-tap-btn.is-test::after { display: none; }
+  & :is(.tonight-target-note, .plan-scope-note, .plan-suspend-warning) { margin: 0; }
+  & .overnight { margin: 0; }
+  & .first-night { gap: 6px; padding: 10px 14px; }
+  & .custom-timer-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin: 0; padding: 10px 2px 0; border: 0; border-top: 1px solid var(--set-line, var(--border-color)); border-radius: 0; background: none; box-shadow: none; color: var(--text-primary); text-align: left; cursor: pointer; }
+  & .custom-timer-toggle-text { font: 600 13px/1.3 var(--font-ui); }
+  & .custom-timer-toggle-sub { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+  & .custom-timer-chevron { flex: none; width: 16px; height: 16px; color: var(--text-secondary); transition: transform 180ms ease; }
+  & .custom-timer-toggle[aria-expanded="true"] .custom-timer-chevron { transform: rotate(180deg); }
+  & .custom-timer-toggle:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+  & .custom-timer { gap: 12px; }
+  & .setup-controls { gap: 12px; margin: 0; }
+  & .setup-controls > * { margin: 0; padding: 0; border: 0; }
+  & .setup-controls > .plan-field:not(.plan-once) { display: flex; flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+  & .setup-controls .plan-field-label { display: flex; flex-flow: column; align-items: flex-start; gap: 2px; margin: 0; text-align: left; color: var(--text-primary); font: 500 13px/1.35 var(--font-ui); letter-spacing: 0; text-transform: none; }
+  & .setup-controls .plan-duration { color: var(--text-muted); font: 500 12px/1.3 var(--font-ui); }
+  & .setup-controls :is(.setup-row, .sch-select, .btn-ritual) { width: auto; margin: 0; }
+  & .plan-last { display: flex; flex-flow: row wrap; align-items: baseline; gap: 2px 10px; }
+  & .plan-last > * { margin: 0; }
+  & .plan-last:not(:has(> :not([hidden]))) { display: none; }
+  & .plan-last :is(.morning-note-link, .one-tap-proof-link) { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text-secondary); font: 500 12.5px/1.45 var(--font-ui); text-align: left; }
+  & .plan-last :is(.morning-note-link, .one-tap-proof-link):hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+  & .plan-next-auto { position: static; align-self: flex-start; max-width: 100%; }
 }
-.custom-timer-toggle-text { font: 600 13.5px/1.3 var(--font-ui, 'Segoe UI', system-ui, sans-serif); }
-.custom-timer-toggle-sub { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.custom-timer-chevron { flex: none; width: 16px; height: 16px; color: var(--text-secondary); transition: transform 180ms ease; }
-.custom-timer-toggle[aria-expanded="true"] .custom-timer-chevron { transform: rotate(180deg); }
-.custom-timer-toggle:hover .custom-timer-toggle-text { color: var(--accent-cyan); }
-.custom-timer-toggle:focus-visible { outline: 2px solid var(--pf-teal); outline-offset: 2px; border-radius: 6px; }
-
-/* The card never pushes the readiness strip under the footer: past the
-   room it has, it scrolls itself. With the custom timer open, the one-tap
-   block keeps only its button. */
-@media (min-width: 761px) {
-  body.ns-lobby.one-tap-home:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(> .one-tap:not([hidden])) {
-    max-height: calc(100vh - 290px); overflow-y: auto; scroll-padding-block: 12px;
+@media (max-height: 700px) {
+  :root:root:root:root:root:root body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card {
+    gap: 9px; padding: 14px 18px 12px; max-height: calc(100vh - 170px);
+    & .action-chip { min-height: 34px; padding: 0 2px; font-size: 12px; }
+    & :is(.one-tap-btn, .ns-play-btn) { min-height: 52px; }
+    & .one-tap-part { min-height: 34px; }
   }
-}
-@media (min-width: 761px) and (min-height: 761px) {
-  body.ns-lobby:not(.one-tap-home):not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(> .one-tap:not([hidden])) {
-    max-height: calc(100vh - 290px); overflow-y: auto; scroll-padding-block: 12px;
-  }
-}
-body:not(.one-tap-home) #ns-hero-card .one-tap .one-tap-parts { display: none; }
-body:not(.one-tap-home) #ns-hero-card .custom-timer > .ns-hero-label { display: none; }
-/* Short windows (down to the 900x640 minimum): an open custom timer gets the
-   whole card, as before v11.8. Folding it brings the button back. */
-@media (max-height: 760px) {
-  body:not(.one-tap-home) #ns-hero-card > .one-tap { display: none; }
-  body:not(.one-tap-home) #ns-hero-card > .custom-timer-toggle { padding-top: 0; border-top: 0; }
 }
 
 /* -- First run (step 1 plan) --------------------------------------------- */
 .onboard-plan { display: flex; flex-direction: column; gap: 12px; margin: 18px auto 0; width: min(520px, 100%); text-align: left; }
 .onboard-plan-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; }
 .onboard-plan-label { font: 600 12.5px/1.3 var(--font-ui, 'Segoe UI', system-ui, sans-serif); color: var(--text-secondary); }
+.onboard-login { font: 500 12.5px/1.4 var(--font-ui, 'Segoe UI', system-ui, sans-serif); color: var(--text-secondary); }
+.onboard-plan-row[hidden] { display: none; }
 .onboard-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--border-color); }
 .onboard-seg-btn {
   min-height: 38px; padding: 6px 10px; border: 0; border-radius: 9px; cursor: pointer;
@@ -186,43 +198,10 @@ body:not(.one-tap-home) #ns-hero-card .custom-timer > .ns-hero-label { display: 
   .one-tap-part { min-height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .one-tap-btn, .custom-timer-chevron, .onboard-seg-btn { transition: none; }
+  .one-tap-btn, .onboard-seg-btn { transition: none; }
+  #ns-hero-card .custom-timer-toggle .custom-timer-chevron { transition: none !important; }
   .one-tap-btn:active { transform: none; }
 }
-
-/* -- The dial's two halves (tonightDial.js, v11.8) ---------------------------
-   Left half sets minutes, right half sets hours. A faint wash and a small
-   label show on hover; the half being dragged lights up. Appearance only. */
-.ring-container .dial-half {
-  position: absolute; top: 14%; bottom: 14%; width: 40%;
-  display: flex; align-items: center; pointer-events: none;
-  opacity: 0; transition: opacity 160ms ease, background 160ms ease;
-}
-.ring-container .dial-half-min { left: 8%; justify-content: flex-start; border-radius: 999px 0 0 999px; background: linear-gradient(90deg, rgba(var(--accent-rgb, 155, 147, 214), 0.10), transparent 80%); }
-.ring-container .dial-half-hr { right: 8%; justify-content: flex-end; border-radius: 0 999px 999px 0; background: linear-gradient(270deg, rgba(0, 209, 178, 0.10), transparent 80%); }
-.dial-half-label {
-  display: inline-flex; flex-direction: column; align-items: center; gap: 2px; position: absolute; top: 50%; transform: translateY(-50%);
-  font: 700 9.5px/1 var(--font-instrument, 'Segoe UI', system-ui, sans-serif); letter-spacing: 0.16em; text-transform: uppercase;
-  color: var(--text-secondary);
-}
-.dial-half-label::before, .dial-half-label::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; opacity: 0.7; }
-.dial-half-label::before { transform: rotate(-45deg); margin-bottom: 2px; }
-.dial-half-label::after { transform: rotate(135deg); margin-top: 2px; }
-.ring-container.dial-live:not(.is-dragging)[data-dial-hover] .dial-half { opacity: 0.55; }
-.ring-container.dial-live:not(.is-dragging)[data-dial-hover="minutes"] .dial-half-min,
-.ring-container.dial-live:not(.is-dragging)[data-dial-hover="hours"] .dial-half-hr { opacity: 1; }
-.ring-container.is-dragging[data-dial-side="minutes"] .dial-half-min,
-.ring-container.is-dragging[data-dial-side="hours"] .dial-half-hr { opacity: 1; }
-/* The labels sit just outside the ring, clear of the face text and the 9/3 o'clock ticks. */
-.ring-container .dial-half-min .dial-half-label { right: calc(100% + 20% + 6px); }
-.ring-container .dial-half-hr .dial-half-label { left: calc(100% + 20% + 6px); }
-body.mini-mode .ring-container .dial-half { display: none; }
-.ring-container.is-dragging[data-dial-side="hours"] .dial-half-hr .dial-half-label { color: var(--pf-teal); }
-.ring-container.is-dragging[data-dial-side="minutes"] .dial-half-min .dial-half-label { color: var(--accent-cyan); }
-.ring-container[data-dial-hover="hours"].dial-live, .ring-container[data-dial-hover="minutes"].dial-live { cursor: ns-resize; }
-.tdr-side { font: 700 10px/1.2 var(--font-instrument, 'Segoe UI', system-ui, sans-serif); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-cyan); }
-.ring-container[data-dial-side="hours"] .tdr-side { color: var(--pf-teal); }
-@media (prefers-reduced-motion: reduce) { .ring-container .dial-half { transition: none; } }
 
 /* Hours dragging makes three-digit minute counts common; keep them readable. */
 body .plan-field .setup-row input#timer-input { width: 78px; }
@@ -244,18 +223,8 @@ svg.analog-clock .analog-digital {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Readiness rail, trimmed (screen map 2026-12-08): three cells now (Phone,
-   Lights, Safety), and Lights steps aside while the one-tap card above
-   already lists the lights. Columns follow however many cells show. */
-body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #readiness-strip {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-}
-#ns-panel-lib:has(#one-tap:not([hidden])) #readiness-strip .rdy-row[data-rdy-go="device-card-lights"] { display: none; }
-
 /* End at a set time (moved from Schedule, screen map 2026-12-08): the same
-   switch row the Schedule page uses, inside the Custom timer. */
+   switch row the Schedule page uses, in the plan card. */
 #sch-once .sch-arm {
   display: flex;
   align-items: center;
@@ -296,11 +265,8 @@ body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #readiness-stri
 #sch-once .sch-arm input[type="checkbox"]:checked::before { transform: translateX(14px); background: var(--accent-cyan); }
 #sch-once .sch-arm input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
 
-/* Same promise with the Custom timer open: past the room it has, the card
-   scrolls itself, so "at a set time" never pushes the readiness rail under
-   the footer (the 900x640 layout proof). */
-@media (min-width: 761px) {
-  body.ns-lobby:not(.mini-mode):not(.fullscreen-clock-mode) #ns-hero-card:has(> .custom-timer:not([hidden])) {
-    max-height: calc(100vh - 290px); overflow-y: auto; scroll-padding-block: 12px;
-  }
+/* A short window keeps every first-run choice in view: the picture goes first. */
+@media (max-height: 740px) {
+  #onboard-step-1 :is(.onboarding-illustration, .onboarding-eyebrow) { display: none; }
+  #onboard-step-1 .onboard-plan-row { margin-block: 0; }
 }

@@ -66,9 +66,10 @@ function ritualStateFor(ritualActive, ritualStep) {
   };
 }
 
-function quickSandbox({ timerState = baseTimerState(), ritualActive = false, ritualStep, appDryRun = true, startResult, activeReceiptId = null, completionGuardController = null } = {}) {
+function quickSandbox({ timerState = baseTimerState(), ritualActive = false, ritualStep, appDryRun = true, startResult, activeReceiptId = null, completionGuardController = null, keyHeld = true } = {}) {
   const calls = { startTimer: [], notifications: [] };
   const sandbox = {
+    globalShortcut: { isRegistered: key => key === 'Ctrl+Shift+X' && keyHeld },
     timerState,
     activeReceiptId,
     completionGuardController,
@@ -129,6 +130,10 @@ test('startQuickTimer announces a REAL start with the action and how to cancel',
   const { calls, startQuickTimer } = quickSandbox({ appDryRun: false });
   startQuickTimer({ minutes: 28, origin: 'tray' });
   assert.deepEqual([...calls.notifications], ['Shutdown in 28 min. Cancel with Ctrl+Shift+X or the tray.']);
+  // Another program owns the key: it is not promised.
+  const other = quickSandbox({ appDryRun: false, keyHeld: false });
+  other.startQuickTimer({ minutes: 28, origin: 'tray' });
+  assert.deepEqual([...other.calls.notifications], ['Shutdown in 28 min. Cancel from the tray.']);
 });
 
 test('startQuickTimer wording follows the run that started, not just the setting', () => {

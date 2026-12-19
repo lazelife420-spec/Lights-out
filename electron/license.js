@@ -5,7 +5,7 @@
 // A key is a purchase receipt signed by the owner's own Ed25519 key. The app
 // checks the signature against the public keys pinned in
 // license/public-keys.json. There is no activation server, no account and no
-// phone-home: a key works on every PC and phone the buyer owns, with the
+// phone-home: a key works on every Windows PC the buyer owns, with the
 // network off, forever. Keys that leak can be listed by id in
 // license/revoked.json, which ships with updates.
 //

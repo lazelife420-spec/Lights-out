@@ -445,7 +445,7 @@ check('tray: initialization and cleanup', () => {
   // v11.3: before-quit first restores an unretained Wi-Fi Guard block (bounded,
   // once), then runs the existing cleanup. 2026-11-27: a bounded firewall-pair
   // removal hold sits before the teardown too, hence the wider window.
-  assertMatch(mainSrc, /app\.on\('before-quit', \(event\) => \{[\s\S]{0,3800}tray\.destroy\(\);[\s\S]{0,100}tray = null;/, 'quit must explicitly destroy the tray icon');
+  assertMatch(mainSrc, /app\.on\('before-quit', \(event\) => \{[\s\S]{0,4900}tray\.destroy\(\);[\s\S]{0,100}tray = null;/, 'quit must explicitly destroy the tray icon');
   for (const runner of [
     'desktop-ux-functional-gate.js',
     'settings-native-proof.js',
@@ -540,7 +540,7 @@ check('ipc: shared Start architecture and timer/login handlers remain exposed', 
   const visibleHeroStarts = startHtmlSrc.match(/id="ns-play-btn"/g) || [];
   assert(visibleHeroStarts.length === 1, `expected one semantic hero Start control, found ${visibleHeroStarts.length}`);
   assert(!/id="btn-start"/.test(startHtmlSrc), 'hidden or competing #btn-start control must not return');
-  assertMatch(rendererStartSrc, /function startTonightPlan\(\)\s*\{\s*return startTimer\(inputSeconds\(\), 'play'\);\s*\}/, 'shared startTonightPlan command missing');
+  assertMatch(rendererStartSrc, /function startTonightPlan\(\)\s*\{[\s\S]{0,320}?return startTimer\(inputSeconds\(\), 'play'\);\s*\}/, 'shared startTonightPlan command missing');
   const explicitPlayPayloads = rendererStartSrc.match(/startTimer\(inputSeconds\(\), 'play'\)/g) || [];
   assert(explicitPlayPayloads.length === 1, `expected one authoritative play payload, found ${explicitPlayPayloads.length}`);
   const sharedStartReferences = rendererStartSrc.match(/startTonightPlan\(\)/g) || [];
@@ -610,7 +610,7 @@ check('wifi-timers: the Schedule section ships, and a timer never uses the adapt
   const pageHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert(pageHtml.includes('id="sch-wifi-timers"') && pageHtml.includes('<script src="renderer-wifi-timers.js"></script>'), 'the Wi-Fi timers section must be on the Schedule page');
   const engineSrc = fs.readFileSync(path.join(root, 'wifiTimers.js'), 'utf8');
-  assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'hitron', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
+  assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'hitron', 'unifi', 'mikrotik', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
   assert(!/startTimer|powerAction|setLights/.test(engineSrc), 'Wi-Fi timers must never start a countdown or touch power or lights');
 });
 
@@ -646,14 +646,14 @@ check('widget: updates on lifecycle changes, not just timer ticks', () => {
 
 // 7. Core UI controls exist (start/pause/resume/snooze/cancel/mini + customize).
 const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-for (const id of ['ns-play-btn', 'btn-stop', 'btn-pause', 'btn-snooze', 'btn-mini', 'btn-warning-ledger', 'btn-notif', 'btn-widget', 'btn-companion', 'cz-accent', 'cz-theme', 'cz-ring', 'cz-opacity', 'cz-volume', 'cz-clock-format', 'cz-clock-scale', 'cz-clock-dial', 'cz-clock-date', 'chk-lastlight', 'sel-lastlight-sequence', 'warning-modal', 'last-light-overlay', 'morning-proof-section', 'proof-card', 'receipts-modal']) {
+for (const id of ['ns-play-btn', 'btn-stop', 'btn-pause', 'btn-snooze', 'btn-mini', 'btn-warning-ledger', 'btn-notif', 'btn-widget', 'btn-companion', 'cz-accent', 'cz-theme', 'cz-ring', 'cz-opacity', 'cz-volume', 'cz-clock-format', 'btn-open-clock-studio', 'cz-clock-date', 'chk-lastlight', 'sel-lastlight-sequence', 'warning-modal', 'last-light-overlay', 'morning-proof-section', 'proof-card', 'receipts-modal']) {
   check(`ui: #${id} present`, () => {
     assert(htmlSrc.includes(`id="${id}"`), `missing #${id}`);
   });
 }
 
 check('ui: login wording stays aligned with safe startup behavior', () => {
-  assertMatch(htmlSrc, /Run at login \(start minimized and idle\)/, 'login checkbox wording changed');
+  assertMatch(htmlSrc, /Open with Windows<\/span><span class="set-row-desc">Starts minimized\. Opening never starts a countdown by itself\./, 'login checkbox wording changed');
 });
 
 check('ui: warning modal keeps snooze and cancel choices', () => {
@@ -681,37 +681,28 @@ check('layout: Settings is a real in-flow dashboard view, not a modal overlaying
   // requires scrolling through every other domain (lights, companion,
   // wifi guard, accountability, ...) to find it.
   assertMatch(htmlSrc, /<nav class="settings-rail"/, 'Settings needs a category rail, not one long scrolling list');
-  const categories = ['general', 'power-safety', 'wind-down', 'phone', 'protection', 'accountability', 'automations', 'appearance', 'advanced'];
+  const categories = ['overview', 'bedtime', 'automatic', 'lighting', 'phone', 'blocking', 'look', 'app'];
   for (const cat of categories) {
     assertMatch(htmlSrc, new RegExp(`data-settings-category="${cat}"`), `settings category "${cat}" missing from rail or content`);
   }
-  assertMatch(rendererJsSrc, /function switchSettingsCategory\(categoryId\)/, 'settings category switching must be wired in JS');
+  assertMatch(rendererJsSrc, /function switchSettingsCategory\(requested\) \{\s*const categoryId = SETTINGS_CATEGORY_ALIAS\[requested\] \|\| requested;/, 'settings category switching must be wired in JS');
   assertMatch(cssSrc, /\.settings-rail\s*\{[\s\S]*flex:\s*0 0 200px;/, 'settings rail must be a fixed-width column, not squeezed into the content flow');
 });
 
-check('F2: Settings › General is a real page (startup truth, idle clock, About & updates, data)', () => {
+check('F2: Settings › App & Pro and Automatic hold the startup truth, updates and data', () => {
   const rendererF2 = fs.readFileSync(path.join(root, 'renderer.js'), 'utf8');
-  const genAt = htmlSrc.search(/<div class="option-section[^"]*" data-settings-category="general">/);
-  const general = htmlSrc.slice(genAt, htmlSrc.indexOf('<div class="option-section', genAt + 10));
-  const ids = ['chk-run-login', 'set-startup-note', 'cz-clock-format', 'set-app-version', 'set-updater-status', 'btn-set-check-update', 'btn-set-shortcuts', 'set-data-note'];
-  let last = -1;
-  for (const id of ids) {
-    const at = general.indexOf(`id="${id}"`);
-    assert(at > last, `#${id} must be in Settings › General, in order`);
-    last = at;
-  }
-  assert(general.includes('Idle clock') && general.includes("The ring shows local time until you start. Duration stays in the Timer plan."), 'General explains the always-visible idle clock');
-  const appAt = htmlSrc.search(/<div class="option-section[^"]*" data-settings-category="appearance">/);
-  const appearance = htmlSrc.slice(appAt, htmlSrc.indexOf('<div class="option-section', appAt + 10));
-  assert(!appearance.includes('id="chk-clock-mode"') && !appearance.includes('id="cz-clock-format"'), 'the idle-clock toggle and Time Format moved out of Appearance');
-  assert(appearance.includes('id="cz-clockface"') && appearance.includes('id="cz-clock-scale"'), 'clock face and size stay in Appearance');
-  assertMatch(rendererF2, /els\.setBtnCheckUpdate\?\.addEventListener\('click', runUpdateCheck\);/, 'General uses the same update check as About');
-  assert((htmlSrc.match(/id="updater-status"/g) || []).length === 1 && (htmlSrc.match(/id="btn-check-update"/g) || []).length === 1, 'General does not duplicate About ids');
+  const page = id => htmlSrc.split(/(?=<div class="option-section)/).filter(part => part.slice(0, 160).includes(`data-settings-category="${id}"`)).join('');
+  for (const id of ['chk-run-login', 'set-startup-note', 'chk-autopilot']) assert(page('automatic').includes(`id="${id}"`), `#${id} is on Automatic`);
+  for (const id of ['set-app-version', 'set-updater-status', 'btn-set-check-update', 'btn-set-shortcuts', 'set-data-note', 'pro-panel']) assert(page('app').includes(`id="${id}"`), `#${id} is on App & Pro`);
+  for (const id of ['cz-clockface', 'cz-clock-format', 'btn-open-clock-studio']) assert(page('look').includes(`id="${id}"`), `#${id} is on Look & sound`);
+  assert(!/id="cz-clock-(style|dial|scale|hands|second|hour|marker)/.test(htmlSrc), 'Clock Studio is the only place to design a face');
+  assertMatch(rendererF2, /els\.setBtnCheckUpdate\?\.addEventListener\('click', runUpdateCheck\);/, 'Settings uses the same update check as About');
+  assert((htmlSrc.match(/id="updater-status"/g) || []).length === 1 && (htmlSrc.match(/id="btn-check-update"/g) || []).length === 1, 'Settings does not duplicate About ids');
 });
 
 check('layout: Settings migrates persisted nsActiveTab "set"/"help" to Tonight on launch', () => {
   const rendererSettingsSrc = fs.readFileSync(path.join(root, 'renderer-settings.js'), 'utf8');
-  assertMatch(rendererSettingsSrc, /app\.nsActiveTab === 'set' \|\| app\.nsActiveTab === 'help'/, 'a persisted nsActiveTab of "set" or "help" must never be restored on launch');
+  assertMatch(rendererSettingsSrc, /\['set', 'help', 'devices'\]\.includes\(app\.nsActiveTab\)/, 'a persisted nsActiveTab of "set" or "help" must never be restored on launch');
 });
 
 check('ui: icon-only navigation and footer buttons have accessible labels', () => {
@@ -720,7 +711,7 @@ check('ui: icon-only navigation and footer buttons have accessible labels', () =
   assertMatch(htmlSrc, /data-ns-tab="set"[^>]*aria-label="Open settings"/, 'SET aria-label missing');
   assertMatch(htmlSrc, /data-ns-tab="help"[^>]*aria-label="Open help and about"/, 'Help aria-label missing');
   assertMatch(htmlSrc, /data-ns-tab="stats"[^>]*aria-label="Open proof"/, 'Proof (stats) aria-label missing');
-  assertMatch(htmlSrc, /data-ns-tab="devices"[^>]*aria-label="Open devices"/, 'Devices aria-label missing');
+  assert(!/data-ns-tab="devices"/.test(htmlSrc), 'Devices is the first page of Settings, not a page of its own');
   assertMatch(htmlSrc, /id="btn-notif"[^>]*aria-label="Open notifications"/, 'Notifications aria-label missing');
   assertMatch(htmlSrc, /id="btn-widget"[^>]*aria-label="Toggle desktop widget"/, 'Widget aria-label missing');
   assertMatch(htmlSrc, /id="btn-companion"[^>]*aria-label="Open companion setup"/, 'Companion aria-label missing');
@@ -792,35 +783,17 @@ check('renderer: keyboard shortcuts - Presets (1-9)', () => {
 });
 
 // Settings panel consolidation regression checks.
-check('settings: saveSettingsPanel is defined exactly once and Save calls it', () => {
-  const matches = [...rendererSrc.matchAll(/function saveSettingsPanel\(\)/g)];
-  assert(matches.length === 1, `expected one saveSettingsPanel definition, found ${matches.length}`);
-  assertMatch(rendererSrc, /if \(await saveSettingsPanel\(\)\) closeSettingsPanel\(\);/, 'Save button must close only after successful persistence');
-  const saveListeners = [...rendererSrc.matchAll(/els\.btnSaveOpt\.addEventListener/g)];
-  assert(saveListeners.length === 1, `expected one Save listener, found ${saveListeners.length}`);
-});
-
-check('settings: Cancel reloads persisted values before closing', () => {
-  assertMatch(rendererSrc, /async function discardSettingsPanelChanges\(\)/, 'discardSettingsPanelChanges must be defined');
-  assertMatch(rendererSrc, /els\.btnCancelOpt\.addEventListener\('click', \(\) => \{\s*closeSettingsPanel\(\);\s*void discardSettingsPanelChanges\(\);\s*\}\)/, 'Cancel must discard changes before closing');
-});
-
-check('settings: Back to Tonight discards edits and does not save', () => {
-  assertMatch(rendererSrc, /els\.modalClose\.addEventListener\('click', \(\) => \{\s*closeSettingsPanel\(\);\s*void discardSettingsPanelChanges\(\);\s*\}\)/, 'Back (modalClose) must discard changes, not call saveSettingsPanel');
-  assert(!/els\.modalClose\.addEventListener\('click', async \(\) => \{[^}]*saveSettingsPanel/.test(rendererSrc), 'Back button listener body must not invoke saveSettingsPanel');
-});
-
-check('settings: Settings panel listeners are attached exactly once', () => {
-  const modalCloseListeners = [...rendererSrc.matchAll(/els\.modalClose\.addEventListener/g)];
-  const cancelListeners = [...rendererSrc.matchAll(/els\.btnCancelOpt\.addEventListener/g)];
-  const saveListeners = [...rendererSrc.matchAll(/els\.btnSaveOpt\.addEventListener/g)];
-  assert(modalCloseListeners.length === 1, `expected one modalClose listener, found ${modalCloseListeners.length}`);
-  assert(cancelListeners.length === 1, `expected one Cancel listener, found ${cancelListeners.length}`);
-  assert(saveListeners.length === 1, `expected one Save listener, found ${saveListeners.length}`);
+check('settings: every change saves by itself and leaving writes the rest', () => {
+  assert([...rendererSrc.matchAll(/function saveSettingsPanel\(opts\)/g)].length === 1, 'one saveSettingsPanel definition');
+  assertMatch(rendererSrc, /els\.settingsCategories\?\.addEventListener\('change', event => \{\s*if \(isStagedSettingsEdit\(event\.target\)\) queueSettingsSave\(\);/, 'a change queues a save');
+  assertMatch(rendererSrc, /els\.modalClose\.addEventListener\('click', \(\) => \{\s*closeSettingsPanel\(\);\s*void flushSettingsSave\(\);\s*\}\)/, 'Back closes at once and writes what is left');
+  assert([...rendererSrc.matchAll(/els\.modalClose\.addEventListener/g)].length === 1, 'one Back listener');
+  assert(!/btn-save-opt|btn-cancel-opt|set-live-tag/.test(htmlSrc), 'no Save bar and no "Applies now" labels');
+  assertMatch(rendererSrc, /async function discardSettingsPanelChanges\(\)/, 'the reload used after an import stays');
 });
 
 check('settings: persisted nsActiveTab "set" migrates to Tonight on launch', () => {
-  assertMatch(rendererSrc, /app\.nsActiveTab === 'set' \|\| app\.nsActiveTab === 'help'/, 'a persisted nsActiveTab of "set" or "help" must be detected');
+  assertMatch(rendererSrc, /\['set', 'help', 'devices'\]\.includes\(app\.nsActiveTab\)/, 'a persisted nsActiveTab of "set" or "help" must be detected');
   assertMatch(rendererSrc, /await api\.saveAppSettings\(\{\s*app:\s*\{\s*nsActiveTab:\s*'lib'\s*\}\s*\}\)\.catch\(/, 'migration to Tonight must complete before renderer readiness');
   assertMatch(rendererSrc, /window\.__desktopUxProof = \{[\s\S]*ready: false,[\s\S]*version:/s, 'renderer proof readiness object must exist before initialization');
   assertMatch(rendererSrc, /await loadInitialData\(\)[\s\S]*render\(\);[\s\S]*markDesktopUxProofReady\(\);/s, 'proof readiness must follow state restoration and first render');
@@ -1268,11 +1241,8 @@ check('production truth: UI feedback follows observable state', () => {
   assert(!/wireTopMenus|closeAllTopMenus/.test(rendererSrc), 'top-menu wiring must not remain in renderer.js');
   assertMatch(htmlSrc, /id="nav-lib" data-ns-tab="lib"/, 'nav items need stable ids for native targeting');
   assertMatch(htmlSrc, /id="nav-stats" data-ns-tab="stats"/, 'every nav item needs a stable id');
-  assert((htmlSrc.match(/class="ns-nav-item/g) || []).length === 8, 'unified shell must have exactly 8 nav items (Lights added by LIGHT_CONTROL_V1)');
-  assertMatch(htmlSrc, /id="readiness-strip"/, 'Tonight must expose the readiness strip');
-  for (const rdy of ['rdy-phone', 'rdy-lights', 'rdy-safety']) {
-    assertMatch(htmlSrc, new RegExp(`id="${rdy}"`), `readiness strip missing ${rdy}`);
-  }
+  assert((htmlSrc.match(/class="ns-nav-item/g) || []).length === 7, 'the shell has exactly 7 nav items');
+  assert(!/readiness-strip|rdy-/.test(htmlSrc), 'the Timer says its status once, in the plan');
   assertMatch(htmlSrc, /id="testmode-pill"/, 'TEST MODE/REAL ACTION truth pill must exist');
   assertMatch(rendererSrc, /TEST MODE · No PC power action will run/, 'TEST MODE pill must state the no-power-action truth');
   assertMatch(rendererSrc, /REAL ACTION · \$\{actionLabel\(\)\} request at end/, 'the live pill names the intended request, not a guaranteed Windows action');
@@ -1280,7 +1250,7 @@ check('production truth: UI feedback follows observable state', () => {
   // P06: #btn-snooze is the +5m segment, so the duplicate 300 s chip is gone.
   assert(!htmlSrc.includes('data-snooze="300"'), 'the duplicate data-snooze="300" chip must be removed (#btn-snooze is +5m)');
   assertMatch(htmlSrc, /<button class="action-btn secondary" id="btn-snooze" aria-label="Snooze 5 minutes">/, '#btn-snooze must be labelled "Snooze 5 minutes"');
-  assertMatch(rendererSrc, /function updateReadiness/, 'readiness strip must be populated from real status sources');
+  assertMatch(rendererSrc, /function updateReadiness/, 'the plan reads what can operate it from real status sources');
   // Graceful close had no backend (nothing read app.gracefulClose), so the
   // toggle was removed instead of promising behaviour that never ran.
   assert(!htmlSrc.includes('id="chk-graceful"') && !/chkGraceful/.test(rendererSrc), 'the unwired Graceful close toggle must stay removed');
@@ -1302,7 +1272,7 @@ check('production truth: legacy labels and unsupported claims are removed', () =
   assertMatch(htmlSrc, /Routine Consistency Score/, 'app-use score must not claim to be a sleep score');
   assert(!/Sleep Score|Sleep Rich|Critical Debt|Deep Debt/.test(`${companionHtml}\n${focusRenderer}`), 'companion/focus surfaces must not infer sleep quality from timer receipts');
   assert(!/100 - \(report\.snoozeRate \|\| 0\).*on-time/.test(rendererSrc), 'no-snooze percentage must not be relabeled as on-time');
-  assertMatch(htmlSrc, /Windows Firewall[^<]*unavailable for other devices/, 'unsupported LAN-device firewall provider must be visibly unavailable');
+  assert(!/value="(firewall|tplink)"/.test(htmlSrc), 'a Wi-Fi provider that cannot work is not offered at all');
   assertMatch(fs.readFileSync(path.join(root, 'wifiGuard.js'), 'utf8'), /Windows Firewall on this PC cannot enforce access for another LAN device/, 'unsupported firewall executor must fail honestly');
 });
 
@@ -1341,17 +1311,16 @@ check('companion: QR URL has no host in off or local mode', () => {
   assert(!localUrlMatch[0].includes('host='), 'local URL should not include a host parameter');
 });
 
-check('ui-r2: nav model is Tonight/Lights/Night Modes/Schedule/Devices/Proof with Settings/About as utilities', () => {
+check('ui-r2: nav model is Tonight/Lights/Night Modes/Schedule/Proof with Settings/About as utilities', () => {
   const primary = htmlSrc.match(/<nav class="ns-sidebar-nav">([\s\S]*?)<\/nav>/);
   const utility = htmlSrc.match(/<div class="ns-sidebar-footer">([\s\S]*?)<\/div>/);
   assert(primary && utility, 'sidebar nav groups missing');
   const tabs = src => [...src.matchAll(/data-ns-tab="([a-z-]+)"/g)].map(m => m[1]).join(',');
-  assert(tabs(primary[1]) === 'lib,lights,modes,sch,devices,stats', `primary nav order wrong: ${tabs(primary[1])}`);
+  assert(tabs(primary[1]) === 'lib,lights,modes,sch,stats', `primary nav order wrong: ${tabs(primary[1])}`);
   assert(tabs(utility[1]) === 'set,help', `utility nav order wrong: ${tabs(utility[1])}`);
-  assertMatch(htmlSrc, /<div class="ns-main-panel" id="ns-panel-devices" style="display:none">/, 'Devices must be a hidden-by-default main panel');
-  assertMatch(rendererSrc, /if \(els\.panelDevices\) els\.panelDevices\.style\.display = panel === 'devices' \? '' : 'none';/, 'applyMainPanelVisibility must own the Devices panel');
-  assertMatch(rendererSrc, /if \(tab === 'devices'\) \{[\s\S]*?applyMainPanelVisibility\('devices'\);[\s\S]*?handled = true;/, 'Devices routing missing');
-  assertMatch(rendererSrc, /\['lib', 'lights', 'modes', 'sch', 'devices', 'stats'\]\.includes\(tab\)/, 'Devices and Lights must persist as restorable tabs');
+  assertMatch(htmlSrc, /<div class="option-section set-overview" id="ns-panel-devices" data-settings-category="overview">/, 'the device status is the first page of Settings');
+  assertMatch(rendererSrc, /if \(tab === 'devices'\) tab = 'set';/, 'older links to Devices open Settings');
+  assertMatch(rendererSrc, /\['lib', 'lights', 'modes', 'sch', 'stats'\]\.includes\(tab\)/, 'Lights must persist as restorable tabs');
 });
 
 check('ui-r2: Devices shows only real local status and deep-links into owning Settings', () => {
@@ -1753,7 +1722,7 @@ check('receipts: Night Mode label renders only when canonical identity exists', 
 check('override-tax: module exists and exports expected API', () => {
   assert(mainSrc.includes("require('./overrideTax')"), 'overrideTax not required in main');
   assertMatch(mainSrc, /overrideTax\.resetSession\(\)/, 'overrideTax.resetSession not called on timer start');
-  assertMatch(mainSrc, /overrideTax\.consumeDebt\(\)/, 'overrideTax.consumeDebt not applied to timer duration');
+  assertMatch(mainSrc, /overrideTax\.consumeDebt\(\{ maxMinutes/, 'overrideTax.consumeDebt not applied to timer duration');
   assertMatch(mainSrc, /overrideTax\.recordSnooze\(reason\)/, 'overrideTax.recordSnooze not called in snoozeTimer');
 });
 check('override-tax: IPC handlers registered', () => {
@@ -1885,7 +1854,7 @@ check('P01 truth: start paths, single run, and truthful live surfaces', () => {
   assertMatch(mainSrc, /setTaskbarProgress\(percent, !timerState\.dryRun && percent <= 10 \? 'error' : 'normal'\);/, 'red taskbar must be gated on a REAL run');
   assertMatch(mainSrc, /trayIcons = \{\s*idle:[^}]*test:[^}]*real:[^}]*\};/, 'tray icons need test and real keys');
   assertMatch(mainSrc, /trayIcons = \{ idle: base, test: base, real: base \};/, 'tray icon fallback needs test and real keys');
-  assertMatch(mainSrc, /Nothing will power off\.`\s*: `\$\{formatAction\(timerState\.action\)\} in \$\{timerState\.gracePeriod\} minutes`/, 'warning must have a dryRun branch');
+  assertMatch(mainSrc, /Nothing will power off\.`\s*: `\$\{formatAction\(timerState\.action\)\} in \$\{timerState\.gracePeriod\} minute\$\{timerState\.gracePeriod === 1 \? '' : 's'\}`/, 'warning must have a dryRun branch');
   assertMatch(fnBody(mainSrc, 'updateWidget'), /\bdryRun,/, 'updateWidget must send dryRun');
   assert(!/&#x1F534;|&#x263E;|@keyframes pulse/.test(widgetSrc), 'widget must use the SVG ring, no emoji, no pulse');
   assertMatch(widgetSrc, /data\.dryRun/, 'widget must read data.dryRun');
@@ -1913,10 +1882,6 @@ check('P01 truth: start paths, single run, and truthful live surfaces', () => {
   // Fire 05 migrated the phone label to 'Test · no …' / 'then …' (phoneRingLabel), still keyed on the run's own dryRun.
   assertMatch(companionSrc, /if \(dryRun === true\) return `Test · no \$\{words \? words\.noun : 'power action'\}`;\s*if \(dryRun === false\) return words \? `then \$\{words\.verb\}` : 'until end';/, "companion's 'then …' template must sit inside a dryRun === false conditional");
   assertMatch(companionSrc, /timerLabel\.textContent = phoneRingLabel\(running, paused, data\.dryRun, data\.action\);/, "companion's ring label must read the run's own data.dryRun");
-  const readiness = fnBody(rendererSrc, 'updateReadinessSafety');
-  assertMatch(fnBody(rendererSrc, 'updateReadiness'), /updateReadinessSafety\(\);/, 'updateReadiness must still refresh the Safety tile');
-  assert(!/'Clear'/.test(readiness), "readiness Safety must not say 'Clear'");
-  assertMatch(readiness, /classList\.toggle\('real',/, 'readiness Safety must toggle real');
   assertMatch(fnBody(rendererSrc, 'renderDevicesPanel'), /classList\.toggle\('real',/, 'Devices PC mode must toggle real');
   assert(!rendererSrc.includes('AC Power'), "renderer must never infer 'AC Power'");
   assert(!companionSrc.includes('Plugged In'), "companion must never infer 'Plugged In'");
@@ -2047,7 +2012,7 @@ check('P03 truth: honest finale, footer truth bar, real hero facts, honest About
 
   // Tonight hero: no fabricated facts.
   assert(!htmlSrc.includes('ns-meta-clearance') && !htmlSrc.includes('Tomorrow morning'), 'hero must not show fabricated Clearance / Proof facts');
-  assertMatch(p03FnBody(rendererSrc, 'renderTonightHero'), /getElementById\('ns-meta-ending'\)[\s\S]*endingEl\.textContent = actionLabel\(effectiveAction\)/, 'renderTonightHero must write the real ending');
+  assertMatch(p03FnBody(rendererSrc, 'renderTonightHero'), /#action-chips-row \[data-action\]'[\s\S]*btn\.dataset\.action === effectiveAction[\s\S]*setAttribute\('aria-pressed'/, 'renderTonightHero must press the ending the plan really runs');
 
   // About: true copy, readable by assistive tech, no emoji.
   // Anchored on the id: P05 gave the container role=dialog attributes.
@@ -2075,8 +2040,9 @@ check('P03 truth: honest finale, footer truth bar, real hero facts, honest About
   const step1 = onboarding.slice(onboarding.indexOf('id="onboard-step-1"'), onboarding.indexOf('id="onboard-step-2"'));
   assert(!step1.includes('&#x1F319;'), 'onboarding hero must be the lamp, not a moon emoji');
   const onboardSrc = fs.readFileSync(path.join(root, 'renderer-onboarding-updater.js'), 'utf8');
-  assertMatch(p03FnBody(onboardSrc, 'hideOnboarding'), /app\.dryRun = onboardData\.runMode === 'test';[\s\S]*api\.saveAppSettings\(\{ app \}\);/, 'hideOnboarding must save the chosen dryRun with onboarded:true');
-  assertMatch(p03FnBody(onboardSrc, 'updateOnboardingUI'), /els\.onboardNext\.disabled = onboardStep >= ONBOARD_STEPS && !onboardData\.runMode;/, 'Finish stays disabled until a run mode is chosen');
+  assertMatch(p03FnBody(onboardSrc, 'hideOnboarding'), /app\.dryRun = onboardData\.runMode === 'test';[\s\S]*saveOnboarding\(\{ app, /, 'hideOnboarding must save the chosen dryRun with onboarded:true');
+  assertMatch(p03FnBody(onboardSrc, 'updateOnboardingUI'), /els\.onboardNext\.disabled = !onboardStepReady\(\);/, 'Continue and Finish stay disabled until the question is answered');
+  assertMatch(p03FnBody(onboardSrc, 'onboardStepReady'), /return Boolean\(choice\.runMode\);/, 'Finish stays disabled until a run mode is chosen');
 
   // Ring colours tell the mode.
   assertMatch(css, /body\.phase-lastlight\.test-mode \.ring-progress \{ stroke: var\(--accent-amber\); \}/, 'Test Mode last light must be amber, never red');
@@ -2157,9 +2123,9 @@ check('P04 foundations: tokens, blue purge, glyphs, nest fix and the Appearance 
   assertMatch(css, /\n\.btn-tiny \{[^}]*border: 1px solid var\(--border-color\);/, '.btn-tiny must be top-level with the defined border token');
   assertMatch(css, /\.btn-danger\.btn-tiny:hover \{[^}]*color: #fff;/, 'danger tiny buttons stay red with white text on hover');
   const taxAt = htmlSrc.indexOf('<div id="override-tax-config">');
-  const taxDetailsEnd = htmlSrc.indexOf('</details>', taxAt);
-  const taxBody = htmlSrc.slice(taxAt, taxDetailsEnd);
-  assert(taxAt > 0 && (taxBody.match(/<div\b/g) || []).length === (taxBody.match(/<\/div>/g) || []).length, '#override-tax-config must close before </details>');
+  const taxSection = htmlSrc.slice(htmlSrc.lastIndexOf('<div class="option-section', taxAt), htmlSrc.indexOf('<div class="option-section', taxAt));
+  const taxBody = taxSection.slice(0, taxSection.lastIndexOf('</div>') + 6);
+  assert(taxAt > 0 && (taxBody.match(/<div\b/g) || []).length === (taxBody.match(/<\/div>/g) || []).length, '#override-tax-config must close inside its section');
   const apply = czSrc.match(/function applyCustomization\(c\) \{[\s\S]*?\n\}/)[0];
   assert(/sanitizeAccent\(/.test(apply) && /sanitizeRingStyle\(/.test(apply), 'applyCustomization must call sanitizeAccent and sanitizeRingStyle');
   const reserved = /^#(f59e0b|fb7185|22d3ee|34d399|00d1b2|f5b83d|ff5c7a|5b8cff)$/i;
@@ -2279,23 +2245,21 @@ check('P06 Tonight instrument: one ring, one console, a plan you can read', () =
   const panelEnd = htmlSrc.indexOf('<!-- /LIB panel -->', panelAt);
   assert(panelAt > 0 && panelEnd > panelAt, '#ns-panel-lib missing');
   const panel = htmlSrc.slice(panelAt, panelEnd);
-  const order = ['id="armed-mode-banner"', 'id="testmode-pill"', 'id="ns-hero-card"', '<div class="action-bar" id="action-bar-running" style="display:none">', '<section class="timer-section">', 'id="readiness-strip"'];
+  const order = ['id="armed-mode-banner"', 'id="testmode-pill"', 'id="ns-hero-card"', '<div class="action-bar" id="action-bar-running" style="display:none">', '<section class="timer-section">'];
   const positions = order.map(t => panel.indexOf(t));
   assert(positions.every(p => p > 0), `#ns-panel-lib is missing one of: ${order.filter((t, i) => positions[i] < 0).join(', ')}`);
-  assert(positions.every((p, i) => i === 0 || p > positions[i - 1]), '#ns-panel-lib children must be ordered banner, pill, plan, console, ring, readiness');
+  assert(positions.every((p, i) => i === 0 || p > positions[i - 1]), '#ns-panel-lib children must be ordered banner, pill, plan, console, ring');
   const hero = panel.slice(panel.indexOf('id="ns-hero-card"'), panel.indexOf('id="action-bar-running"'));
   assert(hero.includes('id="setup-controls"') && hero.includes('id="ns-play-btn"') && hero.includes('id="btn-ritual"'), '#setup-controls, the CTA and Begin Ritual must live inside #ns-hero-card');
-  for (const id of ['ns-hero-label', 'ns-preview-time', 'plan-out-at', 'ns-meta-ending', 'ns-meta-reach', 'plan-finale']) assert(hero.includes(`id="${id}"`), `plan column missing #${id}`);
-  assertMatch(hero, /<dl class="plan-facts">[\s\S]*<dd id="plan-out-at">[\s\S]*<dd id="ns-meta-ending"><\/dd>[\s\S]*<dd id="ns-meta-reach">/, 'plan facts must be a <dl> of If started now / Ends with / Controls');
-  assertMatch(hero, /<label class="plan-field-label" for="timer-input">Duration <span class="plan-duration" id="ns-preview-time">/, 'Duration label must sit beside #timer-input with #ns-preview-time');
+  for (const id of ['one-tap-pick', 'action-chips-row', 'ns-play-sub', 'ns-preview-time', 'plan-finale']) assert(hero.includes(`id="${id}"`), `plan column missing #${id}`);
+  assertMatch(hero, /<label class="plan-field-label" for="timer-input">Exact length <span class="plan-duration" id="ns-preview-time">/, 'Exact length label must sit beside #timer-input with #ns-preview-time');
   assert(!hero.includes('ns-preview-ring') && !hero.includes('ns-hero-right'), 'the second (preview) ring must be gone');
   assert(!/&#x25B6;|▶/.test(hero), 'the CTA play glyph must be an inline SVG, not a text glyph');
   assert(!htmlSrc.includes('Clearance'), "no 'Clearance' anywhere");
   for (const [id, label] of [['btn-minus', 'Decrease duration'], ['btn-plus', 'Increase duration'], ['timer-input', 'Timer duration']]) {
     assertMatch(htmlSrc, new RegExp(`id="${id}"[^>]*aria-label="${label}"`), `#${id} must be labelled "${label}"`);
   }
-  assertMatch(hero, /class="chips-row" role="group" aria-labelledby="plan-quick-label"/, 'the duration chips are the labelled "Quick start" group');
-  assert((hero.match(/<button class="chip" data-min="\d+" aria-label="[^"]+">/g) || []).length === 6, 'every quick-start chip needs an aria-label');
+  assert(!/plan-quick-start|class="chip" data-min/.test(hero), "the dial's keys are the only time presets");
 
   // Console: session head, labelled snooze group, Cancel session.
   const consoleAt = panel.indexOf('id="action-bar-running"');
@@ -2306,14 +2270,10 @@ check('P06 Tonight instrument: one ring, one console, a plan you can read', () =
   assertMatch(consoleSrc, /id="btn-pause">[\s\S]*?<\/span>\s*<span>Pause<\/span>\s*<\/button>/, "#btn-pause's label span must stay last (render() writes span:last-child)");
 
   // render(): plan facts from the same plan Start reads, mode-aware dt.
-  const facts = p03FnBody(rendererOnly, 'updatePlanFacts');
-  assertMatch(facts, /const secs = planSecondsNow\(\);/, 'Ends at must use the plan duration');
   assertMatch(p03FnBody(rendererOnly, 'planSecondsNow'), /state\.armedNightMode \? state\.armedNightMode\.durationSeconds : inputSeconds\(\)/, 'plan duration = armed Night Mode or inputSeconds()');
-  assertMatch(facts, /getElementById\('plan-out-at'\), formatClockTarget\(new Date\(now\.getTime\(\) \+ secs \* 1000\), now\)/, '#plan-out-at must come from formatClockTarget');
-  assertMatch(facts, /getElementById\('plan-out-at-label'\), 'If started now'/, 'the If started now dt stays distinct from an active session end');
-  assert(!/plan-out-at|formatIdleClockTime|formatClockTarget/.test(p03FnBody(rendererOnly, 'renderTonightHero')), 'renderTonightHero must not compute clock facts (contract sandbox)');
+  assert(!/formatIdleClockTime|formatClockTarget/.test(p03FnBody(rendererOnly, 'renderTonightHero')), 'renderTonightHero must not compute clock facts (contract sandbox)');
   const render = p03FnBody(rendererOnly, 'render');
-  assertMatch(render, /if \(isIdle\) updatePlanFacts\(now\);\s*else updateSessionHead\((?:now)?\);/, 'render() writes plan facts idle and the session head while active');
+  assertMatch(render, /if \(isIdle && typeof window !== 'undefined'\) window\.syncOneTap\?\.\(\);\s*else updateSessionHead\((?:now)?\);/, 'render() keeps the plan card current while idle and the session head while active');
   assertMatch(rendererOnly, /if \(state\.running \|\| state\.paused\) \{ updateWallClock\(\); updateSessionHead\(\); \}\s*else render\(\);/, 'the one wall-clock tick updates wall time while active and renders when idle');
 
   // The bezel: one call site, in the idle analog/hybrid branch; updateRing
@@ -2535,7 +2495,7 @@ function f1Computed(rules, chain, prop, vp) {
   }
   return best;
 }
-check('F1 Tonight fills the window: the panel fills .dashboard, the console centres, the rail rests on the bottom', () => {
+check('F1 Tonight fills the window: the panel fills .dashboard, the console centres', () => {
   const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
   const rmAt = css.indexOf('/* -- Reduced motion: one global contract');
   assert(rmAt > 0, 'reduced-motion contract missing');
@@ -2543,8 +2503,8 @@ check('F1 Tonight fills the window: the panel fills .dashboard, the console cent
   assert(rules.length > 500, `the cascade evaluator must parse styles.css (got ${rules.length} rules)`);
 
   // Evaluator self-test: specificity and matching behave like the browser.
-  assert(f1Specificity('body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #readiness-strip').join() === '2,2,1', 'specificity of the fill selectors is (2,2,1)');
-  assert(f1Specificity('body.mini-mode #readiness-strip').join() === '1,1,1', 'specificity of the mini rail rule is (1,1,1)');
+  assert(f1Specificity('body:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #testmode-pill').join() === '2,2,1', 'specificity of the fill selectors is (2,2,1)');
+  assert(f1Specificity('body.mini-mode #testmode-pill').join() === '1,1,1', 'specificity of a mini rule is (1,1,1)');
   const probe = [{ tag: 'body', id: '', classes: [] }, { tag: 'div', id: 'a', classes: ['b'] }];
   const probeVp = { width: 900, height: 800 };
   assert(f1Computed(f1CssRules('.b#a { margin-top: 2px } #a { margin: 3px }'), probe, 'margin-top', probeVp).value === '2px', 'evaluator: specificity beats source order');
@@ -2552,15 +2512,11 @@ check('F1 Tonight fills the window: the panel fills .dashboard, the console cent
   assert(f1Computed(f1CssRules('#a { margin-top: 1px !important } .b#a { margin-top: 2px }'), probe, 'margin-top', probeVp).value === '1px', 'evaluator: !important wins');
   assert(f1Computed(f1CssRules('#a { margin-top: 1px } @media (max-height: 700px) { #a { margin-top: 2px } }'), probe, 'margin-top', probeVp).value === '1px', 'evaluator: a non-matching media query is ignored');
   assert(f1Computed(f1CssRules('#a { margin-top: 1px } body:not(.x) > #a { margin-top: 2px }'), probe, 'margin-top', probeVp).value === '2px', 'evaluator: :not() and child combinators match');
-  // Mutation: a later override of the rail margin must be caught, not just the rule's presence.
-  const mutated = f1CssRules(`${css}\nbody:not(.mini-mode):not(.fullscreen-clock-mode) #ns-panel-lib > #readiness-strip { margin: 0; }`);
-  const mutatedChain = [{ tag: 'html', id: '', classes: [] }, { tag: 'body', id: '', classes: ['ns-lobby'] }, { tag: 'main', id: '', classes: ['dashboard'] }, { tag: 'div', id: 'ns-panel-lib', classes: ['ns-main-panel'] }, { tag: 'section', id: 'readiness-strip', classes: ['readiness-strip'] }];
-  assert(f1Computed(mutated, mutatedChain, 'margin-top', probeVp).value === '0', 'evaluator: an appended override of the rail margin is detected');
+
 
   // Markup chain the rules are evaluated against.
   assert(/<main class="dashboard">/.test(htmlSrc) && htmlSrc.indexOf('<div class="cockpit">') < htmlSrc.indexOf('<main class="dashboard">'), 'main.dashboard sits inside .cockpit');
   assertMatch(htmlSrc, /<div class="ns-main-panel" id="ns-panel-lib">/, '#ns-panel-lib keeps its id and class');
-  assertMatch(htmlSrc, /<section class="readiness-strip" id="readiness-strip" aria-label="Readiness">/, '#readiness-strip keeps its id and class');
   assertMatch(htmlSrc, /<div class="testmode-pill checking" id="testmode-pill" role="status">/, '#testmode-pill keeps its id and class');
   const el = (tag, id, classes) => ({ tag, id, classes });
   const chainFor = (bodyClasses, leaf) => {
@@ -2569,7 +2525,6 @@ check('F1 Tonight fills the window: the panel fills .dashboard, the console cent
     if (leaf === 'dashboard') return c;
     c.push(el('div', 'ns-panel-lib', ['ns-main-panel']));
     if (leaf === 'panel') return c;
-    if (leaf === 'strip') c.push(el('section', 'readiness-strip', ['readiness-strip']));
     if (leaf === 'pill') c.push(el('div', 'testmode-pill', ['testmode-pill', 'test-mode']));
     if (leaf === 'banner') c.push(el('div', 'armed-mode-banner', ['armed-mode-banner']));
     return c;
@@ -2597,11 +2552,6 @@ check('F1 Tonight fills the window: the panel fills .dashboard, the console cent
       assert(val(st, 'panel', 'grid-template-rows', vp) === ROWS, `#ns-panel-lib rows must carry the two 1fr spacers (${at}; got ${val(st, 'panel', 'grid-template-rows', vp)})`);
       assert(val(st, 'panel', 'grid-template-areas', vp) === AREAS, `#ns-panel-lib areas must put spacers around the instrument + console (${at})`);
       assert(val(st, 'panel', 'row-gap', vp) === '0', `#ns-panel-lib row-gap must be 0 so empty spacers cost nothing at the minimum (${at})`);
-      // The readiness rail rests on the bottom of the panel.
-      assert(val(st, 'strip', 'grid-area', vp) === 'ready', `#readiness-strip must sit in the ready row (${at})`);
-      assert(val(st, 'strip', 'margin-top', vp) === 'auto', `#readiness-strip margin-top must win as auto (${at}; got ${val(st, 'strip', 'margin-top', vp)})`);
-      assert(val(st, 'strip', 'align-self', vp) === 'end', `#readiness-strip must align to the panel bottom (${at})`);
-      assert(val(st, 'strip', 'display', vp) !== 'none', `#readiness-strip stays visible outside mini mode (${at})`);
       // The truth pill keeps its place and its visibility; the spacing moved into its margin.
       assert(val(st, 'pill', 'grid-area', vp) === 'truth', `#testmode-pill stays in the truth area (${at})`);
       assert(val(st, 'pill', 'margin-bottom', vp) === 'var(--tonight-gap)', `#testmode-pill carries the console spacing (${at})`);
@@ -2635,20 +2585,16 @@ check('F1 Tonight fills the window: the panel fills .dashboard, the console cent
   const nRows = val(['ns-lobby'], 'panel', 'grid-template-rows', NARROW);
   const nAreas = val(['ns-lobby'], 'panel', 'grid-template-areas', NARROW);
   assert(nRows && nAreas && /'\.'/.test(nAreas) && areaRows(nAreas) === rowCount(nRows), `narrow layout: spacer rows and one row size per area row (got ${nRows} / ${nAreas})`);
-  assert(val(['ns-lobby'], 'strip', 'margin-top', NARROW) === 'auto', 'narrow layout: the rail still rests on the bottom');
 
   // Mini mode keeps its compact flex column: none of the fill rules apply.
   for (const vp of [DEFAULT, { width: 260, height: 320 }]) {
     assert(val(['mini-mode'], 'panel', 'display', vp) === 'flex', 'mini mode: #ns-panel-lib stays the flex column');
     assert(val(['mini-mode'], 'panel', 'grid-template-rows', vp) === undefined, 'mini mode: no fill rows');
-    assert(val(['mini-mode'], 'strip', 'display', vp) === 'none', 'mini mode: the readiness rail stays dropped');
-    assert(val(['mini-mode'], 'strip', 'margin-top', vp) !== 'auto', 'mini mode: the fill margin does not apply');
   }
   // Fullscreen clock keeps its own centred flex layout; the rail is hidden there.
   const fsState = ['fullscreen-clock-mode', 'is-running'];
   assert(val(fsState, 'panel', 'display', DEFAULT) === 'flex', 'fullscreen clock: #ns-panel-lib stays its centred flex box');
   assert(val(fsState, 'panel', 'grid-template-rows', DEFAULT) === undefined, 'fullscreen clock: no fill rows');
-  assert(val(fsState, 'strip', 'display', DEFAULT) === 'none', 'fullscreen clock: the readiness rail stays hidden');
   assert(val(fsState, 'pill', 'display', DEFAULT) !== 'none', 'fullscreen clock: the truth pill stays visible');
 
   // The panel fade stays opacity-only.
@@ -2842,8 +2788,8 @@ check('P08 Devices: host strip, honest family control, live signals', () => {
   assertMatch(rendererOnly, /els\.deviceFamilyPeers\?\.addEventListener\('click',/, 'one delegated peer listener');
   // The 5 s refresh starts with Devices and stops with any other panel.
   const visibility = p03FnBody(rendererOnly, 'applyMainPanelVisibility');
-  assertMatch(visibility, /if \(panel === 'devices'\) \{\s*if \(typeof startFamilyPeerRefresh === 'function'\) startFamilyPeerRefresh\(\);\s*\} else if \(typeof stopFamilyPeerRefresh === 'function'\) \{\s*stopFamilyPeerRefresh\(\);/, 'the peer refresh hooks are typeof-guarded in applyMainPanelVisibility');
-  assertMatch(p03FnBody(rendererOnly, 'handleSidebarNavigation'), /if \(tab === 'devices'\) \{[\s\S]*?if \(typeof startFamilyPeerRefresh === 'function'\) startFamilyPeerRefresh\(\);/, 'the Devices branch starts the refresh, typeof-guarded');
+  assertMatch(visibility, /if \(panel !== 'set' && typeof stopFamilyPeerRefresh === 'function'\) \{\s*stopFamilyPeerRefresh\(\);/, 'leaving Settings stops the peer refresh, typeof-guarded');
+  assertMatch(p03FnBody(rendererOnly, 'switchSettingsCategory'), /if \(categoryId === 'overview'\) \{[\s\S]*?if \(typeof startFamilyPeerRefresh === 'function'\) startFamilyPeerRefresh\(\);/, 'At a glance starts the refresh, typeof-guarded');
   assertMatch(rendererOnly, /const FAMILY_PEER_REFRESH_MS = 5000;/, 'peer refresh every 5 s');
 
   // Shared lights reading.
@@ -3317,14 +3263,14 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
 
   // Page skeleton, in order: head, hero, rules, one night, calendars.
   const schAt = htmlSrc.indexOf('id="ns-panel-sch"');
-  const schEnd = htmlSrc.indexOf('<!-- DEVICES: operational center');
+  const schEnd = htmlSrc.indexOf('id="ns-panel-stats"');
   assert(schAt > 0 && schEnd > schAt, '#ns-panel-sch missing');
   const sch = htmlSrc.slice(schAt, schEnd);
   assertMatch(htmlSrc, /<section class="ns-main-panel sch-page" id="ns-panel-sch" style="display:none" aria-labelledby="sch-title">/, 'Schedule is one labelled page section');
   const order = ['id="sch-title"', 'id="sch-next"', 'id="sch-rules"', 'id="sch-calendars"'].map(t => sch.indexOf(t));
   assert(order.every(p => p > 0) && order.every((p, i) => i === 0 || p > order[i - 1]), 'Schedule order: head, sch-next, sch-rules, sch-calendars');
   // Screen map (2026-12-08): One time only moved to the Timer's Custom timer.
-  assert(!sch.includes('id="sch-once"') && htmlSrc.indexOf('id="sch-once"') > htmlSrc.indexOf('id="custom-timer"') && htmlSrc.indexOf('id="sch-once"') > htmlSrc.indexOf('id="ns-play-btn"') && htmlSrc.indexOf('id="sch-once"') < htmlSrc.indexOf('id="plan-quick-start"'), '#sch-once lives in the Custom timer, under Start and above Quick start');
+  assert(!sch.includes('id="sch-once"') && htmlSrc.indexOf('id="sch-once"') > htmlSrc.indexOf('id="custom-timer"') && htmlSrc.indexOf('id="sch-once"') > htmlSrc.indexOf('id="ns-play-btn"') && htmlSrc.indexOf('id="sch-once"') < htmlSrc.indexOf('id="btn-ritual"'), '#sch-once lives in More ways to set it, under Start');
   assert(!emoji.test(sch), 'no emoji in the Schedule markup');
 
   // Exactly one Auto-start switch, in the #sch-next hero (Fire 09), outside
@@ -3385,7 +3331,7 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
   assertMatch(p03FnBody(rendererSrc, 'render'), /updateScheduleHint\(\);/, 'render() refreshes the hint and the note');
   const setupAt = htmlSrc.indexOf('id="setup-controls"');
   const noteAt = htmlSrc.indexOf('<p class="tonight-target-note" id="tonight-target-note" hidden>');
-  assert(setupAt > 0 && noteAt > setupAt && noteAt < htmlSrc.indexOf('id="btn-ritual"'), 'the Tonight note sits inside #setup-controls, hidden by default');
+  assert(setupAt > 0 && noteAt > htmlSrc.indexOf('id="ns-hero-card"') && noteAt < htmlSrc.indexOf('id="one-tap-btn"'), 'the Tonight note sits right above Start, hidden by default');
   const noteRule = rules.find(r => r.selector === '.tonight-target-note');
   assert(noteRule && /accent-cyan|accent-rgb/.test(noteRule.body) && !/amber/.test(noteRule.body), 'the Tonight note is violet, never amber');
   assertMatch(rendererSrc, /els\.btnTonightTargetClear\?\.addEventListener\('click', \(\) => \{[\s\S]*?els\.scheduleCheck\.checked = false;\s*els\.scheduleCheck\.dispatchEvent\(new Event\('change'\)\);/, 'Clear unchecks #chk-schedule and dispatches change');
@@ -3393,13 +3339,14 @@ check('P10 schedule: one page, one Auto-start switch, honest hero, moves to Sett
   // Mini mode never shows Schedule.
   assert(rules.some(r => /body\.mini-mode #ns-panel-sch/.test(r.selector) && /display:\s*none/.test(r.body)), 'body.mini-mode #ns-panel-sch must be hidden');
 
-  // Focus → Settings › Automations.
-  const focusAt = htmlSrc.indexOf('<div class="option-section focus-section" data-settings-category="automations">');
-  assert(focusAt > 0, 'Focus must be an Automations settings section');
-  const focusEnd = htmlSrc.indexOf('<!-- First Light Section -->', focusAt);
+  // Focus is a tool, not a setting: it sits under the Modes.
+  const focusAt = htmlSrc.indexOf('<div class="focus-section" id="focus-section">');
+  const modesAt = htmlSrc.indexOf('id="ns-panel-modes"');
+  assert(focusAt > modesAt && focusAt < htmlSrc.indexOf('<!-- /MODES panel -->'), 'the Focus timer must be on Modes');
+  const focusEnd = htmlSrc.indexOf('<section class="nm-later"', focusAt);
   const focus = htmlSrc.slice(focusAt, focusEnd);
-  assert((focus.match(/class="focus-preset-btn" data-preset="/g) || []).length === 3 && (htmlSrc.match(/class="focus-preset-btn"/g) || []).length === 3, 'all three .focus-preset-btn live inside the Automations focus section');
-  assert(focus.includes('class="help-text"') && /Never runs a power action\./.test(focus), 'Focus carries its starts-now / no-power-action note');
+  assert((focus.match(/class="focus-preset-btn" data-preset="/g) || []).length === 3 && (htmlSrc.match(/class="focus-preset-btn"/g) || []).length === 3, 'all three .focus-preset-btn live inside the focus section');
+  assert(focus.includes('class="help-text"') && /never runs a PC action\./.test(focus), 'Focus carries its starts-now / no-power-action note');
   assertMatch(focus, /<div class="focus-active" id="focus-active" style="display:none">/, '#focus-active keeps its inline display:none');
   assertMatch(focus, /class="btn-secondary focus-stop" id="btn-focus-stop"/, '#btn-focus-stop is a classed secondary button');
   assert(!/style=/.test(focus.replace('id="focus-active" style="display:none"', '')) && !emoji.test(focus), 'Focus has no inline styles or emoji');
@@ -3774,7 +3721,7 @@ check('ux: exactly one Start control exists -- no hidden or duplicate #btn-start
   // caller: the hero CTA, "Play Tonight Again", and the Space shortcut.
   assert(!/id="btn-start"/.test(htmlSrc), '#btn-start must not exist in the DOM at all -- no hidden duplicate control');
   assert(!/getElementById\('btn-start'\)/.test(rendererSrc), 'no code may reference a #btn-start element anymore');
-  assertMatch(rendererSrc, /function startTonightPlan\(\)\s*\{\s*return startTimer\(inputSeconds\(\), 'play'\);\s*\}/, 'a single shared startTonightPlan() function must exist');
+  assertMatch(rendererSrc, /function startTonightPlan\(\)\s*\{[\s\S]{0,320}?return startTimer\(inputSeconds\(\), 'play'\);\s*\}/, 'a single shared startTonightPlan() function must exist');
   const startCallers = (rendererSrc.match(/startTonightPlan\(\)/g) || []).length;
   assert(startCallers >= 4, `expected startTonightPlan() to be called by the hero CTA, Play Tonight Again, and the Space shortcut (plus its own definition), found ${startCallers} references`);
   assertMatch(rendererSrc, /getElementById\('ns-play-btn'\)\?\.addEventListener\('click', \(\) => startTonightPlan\(\)\)/, 'the hero CTA must call the shared start function');
@@ -3807,7 +3754,7 @@ check('warning: dialog timing and emergency cancel', () => {
   // so a skipped tick or fractional grace value cannot drop it.
   assertMatch(mainSrc, /const graceSeconds = timerState\.gracePeriod \* 60;\s*(?:\/\/[^\n]*\n\s*)?if \(timerState\.action !== 'none' && timerState\.gracePeriod > 0 && previousRemaining > graceSeconds && timerState\.remainingSeconds <= graceSeconds && timerState\.remainingSeconds > 0\) \{/, 'warning dialog trigger timing regressed');
   // P01: a Test Mode run says so; the REAL wording is kept verbatim.
-  assertMatch(mainSrc, /const warningMessage = timerState\.dryRun\s*\? `Test Mode: \$\{formatAction\(timerState\.action\)\} would run in \$\{timerState\.gracePeriod\} min\. Nothing will power off\.`\s*: `\$\{formatAction\(timerState\.action\)\} in \$\{timerState\.gracePeriod\} minutes`;/, 'warning message content regressed');
+  assertMatch(mainSrc, /const warningMessage = timerState\.dryRun\s*\? `Test Mode: \$\{formatAction\(timerState\.action\)\} would run in \$\{timerState\.gracePeriod\} min\. Nothing will power off\.`\s*: `\$\{formatAction\(timerState\.action\)\} in \$\{timerState\.gracePeriod\} minute\$\{timerState\.gracePeriod === 1 \? '' : 's'\}`;/, 'warning message content regressed');
   assertMatch(mainSrc, /emitTimerUpdate\('warning', \{\s*message: warningMessage\s*\}\);/, 'warning must emit the mode-aware message');
   assertMatch(mainSrc, /ipcMain\.handle\('cancel-timer'/, 'emergency cancel IPC handler missing');
 });
@@ -3854,7 +3801,7 @@ check('mini-mode: state broadcast to renderer', () => {
 check('keyboard: global shortcuts registered for quick actions', () => {
   assertMatch(mainSrc, /globalShortcut\.register\('Ctrl\+Shift\+L'[\s\S]*startTimer/, 'Ctrl+Shift+L quick timer missing');
   assertMatch(mainSrc, /globalShortcut\.register\('Ctrl\+Shift\+Space'[\s\S]*pauseTimer\(\)|resumeTimer\(\)/, 'Ctrl+Shift+Space pause/resume missing');
-  assertMatch(mainSrc, /globalShortcut\.register\('Ctrl\+Shift\+Z'[\s\S]*snoozeTimer\(300\)/, 'Ctrl+Shift+Z snooze missing');
+  assertMatch(mainSrc, /globalShortcut\.register\('Ctrl\+Shift\+Z'[\s\S]{0,120}snoozeFromOutside\(\)/, 'Ctrl+Shift+Z snooze missing');
 });
 
 check('keyboard: Escape closes modals in renderer', () => {
@@ -4253,7 +4200,7 @@ check('P12 Night Modes: page head, tiers, scenes, truthful detail, states and My
   assert(lit[4].meta === 'during the countdown' && lit[5].kind === 'action', 'the lights step runs during the countdown; the action is last');
   for (const ritual of [{ enabled: false, steps }, { enabled: true, steps: [] }]) {
     const off = tlBox.build({ ritual, contentBlocker: null, app: null, lights: null }, full);
-    assert(off.length === 2 && off[1].kind === 'warn' && off[1].label === 'Ritual is turned off in Settings', 'ritual off: fallback + warn');
+    assert(off.length === 2 && off[1].kind === 'warn' && off[1].label === 'The guided ritual is switched off on this PC', 'ritual off: fallback + warn');
     assert(!off.some(n => /Guided Breathing|Block Distractions/.test(n.label)), 'never the built-in defaults');
   }
   const failed = tlBox.build({ ritual: null, contentBlocker: null, app: null, lights: null }, full);
@@ -4340,9 +4287,9 @@ check('P13 settings: safety hero, honest saves, smart lights truth, dark fields,
   const emoji = /&#x1F[0-9A-F]{3};|&#x2[3-7][0-9A-F]{2};|[\u{1F300}-\u{1FAFF}\u{2300}-\u{27BF}]/u;
 
   // Safety hero: Test Mode is the first option-group of Power & Safety.
-  const psOpen = '<div class="option-section" data-settings-category="power-safety">';
+  const psOpen = '<div class="option-section " data-settings-category="bedtime">';
   const psAt = htmlSrc.indexOf(psOpen);
-  assert(psAt > 0, 'power-safety section missing');
+  assert(psAt > 0, 'the When time’s up section is missing');
   const firstGroupAt = htmlSrc.indexOf('<div class="option-group', psAt);
   const firstGroup = htmlSrc.slice(firstGroupAt, htmlSrc.indexOf('</div>', firstGroupAt));
   assert(firstGroup.startsWith('<div class="option-group set-safety-hero" id="set-safety-hero">'), 'the first option-group of Power & Safety must be #set-safety-hero');
@@ -4350,8 +4297,8 @@ check('P13 settings: safety hero, honest saves, smart lights truth, dark fields,
   assert(/<input type="checkbox" id="chk-dryrun"/.test(firstGroup), '#chk-dryrun stays a real checkbox');
   assertMatch(htmlSrc, /id="set-dryrun-desc"/, '#set-dryrun-desc missing');
   const psSection = htmlSrc.slice(psAt, htmlSrc.indexOf('<div class="option-section', psAt + psOpen.length));
-  const order = ['chk-dryrun', 'sel-action', 'grace-minutes', 'chk-mute', 'chk-forceshutdown'].map(id => psSection.indexOf(`id="${id}"`));
-  assert(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'Power & Safety order: Test Mode, Action, Grace, Mute, Force');
+  const order = ['chk-dryrun', 'sel-action', 'grace-minutes', 'chk-forceshutdown', 'chk-mute'].map(id => psSection.indexOf(`id="${id}"`));
+  assert(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'Power & Safety order: Test Mode, Action, Grace, Force, Mute');
   assertMatch(psSection, /id="chk-forceshutdown"[^>]*aria-describedby="set-force-desc"/, 'Force shutdown is described by its consequence');
   assert(!/Mute system[^<]*\(|Graceful close[^<]*\(/.test(psSection), 'Mute and Graceful close carry no behaviour description');
 
@@ -4396,28 +4343,18 @@ check('P13 settings: safety hero, honest saves, smart lights truth, dark fields,
   truthBox.run();
   assert(/No effect for Sleep/.test(truthBox.els.setForceDesc.textContent), 'Force shutdown says it has no effect for Sleep');
 
-  // Honest save model: data-live + "Applies now", a dirty note, one delegated listener.
-  const liveIds = ['chk-dryrun', 'chk-forceshutdown', 'chk-mute', 'grace-minutes', 'cz-clockface', 'cz-clock-style', 'cz-clock-dial', 'cz-clock-format', 'cz-clock-scale', 'cz-clock-hands', 'cz-clock-second-color', 'cz-clock-second-shape', 'cz-clock-hour-color', 'cz-clock-dial-color', 'cz-clock-marker-color', 'cz-clock-seconds', 'cz-clock-date', 'cz-clock-sweep', 'chk-idle-detect', 'chk-bedtime-reminder', 'chk-calendar-autostart', 'chk-override-tax', 'tax-free-snoozes', 'tax-tighten-min', 'tax-max-tighten', 'tax-reason-after', 'chk-autopilot', 'autopilot-override-time', 'cb-schedules-list'];
+  // Save model: data-live controls write themselves, one delegated listener saves the rest.
+  const liveIds = ['chk-dryrun', 'chk-forceshutdown', 'chk-mute', 'grace-minutes', 'cz-clockface', 'cz-clock-format', 'cz-clock-date', 'chk-idle-detect', 'chk-bedtime-reminder', 'chk-calendar-autostart', 'chk-override-tax', 'tax-free-snoozes', 'tax-tighten-min', 'tax-max-tighten', 'tax-reason-after', 'chk-autopilot', 'autopilot-override-time', 'cb-schedules-list'];
   for (const id of liveIds) {
     const tag = (htmlSrc.match(new RegExp(`<[a-z]+ [^>]*id="${id}"[^>]*>`)) || [''])[0];
     assert(/data-live="1"/.test(tag), `#${id} must be marked data-live`);
-    const at = htmlSrc.indexOf(`id="${id}"`);
-    const groupAt = Math.max(htmlSrc.lastIndexOf('<div class="option-group', at), htmlSrc.lastIndexOf('<div class="option-section', at));
-    const sectionAt = htmlSrc.lastIndexOf('<div class="option-section', at);
-    const near = htmlSrc.slice(groupAt, at + 300);
-    const section = htmlSrc.slice(sectionAt, at + 300);
-    assert(near.includes('Applies now') || section.includes('<span class="set-live-tag">Applies now</span>'), `#${id} needs an "Applies now" tag`);
-  }
-  for (const id of ['chk-dryrun', 'chk-forceshutdown', 'chk-mute', 'grace-minutes']) {
-    const at = htmlSrc.indexOf(`id="${id}"`);
-    assert(htmlSrc.slice(htmlSrc.lastIndexOf('<div class="option-group', at), at).includes('<span class="set-live-tag">Applies now</span>'), `#${id} row carries its own Applies now tag`);
   }
   for (const id of ['remote-control-config', 'alarm-config', 'cb-schedule-form', 'custom-seq-builder']) {
     assertMatch(htmlSrc, new RegExp(`id="${id}"[^>]*data-action-scoped="1"`), `#${id} must be data-action-scoped`);
   }
-  assertMatch(htmlSrc, /<span class="set-footer-note" id="set-dirty-note" role="status" aria-live="polite">No unsaved changes<\/span>\s*<button class="btn-secondary" id="btn-cancel-opt">/, '#set-dirty-note (role=status) sits before Cancel/Save');
+  assertMatch(htmlSrc, /<span class="set-footer-note" id="set-dirty-note" role="status" aria-live="polite">Changes save by themselves<\/span>/, '#set-dirty-note (role=status) says how saving works');
   assertMatch(rendererJs, /target\.closest\('\[data-live\], \[data-action-scoped\], \[data-preview-only\]'\)/, 'the delegated listener ignores live settings, action controls and screen previews');
-  assertMatch(rendererJs, /\['input', 'change'\]\.forEach\(type => \{\s*els\.settingsCategories\?\.addEventListener\(type,/, 'one delegated input/change listener on .settings-categories');
+  assertMatch(rendererJs, /els\.settingsCategories\?\.addEventListener\('input', event => \{\s*if \(!event\.isTrusted && isStagedSettingsEdit\(event\.target\)\) queueSettingsSave\(\);/, 'typing waits until the field is left; a button that fills a field saves at once');
   for (const fn of ['openSettingsPanel', 'saveSettingsPanel', 'discardSettingsPanelChanges']) {
     assert(/els\.panelSet\?\.classList\?\.remove\('is-dirty'\)/.test(p03FnBody(rendererJs, fn)), `${fn} clears the dirty state`);
   }
@@ -4435,19 +4372,21 @@ check('P13 settings: safety hero, honest saves, smart lights truth, dark fields,
   }
   assert(!/collectAppSettings/.test(rendererJs.slice(rendererJs.indexOf('const persistAdvancedOptions'), rendererJs.indexOf('els.scheduleCheck?.addEventListener'))), 'the live Power & Safety writes never send collectAppSettings()');
   assert(!/collectAppSettings/.test(p03FnBody(rendererJs, 'cycleClockFace')), 'the clock-face shortcut writes only clockFace');
-  assert(!/<button class="btn-primary" id="btn-save-opt"[^>]*disabled/.test(htmlSrc), 'Save stays enabled');
 
   // Smart lights: a saved-config pill, split verify / physical test, no .btn-mode.
   assert(!htmlSrc.includes('REQUIRES SETUP'), 'the hard-coded REQUIRES SETUP pill is gone');
   assertMatch(htmlSrc, /<span class="set-state-pill[^"]*" id="lights-state-pill">/, '#lights-state-pill missing');
   const lightsAt = htmlSrc.indexOf('<div class="option-section lights-section"');
-  const lights = htmlSrc.slice(lightsAt, htmlSrc.indexOf('<!-- Focus Sessions', lightsAt));
-  const manualHelp = lights.match(/<details class="settings-help-details wiz-manual-details">[\s\S]*?<\/details>/g) || [];
-  assert(manualHelp.length === 1 && manualHelp[0].includes('id="wiz-addresses"') && !/<details/.test(lights.replace(manualHelp[0], '')), 'only manual addressing/help is collapsed; primary lighting controls remain exposed');
+  const lights = htmlSrc.slice(lightsAt, htmlSrc.indexOf('<div class="option-section remote-control-section', lightsAt));
+  let exposed = lights, folded = 0;
+  while (/<details/.test(exposed)) { exposed = exposed.replace(/<details(?:(?!<details)[\s\S])*?<\/details>/, ''); folded++; }
+  assert(folded === 3, 'three folds: manual addresses, notes, small signals');
+  const setupOrder = ['light-provider-segments', 'btn-discover-wiz', 'hue-bridge-ip', 'http-url', 'btn-test-lights', 'chk-smart-lights', 'sel-light-mode', 'btn-test-action'].map(id => exposed.indexOf(`id="${id}"`));
+  assert(setupOrder.every((at, n) => at > 0 && (n === 0 || at > setupOrder[n - 1])), 'Lights reads in setup order: choose, connect, check, switch on, how they dim, try it');
   assert(!/btn-mode/.test(lights), 'no .btn-mode inside .lights-section (renderRemoteControl owns .btn-mode)');
-  const testBlock = lights.slice(lights.indexOf('<div class="set-test-action"'));
+  const testBlock = lights.slice(lights.indexOf('<div class="option-group set-row set-test-action"'));
   assert(testBlock.includes('id="btn-test-action"') && /physically changes/.test(testBlock), '#btn-test-action sits in .set-test-action with "physically changes"');
-  assert(lights.indexOf('id="lights-config"') < lights.indexOf('class="set-test-action"'), 'the test-action block lives inside #lights-config');
+  assert(lights.indexOf('id="set-lights-more"') < lights.indexOf('set-test-action"'), 'the test-action block shows only once lights are chosen');
   assertMatch(lights, /id="light-test-result" aria-live="polite"/, 'the verify result is announced politely');
   assertMatch(lights, /<select id="sel-light-provider" class="sr-only" aria-hidden="true" tabindex="-1">/, 'the provider select is visually hidden and driven by segments');
   const pillBody = p03FnBody(rendererJs, 'smartLightsPillState');
@@ -4512,7 +4451,7 @@ check('P13 settings: safety hero, honest saves, smart lights truth, dark fields,
   assert(!/animation\s*:/.test(p13[0].replace(/\/\*[\s\S]*?\*\//g, '')), 'P13 adds no animations');
   assert(p13Rules.some(r => /\.set-safety-hero .checkbox-label$/.test(r.selector) && /transition:\s*none/.test(r.body)), 'the safety hero row never transitions');
   const setPanelAt = htmlSrc.indexOf('id="ns-panel-set"');
-  const setPanel = htmlSrc.slice(setPanelAt, htmlSrc.indexOf('id="set-dirty-note"', setPanelAt) + 400);
+  const setPanel = htmlSrc.slice(setPanelAt, htmlSrc.indexOf('<footer class="app-footer">', setPanelAt));
   assert(!/style="[^"]*font-size:\s*(8|9|10)px/.test(setPanel), 'no inline 8-10px font sizes inside #ns-panel-set');
   assert(!/style="[^"]*width:\s*60px/.test(setPanel) && !/seq-dwell[^>]*style=/.test(fs.readFileSync(path.join(root, 'renderer-lastlight-alarm.js'), 'utf8')), 'no inline 60px number widths (they use .set-num)');
   assertMatch(css, /\.settings-categories \.checkbox-label input\[type="checkbox"\] \{[^}]*background: var\(--bg-elevated\);/, 'the switch track uses --bg-elevated');
@@ -4538,7 +4477,7 @@ check('P13 settings: safety hero, honest saves, smart lights truth, dark fields,
 
   // Content Blocker truth.
   assert(!htmlSrc.includes('this IS the list'), 'the contradictory blocklist helper is gone');
-  assert(htmlSrc.includes('Used only when “Use default blocklist” is off. With the default list on, only the default sites are blocked.'), 'truthful custom blocklist helper');
+  assert(htmlSrc.includes('Used only when the built-in list is off.'), 'truthful custom blocklist helper');
   assert(htmlSrc.includes('<p class="help-text">Runs on its own schedule, whether or not a timer is running.</p>'), 'blocking schedule note moved out of the label');
   const cbBox = {
     els: {
@@ -4574,14 +4513,14 @@ checkAsync('P13 settings fix: live writes carry only their own keys; Save drops 
     else if (rendererJs[ci] === '}' && --depth === 0) break;
   }
   const clockBox = { sent: [], notes: [] };
-  clockBox.collectAppSettings = () => ({ action: 'restart', focusBlocklist: ['x.example'], nightLightOnDim: true, pauseMediaOnDim: true, lockoutOnDim: true, dryRun: false, clockFace: 'analog', clockStyle: 'modern', clockDial: 'bars', clockFormat: '12h', clockScale: 1.1, clockShowDate: true, clockHandColor: '#9b93d6', clockSecondColor: '', clockHourColor: '', clockDialColor: '', clockMarkerColor: '', clockSecondShape: 'lollipop', clockSeconds: true, clockSweep: false });
+  clockBox.collectAppSettings = () => ({ action: 'restart', focusBlocklist: ['x.example'], nightLightOnDim: true, pauseMediaOnDim: true, lockoutOnDim: true, dryRun: false, clockFace: 'analog', clockStyle: 'modern', clockDial: 'bars', clockBackdrop: 'moon', clockFormat: '12h', clockScale: 1.1, clockShowDate: true, clockHandColor: '#9b93d6', clockSecondColor: '', clockHourColor: '', clockDialColor: '', clockMarkerColor: '', clockSecondShape: 'lollipop', clockSeconds: true, clockSweep: false });
   clockBox.api = { saveAppSettings: async payload => { clockBox.sent.push(payload); return {}; } };
   clockBox.notify = msg => clockBox.notes.push(msg);
   vm.createContext(clockBox);
   vm.runInContext(`${rendererJs.match(/const CLOCK_PREF_KEYS = [^\n]*\n/)[0]} this.run = async () => ${rendererJs.slice(clockStart, ci + 1)};`, clockBox);
   await clockBox.run();
   const clockApp = clockBox.sent[0]?.app || {};
-  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 15, 'persistClockPrefs sends only the fifteen clock keys (v11.8 adds clockHybrid)');
+  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 16, 'persistClockPrefs sends only the sixteen clock keys (v11.8 adds clockHybrid, v11.9 clockBackdrop)');
   assert(!('action' in clockApp) && !('focusBlocklist' in clockApp) && !Object.keys(clockApp).some(k => /OnDim$/.test(k)), 'persistClockPrefs never sends action, focusBlocklist or *OnDim');
   clockBox.api.saveAppSettings = async () => { throw new Error('disk full'); };
   await clockBox.run();
@@ -4609,7 +4548,7 @@ checkAsync('P13 settings fix: live writes carry only their own keys; Save drops 
     };
     vm.createContext(box);
     vm.runInContext(`function collectWizSettings() ${p03FnBody(settingsJs, 'collectWizSettings')}`, box);
-    vm.runInContext(`async function saveSettingsPanel() ${p03FnBody(rendererJs, 'saveSettingsPanel')} this.save = saveSettingsPanel;`, box);
+    vm.runInContext(`async function saveSettingsPanel(opts) ${p03FnBody(rendererJs, 'saveSettingsPanel')} this.save = saveSettingsPanel;`, box);
     await box.save();
     return { sent: sent[0], state: box.state };
   };
@@ -4707,21 +4646,24 @@ checkAsync('P13 settings fix 2: Autopilot override is really saved; Hue Discover
   const miss = await runHue("els.btnDiscoverHue.addEventListener('click', async () => {", 'discoverHueBridge', {}, 'hueBridgeIp');
   assert(miss.events.length === 0, 'a failed Discover stages nothing and stays clean');
 
-  // The delegated listener turns that event into "Unsaved changes".
-  const dirtyAt = rendererJs.indexOf('const markSettingsDirty = () => {');
-  const dirtyEnd = rendererJs.indexOf('// Persist these advanced options immediately', dirtyAt);
-  const dirtySrc = rendererJs.slice(dirtyAt, dirtyEnd);
-  const panelClasses = new Set();
+  // The delegated listeners turn that event, and a person's change, into a save.
+  const stagedAt = rendererJs.indexOf('const isStagedSettingsEdit = target =>');
+  const stagedEnd = rendererJs.indexOf('// Persist these advanced options immediately', stagedAt);
   const categories = new EventTarget();
-  const dBox = {
-    els: { panelSet: { style: { display: '' }, classList: { add: c => panelClasses.add(c) } }, setDirtyNote: { textContent: 'No unsaved changes' }, settingsCategories: categories }
-  };
+  const dBox = { saves: 0, queueSettingsSave: () => { dBox.saves++; }, document: { activeElement: null }, els: { panelSet: { style: { display: '' } }, settingsCategories: categories } };
   vm.createContext(dBox);
-  vm.runInContext(dirtySrc, dBox);
-  const ev = new Event('input', { bubbles: true });
-  Object.defineProperty(ev, 'target', { value: { closest: () => null } });
-  categories.dispatchEvent(ev);
-  assert(panelClasses.has('is-dirty') && dBox.els.setDirtyNote.textContent === 'Unsaved changes', 'a staged Hue value makes #ns-panel-set .is-dirty with "Unsaved changes"');
+  vm.runInContext(rendererJs.slice(stagedAt, stagedEnd), dBox);
+  const fire = (type, live) => {
+    const ev = new Event(type, { bubbles: true });
+    Object.defineProperty(ev, 'target', { value: { closest: sel => (live && sel.includes('[data-live]') ? {} : null) } });
+    categories.dispatchEvent(ev);
+  };
+  fire('input', false);
+  assert(dBox.saves === 1, 'a staged Hue value saves by itself');
+  fire('change', false);
+  assert(dBox.saves === 2, 'a changed setting saves by itself');
+  fire('change', true);
+  assert(dBox.saves === 2, 'a control that writes itself is not saved twice');
 
   // The pill makes no claim before the saved config arrives.
   assertMatch(htmlSrc, /<span class="set-state-pill is-muted" id="lights-state-pill">Checking…<\/span>/, 'the static pill text is a neutral "Checking…"');
@@ -4862,8 +4804,8 @@ check('Fire 02 truth and names', () => {
   const fireRules = p03CssRules(fire);
   assert(!/infinite/.test(fire) && !/@keyframes/.test(fire), 'Fire 02 adds no loop and no keyframes');
 
-  // Toasts on Tonight sit above the readiness rail.
-  assert(fireRules.some(r => /body\[data-view="lib"\]:not\(\.mini-mode\):not\(\.fullscreen-clock-mode\) #toast-container/.test(r.selector) && /bottom:\s*calc\(var\(--footer-h\) \+ var\(--rail-clear\)\)/.test(r.body)), 'the Tonight toast rule clears the rail with var(--rail-clear)');
+  // Toasts ride on the footer bar: they cover neither the page nor the mode pill.
+  assert(p03CssRules(css).some(r => r.selector === 'body:not(.mini-mode):not(.fullscreen-clock-mode) #toast-container' && /bottom:\s*4px/.test(r.body) && /max-width:\s*min\(420px, calc\(100vw - 520px\)\)/.test(r.body)), 'toasts sit on the footer bar, clear of the mode pill');
   assertMatch(p03FnBody(rendererJs, 'applyMainPanelVisibility'), /if \(document\.body\) document\.body\.dataset\.view = panel;/, 'the visible panel is a body hook');
   // Pause / resume on Tonight go to the feed only; a failure still toasts.
   const pause = p03FnBody(rendererJs, 'togglePause');
@@ -4895,7 +4837,8 @@ check('Fire 02 truth and names', () => {
 
   // Source guard: Test Mode rehearses the timer without automatic wind-down effects in main.
   const dim = p03FnBody(mainSrc, 'applyDimPhase');
-  for (const needle of ['nightLightOnDim', 'applyFocusMode(true)', 'pauseMediaOnDim', 'wifiLifecycle.block', 'contentBlocker.blockSites', 'lockoutOnDim']) {
+  assert(p03FnBody(mainSrc, 'applyNightLight').includes('nightLightOnDim'), 'applyNightLight follows nightLightOnDim');
+  for (const needle of ['applyNightLight(', 'applyFocusMode(true)', 'pauseMediaOnDim', 'wifiLifecycle.block', 'contentBlocker.blockSites', 'lockoutOnDim']) {
     assert(dim.includes(needle), `applyDimPhase still runs ${needle}`);
   }
   assert(/if \(dryRun\)/.test(dim), 'applyDimPhase skips external effects in Test Mode');
@@ -4932,7 +4875,7 @@ check('Fire 02 truth and names', () => {
   assert(noteRules.length > 0 && noteRules.every(r => !/(^|;)\s*(transition|animation)(-[a-z-]+)?\s*:/.test(r.body)), 'the Test Mode scope notes carry no animation or transition');
   assert(htmlSrc.includes('<p class="set-scope-note" id="set-testmode-scope" hidden></p>') && /id="chk-dryrun"[^>]*aria-describedby="set-dryrun-desc set-testmode-scope"/.test(htmlSrc), 'Settings names what still runs, described by the Test Mode box');
   const hero = htmlSrc.slice(htmlSrc.indexOf('id="ns-hero-card"'), htmlSrc.indexOf('id="ns-play-btn"'));
-  assert(hero.indexOf('class="plan-reach"') < hero.indexOf('id="plan-scope-note"'), "Tonight's note sits between the reach line and Start");
+  assert(hero.indexOf('id="one-tap-parts"') > 0 && hero.indexOf('id="one-tap-parts"') < hero.indexOf('id="plan-scope-note"'), "Tonight's note sits between what runs and Start");
 
   // One clock: no locale time on the desktop surfaces this package owns.
   for (const [src, name] of [[rendererJs, 'formatEndTime'], [rendererJs, 'formatScheduleWhen'], [rendererJs, 'refreshMorningNote'], [rendererJs, 'renderStatusPanel'], [receiptsJs, 'renderMorningProof'], [receiptsJs, 'renderReceiptsModal']]) {
@@ -5048,31 +4991,7 @@ check('Fire 03 shell', () => {
   geometry.exitMiniMode(fakeWin, null);
   assert(calls[1] === 'maximizable:true', `exitMiniMode turns it back on first (got ${calls.join()})`);
 
-  // Readiness cells: four buttons whose targets exist; idle-only; never the mode.
-  const stripAt = htmlSrc.indexOf('<section class="readiness-strip" id="readiness-strip" aria-label="Readiness">');
-  const strip = htmlSrc.slice(stripAt, htmlSrc.indexOf('</section>', stripAt));
-  const rows = [...strip.matchAll(/<button type="button" class="rdy-row" data-rdy-go="([^"]+)">([\s\S]*?)<\/button>/g)];
-  assert(rows.length === 3 && !/<div class="rdy-row"/.test(strip) && !/rdy-network/.test(htmlSrc), 'the three readiness rows are buttons (Network folded into Phone)');
-  const want = { 'rdy-phone': 'device-card-phone', 'rdy-lights': 'device-card-lights', 'rdy-safety': 'settings:power-safety' };
-  for (const [, go, inner] of rows) {
-    const id = (inner.match(/<span class="rdy-value" id="(rdy-[a-z]+)">/) || [])[1];
-    assert(id && want[id] === go, `${id} opens ${want[id]} (got ${go})`);
-    if (go.startsWith('device-card-')) assert(htmlSrc.includes(`id="${go}"`), `${go} exists`);
-    assert(/<\/span><svg class="chip-glyph rdy-go"[^>]*aria-hidden="true"/.test(inner) && /<span class="sr-only">, open [^<]+<\/span>$/.test(inner), `${id}: the chevron follows the value span; a hidden suffix keeps the live value in the name`);
-  }
-  assertMatch(rendererJs, /const RDY_DEVICE_TARGETS = \['device-card-phone', 'device-card-lights'\];/, 'device targets are a fixed list');
-  const go = p03FnBody(rendererJs, 'openReadinessTarget');
-  assertMatch(go, /if \(state\.running \|\| state\.paused\) return false;/, 'a cell does nothing during a session');
-  assertMatch(go, /if \(await handleSidebarNavigation\('devices'\) !== true\) return false;/, 'the strip handler awaits handleSidebarNavigation and checks === true');
-  assertMatch(go, /await openSettingsCategory\('power-safety'\);/, 'Safety takes the idle Power & Safety path');
-  assert(!/dryRun/.test(go), 'the strip handler never references dryRun');
-  assert((rendererJs.match(/getElementById\('readiness-strip'\)\?\.addEventListener\('click'/g) || []).length === 1 && !/readiness-strip'\)\?\.addEventListener/.test(p03FnBody(rendererJs, 'render')), 'one delegated listener, wired once at module scope');
-  assertMatch(p03FnBody(rendererJs, 'render'), /const rdyLocked = !\(isIdle && state\.settingsLoaded\);\s*document\.querySelectorAll\('\.rdy-row\[data-rdy-go\]'\)\.forEach\(row => \{\s*if \(row\.disabled !== rdyLocked\) row\.disabled = rdyLocked;/, 'render() disables the rows unless idle with settings loaded');
-  const disabled = fireRules.find(r => r.selector === 'button.rdy-row:disabled');
-  assert(disabled && /opacity:\s*1/.test(disabled.body) && /cursor:\s*default/.test(disabled.body), 'disabled rows keep full-strength values');
-  assert(fireRules.some(r => r.selector === 'button.rdy-row:focus-visible' && /outline-offset:\s*-2px/.test(r.body)), 'the row focus ring sits inside the rail');
-  const landing = all.filter(r => /\.device-card\.is-focus/.test(r.selector));
-  assert(landing.length >= 1 && landing.every(r => /outline:\s*2px solid var\(--accent-cyan\)/.test(r.body) && !/(^|;)\s*(animation|transition)(-[a-z-]+)?\s*:/.test(r.body)), '.device-card.is-focus is a static outline');
+
 
   // About fits one screen: neutral tiles, one version chip, two-column keys.
   const aboutAt = htmlSrc.indexOf('<div class="modal" id="about-modal"');
@@ -5195,9 +5114,9 @@ check('Fire 04 Tonight instrument', () => {
   // The widget speaks the instrument.
   const wStyle = widgetSrc.slice(widgetSrc.indexOf('<style>'), widgetSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
   const wTokens = wStyle.slice(wStyle.indexOf(':root {'), wStyle.indexOf('}', wStyle.indexOf(':root {')) + 1);
-  assert(wTokens && /--w-violet: #9b93d6;/.test(wTokens), 'widget.html has its token block');
+  assert(wTokens && /--w-act: #e2cda8;/.test(wTokens), 'widget.html has its token block');
   assert(!/#[0-9a-f]{3,8}\b/i.test(wStyle.replace(wTokens, '')), 'widget.html has no hex colour outside its token block');
-  assert(/\.widget\.running\.phase-dim \.widget-ring \.ring-arc \{ stroke: color-mix\(in srgb, var\(--w-violet\)/.test(wStyle), 'the widget winds down in a dimmed violet, never amber');
+  assert(/\.widget\.running\.phase-dim \.widget-ring \.ring-arc \{ stroke: color-mix\(in srgb, var\(--w-act\)/.test(wStyle), 'the widget winds down in a dimmed champagne, never amber');
   assert(/class="ring-track"[^>]*pathLength="100" stroke-dasharray="30 4 24 4 18 20"/.test(widgetSrc), "the widget track is the logo's broken O");
   assert(/'Bahnschrift'/.test(wStyle) && !/animation|@keyframes/.test(wStyle), 'the widget uses the instrument face and never animates');
 });
@@ -5483,10 +5402,10 @@ check('Fire 09 schedule', () => {
       assert(r.selector.split(',').every(part => /#sch-rules|#schedule-rule-form/.test(part)), `${r.selector} must be scoped to #sch-rules`);
     }
   }
-  const sch = htmlSrc.slice(htmlSrc.indexOf('id="ns-panel-sch"'), htmlSrc.indexOf('<!-- DEVICES: operational center'));
+  const sch = htmlSrc.slice(htmlSrc.indexOf('id="ns-panel-sch"'), htmlSrc.indexOf('id="ns-panel-stats"'));
 
   // Page head: one honest line, no auto-start claim; the arm truth is in the hero.
-  assertMatch(sch, /<p class="page-sub">Repeat rules by day and time, one-off dates and calendar events, counted down on this PC while Lights Out is running\.<\/p>/, 'the Schedule page-sub is the one-line purpose');
+  assertMatch(sch, /<p class="page-sub">Set it once and it starts by itself, as long as Lights Out is open\.<\/p>/, 'the Schedule page-sub is the one-line purpose');
   assert(rule('.sch-page .page-sub') && /max-width:\s*none/.test(rule('.sch-page .page-sub').body), 'the page-sub may use the full column (one line at 900px)');
 
   // Hero: a 120-unit broken-O dial, static teal particles shown only when armed.
@@ -5556,7 +5475,7 @@ check('Fire 09 schedule', () => {
   const once = htmlSrc.slice(htmlSrc.indexOf('id="sch-once"'), htmlSrc.indexOf('<!-- /sch-once -->'));
   assertMatch(once, /<input type="datetime-local" id="schedule-time"/, '#schedule-time keeps its id, type and place');
   assert(/display:\s*none/.test((rule('#sch-once .schedule-controls:not(:has(#chk-schedule:checked)) #schedule-time') || {}).body || ''), '#schedule-time is hidden while #chk-schedule is unchecked');
-  assertMatch(once, /Not saved\. Starts nothing by itself\./, 'the One night only note');
+  assertMatch(once, /Press Start and the timer ends at this time\. Tonight only\./, 'the One night only note');
   const sel = p03FnBody(coreSrc, 'selectClockTarget');
   assert(!/Schedule target selected/.test(sel) && /state\.dryRun \? `Test Mode countdown to \$\{when\}` : state\.action === 'none' \? `Timer ends at \$\{when\}` : `\$\{actionLabel\(\)\} at \$\{when\}`/.test(sel) && /target > new Date\(\)/.test(sel), 'the toast names Test Mode or the action, and skips a past target');
 
@@ -5650,7 +5569,7 @@ check('Fire 10 proof', () => {
 
   // Routine: quiet until real, one merged note, no source li.
   assert(!htmlSrc.includes('routine-src') && !p03CssRules(css).some(r => /routine-src/.test(r.selector)), 'the legend source item and its CSS are gone');
-  assertMatch(htmlSrc, /<p class="proof-routine-note">Streaks count logged non-Test timer endings and emergency overrides; legacy entries remain\. They do not verify Windows actions or measure sleep\.<\/p>/, 'one Routine note discloses the preserved calculation and its limits');
+  assertMatch(htmlSrc, /<p class="proof-routine-note">Streaks count logged non-Test timer endings and the nights you chose Stay up and log it; legacy entries remain\. They do not verify Windows actions or measure sleep\.<\/p>/, 'one Routine note discloses the preserved calculation and its limits');
   assert(/color:\s*var\(--text-muted\)/.test((rule('.routine-streak') || {}).body || '') && /color:\s*var\(--pf-teal\)/.test((rule('.routine-streak[data-state="live"]') || {}).body || ''), 'the streak line is muted until live (teal)');
   assertMatch(htmlSrc, /<span class="routine-cell-val streak-number" id="streak-count">0<\/span>/, '#streak-count keeps .streak-number');
   assertMatch(htmlSrc, /<span class="routine-cell-note" id="score-label">Routine Consistency Score<\/span>/, '#score-label keeps its honest initial text');

@@ -12,19 +12,18 @@ one at a time. It reports controls that throw an error or do nothing.
 
 ## Desktop (Electron)
 
-Sidebar order: Timer, Lights, Modes, Schedule, Devices, Proof, then Settings
+Sidebar order: Timer, Lights, Modes, Schedule, Proof, then Settings
 and About at the foot. The order already runs from "now" to "later" to
 "looking back", so it stays.
 
 | Screen | Its one job | What is there | Verdict |
 |---|---|---|---|
-| **Timer** | Start tonight's run, or watch it run | One-tap card (Put the house to bed), first-night guide, the dial, Custom timer (folded for new users), readiness rail | Keep. The one-tap card leads. The readiness rail repeats the one-tap rows for Lights and Wi-Fi; it is pinned by many smoke tests and also carries Phone and Safety, so it stays for now (follow-up 3). |
-| **Lights** | See and change each light right now | Live light list, scenes, empty state that links to Settings › Lighting | Keep. Never starts a timer, never touches power or Wi-Fi. |
+| **Timer** | Start tonight's run, or watch it run | The dial and its time keys; one plan card: what to run (a whole-house Mode or just this PC), the ending, lights and Wi-Fi, one Start, Stay asleep and When my video ends, the first-night guide, More ways to set it, last night's receipt | Keep. One plan, one Start: the dial and the ending apply to whichever Start is shown. |
+| **Lights** | See and change each light right now | Live light list, scenes, empty state that links to Settings › Lights | Keep. Never starts a timer, never touches power or Wi-Fi. |
 | **Modes** | Pick what one tap does | Whole house Modes, My Modes, Presets for this PC, Not available yet | **Changed**: the order now goes from what the house does (Whole house) to what you made (My Modes) to ready-made starting points (Presets). Title is "Pick a Mode, tap once". |
 | **Schedule** | Decide when things happen without you | Next scheduled end + Auto-start, Repeat rules, Light rules, Wi-Fi timers, One time only, Plan by date, Calendars | **Changed**: a sticky jump bar (Timers, Lights, Wi-Fi, One time, By date, Calendars) turns a 2,600 px page into six parts one click away. |
-| **Devices** | See what Lights Out can reach and whether it is ready | This PC, Phone Companion, Family LAN, Smart Lights, Wi-Fi Guard; each links to the Settings section that owns it | Keep as the status hub. It never holds settings of its own. |
 | **Proof** | Show what really happened | Latest run, Nightly proof (signed), Routine strip and details | Keep. |
-| **Settings** | Change how things work | 10 sections with Save / Cancel | Keep. Every one-tap and first-night "Set up" button lands on the right section (checked in the real app). |
+| **Settings** | Change how things work | At a glance (This PC, Phone, Lights, Wi-Fi) and 7 sections. Every change saves by itself. | Keep. Every one-tap and first-night "Set up" button lands on the right section (checked in the real app). |
 | **About** | Version, promises, shortcuts | Modal over the current page | **Changed**: update errors read in plain words instead of a code. |
 
 ### Fixed in this pass
@@ -61,7 +60,7 @@ and About at the foot. The order already runs from "now" to "later" to
 3. **Done: readiness rail trimmed.** Network folded into the Phone cell's
    tooltip (same card, same reading), and Lights hides while the one-tap card
    lists the lights. The rail now reads Phone and Safety on the home screen.
-4. **Done: One time only moved.** It now sits in the Timer's Custom timer as
+4. **Done: One time only moved.** It now sits under the Timer's More ways to set it as
    "<ending> at a set time", under Duration, with the same ids and behaviour.
    The Schedule jump bar lost its One time chip.
 5. **Done (follow-up PR): the starter rule follows first run.** The untouched

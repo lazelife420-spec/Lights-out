@@ -6,17 +6,17 @@
   <title>Lights Out Widget</title>
   <style>
     /* UI-R3 Fire 04: the widget speaks the Tonight instrument. Every colour
-       comes from this token block (the colour grammar: violet = you act,
-       amber = Test Mode / paused, red = a REAL action). */
+       comes from this token block: graphite and champagne like the default
+       look, amber = Test Mode / paused, red = a REAL action. */
     :root {
-      --w-violet: #9b93d6;
+      --w-act: #e2cda8;
       --w-amber: #f5b83d;
       --w-red: #ff5c7a;
-      --w-ink: #e8ecf1;
-      --w-muted: #9aa6b2;
-      --w-close: #6b7685;
-      --w-field: rgba(11, 15, 20, 0.9);
-      --w-hair: rgba(155, 147, 214, 0.28);
+      --w-ink: #f2ede4;
+      --w-muted: #aaa49a;
+      --w-close: #8b857b;
+      --w-field: rgba(21, 21, 23, 0.94);
+      --w-hair: rgba(226, 205, 168, 0.24);
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -38,15 +38,15 @@
       user-select: none;
     }
     /* Countdown ring: the logo's broken O as the track, plus an arc whose
-       length is the remaining ratio. Violet while running, a dimmed violet
-       while winding down (never amber), amber when paused or in a Test Mode
+       length is the remaining ratio. Champagne while running, dimmed while
+       winding down (never amber), amber when paused or in a Test Mode
        last light, red only for a REAL action in last light. No animation. */
     .widget-ring { width: 28px; height: 28px; flex-shrink: 0; display: block; }
     .widget-ring circle { fill: none; stroke-width: 2.5; }
-    .widget-ring .ring-track { stroke: color-mix(in srgb, var(--w-violet) 18%, transparent); }
-    .widget-ring .ring-arc { stroke: var(--w-violet); stroke-linecap: round; }
+    .widget-ring .ring-track { stroke: color-mix(in srgb, var(--w-act) 18%, transparent); }
+    .widget-ring .ring-arc { stroke: var(--w-act); stroke-linecap: round; }
     .widget.idle .widget-ring .ring-arc { stroke: transparent; }
-    .widget.running.phase-dim .widget-ring .ring-arc { stroke: color-mix(in srgb, var(--w-violet) 62%, transparent); }
+    .widget.running.phase-dim .widget-ring .ring-arc { stroke: color-mix(in srgb, var(--w-act) 62%, transparent); }
     .widget.paused .widget-ring .ring-arc,
     .widget.test.phase-lastlight .widget-ring .ring-arc { stroke: var(--w-amber); }
     .widget.real.phase-lastlight .widget-ring .ring-arc { stroke: var(--w-red); }

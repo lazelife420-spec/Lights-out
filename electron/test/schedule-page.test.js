@@ -207,7 +207,7 @@ test('hero: shows the END (action) time of the next eligible event, unarmed in T
   assert.equal(byId['sch-next-consequence'].textContent, 'Test Mode · no power action');
   assert.equal(byId['sch-next-consequence'].dataset.tone, 'test');
   // 11.8.0: unarmed never shows a countdown that reads as if it will start.
-  assert.equal(byId['sch-next-in'].textContent, 'Won\u2019t start: Auto-start is off');
+  assert.equal(byId['sch-next-in'].textContent, 'Won\u2019t start yet');
   assert.equal(byId['sch-next-in'].dataset.state, 'off');
   assert.equal(sandbox.els.btnStartFromEvent.hidden, false, '3 h to the action fits the 8 h Tonight cap');
 });
@@ -426,8 +426,8 @@ function hintSandbox({ checked = true, value = '', running = false, paused = fal
   vm.createContext(sandbox);
   // One clock (UI-R3 Fire 02): the formatters come from renderer-utils.js.
   vm.runInContext(['formatIdleClockTime', 'formatClock'].map(n => extractFunction(utilsSource, n)).join('\n'), sandbox);
-  vm.runInContext(['actionLabel', 'inputValue', 'secondsUntilClockValue', 'setTextIfChanged', 'scheduleOverrideTarget', 'formatScheduleWhen', 'updateScheduleHint']
-    .map(n => extractFunction(rendererSource, n)).join('\n') + '\nthis.__run = updateScheduleHint;', sandbox);
+  vm.runInContext(['actionLabel', 'inputValue', 'secondsUntilClockValue', 'setTextIfChanged', 'inputSeconds', 'planTooFar', 'scheduleOverrideTarget', 'formatScheduleWhen', 'updateScheduleHint']
+    .map(n => extractFunction(rendererSource, n)).join('\n') + '\nconst PLAN_TOO_FAR = ' + JSON.stringify(rendererSource.match(/const PLAN_TOO_FAR = '([^']+)'/)[1]) + ';\nthis.__run = updateScheduleHint;', sandbox);
   return { els, sandbox, run: sandbox.__run };
 }
 

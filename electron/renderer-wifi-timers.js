@@ -420,8 +420,8 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
       label.append(input, el('span', '', deviceText(mac, known.includes(mac))));
       deviceList.append(label);
     }
-    devicesNote.textContent = known.length ? 'Devices come from Settings › Protection › Wi-Fi Guard.'
-      : 'Wi-Fi Guard has no devices yet. Add them in Settings › Protection › Wi-Fi Guard.';
+    devicesNote.textContent = known.length ? 'Devices come from Settings › Blocking › Wi-Fi Guard.'
+      : 'Wi-Fi Guard has no devices yet. Add them in Settings › Blocking › Wi-Fi Guard.';
   }
   function readForm() {
     return { label: nameInput.value, repeat: repeatSelect.value, start: startInput.value, end: endInput.value, date: dateInput.value,

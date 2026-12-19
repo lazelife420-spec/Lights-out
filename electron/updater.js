@@ -304,14 +304,14 @@ async function downloadVerifiedUpdate(destinationDirectory = app.getPath('downlo
 function startPeriodicCheck(callback) {
   // Check once on start.
   checkForUpdate().then(result => {
-    if (result.available && callback) callback(result);
+    if ((result.available || result.currentWithdrawn) && callback) callback(result);
   });
 
   // Then periodically.
   if (intervalId) clearInterval(intervalId);
   intervalId = setInterval(async () => {
     const result = await checkForUpdate();
-    if (result.available && callback) callback(result);
+    if ((result.available || result.currentWithdrawn) && callback) callback(result);
   }, CHECK_INTERVAL_MS);
 }
 
