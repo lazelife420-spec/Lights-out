@@ -153,6 +153,8 @@
   <div id="session-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <div class="cockpit">
+    <!-- The scene around the dial (renderer-backdrop.js), under every light. -->
+    <div class="clock-room" id="clock-room" aria-hidden="true"></div>
     <canvas class="ambient-canvas" id="ambient-canvas" aria-hidden="true"></canvas>
 
     <!-- Night environment (UI-R2), drawn from the logo: the lamp's teal beam
@@ -638,9 +640,11 @@
             <span class="tonight-dial-hint" aria-hidden="true"><svg class="chip-glyph" viewBox="0 0 18 18" focusable="false"><path d="M5.8 7.2 9 4l3.2 3.2M5.8 10.8 9 14l3.2-3.2"/></svg>Turn to set</span>
             <span id="tonight-dial-desc" hidden>Turn the knob to set when the timer ends, in 5-minute clicks; hold Shift for single minutes. Arrow keys and the wheel do the same, Page Up and Page Down change an hour, and typing a number sets it exactly. It sets the duration only and never starts the timer.</span>
           </div>
-          <button type="button" class="fullscreen-clock-btn clock-backdrop-open" id="clock-backdrop-open" title="Clock background" aria-label="Clock background" aria-haspopup="dialog" aria-expanded="false" aria-controls="clock-backdrop-panel" hidden><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="13" height="11" rx="1.8"/><path d="M3 12.5 7 8.6l3 2.8 2-1.7 3.2 2.8"/><circle cx="11.6" cy="6.7" r="1.1"/></svg></button>
-          <div class="clock-backdrop-panel" id="clock-backdrop-panel" role="dialog" aria-label="Clock background" hidden>
-            <div class="backdrop-list" id="clock-backdrop-list"></div>
+          <button type="button" class="fullscreen-clock-btn clock-backdrop-open" id="clock-backdrop-open" title="Change the look" aria-label="Change the look" aria-haspopup="dialog" aria-expanded="false" aria-controls="clock-backdrop-panel" hidden><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="13" height="11" rx="1.8"/><path d="M3 12.5 7 8.6l3 2.8 2-1.7 3.2 2.8"/><circle cx="11.6" cy="6.7" r="1.1"/></svg></button>
+          <div class="clock-backdrop-panel" id="clock-backdrop-panel" role="dialog" aria-label="Change the look" hidden>
+            <div class="backdrop-tabs" id="clock-backdrop-tabs" role="tablist" aria-label="What to change"></div>
+            <div class="backdrop-list" id="clock-backdrop-list" role="tabpanel"></div>
+            <p class="backdrop-note" id="clock-backdrop-note" hidden></p>
             <button type="button" class="btn-quiet btn-compact" id="clock-backdrop-change" hidden>Change my picture</button>
           </div>
           <button type="button" class="fullscreen-clock-btn clock-dial-next" id="clock-dial-next" hidden><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="6.5"/><path d="M9 3.6v2M9 12.4v2M3.6 9h2M12.4 9h2"/></svg></button>

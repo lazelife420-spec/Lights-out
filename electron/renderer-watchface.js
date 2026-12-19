@@ -11,10 +11,14 @@
 (function (root) {
   'use strict';
 
-  const DIALS = ['bars', 'minutes', 'arabic', 'roman'];
+  const DIALS = ['bars', 'minutes', 'arabic', 'roman', 'diver', 'pilot', 'railway', 'skeleton'];
+  const PLATED = ['railway', 'skeleton'];       // these dials cover the glass
+  const HANDS = ['slope', 'baton', 'sword', 'leaf', 'arrow'];
+  const GLOWS = ['warm', 'green', 'ice', 'violet', 'red'];
   const LIGHT_FROM = -36;                       // the lamp stands upper left, as in the renders
   const DARK = [78, 70, 60];
   const BRIGHT = [255, 246, 230];
+  const INK = [[12, 12, 14], [92, 92, 98]];     // black hands for a white dial
   const NS = 'http://www.w3.org/2000/svg';
 
   // How lit the two slopes of a hand are (0..1) when it points at `deg`.
@@ -22,7 +26,7 @@
     const lit = side => 0.5 + 0.5 * Math.cos((deg + side - LIGHT_FROM) * Math.PI / 180);
     return { left: lit(-90), right: lit(90) };
   }
-  const shade = k => `rgb(${DARK.map((d, i) => Math.round(d + (BRIGHT[i] - d) * k)).join(', ')})`;
+  const shade = (k, [dark, bright] = [DARK, BRIGHT]) => `rgb(${dark.map((d, i) => Math.round(d + (bright[i] - d) * k)).join(', ')})`;
 
   // 0 by day, 1 by night, an hour or two in between at dusk and dawn.
   function evening(date) {
@@ -48,11 +52,18 @@
     return node;
   }
 
+  // Half the outline of a hand, for the side s (-1 left, 1 right).
+  const OUTLINES = {
+    slope: ({ y, tip, half, t }, s) => `M50 ${y} L${50 + s * 0.45} ${y} L${50 + s * half} ${50 - tip * 0.16} L${50 + s * half * 0.5} ${t} L50 ${t} Z`,
+    baton: ({ y, half, t }, s) => `M50 ${y} L${50 + s * half * 0.62} ${y} L${50 + s * half * 0.62} ${t} L50 ${t} Z`,
+    sword: ({ y, tip, half, t }, s) => `M50 ${y} L${50 + s * half * 1.2} ${50 - tip * 0.8} L${50 + s * half * 0.5} ${50 - tip * 0.16} L${50 + s * half * 0.5} ${t} L50 ${t} Z`,
+    leaf: ({ y, tip, half, t }, s) => `M50 ${y} C${50 + s * half * 0.5} ${50 - tip * 0.8} ${50 + s * half * 1.5} ${50 - tip * 0.5} ${50 + s * half * 0.45} ${50 - tip * 0.12} L${50 + s * half * 0.4} ${t} L50 ${t} Z`,
+    arrow: ({ y, tip, half, t }, s) => `M50 ${y} L${50 + s * half * 1.75} ${50 - tip * 0.72} L${50 + s * half * 0.55} ${50 - tip * 0.72} L${50 + s * half * 0.55} ${t} L50 ${t} Z`
+  };
   // One hand: a left and a right slope that meet on a ridge, and a lit strip.
-  function hand(parent, name, { tip, half, tail, strip }) {
+  function hand(parent, name, { tip, half, tail, strip }, style = 'slope') {
     const g = svgEl('g', { class: `wf-hand wf-${name}` }, parent);
-    const y = 50 - tip, w = 50 - tip * 0.16, t = 50 + tail;
-    const side = s => `M50 ${y} L${50 + s * 0.45} ${y} L${50 + s * half} ${w} L${50 + s * half * 0.5} ${t} L50 ${t} Z`;
+    const side = s => OUTLINES[style]({ y: 50 - tip, tip, half, t: 50 + tail }, s);
     return {
       g,
       left: svgEl('path', { d: side(-1) }, g),
@@ -69,8 +80,6 @@
     const image = cls => svgEl('image', { class: cls, x: -8, y: -8, width: 116, height: 116 }, svg, first);
     const day = image('wf-dial'), night = image('wf-dial');
     const hands = svgEl('g', { class: 'wf-hands' }, svg, svg.querySelector('.analog-hand.hour'));
-    const hour = hand(hands, 'hour', { tip: 35, half: 3.2, tail: 8, strip: 1.5 });
-    const minute = hand(hands, 'minute', { tip: 49.5, half: 2, tail: 9, strip: 1.1 });
     // The second hand keeps its group, colour and shape setting; it only gets longer.
     const second = svg.querySelector('.analog-hand.second');
     const long = svgEl('g', { class: 'wf-second' }, second);
@@ -81,12 +90,35 @@
     const cap = svgEl('g', { class: 'wf-cap' }, svg, after);
     svgEl('circle', { class: 'wf-cap-metal', cx: 50, cy: 50, r: 2.9 }, cap);
     svgEl('circle', { class: 'wf-cap-pin', cx: 50, cy: 50, r: 1 }, cap);
-    return { day, night, hour, minute, dial: '' };
+    return { day, night, hands, style: '', dial: '' };
+  }
+  const HOUR = { tip: 35, half: 3.2, tail: 8, strip: 1.5 }, MINUTE = { tip: 49.5, half: 2, tail: 9, strip: 1.1 };
+  // Only the hour hand carries an arrow; its minute hand is the sword.
+  function fit(parts, style) {
+    if (parts.style === style) return;
+    parts.style = style;
+    parts.hands.replaceChildren();
+    parts.hour = hand(parts.hands, 'hour', HOUR, style);
+    parts.minute = hand(parts.hands, 'minute', MINUTE, style === 'arrow' ? 'sword' : style);
+  }
+  const point = (h, deg, range) => {
+    h.g.setAttribute('transform', `rotate(${deg} 50 50)`);
+    const lit = slopes(deg);
+    h.left.setAttribute('fill', shade(lit.left, range));
+    h.right.setAttribute('fill', shade(lit.right, range));
+  };
+  // A small picture of one pair of hands, for the picker.
+  function sample(parent, style) {
+    const svg = svgEl('svg', { viewBox: '0 0 100 100', class: 'analog-clock wf-on', 'aria-hidden': 'true' }, parent);
+    const parts = { hands: svgEl('g', { class: 'wf-hands' }, svg), style: '' };
+    fit(parts, HANDS.includes(style) ? style : 'slope');
+    point(parts.hour, 305); point(parts.minute, 50);
+    svgEl('circle', { class: 'wf-cap-metal', cx: 50, cy: 50, r: 3.4 }, svg);
   }
 
   // Called each time the plain hands are set (renderer.js, and the preview in
   // renderer-clock-studio.js).
-  function turn(svg, { now, dial, hourDeg, minuteDeg }) {
+  function turn(svg, { now, dial, hourDeg, minuteDeg, hands = 'slope', glow: tint = 'warm' }) {
     if (!svg) return false;
     const chosen = dialFor({ dial, classes: svg.classList });
     svg.classList.toggle('wf-on', Boolean(chosen));
@@ -94,7 +126,13 @@
     if (!built.has(svg)) built.set(svg, build(svg));
     const parts = built.get(svg);
     // Over a background only the markers are drawn, without the black plate.
-    const cut = overBackdrop(svg) ? '-clear' : '';
+    const cut = overBackdrop(svg) && !PLATED.includes(chosen) ? '-clear' : '';
+    const white = chosen === 'railway';
+    fit(parts, HANDS.includes(hands) ? hands : 'slope');
+    svg.classList.toggle('wf-white', white);
+    svg.toggleAttribute('data-own-metal', chosen === 'skeleton');
+    const lamp = GLOWS.includes(tint) ? tint : 'warm';
+    if (svg.dataset.glow !== lamp) svg.dataset.glow = lamp;
     if (parts.dial !== chosen + cut) {
       parts.dial = chosen + cut;
       parts.day.setAttribute('href', `assets/watchface/dial-${chosen}-day${cut}.webp`);
@@ -103,16 +141,12 @@
     const glow = evening(now);
     parts.night.style.opacity = glow.toFixed(2);
     svg.style.setProperty('--wf-glow', glow.toFixed(2));
-    for (const [h, deg] of [[parts.hour, hourDeg], [parts.minute, minuteDeg]]) {
-      h.g.setAttribute('transform', `rotate(${deg} 50 50)`);
-      const lit = slopes(deg);
-      h.left.setAttribute('fill', shade(lit.left));
-      h.right.setAttribute('fill', shade(lit.right));
-    }
+    point(parts.hour, hourDeg, white ? INK : undefined);
+    point(parts.minute, minuteDeg, white ? INK : undefined);
     return true;
   }
 
-  const api = { DIALS, slopes, evening, dialFor, turn };
+  const api = { DIALS, PLATED, HANDS, GLOWS, sample, slopes, evening, dialFor, turn };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WatchFace = api;
 })(globalThis);

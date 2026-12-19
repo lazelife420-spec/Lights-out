@@ -49,7 +49,7 @@ test('it ships, loads before renderer.js, and cannot touch a run', () => {
   assert.doesNotMatch(read('renderer-watchface.js').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ''), /electronAPI|startTimer|cancelTimer|\bstate\./);
 });
 
-test('the dial button steps through all four and saves only the dial', () => {
+test('the dial button steps through every dial and saves only the dial', () => {
   const src = read('renderer.js');
   assert.match(src, /saveAppSettings\(\{ app: \{ clockDial: state\.clockDial \} \}\)/);
   const names = src.match(/const DIAL_NAMES = \{([^}]*)\}/)[1];

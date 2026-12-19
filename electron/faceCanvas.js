@@ -34,13 +34,13 @@
   const Sky = (typeof module === 'object' && module.exports && typeof require === 'function') ? require('./nightSky.js')
     : (typeof self !== 'undefined' ? self.NightSky : null);
   const MAX_LAYERS = 48;
-  const MAX_IMAGES = 4;
+  const MAX_IMAGES = 8;
   const MAX_IMAGE_BYTES = 64 * 1024;
   // Read from the picture's own header before anything decodes it, so a small
   // file that claims a huge canvas (a decompression bomb) never reaches a decoder.
   const MAX_IMAGE_SIDE = 4096;
   const MAX_IMAGE_PIXELS = 16 * 1024 * 1024;
-  const MAX_FACE_BYTES = 360 * 1024;
+  const MAX_FACE_BYTES = 720 * 1024;
   const MAX_TEXT = 60;
   const MAX_LAYER_TEXT = 80;
   const MAX_LIBRARY = 24;
@@ -79,8 +79,8 @@
   // [key, kind, options]. kind: num | enum | color | paint | text | bool | font | image
   const n = (min, max, step, def) => ({ min, max, step, def });
   const COMMON = [
-    ['x', 'num', n(-50, 150, 0.5, 50)],
-    ['y', 'num', n(-50, 150, 0.5, 50)],
+    ['x', 'num', n(-50, 150, 0.1, 50)],
+    ['y', 'num', n(-50, 150, 0.1, 50)],
     ['rotate', 'num', n(-360, 360, 1, 0)],
     ['opacity', 'num', n(0, 1, 0.05, 1)]
   ];
@@ -155,9 +155,13 @@
     ] },
     image: { label: 'Picture', fields: [
       ['image', 'image', { def: '' }],
-      ['w', 'num', n(1, 150, 0.5, 40)],
-      ['h', 'num', n(1, 150, 0.5, 40)],
-      ['fit', 'enum', { values: ['contain', 'cover'], def: 'contain' }]
+      ['w', 'num', n(0.2, 150, 0.1, 40)],
+      ['h', 'num', n(0.2, 150, 0.1, 40)],
+      ['fit', 'enum', { values: ['contain', 'cover'], def: 'contain' }],
+      // A picture can be a hand: it turns with the time around its own centre pin.
+      ['turn', 'enum', { values: ['none', 'hour', 'minute', 'second'], def: 'none' }],
+      ['px', 'num', n(-50, 150, 0.1, 50)],
+      ['py', 'num', n(-50, 150, 0.1, 50)]
     ] }
   });
   const TYPE_KEYS = Object.keys(LAYER_TYPES);
@@ -698,7 +702,8 @@
         default:
           break;
       }
-      if (rotate) g.setAttribute('transform', `rotate(${round(rotate, 0.01)} ${x} ${y})`);
+      const turned = layer.type === 'image' && layer.turn !== 'none' ? `rotate(${round(handAngle(layer.turn, 'tick', now), 0.01)} ${layer.px} ${layer.py})` : '';
+      if (rotate || turned) g.setAttribute('transform', `${turned}${rotate ? ` rotate(${round(rotate, 0.01)} ${x} ${y})` : ''}`.trim());
       if (c.selectedId && c.selectedId === layer.id) g.setAttribute('class', 'fc-selected');
       root.appendChild(g);
     }

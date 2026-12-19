@@ -22,6 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 const { writeTmpVerifyRename, safeLoadJson } = require('./durableJsonStore');
+const { openWatchFace } = require('./watchFaceImport');
 const faceCanvas = require('./faceCanvas');
 const clockFaces = require('./clockFaces');
 const timerPresets = require('./timerPresets');
@@ -53,6 +54,7 @@ function cleanUrl(value) {
 function createStoreService(deps) {
   const { getUserDataPath, nativeImage, safeStorage, profiles, settingsStore } = deps;
   const dir = () => path.join(getUserDataPath(), 'studio');
+  let appWindow = () => null;   // set by register()
   const file = name => path.join(dir(), name);
   const ensureDir = () => fs.mkdirSync(dir(), { recursive: true });
   const fetchImpl = deps.fetch || (typeof fetch === 'function' ? fetch : null);
@@ -94,17 +96,39 @@ function createStoreService(deps) {
     return bare.ok ? bare.face : null;
   }
 
+  function hasClearParts(img) {
+    if (typeof img.toBitmap !== 'function') return false;
+    const bits = img.toBitmap();
+    for (let i = 3; i < bits.length; i += 4) if (bits[i] < 250) return true;
+    return false;
+  }
+
+  // The picture on a plain colour, with no clear parts left.
+  function layOn(img, hex) {
+    if (!img || img.isEmpty()) return img;
+    const size = img.getSize(), bits = img.toBitmap();   // blue, green, red, alpha (premultiplied)
+    const under = [5, 3, 1].map(i => parseInt(hex.slice(i, i + 2), 16));
+    for (let i = 0; i < bits.length; i += 4) {
+      const rest = (255 - bits[i + 3]) / 255;
+      for (let c = 0; c < 3; c++) bits[i + c] = Math.min(255, Math.round(bits[i + c] + under[c] * rest));
+      bits[i + 3] = 255;
+    }
+    return nativeImage.createFromBitmap(bits, size);
+  }
+
   function reencode(img) {
     if (!img || img.isEmpty()) return null;
     let current = img;
     const { width, height } = current.getSize();
     const longest = Math.max(width, height);
     if (longest > 512) current = current.resize(width >= height ? { width: 512 } : { height: 512 });
-    for (let attempt = 0; attempt < 6; attempt++) {
+    // JPEG has no clear parts, so a picture that has some only ever shrinks.
+    const clear = hasClearParts(current);
+    for (let attempt = 0; attempt < (clear ? 10 : 6); attempt++) {
       const png = current.toPNG();
       if (png.length <= faceCanvas.MAX_IMAGE_BYTES) return `data:image/png;base64,${png.toString('base64')}`;
-      const jpeg = current.toJPEG(82);
-      if (jpeg.length <= faceCanvas.MAX_IMAGE_BYTES) return `data:image/jpeg;base64,${jpeg.toString('base64')}`;
+      const jpeg = clear ? null : current.toJPEG(82);
+      if (jpeg && jpeg.length <= faceCanvas.MAX_IMAGE_BYTES) return `data:image/jpeg;base64,${jpeg.toString('base64')}`;
       const size = current.getSize();
       current = current.resize({ width: Math.max(32, Math.round(size.width * 0.7)) });
     }
@@ -150,7 +174,49 @@ function createStoreService(deps) {
     return { ok: true, state };
   }
 
-  function pickPicture(filePath) {
+  // Electron's main process reads PNG and JPEG only. A WebP is turned into a PNG
+  // by the app's own window, which can read it, once its header has been checked.
+  async function webpToPng(bytes) {
+    const header = faceCanvas.pictureHeader(bytes);
+    if (!header || header.kind !== 'webp' || faceCanvas.pictureSizeProblem(header)) return null;
+    try {
+      const out = await appWindow().webContents.executeJavaScript(`(async () => {
+        const raw = Uint8Array.from(atob('${bytes.toString('base64')}'), c => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([raw], { type: 'image/webp' }));
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        const png = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+        let text = '';
+        for (let i = 0; i < png.length; i += 32768) text += String.fromCharCode(...png.subarray(i, i + 32768));
+        return btoa(text);
+      })()`);
+      const png = Buffer.from(String(out), 'base64');
+      return faceCanvas.pictureHeader(png)?.kind === 'png' ? png : null;
+    } catch { return null; }
+  }
+  // The PNG of a picked WebP file, or null when the file is not one.
+  async function webpFile(filePath) {
+    try {
+      const info = fs.statSync(filePath);
+      return info.isFile() && info.size <= MAX_PICK_BYTES ? await webpToPng(fs.readFileSync(filePath)) : null;
+    } catch { return null; }
+  }
+
+  // First pass: which pictures the face uses. Second: the face, with each WebP
+  // among them already turned into a PNG.
+  const PLACEHOLDER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  async function openWatch(filePath) {
+    const used = new Map();
+    const first = openWatchFace(filePath, bytes => { used.set(bytes.toString('base64'), bytes); return PLACEHOLDER; });
+    if (!first.ok) return first;
+    for (const [key, bytes] of used) used.set(key, await webpToPng(bytes) || bytes);
+    return openWatchFace(filePath, (bytes, under) => {
+      const img = nativeImage.createFromBuffer(used.get(bytes.toString('base64')) || bytes);
+      return reencode(under ? layOn(img, under) : img);
+    });
+  }
+
+  function pickPicture(filePath, png) {
     const info = fs.statSync(filePath);
     if (!info.isFile() || info.size > MAX_PICK_BYTES) return { ok: false, error: 'PICTURE_TOO_LARGE' };
     const bytes = fs.readFileSync(filePath);
@@ -158,18 +224,22 @@ function createStoreService(deps) {
     const header = faceCanvas.pictureHeader(bytes);
     if (!header) return { ok: false, error: 'NOT_A_PICTURE' };
     if (faceCanvas.pictureSizeProblem(header)) return { ok: false, error: 'PICTURE_TOO_LARGE' };
-    const clean = reencode(nativeImage.createFromBuffer(bytes));
+    const clean = reencode(nativeImage.createFromBuffer(png || bytes));
     return clean ? { ok: true, dataUrl: clean } : { ok: false, error: 'NOT_A_PICTURE' };
   }
 
   // -- the timer's own background --------------------------------------------------
   // One picture, cut square from its middle and re-encoded here, so nothing of
   // the original file (place, camera, date) is kept.
-  function loadBackdrop() {
-    const { data } = safeLoadJson(file('backdrop.json'), v => v && typeof v === 'object' && typeof v.dataUrl === 'string');
+  // place: 'glass' (a square) or 'room' (16 by 10, around the dial).
+  const PLACES = { glass: { name: 'backdrop.json', width: BACKDROP_SIDE, ratio: 1 }, room: { name: 'room.json', width: 1680, ratio: 1.6 } };
+  const placeOf = place => PLACES[place === 'room' ? 'room' : 'glass'];
+  function loadBackdrop(place) {
+    const { data } = safeLoadJson(file(placeOf(place).name), v => v && typeof v === 'object' && typeof v.dataUrl === 'string');
     return { dataUrl: data ? data.dataUrl : '' };
   }
-  function setBackdrop(filePath) {
+  function setBackdrop(filePath, place, png) {
+    const { name, width: wide, ratio } = placeOf(place);
     const info = fs.statSync(filePath);
     if (!info.isFile()) return { ok: false, error: 'NOT_A_PICTURE' };
     if (info.size > MAX_PICK_BYTES) return { ok: false, error: 'PICTURE_TOO_LARGE' };
@@ -177,16 +247,16 @@ function createStoreService(deps) {
     const header = faceCanvas.pictureHeader(bytes);
     if (!header) return { ok: false, error: 'NOT_A_PICTURE' };
     if (faceCanvas.pictureSizeProblem(header)) return { ok: false, error: 'PICTURE_TOO_LARGE' };
-    let img = nativeImage.createFromBuffer(bytes);
+    let img = nativeImage.createFromBuffer(png || bytes);
     if (!img || img.isEmpty()) return { ok: false, error: 'NOT_A_PICTURE' };
     const { width, height } = img.getSize();
-    const side = Math.min(width, height);
-    img = img.crop({ x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), width: side, height: side });
-    if (side > BACKDROP_SIDE) img = img.resize({ width: BACKDROP_SIDE, height: BACKDROP_SIDE, quality: 'best' });
+    const w = Math.floor(Math.min(width, height * ratio)), h = Math.floor(w / ratio);
+    img = img.crop({ x: Math.floor((width - w) / 2), y: Math.floor((height - h) / 2), width: w, height: h });
+    if (w > wide) img = img.resize({ width: wide, height: Math.round(wide / ratio), quality: 'best' });
     const dataUrl = `data:image/jpeg;base64,${img.toJPEG(86).toString('base64')}`;
     try {
       ensureDir();
-      if (!writeTmpVerifyRename(file('backdrop.json'), { v: 1, dataUrl })) return { ok: false, error: 'NOT_SAVED' };
+      if (!writeTmpVerifyRename(file(name), { v: 1, dataUrl })) return { ok: false, error: 'NOT_SAVED' };
     } catch { return { ok: false, error: 'NOT_SAVED' }; }
     return { ok: true, dataUrl };
   }
@@ -450,6 +520,7 @@ function createStoreService(deps) {
   // -- IPC --------------------------------------------------------------------------
   function register(ipcMain, { dialog, getWindow, clipboard }) {
     const win = () => (typeof getWindow === 'function' ? getWindow() : null);
+    appWindow = win;
     ipcMain.handle('studio-custom-get', () => loadCustom());
     ipcMain.handle('studio-custom-save', (e, face, id) => saveCustomFace(face, id));
     ipcMain.handle('studio-custom-delete', (e, id) => deleteCustomFace(id));
@@ -460,13 +531,13 @@ function createStoreService(deps) {
     ipcMain.handle('studio-picture-pick', async () => {
       const result = await dialog.showOpenDialog(win(), { title: 'Add a picture', properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
       if (result.canceled || result.filePaths.length !== 1) return { ok: false, cancelled: true };
-      try { return pickPicture(result.filePaths[0]); } catch { return { ok: false, error: 'NOT_A_PICTURE' }; }
+      try { return pickPicture(result.filePaths[0], await webpFile(result.filePaths[0])); } catch { return { ok: false, error: 'NOT_A_PICTURE' }; }
     });
-    ipcMain.handle('studio-backdrop-get', () => loadBackdrop());
-    ipcMain.handle('studio-backdrop-pick', async () => {
+    ipcMain.handle('studio-backdrop-get', (e, place) => loadBackdrop(place));
+    ipcMain.handle('studio-backdrop-pick', async (e, place) => {
       const result = await dialog.showOpenDialog(win(), { title: 'Choose a background', properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
       if (result.canceled || result.filePaths.length !== 1) return { ok: false, cancelled: true };
-      try { return setBackdrop(result.filePaths[0]); } catch { return { ok: false, error: 'NOT_A_PICTURE' }; }
+      try { return setBackdrop(result.filePaths[0], place, await webpFile(result.filePaths[0])); } catch { return { ok: false, error: 'NOT_A_PICTURE' }; }
     });
     ipcMain.handle('studio-timer-preset-check', (e, preset) => timerPresets.validateTimer(preset));
     ipcMain.handle('studio-timer-preset-from-mode', (e, id) => {
@@ -483,6 +554,11 @@ function createStoreService(deps) {
       let text;
       try { text = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(result.filePaths[0])); } catch { return { ok: false, error: 'NOT_TEXT' }; }
       return share.parseShareText(text);
+    });
+    ipcMain.handle('studio-watchface-open', async () => {
+      const result = await dialog.showOpenDialog(win(), { title: 'Open a watch face', properties: ['openFile'], filters: [{ name: 'Watch Face Format', extensions: ['xml', 'zip', 'apk', 'aab'] }] });
+      if (result.canceled || result.filePaths.length !== 1) return { ok: false, cancelled: true };
+      return openWatch(result.filePaths[0]);
     });
     ipcMain.handle('studio-maker', () => makerInfo());
     ipcMain.handle('studio-publish', async (e, kind, item, options = {}) => {
@@ -507,7 +583,7 @@ function createStoreService(deps) {
 
   return {
     loadCustom, saveCustomFace, deleteCustomFace, useCustomFace, publish, makerInfo, loadLooks, saveLook, deleteLook,
-    getCatalog, refreshCatalog, setCatalogUrl, install, installMode, register, reencode, pickPicture, sanitizePictures, loadBackdrop, setBackdrop
+    getCatalog, refreshCatalog, setCatalogUrl, install, installMode, register, reencode, pickPicture, sanitizePictures, loadBackdrop, setBackdrop, openWatch, webpFile
   };
 }
 

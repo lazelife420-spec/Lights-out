@@ -107,7 +107,7 @@ own. If Pro ever gates the store, it gates Publish only (docs/PRICING.md, PR 62)
   or showing a share never fetches anything (a unit test checks every
   built-in item and a hostile share).
 - **Pictures** are embedded PNG, JPEG or WebP data whose magic bytes must
-  match the type. Each is at most 64 KB, with at most 4 per face. Main
+  match the type. Each is at most 64 KB, with at most 8 per face. Main
   re-encodes every picture through Electron's `nativeImage`, which drops
   metadata and trailing bytes, and scales it to 512 px at most. SVG, links
   and remote images are never accepted.

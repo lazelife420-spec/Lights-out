@@ -4513,14 +4513,14 @@ checkAsync('P13 settings fix: live writes carry only their own keys; Save drops 
     else if (rendererJs[ci] === '}' && --depth === 0) break;
   }
   const clockBox = { sent: [], notes: [] };
-  clockBox.collectAppSettings = () => ({ action: 'restart', focusBlocklist: ['x.example'], nightLightOnDim: true, pauseMediaOnDim: true, lockoutOnDim: true, dryRun: false, clockFace: 'analog', clockStyle: 'modern', clockDial: 'bars', clockBackdrop: 'moon', clockFormat: '12h', clockScale: 1.1, clockShowDate: true, clockHandColor: '#9b93d6', clockSecondColor: '', clockHourColor: '', clockDialColor: '', clockMarkerColor: '', clockSecondShape: 'lollipop', clockSeconds: true, clockSweep: false });
+  clockBox.collectAppSettings = () => ({ action: 'restart', focusBlocklist: ['x.example'], nightLightOnDim: true, pauseMediaOnDim: true, lockoutOnDim: true, dryRun: false, clockFace: 'analog', clockStyle: 'modern', clockDial: 'bars', clockBackdrop: 'moon', clockRoom: 'walnut', clockHands: 'leaf', clockGlow: 'ice', clockFormat: '12h', clockScale: 1.1, clockShowDate: true, clockHandColor: '#9b93d6', clockSecondColor: '', clockHourColor: '', clockDialColor: '', clockMarkerColor: '', clockSecondShape: 'lollipop', clockSeconds: true, clockSweep: false });
   clockBox.api = { saveAppSettings: async payload => { clockBox.sent.push(payload); return {}; } };
   clockBox.notify = msg => clockBox.notes.push(msg);
   vm.createContext(clockBox);
   vm.runInContext(`${rendererJs.match(/const CLOCK_PREF_KEYS = [^\n]*\n/)[0]} this.run = async () => ${rendererJs.slice(clockStart, ci + 1)};`, clockBox);
   await clockBox.run();
   const clockApp = clockBox.sent[0]?.app || {};
-  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 16, 'persistClockPrefs sends only the sixteen clock keys (v11.8 adds clockHybrid, v11.9 clockBackdrop)');
+  assert(Object.keys(clockApp).every(k => /^clock/.test(k)) && Object.keys(clockApp).length === 19, 'persistClockPrefs sends only the nineteen clock keys (v11.8 adds clockHybrid, v11.9 the backdrop, room, hands and glow)');
   assert(!('action' in clockApp) && !('focusBlocklist' in clockApp) && !Object.keys(clockApp).some(k => /OnDim$/.test(k)), 'persistClockPrefs never sends action, focusBlocklist or *OnDim');
   clockBox.api.saveAppSettings = async () => { throw new Error('disk full'); };
   await clockBox.run();

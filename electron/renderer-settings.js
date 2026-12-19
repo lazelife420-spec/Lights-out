@@ -321,6 +321,9 @@ function collectAppSettings() {
     clockStyle: state.clockStyle || 'modern',
     clockDial: state.clockDial || 'bars',
     clockBackdrop: state.clockBackdrop || 'none',
+    clockRoom: state.clockRoom || 'none',
+    clockHands: state.clockHands || 'slope',
+    clockGlow: state.clockGlow || 'warm',
     clockFormat: state.clockFormat || els.czClockFormat?.value || 'auto',
     clockScale: Number.isFinite(Number(state.clockScale)) ? Number(state.clockScale) : 1,
     clockShowDate: Boolean(state.clockShowDate),
@@ -412,6 +415,9 @@ async function applyAppSettings(app, { skipNavigation = false, preserveTonightPl
   state.clockStyle = app.clockStyle || 'modern';
   state.clockDial = app.clockDial || 'bars';
   state.clockBackdrop = app.clockBackdrop || 'none';
+  state.clockRoom = app.clockRoom || 'none';
+  state.clockHands = app.clockHands || 'slope';
+  state.clockGlow = app.clockGlow || 'warm';
   state.clockFormat = ['auto', '12h', '24h'].includes(app.clockFormat) ? app.clockFormat : 'auto';
   state.clockScale = Number.isFinite(Number(app.clockScale)) ? clamp(Number(app.clockScale), 0.8, 1.35) : 1;
   state.clockShowDate = !!app.clockShowDate;

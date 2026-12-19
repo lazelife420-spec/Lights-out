@@ -23,8 +23,12 @@ The builds are not code-signed, so Windows SmartScreen may warn on first run.
 - One Start button runs what is on screen. The last minute counts down on the
   dial itself, with Snooze and Cancel beside it.
 - The ring is a clock too: it points at now, and a click on a time ends the timer
-  then. Analog and Hybrid have four watch dials, and the glass can show the moon,
-  an aurora, embers or your own picture behind the clock and the countdown.
+  then.
+- Make it yours: eight clock faces (diver, pilot, railway and open gears among
+  them), five pairs of hands, five glow colours, and scenes on the glass and
+  around the dial, such as walnut, black marble, city lights or your own picture.
+  Nine ready-made looks set it all in one press. Clock Studio also opens faces
+  saved in Google's Watch Face Format.
 - The final warning comes to the front, even from the tray. Esc asks twice
   before it cancels a real run, and Quit asks first.
 

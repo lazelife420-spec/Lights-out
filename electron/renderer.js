@@ -937,6 +937,9 @@ const state = {
   clockStyle: 'modern',
   clockDial: 'bars',
   clockBackdrop: 'none',
+  clockRoom: 'none',
+  clockHands: 'slope',
+  clockGlow: 'warm',
   clockFormat: 'auto',
   clockScale: 1,
   clockShowDate: false,
@@ -1247,7 +1250,7 @@ function actionLabel(action = state.action) {
 
 // The keys persistClockPrefs writes (a live clock control never carries the
 // rest of collectAppSettings()).
-const CLOCK_PREF_KEYS = ['clockFace', 'clockHybrid', 'clockStyle', 'clockDial', 'clockBackdrop', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep'];
+const CLOCK_PREF_KEYS = ['clockFace', 'clockHybrid', 'clockStyle', 'clockDial', 'clockBackdrop', 'clockRoom', 'clockHands', 'clockGlow', 'clockFormat', 'clockScale', 'clockShowDate', 'clockHandColor', 'clockSecondColor', 'clockHourColor', 'clockDialColor', 'clockMarkerColor', 'clockSecondShape', 'clockSeconds', 'clockSweep'];
 
 // -- What still runs in Test Mode (UI-R3 Fire 02) ------------------------------
 // Test Mode rehearses the in-app scene and skips automatic external effects (see
@@ -3387,10 +3390,12 @@ function render() {
   if (els.btnFullscreenClock) els.btnFullscreenClock.style.display = (idleClockVisible && !state.fullscreenClock) ? 'flex' : 'none';
   const faceControls = document.getElementById('clock-face-controls');
   if (faceControls) faceControls.hidden = !idleClockVisible;
+  // With a Studio face up, "My face" is the one pressed (renderer-store.js).
+  const studioFaceUp = Boolean(document.body?.classList?.contains('custom-clock-chosen'));
   document.querySelectorAll('[data-clock-choice]').forEach(button => {
-    button.setAttribute('aria-pressed', button.dataset.clockChoice === state.clockFace ? 'true' : 'false');
+    button.setAttribute('aria-pressed', !studioFaceUp && button.dataset.clockChoice === state.clockFace ? 'true' : 'false');
   });
-  if (typeof Backdrop === 'object') Backdrop.render({ scene: state.clockBackdrop, idle: idleClockVisible && !state.fullscreenClock && !state.miniMode });
+  if (typeof Backdrop === 'object') Backdrop.render({ settings: { clockDial: resolveClockDial(), clockHands: state.clockHands, clockGlow: state.clockGlow, clockBackdrop: state.clockBackdrop, clockRoom: state.clockRoom }, idle: idleClockVisible && !state.fullscreenClock && !state.miniMode });
   if (typeof renderNextDial === 'function') renderNextDial(idleClockVisible && !state.fullscreenClock && !state.miniMode);
   const readoutLabel = document.getElementById('timer-readout-label');
   setTextIfChanged(readoutLabel, state.paused ? 'Paused'
@@ -3668,7 +3673,7 @@ function render() {
 }
 
 // The small dial button beside Analog and Hybrid: one press, the next dial.
-const DIAL_NAMES = { bars: 'bars', minutes: 'minute marks', arabic: 'numbers', roman: 'Roman numerals' };
+const DIAL_NAMES = { bars: 'bars', minutes: 'minute marks', arabic: 'numbers', roman: 'Roman numerals', diver: 'diver', pilot: 'pilot', railway: 'railway', skeleton: 'open gears' };
 function nextClockDial() {
   const dials = Object.keys(DIAL_NAMES);
   return dials[(dials.indexOf(resolveClockDial()) + 1) % dials.length];
@@ -3775,7 +3780,7 @@ function updateAnalogHands(now) {
   if (els.clockHour) els.clockHour.setAttribute('transform', `rotate(${hrDeg} 50 50)`);
   if (els.clockMinute) els.clockMinute.setAttribute('transform', `rotate(${minDeg} 50 50)`);
   // The rendered dial and lit hands, where the face allows them.
-  if (typeof WatchFace !== 'undefined') WatchFace.turn(els.analogClock, { now, dial: resolveClockDial(), hourDeg: hrDeg, minuteDeg: minDeg });
+  if (typeof WatchFace !== 'undefined') WatchFace.turn(els.analogClock, { now, dial: resolveClockDial(), hourDeg: hrDeg, minuteDeg: minDeg, hands: state.clockHands, glow: state.clockGlow });
 
   // Second hand: a CSS-driven smooth sweep (premium watch glide) when enabled and
   // the second hand is shown; otherwise the classic per-second tick via attribute.
@@ -6076,10 +6081,20 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
   });
 
   if (typeof Backdrop === 'object') Backdrop.bind({
-    choose: id => {
-      state.clockBackdrop = Backdrop.clean(id);
+    choose: chosen => {
+      const patch = { ...chosen };
+      // A face, its hands or its glow only show on the hands clock, in the
+      // rendered style: switch to it, and leave a Studio face if one is up.
+      if ('clockDial' in patch || 'clockHands' in patch || 'clockGlow' in patch) {
+        Object.assign(patch, { clockStyle: 'modern', clockDialColor: '', clockMarkerColor: '' });
+        const want = state.clockFace === 'hybrid' ? 'hybrid' : 'analog';
+        if (state.clockFace !== want || document.body.classList.contains('custom-clock-chosen')) document.querySelector(`[data-clock-choice="${want}"]`)?.click();
+      }
+      Object.assign(state, patch);
       render();
-      try { api.saveAppSettings({ app: { clockBackdrop: state.clockBackdrop } }); } catch (_) { /* no-op */ }
+      if (typeof applyClockStyle === 'function') applyClockStyle();
+      // Only these keys, as setClockFace saves only the face.
+      try { api.saveAppSettings({ app: patch }); } catch (_) { /* no-op */ }
     },
     refresh: () => render(),
     say: text => notify(text, 'error'),

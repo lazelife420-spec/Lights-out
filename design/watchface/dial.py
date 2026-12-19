@@ -1,9 +1,12 @@
 # Lights Out watch dials: top-down orthographic renders in Cycles, for the
 # analog and hybrid faces on the timer's glass (renderer-watchface.js).
 # Units: the glass is radius 57; the frame is 116 wide.
-#   blender -b --python dial.py -- <out.png> <bars|minutes|arabic|roman> <day|night> <px> <samples> <font.ttf>
+#   blender -b --python dial.py -- <out.png> <bars|minutes|arabic|roman|diver|pilot|railway|skeleton> <day|night> <px> <samples> <font.ttf>
 # bars, minutes: a sandwich dial, the markers cut through the top plate to a
 # lit layer below. arabic, roman: applied numerals standing on the plate.
+# diver: round markers and a triangle at 12. pilot: lit numerals, a triangle and
+# two dots at 12. railway: black bars on white. skeleton: the dial cut open over
+# its gears.
 import bpy, sys, math
 from mathutils import Vector, Matrix
 out, kind, hour, px, spp, font = sys.argv[sys.argv.index('--') + 1:][:6]
@@ -39,8 +42,9 @@ nt.links.new(ln.outputs['Value'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.i
 lume = mat('lume', '#f3dfc0', 0.6, 0.0, 0, 1.15 if NIGHT else 0.42, '#ffb765' if NIGHT else '#ffe3bd')
 edge = mat('edge', '#d8c8ae', 0.16)
 steel = mat('steel', '#e4dccd', 0.12) if kind != 'roman' else mat('steel', '#f0e2c8', 0.42, 0.6, 0, 0.5 if NIGHT else 0.22, '#ffb765' if NIGHT else '#ffe3bd')
+if kind == 'railway': plate = mat('plate', '#e9e4da', 0.55, 0.0, 0, 0.0); lume = mat('lume', '#0b0b0d', 0.5, 0.0)
 ring = mat('ring', '#26272b', 0.36, 1.0, 0.6)
-ink = mat('ink', '#cfc6b8', 0.7, 0.0, 0, 0.10, '#cfc6b8')
+ink = mat('ink', '#cfc6b8', 0.7, 0.0, 0, 0.10, '#cfc6b8') if kind != 'railway' else mat('ink', '#101012', 0.6, 0.0)
 
 def link(o): sc.collection.objects.link(o); return o
 def curve(name, extrude, bevel, z, m, edgem=None):
@@ -57,12 +61,44 @@ def bar(o, deg, r0, r1, w, dx=0.0):   # a rounded bar pointing at the centre
     poly(o, [(x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)) for x, y in pts])
 
 top = curve('Plate', 0.5, 0.12, 0, plate); circ(top, 55.2)
+if kind == 'skeleton': circ(top, 39.5)
 under = curve('Lume', 0.05, 0, -1.5, lume); circ(under, 55.0)
+if kind == 'skeleton': circ(under, 39.5)
 if kind in ('bars', 'minutes'):
     for i in range(12):
         d = i * 30
         if i == 0: bar(top, d, 37.0, 49.6, 2.9, -2.15); bar(top, d, 37.0, 49.6, 2.9, 2.15)   # the double bar says which way is up
         else: bar(top, d, 38.4 if i % 3 == 0 else 41.6, 49.6, 3.5 if i % 3 == 0 else 2.6)
+def at(deg, r): a = math.radians(deg); return r * math.sin(a), r * math.cos(a)
+def hole(x, y, r): poly(top, [(x + r * math.cos(2 * math.pi * i / 90), y + r * math.sin(2 * math.pi * i / 90)) for i in range(90)])
+if kind == 'diver':
+    for i in range(1, 12):
+        if i % 3 == 0: bar(top, i * 30, 36.5, 49.0, 4.4)
+        else: hole(*at(i * 30, 45.0), 3.5)
+    poly(top, [(-5.4, 49.4), (5.4, 49.4), (0, 38.6)])
+if kind == 'railway':
+    for i in range(60): bar(top, i * 6, 37.5 if i % 5 == 0 else 46.5, 52.6, 4.2 if i % 5 == 0 else 1.5)
+if kind == 'skeleton':
+    for i in range(12): bar(top, i * 30, 43.0, 52.0, 3.2 if i % 3 == 0 else 2.0)
+    brass = mat('brass', '#d8a860', 0.46); dark = mat('dark', '#17171a', 0.45, 1.0); jewel = mat('jewel', '#b3163a', 0.08, 0.0, 0, 0.12, '#ff3b5e'); bridge = mat('bridge', '#9a9ba2', 0.42, 1.0, 0.5); steel = mat('gear', '#d6d2cb', 0.46)
+    base = curve('Floor', 0.2, 0, -6.5, dark); circ(base, 54)
+    def gear(x, y, r, teeth, spokes, z, m, turn=0.0):
+        o = curve('Gear', 0.55, 0.1, z, m); pts = []
+        for i in range(teeth):
+            for da, dr in ((0, 0), (.22, 0), (.32, 1), (.62, 1), (.72, 0)): t = 2 * math.pi * (i + da) / teeth + turn; q = r + dr * min(1.5, r * .12); pts.append((x + q * math.cos(t), y + q * math.sin(t)))
+        poly(o, pts); r0, r1 = r * .24, r * .80
+        for s in range(spokes):
+            a0, a1 = 2 * math.pi * s / spokes + .16 + turn, 2 * math.pi * (s + 1) / spokes - .16 + turn; k = 16
+            poly(o, [(x + r1 * math.cos(a0 + (a1 - a0) * i / k), y + r1 * math.sin(a0 + (a1 - a0) * i / k)) for i in range(k + 1)] + [(x + r0 * math.cos(a1 - .25 - (a1 - a0 - .5) * i / k), y + r0 * math.sin(a1 - .25 - (a1 - a0 - .5) * i / k)) for i in range(k + 1)])
+        j = curve('Jewel', 0.3, 0.2, z + 1.0, jewel); poly(j, [(x + 1.5 * math.cos(i / 10 * math.pi), y + 1.5 * math.sin(i / 10 * math.pi)) for i in range(20)])
+    gear(-13, 14, 18.5, 56, 5, -4.6, brass, .2); gear(17, 11, 13.0, 40, 4, -3.2, steel, .5); gear(13, -17, 16.0, 48, 5, -4.6, brass, .1); gear(-17, -14, 14.0, 44, 4, -3.2, steel, .9); gear(0, -33, 7.0, 22, 3, -2.2, brass); gear(1, 34, 6.5, 20, 3, -2.2, steel)
+    for a, b2 in ((-58, 122), (35, 215)):   # two bridges that carry the hands' axle
+        o = curve('Bridge', 0.5, 0.2, -1.2, bridge); ax, ay = at(a, 1); poly(o, [(ax * 41 + ay * 2.3, ay * 41 - ax * 2.3), (ax * 41 - ay * 2.3, ay * 41 + ax * 2.3), (-ax * 41 - ay * 2.3, -ay * 41 + ax * 2.3), (-ax * 41 + ay * 2.3, -ay * 41 - ax * 2.3)])
+if kind == 'pilot':
+    f = bpy.data.fonts.load(font); poly(top, [(-4.8, 50.2), (4.8, 50.2), (0, 41.4)]); hole(-7.6, 47.6, 1.25); hole(7.6, 47.6, 1.25)
+    for i in range(1, 12):
+        t = bpy.data.curves.new('n', 'FONT'); t.body = str(i); t.font = f; t.align_x = 'CENTER'; t.align_y = 'CENTER'; t.size = 17.5 * S; t.extrude = 0.05 * S; t.offset = 0.22 * S; t.materials.append(lume)
+        o = link(bpy.data.objects.new('n', t)); x, y = at(i * 30, 41.4); bpy.context.view_layer.update(); bb = [Vector(v) for v in o.bound_box]; o.location = (x * S - sum(v.x for v in bb) / 8, y * S - sum(v.y for v in bb) / 8, 0.68 * S)
 if kind == 'minutes':
     for i in range(60):
         if i % 5: bar(top, i * 6, 47.2, 49.4, 0.75)
@@ -82,7 +118,7 @@ if kind in ('arabic', 'roman'):
             o.rotation_euler.z = rot; off = Matrix.Rotation(rot, 3, 'Z') @ Vector((cx, cy, 0)); o.location -= off
 # The printed minute track, and the raised ring it sits under.
 track = curve('Track', 0.02, 0, 0.66, ink)
-for i in range(60): bar(track, i * 6, 51.4 if i % 5 else 50.9, 53.6, 0.28 if i % 5 else 0.62)
+for i in range(0 if kind == 'railway' else 60): bar(track, i * 6, 51.4 if i % 5 else 50.9, 53.6, 0.28 if i % 5 else 0.62)
 def lathe(name, rows, m):
     n = 720; v = []; fa = []
     for r, z in rows: v += [(r * math.cos(2 * math.pi * i / n) * S, r * math.sin(2 * math.pi * i / n) * S, z * S) for i in range(n)]

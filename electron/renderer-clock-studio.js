@@ -95,7 +95,8 @@ function studioCurrentFace() {
   if (state.clockStudioFace && typeof state.clockStudioFace === 'object') return studioMergeFace(state.clockStudioFace);
   return studioMergeFace({
     style: state.clockStyle,
-    dial: state.clockDial,
+    // Studio faces know the first four dials; the newer ones open as the nearest.
+    dial: { diver: 'bars', pilot: 'arabic', railway: 'minutes', skeleton: 'bars' }[state.clockDial] || state.clockDial,
     colors: {
       hour: state.clockHourColor || '',
       minute: effectiveClockHandColor(state.clockHandColor),

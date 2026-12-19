@@ -435,7 +435,10 @@ const DEFAULTS = {
     // Analog/hybrid clock customization.
     clockStyle: 'modern',          // 'modern' | 'bold' | 'minimal' | 'neon' | 'classic'
     clockBackdrop: 'none',        // the picture on the timer's glass (renderer-backdrop.js)
-    clockDial: 'bars',             // 'bars' | 'minutes' | 'arabic' | 'roman' | 'auto'
+    clockRoom: 'none',            // the scene around the dial (renderer-backdrop.js)
+    clockHands: 'slope',          // 'slope' | 'baton' | 'sword' | 'leaf' | 'arrow' (renderer-watchface.js)
+    clockGlow: 'warm',            // 'warm' | 'green' | 'ice' | 'violet' | 'red'
+    clockDial: 'bars',             // 'bars' | 'minutes' | 'arabic' | 'roman' | 'diver' | 'pilot' | 'railway' | 'skeleton' | 'auto'
     clockFormat: 'auto',           // 'auto' (Windows region) | '12h' | '24h'
     clockScale: 1,                 // 0.8 - 1.35
     clockShowDate: false,

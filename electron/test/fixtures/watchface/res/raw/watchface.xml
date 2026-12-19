@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!-- Written for these tests, after the examples in Google's Watch Face Format reference. -->
+<WatchFace width="450" height="450">
+  <Metadata key="CLOCK_TYPE" value="ANALOG"/>
+  <UserConfigurations>
+    <ColorConfiguration id="themeColor" displayName="theme" defaultValue="1">
+      <ColorOption id="0" displayName="a" colors="#ff112233 #ff445566"/>
+      <ColorOption id="1" displayName="b" colors="#ff20c0a0 #ffffaa44"/>
+    </ColorConfiguration>
+    <BooleanConfiguration id="show_date" displayName="date" defaultValue="TRUE"/>
+  </UserConfigurations>
+  <Scene backgroundColor="#ff101820">
+    <PartImage x="0" y="0" width="450" height="450"><Image resource="dial"/></PartImage>
+    <PartDraw x="25" y="25" width="400" height="400">
+      <Arc centerX="200" centerY="200" width="390" height="390" startAngle="0" endAngle="90"><Stroke color="[CONFIGURATION.themeColor.1]" thickness="9" cap="ROUND"/></Arc>
+      <Ellipse x="150" y="290" width="100" height="100"><Fill color="#80ff0000"/></Ellipse>
+    </PartDraw>
+    <BooleanConfiguration id="show_date">
+      <BooleanOption id="TRUE">
+        <Group name="date" x="125" y="300" width="200" height="40">
+          <PartText x="0" y="0" width="200" height="40"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="[CONFIGURATION.themeColor]"><Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY]"/></Template></Font></Text></PartText>
+          <PartText x="0" y="40" width="200" height="40"><Text><Font family="SYNC_TO_DEVICE" size="27"><Template>%d<Parameter expression="[HEART_RATE]"/></Template></Font></Text></PartText>
+        </Group>
+      </BooleanOption>
+      <BooleanOption id="FALSE"><PartDraw x="0" y="0" width="450" height="450"><Rectangle x="0" y="0" width="450" height="450"><Fill color="#ffffffff"/></Rectangle></PartDraw></BooleanOption>
+    </BooleanConfiguration>
+    <DigitalClock x="125" y="90" width="200" height="50"><TimeText x="0" y="0" width="200" height="50" format="hh:mm" align="CENTER"><Font family="SYNC_TO_DEVICE" size="45" color="#ffffffff"/></TimeText></DigitalClock>
+    <ComplicationSlot x="60" y="195" width="80" height="60" slotId="0" supportedTypes="SHORT_TEXT"><BoundingOval x="0" y="0" width="80" height="60"/></ComplicationSlot>
+    <PartImage x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/><Image resource="ambient"/></PartImage>
+    <AnalogClock x="0" y="0" width="450" height="450">
+      <HourHand resource="hour" x="215" y="105" width="20" height="150" pivotX="0.5" pivotY="0.8"/>
+      <MinuteHand resource="minute" x="217" y="45" width="16" height="200" pivotX="0.5" pivotY="0.9"/>
+      <SecondHand resource="second" x="223" y="45" width="4" height="200" pivotX="0.5" pivotY="0.9"><Sweep frequency="15"/></SecondHand>
+    </AnalogClock>
+  </Scene>
+</WatchFace>

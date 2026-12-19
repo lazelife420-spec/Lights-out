@@ -60,6 +60,10 @@ const STORE_ERRORS = {
   NOT_A_CATALOG: 'That address is not a Lights Out catalog.',
   PICTURE_TOO_LARGE: 'That picture file is over 8 MB.',
   NOT_A_PICTURE: 'That file is not a picture Lights Out can read.',
+  NOT_A_WATCH_FACE: 'No watch face was found in that file. Use a watchface.xml, or the .zip, .apk or .aab it was saved in.',
+  NOT_A_PACKAGE: 'That package could not be read.',
+  BAD_XML: 'That watch face file is damaged.',
+  NOTHING_TO_SHOW: 'Nothing in that watch face can be drawn here.',
   PREVIEW_ONLY: 'This works in the desktop app, not in the browser preview.'
 };
 const PRESET_COLORS = [['#5b8cff', 'Blue'], ['#a855f7', 'Purple'], ['#22d3ee', 'Cyan'], ['#34d399', 'Green'], ['#f59e0b', 'Amber'], ['#fb7185', 'Rose']];
@@ -408,6 +412,10 @@ function storeRenderLibrary() {
     cls: `sc-template${t.key === 'blank' ? ' sc-template-blank' : ''}`, label: t.name, sub: t.hint, title: `New face: ${t.name}. ${t.hint}.`,
     onclick: () => storeOpenFace(t.face, '', t.key === 'blank' ? 'Blank face. Add layers from the right, then drag them into place.' : `New ${t.name} face. Change anything: click a part on the preview, or pick a layer on the right.`)
   })));
+  host.append(
+    storeNode('button', { type: 'button', class: 'btn-secondary btn-sm sc-open-watch', id: 'sc-open-watch', text: 'Open a watch face file', onclick: () => void storeOpenWatchFace() }),
+    storeNode('p', { class: 'set-hint sc-empty', text: 'Google\u2019s Watch Face Format: watchface.xml, .zip, .apk or .aab. Open only faces you made or may use.' })
+  );
   const mine = studioStore.custom.items || [];
   section('My faces', mine.map(entry => {
     const inUse = (studioStore.custom.clockId === entry.id && 'Clock') || (studioStore.custom.timerId === entry.id && 'Timer') || '';
@@ -608,7 +616,7 @@ const STORE_FIELD_LABELS = {
   w: 'Width', h: 'Height', rx: 'Corner round', width: 'Thickness', start: 'Starts at (degrees)', sweep: 'Length (degrees)', color: 'Colour',
   track: 'Track colour', cap: 'Ends', bind: 'Fills with', count: 'Marks', length: 'Length', major: 'Big marks', majorLength: 'Big mark length',
   majorWidth: 'Big mark width', majorColor: 'Big mark colour', set: 'Numbers', font: 'Font', size: 'Size', weight: 'Weight', upright: 'Keep numbers upright',
-  hand: 'Shows', shape: 'Shape', tail: 'Tail', motion: 'Motion', text: 'Text', align: 'Anchor', spacing: 'Letter spacing', upper: 'Capital letters', image: 'Picture', fit: 'Fit'
+  hand: 'Shows', shape: 'Shape', tail: 'Tail', motion: 'Motion', text: 'Text', align: 'Anchor', spacing: 'Letter spacing', upper: 'Capital letters', image: 'Picture', fit: 'Fit', turn: 'Turns with', px: 'Turns around, across', py: 'Turns around, down'
 };
 const STORE_ENUM_LABELS = {
   round: 'Round', butt: 'Flat', hours: 'Every hour', quarters: 'Quarters only', none: 'None', arabic: '1 to 12', roman: 'I to XII',
@@ -1370,6 +1378,15 @@ async function storeInstall(entry) {
   if (open && !open.hidden && open.dataset.name === storeItemName(entry)) storeShowDetail(entry);
 }
 
+async function storeOpenWatchFace() {
+  const s = storeApi();
+  if (!s?.watchFaceOpen) { storeStatus(STORE_ERRORS.PREVIEW_ONLY); return; }
+  const result = await s.watchFaceOpen();
+  if (!result || result.cancelled) return;
+  if (!result.ok) { storeStatus(result.error === 'TOO_LARGE' ? 'That watch face is too large to open.' : storeError(result, 'Could not open that watch face.')); return; }
+  storeOpenFace(result.face, '', `Opened ${result.face.name}. Press Save to keep it.${result.notes.length ? ` ${result.notes.join(' ')}` : ''}`);
+}
+
 async function storeOpenShareFile() {
   const s = storeApi();
   if (!s) { storeStatus(STORE_ERRORS.PREVIEW_ONLY); return; }
@@ -1482,7 +1499,10 @@ function storeSyncFaceChoice() {
   const label = on || made ? 'My face' : 'Studio';
   if (mine.textContent !== label) mine.textContent = label;
   mine.title = !made && !on ? 'Make your own clock face in Clock Studio' : entry ? `Showing ${entry.face.name}. Press again to edit it in Clock Studio.` : 'A face you made in Clock Studio';
-  document.body.classList.toggle('custom-clock-chosen', on);
+  if (document.body.classList.contains('custom-clock-chosen') !== on) {
+    document.body.classList.toggle('custom-clock-chosen', on);
+    if (typeof render === 'function') render();
+  }
 }
 function storeBindFaceChoice() {
   const mine = storeEl('clock-face-mine');

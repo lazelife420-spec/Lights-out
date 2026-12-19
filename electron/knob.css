@@ -434,20 +434,72 @@ body[data-theme="dawn"] .knob-chip[aria-pressed="true"] { color: #8a4b12; border
 :root:root:root:root body .timer-section .clock-backdrop-open:not([hidden]) ~ .clock-dial-next { left: 34px; }
 .clock-backdrop-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .clock-backdrop-panel {
-  position: absolute; left: calc(100cqw - 26px); bottom: 44px; z-index: 30; box-sizing: border-box; width: 344px; padding: 12px; border-radius: 14px;
+  position: absolute; left: calc(100cqw - 26px); bottom: 44px; z-index: 30; box-sizing: border-box; width: 392px; padding: 10px 12px 12px; border-radius: 14px;
   background: var(--bg-elevated, #1d1d21); border: 1px solid rgba(226, 204, 172, 0.16); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); text-align: center;
 }
 .clock-backdrop-panel[hidden] { display: none; }
-.backdrop-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.backdrop-tabs { display: flex; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid rgba(160, 150, 136, 0.28); }
+.backdrop-tab { min-height: 34px; padding: 4px 9px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font: 600 12.5px/1.2 var(--font-ui); color: var(--text-secondary); }
+.backdrop-tab:hover { color: var(--text-primary); }
+.backdrop-tab[aria-selected="true"] { color: var(--text-primary); border-bottom-color: rgb(var(--lamp)); }
+.backdrop-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 8px; }
+.backdrop-list:has([data-kind="look"], [data-kind="room"]) { grid-template-columns: repeat(3, 1fr); }
+.backdrop-list:has([data-kind="hands"], [data-kind="glow"]) { grid-template-columns: repeat(5, 1fr); }
 .backdrop-choice {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 2px; border: 0; border-radius: 10px; background: none; cursor: pointer;
   font: 500 11.5px/1.25 var(--font-ui); color: var(--text-secondary);
 }
 .backdrop-choice:hover { color: var(--text-primary); background: rgba(128, 128, 128, 0.12); }
-.backdrop-choice:focus-visible { outline: 2px solid rgb(var(--lamp)); outline-offset: 1px; }
-.backdrop-thumb { width: 52px; height: 52px; border-radius: 50%; background: #08080a center / cover no-repeat; box-shadow: 0 0 0 1px rgba(160, 150, 136, 0.45), inset 0 2px 5px rgba(0, 0, 0, 0.7); }
-.backdrop-choice[data-backdrop="mine"] .backdrop-thumb:not([style*="url"]) { background: rgba(128, 128, 128, 0.18) linear-gradient(currentColor, currentColor) center / 16px 2px no-repeat; background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor); background-position: center; background-size: 16px 2px, 2px 16px; box-shadow: 0 0 0 1px rgba(160, 150, 136, 0.45); }
+:is(.backdrop-choice, .backdrop-tab):focus-visible { outline: 2px solid rgb(var(--lamp)); outline-offset: 1px; }
+.backdrop-thumb { position: relative; display: block; width: 56px; height: 56px; border-radius: 50%; background: #08080a center / cover no-repeat; box-shadow: 0 0 0 1px rgba(160, 150, 136, 0.45); }
+.backdrop-thumb:is(.is-look, .is-room) { width: 104px; height: 65px; border-radius: 8px; }
+.backdrop-thumb.is-look:not([style*="url"]), .backdrop-choice[data-kind="room"][data-choice="none"] .backdrop-thumb { background: linear-gradient(180deg, rgb(var(--room, 43, 34, 26)), #0e0c0b); }
+.backdrop-thumb.is-dial { background-size: 112%; }
+.backdrop-thumb.is-hands svg { position: absolute; inset: 3px; width: 50px; height: 50px; }
+.look-face { position: absolute; inset: 6px; margin: auto; width: 53px; height: 53px; border-radius: 50%; background: #050506 center / cover no-repeat; box-shadow: 0 0 0 4px #2a2a2e, 0 0 0 5px #0a0a0b, 0 4px 9px 3px rgba(0, 0, 0, 0.7); }
+.look-dial { position: absolute; inset: -3px; background: center / cover no-repeat; border-radius: 50%; }
+.backdrop-thumb.is-glow { background: radial-gradient(circle at 50% 45%, #fff 0 8%, var(--glow) 34%, color-mix(in srgb, var(--glow) 30%, #060607) 74%); }
+.backdrop-choice[data-choice="mine"] .backdrop-thumb:not([style*="url"]) { background: rgba(128, 128, 128, 0.18); background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: center; background-size: 16px 2px, 2px 16px; }
 .backdrop-choice[aria-pressed="true"] { color: var(--text-primary); }
 .backdrop-choice[aria-pressed="true"] .backdrop-thumb { box-shadow: 0 0 0 2px var(--bg-elevated, #1d1d21), 0 0 0 4px rgb(var(--lamp)); }
+.backdrop-note { margin: 8px 4px 0; font: 500 12px/1.4 var(--font-ui); color: var(--text-secondary); }
 #clock-backdrop-change { margin-top: 8px; }
 #clock-backdrop-change[hidden] { display: none; }
+
+/* The glow: the markers and the strip in the hands, in one colour. */
+[data-glow] { --glow: #ffc684; }
+[data-glow="green"] { --glow: #8dffb0; --glow-shift: hue-rotate(86deg) saturate(2.1); }
+[data-glow="ice"] { --glow: #8fdcff; --glow-shift: hue-rotate(158deg) saturate(1.9); }
+[data-glow="violet"] { --glow: #c3a4ff; --glow-shift: hue-rotate(222deg) saturate(2); }
+[data-glow="red"] { --glow: #ff6a55; --glow-shift: hue-rotate(-34deg) saturate(3.4) brightness(0.82); }
+.look-dial { filter: var(--glow-shift, none); }
+.analog-clock.wf-on:not([data-glow="warm"], [data-own-metal]) .wf-dial { filter: var(--glow-shift, none); }
+.analog-clock.wf-on[data-glow]:not([data-glow="warm"]) .wf-strip { stroke: var(--glow); }
+/* A white dial: black hands, and one red second hand. */
+.analog-clock.wf-on.wf-white { --clock-second-auto: #d3202a !important; & .wf-hand { stroke: none; } & .wf-strip { display: none; } & .wf-cap-metal { fill: #1a1a1d; } & .wf-cap-pin { fill: #6a6a70; } & .wf-hands { filter: drop-shadow(0.4px 0.8px 0.6px rgba(0, 0, 0, 0.45)); } }
+
+/* The room: a scene around the instrument on the Timer page, full screen and
+   in the mini window. It darkens where words stand. */
+.clock-room { display: none; }
+:root:root:root:root body.has-room:is(.mini-mode, .fullscreen-clock-mode, :has(#ns-panel-lib:not([style*="none"]))) {
+  & .clock-room { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: #060607 center / cover no-repeat; }
+  & .clock-room::after { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 90% at 30% 50%, transparent 45%, rgba(0, 0, 0, 0.4)); }
+  & .clock-room.is-mine { filter: brightness(0.7) saturate(0.95); }
+  &:not(#x) .night-env { background: none; }
+  &:not(.mini-mode, .fullscreen-clock-mode) {
+    --veil: 8, 8, 10;
+    & .clock-room::after { background: linear-gradient(90deg, transparent 32%, rgba(var(--veil), 0.66) 52%, rgba(var(--veil), 0.86) 66%), linear-gradient(0deg, rgba(var(--veil), 0.86), transparent 22%), linear-gradient(180deg, rgba(var(--veil), 0.88) 34px, transparent 120px); }
+    & .clock-face-controls { padding: 0 4px; border-radius: 10px; background: color-mix(in srgb, var(--bg-elevated, #1d1d21) 88%, transparent); }
+    & .clock-face-choice { color: var(--text-secondary); }
+    & .clock-face-choice[aria-pressed="true"] { color: var(--text-primary); }
+  }
+  &[data-theme="dawn"]:not(.mini-mode, .fullscreen-clock-mode) .clock-room::after { --veil: 243, 236, 223; background: linear-gradient(90deg, transparent 32%, rgba(var(--veil), 0.86) 50%, rgba(var(--veil), 0.96) 62%), linear-gradient(0deg, rgba(var(--veil), 0.94), transparent 22%); }
+}
+.sc-open-watch { margin-top: 10px; }
+.sc-open-watch + .set-hint { margin: 10px 0 4px; font: 500 12px/1.45 var(--font-ui); color: var(--text-secondary); }
+/* Over your own face the plan is one small plate, as it is over the watch dials. */
+:root:root:root:root:root:root body.custom-face-on.custom-clock-chosen {
+  & .ring-container .hero-badge, & .knob-plan-ends { display: none; }
+  & .ring-container .knob-plan { bottom: 31%; padding: 2px 8px 3px; border-radius: 5px; background: #0b0b0d !important; }
+  & .ring-container .knob-plan-value { font-size: max(11px, 3.1cqw); }
+}

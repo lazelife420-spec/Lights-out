@@ -1,3 +1,7 @@
+# Every text file is LF on every machine. Windows runners use core.autocrlf=true,
+# and tests that read a function out of the source look for LF.
+* text=auto eol=lf
+
 # The v11.5.2 fixture holds byte-exact copies of published files, checked
 # against the SHA-256 list in its README (test/light-rules-downgrade.test.js).
 # Never convert their line endings on checkout (Windows runners use

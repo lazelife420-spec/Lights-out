@@ -75,7 +75,7 @@ test('custom face: pictures must be real PNG, JPEG or WebP bytes, size-capped', 
     assert.equal(r.face.layers.length, 0);
   }
   const many = {};
-  for (let i = 0; i < 6; i++) many[`p${i}`] = `data:image/png;base64,${PNG_1x1}`;
+  for (let i = 0; i < F.MAX_IMAGES + 2; i++) many[`p${i}`] = `data:image/png;base64,${PNG_1x1}`;
   const capped = F.validateFace({ lightsOutCustomFace: 1, images: many, layers: Object.keys(many).map(id => ({ type: 'image', image: id })) });
   assert.equal(Object.keys(capped.face.images).length, F.MAX_IMAGES);
 });

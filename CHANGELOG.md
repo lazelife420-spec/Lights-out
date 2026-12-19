@@ -14,15 +14,21 @@
   click, and the knob turns to it and holds that time until you press Start.
   While a timer runs, two dots show when wind-down and the last warning come;
   point at one to read its time.
-- **Clock backgrounds.** A picture can sit on the timer's glass, behind the
-  clock and the countdown: the moon, dunes at dusk, an aurora, blue enamel,
-  hammered copper, embers, or your own picture. The picture button at the
-  ring's lower left opens the list. Your picture is shrunk and kept on this PC.
-- **Real watch faces.** Analog and Hybrid now have a brushed metal dial with
-  markers cut through to a lit layer, or raised Arabic or Roman numerals. The
-  hands catch the light as they turn, and the markers glow warmer at night.
-  The button at the ring's lower left changes the dial. Faces with your own
-  dial or marker colour stay as you made them.
+- **Scenes behind the clock and around the dial.** Put the moon, dunes, an
+  aurora, enamel, copper or embers on the timer's glass, and walnut, black
+  marble, city lights, a night sky and more around the dial. Or use your own
+  picture in either place; it is shrunk and kept on this PC. The picture button
+  at the ring's lower left opens all of it.
+- **Real watch faces.** Eight dials for Analog and Hybrid: bars, minutes,
+  Arabic, Roman, diver, pilot, railway and open gears, with five pairs of hands
+  and five glow colours. The hands catch the light as they turn. Nine
+  ready-made looks set face, hands, glow and scene in one press. Faces with
+  your own dial or marker colour stay as you made them.
+- **Open a watch face file.** Clock Studio opens faces saved in Google's Watch
+  Face Format (watchface.xml, or the .zip, .apk or .aab it was saved in): hands,
+  pictures, shapes, text, date and moon carry over, and the spots for watch apps
+  show tonight's timer. It tells you what was left out. Nothing in the file runs.
+- **WebP pictures** now open wherever a picture can be picked.
 - **Set the time without dragging.** Click the glass, or just type, to enter
   hours and minutes. Scroll and arrow keys move 5 minutes (Shift for 1), Page
   Up and Page Down an hour. Keys for 15m, 30m, 1h and 2h sit under the knob,
