@@ -41,7 +41,7 @@ test('the free line says when the PC woke, never what woke it, and points to Pro
   assert.deepEqual(of('unknown', 'Windows only named USB Root Hub'), { sentence: 'Your PC woke at 3:12 AM. Windows did not say what woke it.', proHasCause: false });
   assert.deepEqual(wake.freeWakeView(null), { sentence: '', proHasCause: false });
   const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
-  assert.match(main, /proQuietRefusal\('wakeReport'\), passive: true, free: freeWakeView\(\) \};/, 'the refusal carries the free line only');
+  assert.match(main, /proQuietRefusal\('wakeReport'\), passive: true, free: await freeWakeView\(\) \};/, 'the refusal carries the free line only');
 });
 
 test('the wake that ended a run is the first one after its request, only for Sleep and Hibernate', () => {
@@ -149,20 +149,22 @@ test('Windows Update guard names a pending restart and update wake timers, and s
   assert.deepEqual(unreadable.lines, []);
 });
 
-test('wake timers Windows will not show are never reported as none', () => {
-  const reporter = answer => wake.createWakeReporter({ platform: 'win32', execFileSync: (cmd, args) => { if (args[0] === '/waketimers') return answer(); return 'HID-compliant mouse'; } });
-  const refused = reporter(() => { throw Object.assign(new Error('refused'), { status: 1 }); }).tonight();
+test('wake timers Windows will not show are never reported as none', async () => {
+  const reporter = answer => wake.createWakeReporter({ platform: 'win32', run: async (cmd, args) => { if (args[0] === '/waketimers') return answer(); return 'HID-compliant mouse'; } });
+  const refused = await reporter(() => { throw Object.assign(new Error('refused'), { status: 1 }); }).tonight();
   assert.equal(refused.timers, null);
   assert.deepEqual(refused.armedDevices, ['HID-compliant mouse']);
   assert.equal(wake.wakeTimersUnread(refused), 'Could not check wake timers (needs admin).');
-  const timedOut = reporter(() => { throw new Error('ETIMEDOUT'); }).tonight();
+  const timedOut = await reporter(() => { throw new Error('ETIMEDOUT'); }).tonight();
   assert.equal(wake.wakeTimersUnread(timedOut), 'Could not check wake timers.');
-  const none = reporter(() => 'There are no active wake timers in the system.').tonight();
+  const none = await reporter(() => 'There are no active wake timers in the system.').tonight();
   assert.deepEqual(none.timers, []);
   assert.equal(wake.wakeTimersUnread(none), '');
   // Another Windows language that names a program is not an empty list.
-  assert.equal(reporter(() => 'Timer, festgelegt von [PROCESS] \\Device\\HarddiskVolume3\\x.exe, l\u00e4uft ab').tonight().timers, null);
-  assert.equal(reporter(() => '').tonight().timers, null);
+  assert.equal((await reporter(() => 'Timer, festgelegt von [PROCESS] \\Device\\HarddiskVolume3\\x.exe, l\u00e4uft ab').tonight()).timers, null);
+  assert.equal((await reporter(() => '').tonight()).timers, null);
+  // Nor is a refusal printed as a normal answer.
+  assert.equal((await reporter(() => 'This command requires administrator privileges and must be executed from an elevated command prompt.').tonight()).timers, null);
 
   const s = guard.guardStatus({ readKey: () => false, timers: null, unread: wake.wakeTimersUnread(refused) });
   assert.deepEqual(s.lines, ['No Windows Update restart is waiting.', 'Could not check wake timers (needs admin). An update could still wake this PC.']);
@@ -388,4 +390,28 @@ test('Cancel after Windows has been asked says too late on every surface, never 
   assert.equal(say(), 'Nothing to cancel: no timer is running.');
   assert.match(cut('executePowerAction'), /if \(event\.state === 'action_requested'\) powerRequested = true;[\s\S]*finally \{\s*powerRequested = false;/);
   assert.equal((main.match(/'Timer cancelled'/g) || []).length, 1, 'only cancelSentence may say it');
+});
+
+test('a sleep hours after a run that never slept is not that run\'s wake', () => {
+  const run = { action: 'sleep', requestedAt: '2026-12-10T05:00:00Z' };
+  const slept = iso => [{ wokeAt: Date.parse('2026-12-10T15:00:00Z'), sleptAt: Date.parse(iso), kind: 'device', label: 'mouse' }];
+  assert.equal(wake.wakeForRun(run, slept('2026-12-10T09:00:00Z')), null, 'slept by hand four hours later');
+  assert.ok(wake.wakeForRun(run, slept('2026-12-10T05:03:00Z')));
+  assert.equal(wake.wakeForRun({ ...run, outcome: 'did_not_happen' }, slept('2026-12-10T05:03:00Z')), null);
+});
+
+test('reading the wake settings never blocks the app, and two askers share one read', async () => {
+  let runs = 0;
+  const r = wake.createWakeReporter({ platform: 'win32', run: async (cmd, args) => { runs++; return args[0] === '/waketimers' ? 'There are no active wake timers in the system.' : 'NONE'; } });
+  const [a, b] = await Promise.all([r.tonight(), r.tonight()]);
+  assert.equal(a, b);
+  assert.equal(runs, 2, 'one read of the timers, one of the devices');
+  await r.tonight();
+  assert.equal(runs, 4, 'asked again later, read again');
+  for (const f of ['wakeReport.js', 'updateGuard.js', 'wifiCoverage.js', 'windowsOutcome.js']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), /execFileSync|spawnSync|execSync/, f);
+  }
+  const keys = await guard.readPendingKeys({ run: async (cmd, args) => { throw Object.assign(new Error('x'), { status: /RebootRequired/.test(args[1]) ? 1 : undefined }); } });
+  assert.equal(keys(guard.PENDING_KEYS[0].key), false);
+  assert.throws(() => keys(guard.PENDING_KEYS[1].key));
 });

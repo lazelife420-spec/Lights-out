@@ -590,3 +590,121 @@ test('a damaged trial record carries on from the outside copy; without one it st
   h.anchor = null;
   assert.equal(h.deps().status().trial.state, 'ended');
 });
+
+// ------------------------------------------- damaged files and blocked tools
+function onDisk(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lo-disk-'));
+  const box = { dir, now: T0, marker: null, up: 0, verify: () => ({ ok: true, id: 'abc', issued: 'x', to: '' }) };
+  box.file = n => path.join(dir, n);
+  box.open = (extra = {}, storeOpts = {}) => pro.createProAccess({ now: () => box.now, ...pro.createFileStore({ dir, ...storeOpts }), ...pro.joinAnchorStores([pro.createAnchorFile(box.file('outside.json'))]),
+    readMarker: () => box.marker, writeMarker: iso => { box.marker = iso; }, verifyKey: t => (t === 'GOODKEY' ? box.verify() : { ok: false, reason: 'malformed' }), ...extra });
+  try { return fn(box); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('a trial secret that no longer opens never stops a paid key or the status', () => {
+  for (const spoil of [b => fs.writeFileSync(b.file('pro-access.secret'), '{cut'), b => fs.writeFileSync(b.file('pro-access.secret'), Buffer.from([1, 2, 3]))]) onDisk(b => {
+    const sealed = { protect: t => Buffer.from(t), unprotect: raw => { if (raw.length < 10) throw new Error('other Windows'); return raw.toString('utf8'); } };
+    b.open({}, sealed).startTrial();
+    spoil(b);
+    b.now = T0 + 2 * DAY;
+    const a = b.open({}, sealed);
+    assert.equal(a.status().trial.daysLeft, 12, 'the copy outside carries the trial on');
+    assert.equal(a.enterKey('GOODKEY').success, true);
+    const again = b.open({}, sealed).status();
+    assert.equal(again.edition, 'pro');
+    assert.equal(again.trial.daysLeft, 12);
+  });
+  // Nothing can be signed at all: the key still saves and the trial record stays as it was.
+  onDisk(b => {
+    b.open().startTrial();
+    const before = JSON.parse(fs.readFileSync(b.file('pro-access.json'), 'utf8')).trial;
+    const no = () => { throw new Error('no'); };
+    const a = b.open({ getSecret: no, newSecret: no });
+    assert.equal(a.enterKey('GOODKEY').status.edition, 'pro');
+    assert.deepEqual(JSON.parse(fs.readFileSync(b.file('pro-access.json'), 'utf8')).trial, before);
+  });
+  // Protection that is off for now keeps the old secret.
+  onDisk(b => {
+    fs.writeFileSync(b.file('pro-access.secret'), Buffer.from([1, 2, 3, 4]));
+    assert.equal(pro.createFileStore({ dir: b.dir }).newSecret(), null);
+    assert.equal(fs.readFileSync(b.file('pro-access.secret')).length, 4);
+  });
+});
+
+test('a damaged record file never loses a paid key', () => {
+  for (const bad of ['', '\0\0\0\0', '{"v":1,"licenseKey":"GOODKEY","trial":{"id"']) onDisk(b => {
+    b.open().startTrial();
+    b.open().enterKey('GOODKEY');
+    fs.writeFileSync(b.file('pro-access.json'), bad);
+    const a = b.open();
+    assert.equal(a.status().edition, 'pro');
+    a.markRecapShown(); b.now += DAY; a.status();
+    assert.equal(b.open().status().edition, 'pro', 'and the next save keeps it');
+    assert.ok(fs.existsSync(b.file('pro-access.json.damaged')));
+  });
+  // No second copy either: what is left of the file still has the key in it.
+  onDisk(b => {
+    b.open().enterKey('GOODKEY');
+    fs.rmSync(b.file('pro-access.backup.json'));
+    fs.writeFileSync(b.file('pro-access.json'), '{"v":1,"licenseKey":"GOODKEY","tri');
+    assert.equal(b.open().status().edition, 'pro');
+  });
+  // A file that cannot be opened right now is not written over.
+  onDisk(b => {
+    let locked = true, writes = 0;
+    const a = b.open({ readRecord: () => { if (locked) throw Object.assign(new Error('x'), { code: 'EBUSY' }); return { v: 1, licenseKey: 'GOODKEY' }; }, writeRecord: () => { writes++; return true; } });
+    assert.equal(a.status().edition, 'free');
+    assert.equal(a.startTrial().success, false);
+    assert.equal(writes, 0);
+    assert.equal(b.marker, null, 'a trial that did not start is not used up');
+    locked = false;
+    assert.equal(a.status().edition, 'pro');
+  });
+});
+
+test('a blocked reg.exe does not tell a new person the trial was used', () => {
+  onDisk(b => {
+    const blocked = pro.createAnchorRegistry(() => { throw Object.assign(new Error('blocked'), { code: 'EPERM' }); });
+    const open = () => b.open(pro.joinAnchorStores([pro.createAnchorFile(b.file('outside.json')), blocked]));
+    assert.equal(open().status().trial.state, 'available');
+    assert.equal(open().startTrial().success, true);
+    assert.equal(open().status().trial.daysLeft, 14);
+    // A damaged copy still counts as one that was there.
+    fs.rmSync(b.file('pro-access.json')); b.marker = null;
+    fs.writeFileSync(b.file('outside.json'), '{cut');
+    assert.equal(open().status().trial.state, 'ended');
+  });
+});
+
+test('a clock set far ahead by mistake does not end the trial for good; time that really passed does', () => {
+  onDisk(b => {
+    const H = DAY / 24, up = { uptime: () => b.up };
+    const pass = ms => { b.now += ms; b.up += ms; };
+    const a = b.open(up);
+    a.startTrial(); pass(2 * DAY); a.status();
+    b.now += 60 * DAY; // the clock jumps, Windows did not run that long
+    assert.equal(a.status().trial.state, 'ended', 'while the clock says so');
+    pass(3 * H); a.status();
+    b.up = 0; assert.equal(b.open(up).status().trial.state, 'ended', 'also after a restart');
+    b.now -= 60 * DAY;
+    assert.equal(b.open(up).status().trial.state, 'active', 'and it is back with the right date');
+    assert.equal(b.open(up).status().trial.daysLeft, 12);
+  });
+  onDisk(b => {
+    const up = { uptime: () => b.up };
+    const a = b.open(up);
+    a.startTrial();
+    b.now += 20 * DAY; b.up += 20 * DAY; a.status(); // asleep for 20 days
+    b.now = T0 + DAY;
+    assert.equal(b.open(up).status().trial.state, 'ended', 'turning the clock back does not help');
+  });
+  onDisk(b => {
+    const up = { uptime: () => b.up };
+    b.open(up).startTrial();
+    b.now += 5 * DAY; b.up = 0;
+    const a = b.open(up); a.status();
+    for (let h = 0; h < 25; h++) { b.now += DAY / 24; b.up += DAY / 24; a.status(); }
+    b.now = T0 + DAY;
+    assert.equal(b.open(up).status().trial.daysLeft, 8, 'a date that stood for a day of running counts');
+  });
+});

@@ -90,7 +90,7 @@
       <li><b>Download</b><span>Installer or portable ZIP</span></li>
       <li><b>Check it is ours</b><span>One command, 30 seconds</span></li>
       <li><b>Confirm once</b><span>More info, then Run anyway</span></li>
-      <li><b>Two quick choices</b><span>Test Mode is the safe start</span></li>
+      <li><b>Three quick steps</b><span>Test Mode is the safe start</span></li>
     </ol>
 
     <section class="step" id="download">
@@ -182,18 +182,19 @@ Get-FileHash .\Lights-Out-Setup-v*.exe -Algorithm SHA256</pre><button type="butt
       <p class="time">About 20 seconds</p>
       <table>
         <tr><th>Where it goes</th><td><code>%LOCALAPPDATA%\Programs\Lights Out</code>, for your account only. No administrator prompt.</td></tr>
-        <tr><th>What it adds</th><td>A Start menu shortcut, an entry in Settings › Apps, and nothing that starts at login unless you turn on Run at login later.</td></tr>
+        <tr><th>What it adds</th><td>A Start menu shortcut, an entry in Settings › Apps, and nothing that starts with Windows. The first launch asks about that (step 6).</td></tr>
         <tr><th>Uninstall</th><td>Settings › Apps › Lights Out › Uninstall. It removes exactly what it installed. Your settings and receipts stay in your Windows profile, so a reinstall picks up where you left off.</td></tr>
       </table>
     </section>
 
     <section class="step" id="first-run">
-      <h2><span class="n">6</span>First launch: two quick choices</h2>
+      <h2><span class="n">6</span>First launch: three quick steps</h2>
       <p class="time">Under a minute</p>
-      <p>Lights Out opens idle. Nothing starts and nothing powers off until you say so. It asks two things:</p>
+      <p>Lights Out opens idle. Nothing starts and nothing powers off until you say so. It asks two things, then shows you the plan:</p>
       <ol>
-        <li><strong>What "Put the house to bed" does</strong>: whether this PC sleeps, shuts down or locks, and after how long.</li>
+        <li><strong>What "Put the house to bed" does</strong>: whether this PC sleeps, shuts down or locks, when, and whether it starts only when you tap or by itself every night. If you pick every night, <strong>Open when I sign in</strong> is switched on, because the schedule needs Lights Out open. You can switch it off there or later in Settings. Opening never starts a countdown.</li>
         <li><strong>Test Mode or Real</strong>. Pick Test Mode for the first night: the whole run plays out and leaves a receipt, but nothing powers off and no lights or Wi-Fi change.</li>
+        <li><strong>What happens tonight</strong>: your plan as a short timeline. Nothing is saved until you press Finish.</li>
       </ol>
       <p>Then the <strong>Your first night</strong> guide on the Timer screen walks you through a 1-minute rehearsal, connecting lights and Wi-Fi if you want them, and checking the receipt in the morning.</p>
     </section>

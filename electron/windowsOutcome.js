@@ -156,22 +156,57 @@ function classify(receipt, events, { oldestEventMs, nowMs = Date.now() } = {}) {
   return { outcome: 'unverified', check: { ...base, reason: 'no matching Windows event yet', final: nowMs - at >= FINAL_AFTER_MS } };
 }
 
-// Run wevtutil. Returns { events, oldestEventMs } or null if unavailable.
-function readSystemLog({ sinceMs, execFileSync = require('node:child_process').execFileSync, platform = process.platform } = {}) {
+// Run a Windows program and give back its text. Never blocks the app: the main
+// process also draws the window and runs the timer. Rejects with .status = the
+// exit code when the program ran and refused.
+function runText(cmd, args, { timeout = 20000, maxBuffer = 32 * 1024 * 1024 } = {}) {
+  return new Promise((resolve, reject) => {
+    require('node:child_process').execFile(cmd, args, { encoding: 'utf8', windowsHide: true, timeout, maxBuffer }, (error, stdout) => {
+      if (!error) { resolve(stdout); return; }
+      if (typeof error.code === 'number') error.status = error.code;
+      reject(error);
+    });
+  });
+}
+
+// Was the PC on at this moment? events: the starts, stops, sleeps and wakes
+// around it. true / false, or null when the log does not settle it (a crash
+// leaves no stop event).
+const isStart = e => (e.id === 6005 && /EventLog/i.test(e.provider)) || (e.id === 1 && /Power-Troubleshooter/i.test(e.provider));
+const isStop = e => (e.id === 6006 && /EventLog/i.test(e.provider)) || (e.id === 42 && /Kernel-Power/i.test(e.provider));
+function pcWasOn(events, atMs) {
+  const list = (events || []).filter(e => isStart(e) || isStop(e)).sort((a, b) => a.at - b.at);
+  const before = list.filter(e => e.at <= atMs).pop();
+  const after = list.find(e => e.at > atMs);
+  if (after && isStop(after)) return true;
+  if (after && before && isStop(before)) return false;
+  return null;
+}
+async function readPcWasOn(atMs, { run = runText, platform = process.platform } = {}) {
   if (platform !== 'win32') return null;
-  const run = args => execFileSync('wevtutil.exe', args, { encoding: 'utf8', windowsHide: true, timeout: 20000, maxBuffer: 32 * 1024 * 1024 });
   try {
-    const oldestXml = run(['qe', 'System', '/c:1', '/rd:false', '/f:xml']);
+    const since = new Date(atMs - 14 * 86400000).toISOString();
+    const query = `*[System[(EventID=1 or EventID=42 or EventID=6005 or EventID=6006) and TimeCreated[@SystemTime>='${since}']]]`;
+    return pcWasOn(parseEventsXml(await run('wevtutil.exe', ['qe', 'System', `/q:${query}`, '/rd:false', '/f:xml'])), atMs);
+  } catch { return null; }
+}
+
+// Run wevtutil. Returns { events, oldestEventMs } or null if unavailable.
+async function readSystemLog({ sinceMs, run: runProgram = runText, platform = process.platform } = {}) {
+  if (platform !== 'win32') return null;
+  const run = args => runProgram('wevtutil.exe', args);
+  try {
+    const oldestXml = await run(['qe', 'System', '/c:1', '/rd:false', '/f:xml']);
     const oldest = parseEventsXml(oldestXml)[0];
     const since = new Date(Math.max(0, (sinceMs || 0) - WINDOW_BEFORE_MS)).toISOString();
     const ids = EVENT_IDS.map(id => `EventID=${id}`).join(' or ');
     const query = `*[System[(${ids}) and TimeCreated[@SystemTime>='${since}']]]`;
-    const events = parseEventsXml(run(['qe', 'System', `/q:${query}`, '/rd:false', '/f:xml']));
+    const events = parseEventsXml(await run(['qe', 'System', `/q:${query}`, '/rd:false', '/f:xml']));
     // Liveness: a sample of any events after each window is needed for
     // 'did_not_happen'; fetch the event-log-independent ones too (any id),
     // bounded to the same span.
     const anyQuery = `*[System[TimeCreated[@SystemTime>='${since}']]]`;
-    const any = parseEventsXml(run(['qe', 'System', `/q:${anyQuery}`, '/rd:false', '/f:xml', '/c:20000']));
+    const any = parseEventsXml(await run(['qe', 'System', `/q:${anyQuery}`, '/rd:false', '/f:xml', '/c:20000']));
     const byRecord = new Map();
     for (const e of [...events, ...any]) byRecord.set(e.recordId ?? `${e.id}@${e.at}`, e);
     return { events: [...byRecord.values()].sort((a, b) => a.at - b.at), oldestEventMs: oldest ? oldest.at : null };
@@ -181,11 +216,11 @@ function readSystemLog({ sinceMs, execFileSync = require('node:child_process').e
 }
 
 // Check every candidate receipt. `apply(id, outcome, check)` stores a result.
-function verifyReceipts(receipts, { nowMs = Date.now(), readLog = readSystemLog, apply } = {}) {
+async function verifyReceipts(receipts, { nowMs = Date.now(), readLog = readSystemLog, apply } = {}) {
   const candidates = (receipts || []).filter(r => needsCheck(r, nowMs));
   if (!candidates.length) return { checked: 0, verified: 0, didNotHappen: 0, notCheckable: 0, unavailable: false };
   const since = Math.min(...candidates.map(requestTime));
-  const log = readLog({ sinceMs: since });
+  const log = await readLog({ sinceMs: since });
   if (!log) return { checked: 0, verified: 0, didNotHappen: 0, notCheckable: 0, unavailable: true };
   const counts = { checked: candidates.length, verified: 0, didNotHappen: 0, notCheckable: 0, unavailable: false };
   for (const r of candidates) {
@@ -199,4 +234,4 @@ function verifyReceipts(receipts, { nowMs = Date.now(), readLog = readSystemLog,
   return counts;
 }
 
-module.exports = { verifyReceipts, classify, parseEventsXml, needsCheck, requestTime, readSystemLog, EVENT_IDS };
+module.exports = { verifyReceipts, classify, parseEventsXml, needsCheck, requestTime, readSystemLog, runText, pcWasOn, readPcWasOn, EVENT_IDS };

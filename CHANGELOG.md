@@ -49,6 +49,17 @@
 
 ### Plainer about what happened
 
+- **A paid key is much harder to lose.** It still saves and still works when the
+  trial's own files are damaged, or came from another Windows. The Pro file has a
+  second copy on this PC.
+- **The trial is fairer.** A blocked Windows tool no longer reads as "trial
+  already used", and a clock set ahead by mistake no longer ends it for good.
+- **A timer that was missed is reported** also when the PC restarted before
+  Lights Out opened. If the PC was off at that time, nothing is said.
+- **The morning note says it when Windows recorded no sleep**, and a sleep hours
+  later is no longer taken for the timer's.
+- **Checking what can wake the PC no longer holds up the window.** "No wake
+  timers" is said only when Windows says so.
 - **Restore Wi-Fi without cancelling.** While Wi-Fi Guard holds a block, the
   running timer shows a Restore Wi-Fi button. The timer keeps going and Wi-Fi
   stays on for the rest of that run. The button is still there after the window

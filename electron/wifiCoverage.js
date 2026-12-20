@@ -88,14 +88,14 @@ function coverage({ settings, arp = [], gateways = [] }) {
   };
 }
 
-function createCoverageReader({ execFileSync = require('node:child_process').execFileSync, platform = process.platform } = {}) {
-  const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, timeout: 10000 });
-  return () => {
+function createCoverageReader({ run: runProgram = require('./windowsOutcome').runText, platform = process.platform } = {}) {
+  const run = (cmd, args) => runProgram(cmd, args, { timeout: 10000 });
+  return async () => {
     if (platform !== 'win32') return { arp: [], gateways: [] };
     let arp = [];
     let gateways = [];
-    try { arp = parseArp(run('arp.exe', ['-a'])); } catch { arp = []; }
-    try { gateways = parseGateways(run('route.exe', ['print', '-4', '0.0.0.0'])); } catch { gateways = []; }
+    try { arp = parseArp(await run('arp.exe', ['-a'])); } catch { arp = []; }
+    try { gateways = parseGateways(await run('route.exe', ['print', '-4', '0.0.0.0'])); } catch { gateways = []; }
     return { arp, gateways };
   };
 }

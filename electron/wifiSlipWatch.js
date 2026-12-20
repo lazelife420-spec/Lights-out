@@ -59,11 +59,11 @@ function createSlipWatch({ read, notify, sweepNetwork = sweep, wait = ms => new 
   let generation = 0;
 
   async function look() {
-    const first = read();
+    const first = await read();
     const iface = first.gateways[0] && first.gateways[0].iface;
     try { await sweepNetwork(iface); } catch { /* the table still has what Windows knows */ }
     await wait(SETTLE_MS);
-    return read().arp;
+    return (await read()).arp;
   }
 
   async function check() {

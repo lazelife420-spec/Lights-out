@@ -397,7 +397,7 @@ function applySystemOutcome(id, outcome, check) {
   return store.save(archive) ? view(archived) : null;
 }
 // Check every receipt still waiting for a Windows answer.
-function verifyWithWindows(options = {}) {
+async function verifyWithWindows(options = {}) {
   const windowsOutcome = options.windowsOutcome || require('./windowsOutcome');
   return windowsOutcome.verifyReceipts(allReceipts(), { ...options, apply: applySystemOutcome });
 }

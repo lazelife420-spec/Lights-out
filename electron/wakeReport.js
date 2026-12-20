@@ -91,11 +91,13 @@ function parseWakeTimers(text) {
   return timers;
 }
 
-// The same, or null when the answer can't be trusted: it names a program or a
-// task but not in the English wording read above.
+// The same, or null when the answer can't be trusted. "None" only when Windows
+// says so in words known here: any other text may be a refusal, or a list in
+// another language.
 function readWakeTimers(text) {
   const timers = parseWakeTimers(text);
-  return timers.length || !/[\\[]/.test(String(text || '')) && String(text || '').trim() ? timers : null;
+  if (timers.length) return timers;
+  return /^\s*There are no active wake timers in the system\.?\s*$/i.test(String(text || '')) ? [] : null;
 }
 
 // `powercfg /devicequery wake_armed`: one device per line; "NONE" when empty.
@@ -104,12 +106,13 @@ function parseArmedDevices(text) {
 }
 
 // The wake that ended this run's sleep: slept within the run's request
-// window, woke after it. `run` = { requestedAt, action }.
+// window, woke after it. `run` = { requestedAt, action }. A sleep hours later is
+// someone else's: the run's own request never took, so its wake says nothing.
 function wakeForRun(run, wakes, { slackMs = 10 * 60 * 1000 } = {}) {
   const at = ms(run && run.requestedAt);
-  if (at === null || !['sleep', 'hibernate'].includes(run.action)) return null;
+  if (at === null || !['sleep', 'hibernate'].includes(run.action) || run.outcome === 'did_not_happen') return null;
   const list = (wakes || []).filter(w => w.wokeAt > at && (w.sleptAt === null || w.sleptAt >= at - slackMs));
-  if (!list.length) return null;
+  if (!list.length || (list[0].sleptAt !== null && list[0].sleptAt > at + slackMs)) return null;
   const first = list[0];
   return { ...first, laterWakes: list.length - 1 };
 }
@@ -134,25 +137,31 @@ function freeWakeView(wake, { time = t => new Date(t).toLocaleTimeString([], { h
   return { sentence: `Your PC woke at ${when}. Windows did not say what woke it.`, proHasCause: false };
 }
 
-function createWakeReporter({ execFileSync = require('node:child_process').execFileSync, platform = process.platform, parseEventsXml } = {}) {
-  const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, timeout: 20000, maxBuffer: 8 * 1024 * 1024 });
+// Every read is off the main thread, so a slow answer never freezes the window.
+function createWakeReporter({ run = require('./windowsOutcome').runText, platform = process.platform, parseEventsXml } = {}) {
   const parse = parseEventsXml || require('./windowsOutcome').parseEventsXml;
-  function wakesSince(sinceMs) {
+  async function wakesSince(sinceMs) {
     if (platform !== 'win32') return null;
     try {
       const since = new Date(Math.max(0, sinceMs || 0)).toISOString();
       const q = `*[System[Provider[@Name='${WAKE_PROVIDER}'] and (EventID=1) and TimeCreated[@SystemTime>='${since}']]]`;
-      return wakesFromEvents(parse(run('wevtutil.exe', ['qe', 'System', `/q:${q}`, '/rd:false', '/f:xml', `/c:${MAX_WAKES}`])));
+      return wakesFromEvents(parse(await run('wevtutil.exe', ['qe', 'System', `/q:${q}`, '/rd:false', '/f:xml', `/c:${MAX_WAKES}`])));
     } catch { return null; }
   }
+  // Two parts of the page ask at the same moment: one read serves both.
+  let reading = null;
   function tonight() {
+    if (!reading) reading = readTonight().finally(() => { reading = null; });
+    return reading;
+  }
+  async function readTonight() {
     // timers null: not read, so nothing may be said about there being none.
     if (platform !== 'win32') return { available: false, timers: null, needsAdmin: false, armedDevices: [] };
     let needsAdmin = false;
     let timers = null;
     let armedDevices = null;
-    try { timers = readWakeTimers(run('powercfg.exe', ['/waketimers'])); } catch (e) { needsAdmin = Boolean(e && e.status === 1); }
-    try { armedDevices = parseArmedDevices(run('powercfg.exe', ['/devicequery', 'wake_armed'])); } catch { armedDevices = null; }
+    try { timers = readWakeTimers(await run('powercfg.exe', ['/waketimers'])); } catch (e) { needsAdmin = Boolean(e && e.status === 1); }
+    try { armedDevices = parseArmedDevices(await run('powercfg.exe', ['/devicequery', 'wake_armed'])); } catch { armedDevices = null; }
     return { available: timers !== null || armedDevices !== null, timers, needsAdmin, armedDevices: armedDevices || [] };
   }
   return { wakesSince, tonight };

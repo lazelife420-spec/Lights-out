@@ -57,16 +57,16 @@ function nightLine(status, action, { held = false } = {}) {
   return '';
 }
 
-function createRegReader({ execFileSync = require('node:child_process').execFileSync } = {}) {
+// Reads both keys without blocking the app -> the readKey guardStatus asks.
+async function readPendingKeys({ run = require('./windowsOutcome').runText } = {}) {
+  const answers = new Map(await Promise.all(PENDING_KEYS.map(async ({ key }) => {
+    try { await run('reg.exe', ['query', key], { timeout: 10000 }); return [key, true]; }
+    catch (e) { return [key, e && e.status === 1 ? false : null]; } // 1: key not found
+  })));
   return key => {
-    try {
-      execFileSync('reg.exe', ['query', key], { encoding: 'utf8', windowsHide: true, timeout: 10000, stdio: ['ignore', 'pipe', 'pipe'] });
-      return true;
-    } catch (e) {
-      if (e && typeof e.status === 'number' && e.status === 1) return false; // key not found
-      throw e;
-    }
+    if (typeof answers.get(key) !== 'boolean') throw new Error('not read');
+    return answers.get(key);
   };
 }
 
-module.exports = { guardStatus, nightLine, isUpdateTimer, createRegReader, PENDING_KEYS };
+module.exports = { guardStatus, nightLine, isUpdateTimer, readPendingKeys, PENDING_KEYS };

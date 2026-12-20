@@ -22,21 +22,24 @@ function windDownStartsNow(prevPhase, phase, remainingSeconds) {
 }
 
 // What to say when Lights Out opens and the last run never finished.
-// snapshot: the saved run; bootAtMs: when Windows last started (0 = unknown).
+// snapshot: the saved run; bootAtMs: when Windows last started (0 = unknown);
+// pcWasOn: what the Windows log says about the end time when the PC has been
+// started again since (null = it does not say).
 //   { kind: 'recoverable', minutes }  there is time left to carry on
 //   { kind: 'missed', endsAt }        a real end passed while Lights Out was
-//                                     closed but the PC was on
+//                                     closed but the PC was on (unsure: true when
+//                                     the PC may have been off)
 // A PC that was off at the end time needs no message, and neither does a Test
 // Mode or No PC action run.
-function lostRunNotice(snapshot, { nowMs, bootAtMs = 0 } = {}) {
+function lostRunNotice(snapshot, { nowMs, bootAtMs = 0, pcWasOn = null } = {}) {
   if (!snapshot || !snapshot.endsAt) return null;
   const endsAt = new Date(snapshot.endsAt).getTime();
   if (!Number.isFinite(endsAt)) return null;
   const left = snapshot.paused ? Math.round(Number(snapshot.remainingSeconds) || 0) : Math.round((endsAt - nowMs) / 1000);
   if (left > 0) return { kind: 'recoverable', minutes: Math.max(1, Math.ceil(left / 60)), dryRun: snapshot.dryRun === true };
   if (snapshot.dryRun === true || snapshot.action === 'none') return null;
-  if (bootAtMs > 0 && bootAtMs > endsAt) return null;
-  return { kind: 'missed', endsAt };
+  if (!(bootAtMs > 0 && bootAtMs > endsAt) || pcWasOn === true) return { kind: 'missed', endsAt };
+  return pcWasOn === false ? null : { kind: 'missed', endsAt, unsure: true };
 }
 
 // A paused run never ends by itself. Say so after 15 minutes, then hourly.

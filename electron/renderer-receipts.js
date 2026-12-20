@@ -322,6 +322,8 @@ function morningNoteFor(receipt, nowMs = Date.now()) {
   const lead = leads[receiptWhenFor(new Date(ended), new Date(nowMs))] || 'Latest';
   return { id, endedAt: new Date(ended), action: receiptActionName(receipt.action), shortId: shortReceiptId(id), lead,
     outcomeLabel: receipt.powerEvidence?.systemOutcome === 'verified' ? 'verified by Windows'
+      : receipt.powerEvidence?.systemOutcome === 'did_not_happen' ? 'did not happen, going by the Windows log,'
+      : receipt.powerEvidence?.systemOutcome === 'unexpected_shutdown' ? 'ended with the PC going off, not a clean shutdown,'
       : receipt.result === 'power_executed' || receipt.result === 'completed' ? 'legacy outcome unverified' : 'Windows outcome unverified' };
 }
 

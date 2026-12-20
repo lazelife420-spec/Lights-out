@@ -100,7 +100,11 @@ test('5: opening after a crash or restart says what happened to the run', () => 
   const snap = { endsAt: new Date(end).toISOString(), action: 'shutdown', dryRun: false };
   assert.deepEqual(watch.lostRunNotice(snap, { nowMs: end - 600000 }), { kind: 'recoverable', minutes: 10, dryRun: false });
   assert.deepEqual(watch.lostRunNotice(snap, { nowMs: end + 3600000, bootAtMs: end - 3600000 }), { kind: 'missed', endsAt: end });
-  assert.equal(watch.lostRunNotice(snap, { nowMs: end + 3600000, bootAtMs: end + 60000 }), null, 'the PC was off then');
+  // Windows started again since the end: the PC's own log decides, and without an answer it still says so.
+  const later = { nowMs: end + 3600000, bootAtMs: end + 60000 };
+  assert.equal(watch.lostRunNotice(snap, { ...later, pcWasOn: false }), null, 'the PC was off then');
+  assert.deepEqual(watch.lostRunNotice(snap, { ...later, pcWasOn: true }), { kind: 'missed', endsAt: end });
+  assert.deepEqual(watch.lostRunNotice(snap, later), { kind: 'missed', endsAt: end, unsure: true });
   assert.equal(watch.lostRunNotice({ ...snap, dryRun: true }, { nowMs: end + 1 }), null);
   assert.equal(watch.lostRunNotice({ ...snap, action: 'none' }, { nowMs: end + 1 }), null);
   assert.equal(watch.lostRunNotice({ ...snap, paused: true, remainingSeconds: 90 }, { nowMs: end + 9e8 }).minutes, 2);

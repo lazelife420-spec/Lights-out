@@ -168,9 +168,11 @@ function proAccess() {
   proAccessInstance = proAccessModule.createProAccess({
     ...anchor,
     now: () => Date.now(),
+    uptime: () => os.uptime() * 1000,
     readRecord: store.readRecord,
     writeRecord: store.writeRecord,
     getSecret: store.getSecret,
+    newSecret: store.newSecret,
     // A second mark of "trial used", kept in settings, so deleting the
     // record alone does not offer the trial again.
     readMarker: () => (settingsStore.getSection('proTrial') || {}).startedAt || null,
@@ -241,7 +243,7 @@ async function holdStayAsleepBeforeSuspend(action) {
   const g = nightGuards();
   if (!(g.stayAsleep || g.updateGuard) || !proOn()) return null;
   try {
-    const armed = wakeReporter.tonight().armedDevices;
+    const armed = (await wakeReporter.tonight()).armedDevices;
     const { keepTimers } = stayAsleepModule.firstLightGuard(await alarm.getWakeAlarmStatus().catch(() => null));
     const r = stayAsleep().hold({ armedDevices: g.stayAsleep ? armed : [], keepTimers });
     writeStartupLog('Stay asleep: held before suspend', { action, keptForFirstLight: keepTimers, success: r.success, timersHeld: r.timersHeld, devicesHeld: (r.devicesHeld || []).length, devicesNotHeld: (r.devicesNotHeld || []).length });
@@ -1321,16 +1323,26 @@ function persistActiveTimer() {
 // a notification there.
 let lostRun = null;
 let startupNotice = null;
-function rememberLostRun() {
+async function rememberLostRun() {
   const saved = settingsStore.getActiveTimer();
-  lostRun = runWatch.lostRunNotice(saved, { nowMs: Date.now(), bootAtMs: Date.now() - os.uptime() * 1000 });
+  const at = { nowMs: Date.now(), bootAtMs: Date.now() - os.uptime() * 1000 };
+  lostRun = runWatch.lostRunNotice(saved, at);
+  // Windows started again since: was the PC on at the end time? Its log knows.
+  // Rare, and never worth holding the window for long.
+  if (lostRun && lostRun.unsure) {
+    const pcWasOn = await Promise.race([
+      require('./windowsOutcome').readPcWasOn(lostRun.endsAt),
+      new Promise(resolve => setTimeout(() => resolve(null), 2000))
+    ]);
+    lostRun = runWatch.lostRunNotice(saved, { ...at, pcWasOn });
+  }
   if (lostRun) lostRun.action = saved.action;
 }
 function announceStartupProblems() {
   if (settingsStore.getLoadProblem() === 'damaged') {
     startupNotice = 'Your settings file was damaged, so Lights Out started fresh, in Test Mode: nothing will power off until you turn Test Mode off. A copy of the old file was kept.';
   } else if (lostRun && lostRun.kind === 'missed') {
-    startupNotice = `The ${formatAction(lostRun.action)} set for ${new Date(lostRun.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} did not run: Lights Out was closed at that time. Start a new timer when you are ready.`;
+    startupNotice = `The ${formatAction(lostRun.action)} set for ${new Date(lostRun.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} did not run: Lights Out was closed${lostRun.unsure ? ' or this PC was off' : ''} at that time. Start a new timer when you are ready.`;
   }
   const hidden = launchOptions.minimized;
   const message = startupNotice || (hidden && lostRun && lostRun.kind === 'recoverable'
@@ -4951,11 +4963,11 @@ ipcMain.handle('execute-override', async (e, reason) => {
 let windowsOutcomeTimer = null;
 function scheduleWindowsOutcomeCheck(delayMs) {
   if (windowsOutcomeTimer) clearTimeout(windowsOutcomeTimer);
-  windowsOutcomeTimer = setTimeout(() => {
+  windowsOutcomeTimer = setTimeout(async () => {
     windowsOutcomeTimer = null;
     if (process.env.LIGHTS_OUT_SKIP_OUTCOME_CHECK === '1') return;
     try {
-      const result = runReceipts.verifyWithWindows();
+      const result = await runReceipts.verifyWithWindows();
       if (result.checked) {
         writeStartupLog('Windows outcome check', result);
         if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('receipts-changed', result);
@@ -5072,7 +5084,7 @@ function latestSleepRun() {
   let list = [];
   try { list = runReceipts.listReceipts(50) || []; } catch { list = []; }
   const real = list.filter(r => r && !r.dryRun && (r.action === 'sleep' || r.action === 'hibernate'))
-    .map(r => ({ id: r.id, action: r.action, requestedAt: windowsOutcomeTime(r) }))
+    .map(r => ({ id: r.id, action: r.action, requestedAt: windowsOutcomeTime(r), outcome: r.powerEvidence?.systemOutcome || null }))
     .filter(r => r.requestedAt);
   real.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt));
   return real[0] || null;
@@ -5081,19 +5093,18 @@ function windowsOutcomeTime(r) {
   try { const t = require('./windowsOutcome').requestTime(r); return t ? new Date(t).toISOString() : null; } catch { return null; }
 }
 // Free: the time it woke and nothing about the cause, which stays in main.
-function freeWakeView() {
+async function freeWakeView() {
   const run = latestSleepRun();
-  return wakeReport.freeWakeView(run ? lastNightWake(run).wake : null);
+  return wakeReport.freeWakeView(run ? (await lastNightWake(run)).wake : null);
 }
-function lastNightWake(run = latestSleepRun()) {
+async function lastNightWake(run = latestSleepRun()) {
   const since = run ? new Date(run.requestedAt).getTime() - 10 * 60 * 1000 : Date.now() - 2 * 86400000;
-  const wakes = wakeReporter.wakesSince(since);
+  const wakes = await wakeReporter.wakesSince(since);
   return { run, wakes, wake: run && wakes ? wakeReport.wakeForRun(run, wakes) : null };
 }
 ipcMain.handle('night-wake-report', async () => {
-  if (!proOn()) return { ...proQuietRefusal('wakeReport'), passive: true, free: freeWakeView() };
-  const { run, wakes, wake } = lastNightWake();
-  const tonight = wakeReporter.tonight();
+  if (!proOn()) return { ...proQuietRefusal('wakeReport'), passive: true, free: await freeWakeView() };
+  const [{ run, wakes, wake }, tonight] = await Promise.all([lastNightWake(), wakeReporter.tonight()]);
   return { success: true, available: wakes !== null, run, wake, sentence: run && wakes === null ? 'What woke this PC: Unknown. Lights Out could not read the Windows sleep log.' : wakeReport.wakeSentence(wake), timers: tonight.timers, timersUnread: wakeReport.wakeTimersUnread(tonight), armedDevices: tonight.armedDevices, held: stayAsleep().status() };
 });
 // A one-line, human-checkable summary of how long this PC has used Lights Out,
@@ -5155,13 +5166,13 @@ ipcMain.handle('night-guards-set', async (event, patch = {}) => {
 });
 ipcMain.handle('night-update-guard', async () => {
   if (!proOn()) return { ...proQuietRefusal('updateGuard'), passive: true };
-  const tonight = wakeReporter.tonight();
-  const status = updateGuard.guardStatus({ readKey: updateGuard.createRegReader(), timers: tonight.timers, unread: wakeReport.wakeTimersUnread(tonight) });
+  const [tonight, readKey] = await Promise.all([wakeReporter.tonight(), updateGuard.readPendingKeys()]);
+  const status = updateGuard.guardStatus({ readKey, timers: tonight.timers, unread: wakeReport.wakeTimersUnread(tonight) });
   return { success: true, ...status, on: nightGuards().updateGuard };
 });
 ipcMain.handle('wifi-coverage-check', async () => {
   if (!proOn()) return proRefusal('wifiCoverage');
-  const { arp, gateways } = wifiCoverage.createCoverageReader()();
+  const { arp, gateways } = await wifiCoverage.createCoverageReader()();
   return { success: true, ...wifiCoverage.coverage({ settings: settingsStore.getSection('wifiGuard') || {}, arp, gateways }) };
 });
 ipcMain.handle('pro-start-trial', async (event) => {
@@ -6403,7 +6414,7 @@ app.whenReady().then(async () => {
   // the user resumes, discards, or it plays out via the recovery banner.
   {
     // Read before getRecoverableTimer() drops a run whose end has passed.
-    if (typeof rememberLostRun === 'function') rememberLostRun();
+    if (typeof rememberLostRun === 'function') await rememberLostRun();
     const recoverable = getRecoverableTimer();
     // A snapshot persisted by a pre-upgrade build won't carry receiptId --
     // fall back to correlating by "most recently running" so a genuinely

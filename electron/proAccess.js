@@ -225,18 +225,22 @@ const CLOCK_FLOOR = Date.parse('2026-12-01T00:00:00Z');
 
 // deps: { now(), readRecord(), writeRecord(obj) -> bool, getSecret() -> Buffer,
 //         readMarker() -> iso|null, writeMarker(iso), verifyKey?(text),
-//         readAnchor?() -> obj|null or a list of them, writeAnchor?(obj) }
+//         readAnchor?() -> obj|null or a list of them, writeAnchor?(obj),
+//         newSecret?() -> Buffer|null (the old one cannot be opened any more),
+//         uptime?() -> ms since Windows started, sleep included }
 function createProAccess(deps) {
   const now = () => deps.now();
   const verifyKey = deps.verifyKey || (text => license.verifyLicenseKey(text));
   // The early offer (store.json); tests may pass deps.early (null = none).
   const OFFER = deps.early !== undefined ? deps.early : EARLY;
   let cache = null;
+  let diskTrial = null;
 
   function load() {
     if (cache) return cache;
-    let raw = null;
-    try { raw = deps.readRecord(); } catch { raw = null; }
+    let raw = null, unread = false;
+    try { raw = deps.readRecord(); } catch { raw = null; unread = true; }
+    diskTrial = raw && typeof raw === 'object' && raw.trial ? raw.trial : null;
     const record = { licenseKey: '', trial: null, broken: false };
     if (raw && typeof raw === 'object') {
       if (typeof raw.licenseKey === 'string') record.licenseKey = raw.licenseKey;
@@ -262,6 +266,9 @@ function createProAccess(deps) {
     } else if (raw !== null) {
       record.broken = true;
     }
+    // The file is there but could not be opened (locked, no rights): answer
+    // from the copies outside, save nothing over it, and read it again next time.
+    if (unread) { record.unread = true; return withAnchor(record); }
     cache = withAnchor(record);
     return cache;
   }
@@ -297,12 +304,28 @@ function createProAccess(deps) {
     return joined;
   }
 
-  function save(record) {
-    const out = { v: 1, licenseKey: record.licenseKey || undefined };
-    if (record.trial) out.trial = { ...record.trial, sig: sign(deps.getSecret(), record) };
+  // The trial as it goes into the file. When the secret cannot be opened (the
+  // profile moved to another Windows, or a damaged file) a new one is made; if
+  // that fails too, the trial already in the file stays as it is. A paid key
+  // must always save, so this never throws.
+  function signedTrial(record) {
+    if (!record.trial) return record.broken ? diskTrial || { unreadable: true } : undefined;
+    for (const secret of [deps.getSecret, deps.newSecret]) {
+      try {
+        const s = secret && secret();
+        if (s) return { ...record.trial, sig: sign(s, record) };
+      } catch { /* try the next one */ }
+    }
+    return null;
+  }
+  function save(record, { keyEntered = false } = {}) {
+    if (record.unread) return false;
+    const trial = signedTrial(record);
+    if (trial === null && !keyEntered) return false;
+    const out = { v: 1, licenseKey: record.licenseKey || undefined, trial: trial || diskTrial || undefined };
     let ok = false;
     try { ok = deps.writeRecord(out) !== false; } catch { ok = false; }
-    if (ok) cache = record;
+    if (ok) { cache = record; diskTrial = out.trial || null; }
     return ok;
   }
 
@@ -331,6 +354,22 @@ function createProAccess(deps) {
     return next;
   }
 
+  // A clock set ahead by mistake must not eat the trial for good. A gap of more
+  // than a day counts at once only when Windows was running that long; any other
+  // waits until the new date has stood for a day of running. Until then the
+  // trial shows what the clock says, and nothing is written down.
+  let lastLook = null, ahead = null;
+  function maybeClockSet(t, seen) {
+    if (!deps.uptime) return false;
+    const up = deps.uptime(), prev = lastLook;
+    lastLook = { t, up };
+    if (t - seen <= DAY_MS) { ahead = null; return false; }
+    if (ahead && Math.abs((t - ahead.t) - (up - ahead.up)) > 60 * 60 * 1000) ahead = null;
+    if (!ahead && prev && prev.t - seen <= DAY_MS && Math.abs((t - prev.t) - (up - prev.up)) <= DAY_MS) return false;
+    if (!ahead) ahead = { t, up };
+    return up - ahead.up < DAY_MS;
+  }
+
   // Elapsed trial time never runs backwards: the record keeps the latest
   // time it has seen, so setting the clock back does not add days.
   function touch(record) {
@@ -339,6 +378,7 @@ function createProAccess(deps) {
     const t = now(), iso = new Date(t).toISOString(), trial = { ...record.trial };
     const first = countNow(record.trial) === record.trial;
     const seen = Date.parse(countNow(record.trial).seenAt);
+    const clockSet = maybeClockSet(t, seen) && first && !trial.moved;
     if (trial.moved) trial.moved = secondCount(trial, t);
     // Once the first count is past its latest time it goes on too, and time
     // used on the second one stays used.
@@ -348,6 +388,7 @@ function createProAccess(deps) {
     }
     if (t <= seen && trial.moved === record.trial.moved) return record;
     const next = { ...record, trial };
+    if (clockSet) return next;
     // Only write in steps of a minute, to keep writes rare.
     const last = trial.moved ? Date.parse(record.trial.moved.seenAt) : seen;
     if (Math.abs(t - last) >= 60 * 1000 || (first && t - seen >= 60 * 1000)) save(next);
@@ -463,7 +504,11 @@ function createProAccess(deps) {
     const next = { ...record, trial: { id: crypto.randomBytes(8).toString('hex'), startedAt: at, seenAt: at, recapShown: false,
       uses: Object.fromEntries(USE_KEYS.map(k => [k, 0])) } };
     try { deps.writeMarker(at); } catch { /* the record is the main proof */ }
-    if (!save(next)) return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save the trial. Nothing was changed.' };
+    if (!save(next)) {
+      // Not started, so it must not read as used next time.
+      try { deps.writeMarker(null); } catch { /* same disk, same trouble */ }
+      return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save the trial. Nothing was changed.' };
+    }
     keepAnchor(next.trial);
     return { success: true, code: 'STARTED', status: status() };
   }
@@ -479,7 +524,7 @@ function createProAccess(deps) {
       return { success: false, code: 'BAD_KEY', reason: reason || 'malformed', message };
     }
     const record = load();
-    if (!save({ ...record, licenseKey: clean })) return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save the key. Nothing was changed.' };
+    if (!save({ ...record, licenseKey: clean }, { keyEntered: true })) return { success: false, code: 'SAVE_FAILED', message: 'Lights Out could not save the key. Nothing was changed.' };
     return { success: true, code: 'OK', status: status() };
   }
 
@@ -523,19 +568,51 @@ function createProAccess(deps) {
 function createFileStore({ dir, protect = null, unprotect = null }) {
   const recordFile = path.join(dir, 'pro-access.json');
   const secretFile = path.join(dir, 'pro-access.secret');
+  const backupFile = path.join(dir, 'pro-access.backup.json');
   let secret = null;
   function writeAtomic(file, data) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, data);
+    // On disk before it takes the place of the old one: a power cut must not
+    // leave an empty file where a paid key was.
+    const fd = fs.openSync(tmp, 'w');
+    try { fs.writeFileSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
     fs.renameSync(tmp, file);
+  }
+  const parseObject = text => { const v = JSON.parse(text); if (!v || typeof v !== 'object') throw new SyntaxError('not a record'); return v; };
+  function readRecord() {
+    let text;
+    try { text = fs.readFileSync(recordFile, 'utf8'); } catch (e) { if (e && e.code === 'ENOENT') return null; throw e; }
+    try { return parseObject(text); } catch { /* damaged: below */ }
+    try { fs.copyFileSync(recordFile, `${recordFile}.damaged`); } catch { /* the rest still works */ }
+    try { return parseObject(fs.readFileSync(backupFile, 'utf8')); } catch { /* no second copy */ }
+    // What is left of it. The key is checked by its own signature as always.
+    const key = /"licenseKey"\s*:\s*"([^"\\]+)"/.exec(text);
+    return { v: 1, ...(key ? { licenseKey: key[1] } : {}), ...(/"trial"/.test(text) ? { trial: { unreadable: true } } : {}) };
+  }
+  function writeRecord(obj) {
+    const text = JSON.stringify(obj, null, 2);
+    writeAtomic(recordFile, text);
+    try { writeAtomic(backupFile, text); } catch { /* the first copy is saved */ }
+    return true;
+  }
+  // Only for a secret that is there, can be read, and does not open. A locked
+  // file, or Windows protection that is off right now, may work again later.
+  function newSecret() {
+    const raw = fs.readFileSync(secretFile);
+    if (!unprotect && raw[0] !== 0x7b) return null;
+    fs.renameSync(secretFile, `${secretFile}.unreadable`);
+    secret = null;
+    return getSecret();
   }
   function getSecret() {
     if (secret) return secret;
     if (fs.existsSync(secretFile)) {
       const raw = fs.readFileSync(secretFile);
       const text = unprotect && raw[0] !== 0x7b ? unprotect(raw) : raw.toString('utf8');
-      secret = Buffer.from(JSON.parse(text).k, 'base64');
+      const k = Buffer.from(JSON.parse(text).k, 'base64');
+      if (k.length < 32) throw new Error('not a secret');
+      secret = k;
       return secret;
     }
     const made = crypto.randomBytes(32);
@@ -546,8 +623,9 @@ function createFileStore({ dir, protect = null, unprotect = null }) {
   }
   return {
     getSecret,
-    readRecord: () => (fs.existsSync(recordFile) ? JSON.parse(fs.readFileSync(recordFile, 'utf8')) : null),
-    writeRecord: obj => { writeAtomic(recordFile, JSON.stringify(obj, null, 2)); return true; }
+    newSecret,
+    readRecord,
+    writeRecord
   };
 }
 
@@ -585,9 +663,12 @@ function createAnchorRegistry(run, key = REGISTRY_KEY) {
   };
 }
 // Reads every copy and writes every copy; one that fails never stops the rest.
+// A damaged copy ({}) counts as a trial that was there. One that could not be
+// read at all (reg.exe blocked by the PC's rules, a locked file) says nothing:
+// it must not tell a new person their trial is used.
 function joinAnchorStores(stores) {
   return {
-    readAnchor: () => stores.map(s => { try { return s.readAnchor(); } catch { return {}; } }),
+    readAnchor: () => stores.map(s => { try { return s.readAnchor(); } catch (e) { return e instanceof SyntaxError ? {} : null; } }),
     writeAnchor: obj => { for (const s of stores) { try { s.writeAnchor(obj); } catch { /* the other copies still hold it */ } } }
   };
 }

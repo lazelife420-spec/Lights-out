@@ -221,6 +221,11 @@ test('morningNoteFor: only a REAL Sleep / Hibernate / Shutdown main confirmed in
   assert.equal(s.morningNoteFor({ ...base, endedAt: new Date(now - 17 * 3600 * 1000).toISOString() }, now), null, 'older than 16 h');
   assert.equal(s.morningNoteFor({ ...base, endedAt: null }, now), null);
   assert.equal(s.morningNoteFor({ ...base, id: 'bad"id' }, now), null, 'a malformed id is never shown');
+  // What Windows said wins over 'unverified'.
+  const said = o => s.morningNoteFor({ ...base, powerEvidence: { systemOutcome: o } }, now).outcomeLabel;
+  assert.match(said('did_not_happen'), /did not happen/);
+  assert.match(said('unexpected_shutdown'), /not a clean shutdown/);
+  assert.match(said('unverified'), /unverified/);
 });
 
 test('morningNoteFor: the lead word is only "Last night" for the previous night window', () => {

@@ -82,9 +82,21 @@ test('wevtutil XML is parsed, including named Data fields', () => {
   assert.match(events[0].data.find(d => d.name === 'param1').value, /shutdown\.exe/);
 });
 
-test('verifyReceipts reports the log as unavailable without guessing', () => {
+test('verifyReceipts reports the log as unavailable without guessing', async () => {
   const applied = [];
-  const r = w.verifyReceipts([shutdownReceipt()], { nowMs: NOW, readLog: () => null, apply: (...a) => applied.push(a) });
+  const r = await w.verifyReceipts([shutdownReceipt()], { nowMs: NOW, readLog: () => null, apply: (...a) => applied.push(a) });
   assert.equal(r.unavailable, true);
   assert.equal(applied.length, 0);
+});
+
+test('the Windows log says whether the PC was on at a moment, or that it cannot tell', async () => {
+  const at = Date.parse('2026-12-18T07:00:00Z'), H = 3600000;
+  const log = (id, hours, provider = id === 1 ? 'Microsoft-Windows-Power-Troubleshooter' : id === 42 ? 'Microsoft-Windows-Kernel-Power' : 'EventLog') => ({ id, provider, at: at + hours * H });
+  assert.equal(w.pcWasOn([log(6005, -5), log(6006, 1), log(6005, 2)], at), true, 'it shut down after the end');
+  assert.equal(w.pcWasOn([log(6005, -5), log(6006, -1), log(6005, 2)], at), false);
+  assert.equal(w.pcWasOn([log(42, -1), log(1, 2), log(6006, 3)], at), false, 'asleep');
+  assert.equal(w.pcWasOn([log(6005, -5), log(6005, 2)], at), null, 'a crash leaves no stop');
+  assert.equal(w.pcWasOn([], at), null);
+  assert.equal(w.pcWasOn([log(6005, -5), log(1, 1, 'Microsoft-Windows-Kernel-General')], at), null, 'another program using the same number');
+  assert.equal(await w.readPcWasOn(at, { platform: 'win32', run: async () => { throw new Error('x'); } }), null);
 });
