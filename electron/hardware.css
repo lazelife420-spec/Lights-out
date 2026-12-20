@@ -123,7 +123,7 @@
   & .drum-day { font: 600 11.5px/1 var(--sans); color: #a39c92; }
   & .drum-lane.is-now .drum-day { color: rgb(var(--lamp)); }
   & .drum-track { position: relative; height: 13px; border-radius: 3px; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(226, 204, 172, 0.14) calc(25% - 1px) 25%), #0a0a0c; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(255, 240, 220, 0.07); }
-  & .drum-block { position: absolute; top: 2px; bottom: 2px; min-width: 7px; border-radius: 2px; background: linear-gradient(180deg, #ffcf9d, rgb(var(--lamp))); box-shadow: 0 0 10px rgba(var(--lamp), 0.55); }
+  & .drum-block { position: absolute; top: 2px; bottom: 2px; min-width: 7px; border-radius: 2px; background: linear-gradient(180deg, color-mix(in srgb, rgb(var(--lamp)) 55%, #fff), rgb(var(--lamp))); box-shadow: 0 0 10px rgba(var(--lamp), 0.55); }
   & .drum-block[data-state="off"] { background: none; box-shadow: inset 0 0 0 1px rgba(226, 204, 172, 0.4); }
   & .drum-block[data-state="test"] { background: var(--accent-amber); }
   & .drum-needle { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff1df; box-shadow: 0 0 6px rgba(255, 241, 223, 0.8); }
@@ -225,7 +225,7 @@
 /* A bat toggle for the Timer page's overnight switch, in every theme. */
 .overnight-switch input { appearance: none; position: relative; width: 38px; height: 20px; margin: 0; flex: none; border-radius: 10px; background: #0b0b0d; box-shadow: inset 0 1px 4px #000, 0 0 0 1px rgba(255, 240, 220, 0.16); cursor: pointer; }
 .overnight-switch input::before { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(180deg, #8d8a86, #4a494d); box-shadow: 0 2px 4px #000; transition: left 120ms ease-out; }
-.overnight-switch input:checked::before { left: 20px; background: linear-gradient(180deg, #ffe0bf, rgb(255, 168, 92)); box-shadow: 0 0 10px rgba(255, 168, 92, 0.7); }
+.overnight-switch input:checked::before { left: 20px; background: linear-gradient(180deg, color-mix(in srgb, rgb(var(--lamp)) 55%, #fff), rgb(var(--lamp))); box-shadow: 0 0 10px rgba(var(--lamp), 0.7); }
 .overnight-switch input:focus-visible { outline: 2px solid var(--accent-text, #ffd9b0); outline-offset: 2px; }
 
 /* Every other theme keeps its own look; these keep its Timer, Proof and About
@@ -280,7 +280,7 @@ body[data-theme="dawn"] #proof-card .ns-proof-wake { color: #7a4a00; }
     background: linear-gradient(90deg, #4c4b50, #2b2b2f); box-shadow: inset 0 1px 0 rgba(255, 244, 228, 0.3), 0 2px 4px #000; transition: left 110ms ease-out;
   }
   & .settings-categories .checkbox-label > input[type="checkbox"]::after, & .night-guards label.ng-row > input[type="checkbox"]::after { display: none; }
-  & .settings-categories .checkbox-label > input[type="checkbox"]:checked::before, & .night-guards label.ng-row > input[type="checkbox"]:checked::before { content: 'ON'; left: 23px; color: #2a1604; background: linear-gradient(180deg, #ffd9b0, rgb(var(--lamp))); box-shadow: 0 0 12px rgba(var(--lamp), 0.55), 0 2px 4px #000; }
+  & .settings-categories .checkbox-label > input[type="checkbox"]:checked::before, & .night-guards label.ng-row > input[type="checkbox"]:checked::before { content: 'ON'; left: 23px; color: #2a1604; background: linear-gradient(180deg, color-mix(in srgb, rgb(var(--lamp)) 55%, #fff), rgb(var(--lamp))); box-shadow: 0 0 12px rgba(var(--lamp), 0.55), 0 2px 4px #000; }
   & .night-guards label.ng-row { grid-template-columns: 54px 1fr; column-gap: 14px; }
   & #chk-dryrun:checked::before { background: var(--accent-amber); }
 }

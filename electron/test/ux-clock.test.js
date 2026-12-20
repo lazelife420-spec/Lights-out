@@ -46,7 +46,7 @@ test('running primary reads the engine snapshot and Now reads wall time', () => 
   assert.equal(t.els.timerMain.textContent, '16:27');
   assert.equal(t.elements['timer-wall-clock'].textContent, 'Now 11:50 PM');
   assert.equal(t.elements['timer-wall-clock'].hidden, false);
-  assert.equal(t.els.timerLabel.textContent, 'Shutdown at 12:12 AM · tomorrow');
+  assert.equal(t.els.timerLabel.textContent, 'Shutdown at 12:12\u00a0AM · tomorrow');
 });
 test('paused remaining freezes across wall-clock ticks, manual clock jumps and midnight', () => {
   const t = fixture({ paused: true, remainingSeconds: 987, endsAt: null }); t.render();
@@ -60,7 +60,7 @@ test('a wall-clock jump cannot invent an active deadline or advance remaining ti
   const endsAt = '2026-10-20T00:12:00-07:00', t = fixture({ running: true, remainingSeconds: 100, endsAt });
   t.clock.now += 3600 * 1000; t.render();
   assert.equal(t.els.timerMain.textContent, '1:40'); assert.equal(t.state.endsAt, endsAt);
-  assert.equal(t.els.timerLabel.textContent, 'Shutdown at 12:12 AM · today');
+  assert.equal(t.els.timerLabel.textContent, 'Shutdown at 12:12\u00a0AM · today');
 });
 test('24-hour and 12-hour formats are shared, with explicit AM/PM', () => {
   const t = fixture({ clockFormat: '24h' }); t.render(); assert.equal(t.els.timerMain.textContent, '23:50');

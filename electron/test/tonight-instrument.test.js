@@ -244,9 +244,9 @@ test('countdown ring states the actual end in the chosen time format without pro
   const t = createInstrument({ state: { running: true, dryRun: true, action: 'sleep', endsAt } });
   assert.equal(t.countdownRingLabel(), 'Test ends 22:45 · today');
   t.state.clockFormat = '12h';
-  assert.equal(t.countdownRingLabel(), 'Test ends 10:45 PM · today');
+  assert.equal(t.countdownRingLabel(), 'Test ends 10:45\u00a0PM · today');
   t.state.dryRun = false;
-  assert.equal(t.countdownRingLabel(), 'Sleep at 10:45 PM · today');
+  assert.equal(t.countdownRingLabel(), 'Sleep at 10:45\u00a0PM · today');
   t.state.endsAt = null;
   assert.equal(t.countdownRingLabel(), 'Sleep when timer ends');
   t.state.dryRun = true;

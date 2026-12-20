@@ -7783,11 +7783,11 @@ body.mini-mode:has(.modal.active, .last-light-overlay.active.active, .context-me
 #sch-rules #schedule-rule-form #rule-test-mode { width: 18px; min-height: 18px; accent-color: var(--accent-cyan); }
 @media (max-width: 600px) { .routine-action-editor { grid-template-columns: minmax(0, 1fr); } }
 /* The same chevron as the other disclosures, not the browser's triangle. */
-.routine-history summary { display: inline-flex; align-items: center; gap: 9px; list-style: none; cursor: pointer; font: 600 12px/1.6 var(--font-ui); color: var(--text-primary); }
-.routine-history summary::-webkit-details-marker { display: none; }
-.routine-history summary::before { content: ''; flex: none; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease-out); }
-.routine-history[open] summary::before { transform: rotate(45deg); }
-.routine-history summary:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 4px; border-radius: 3px; }
+:is(.routine-history, .routine-transfer) > summary { display: inline-flex; align-items: center; gap: 9px; list-style: none; cursor: pointer; font: 600 12px/1.6 var(--font-ui); color: var(--text-primary); }
+:is(.routine-history, .routine-transfer) > summary::-webkit-details-marker { display: none; }
+:is(.routine-history, .routine-transfer) > summary::before { content: ''; flex: none; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease-out); }
+:is(.routine-history, .routine-transfer)[open] > summary::before { transform: rotate(45deg); }
+:is(.routine-history, .routine-transfer) > summary:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 4px; border-radius: 3px; }
 #routine-outcomes { margin-top: 10px; font: 400 12px/1.7 var(--font-ui); color: var(--text-muted); }
 #routine-outcomes p { margin: 5px 0; overflow-wrap: anywhere; }
 .sch-page .btn-quiet:active .chip-glyph { transform: none; }

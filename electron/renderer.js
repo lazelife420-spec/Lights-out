@@ -1612,7 +1612,8 @@ function updateSessionHead(now = new Date()) {
 
 function countdownRingLabel(now = new Date()) {
   if (state.paused) return 'On hold until you resume';
-  const end = state.endsAt ? formatClockTarget(new Date(state.endsAt), now) : '';
+  // "4:56 PM" never breaks across the mini window's two lines.
+  const end = state.endsAt ? formatClockTarget(new Date(state.endsAt), now).replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2') : '';
   if (state.dryRun) return end ? `Test ends ${end}` : 'Test Mode · no power action';
   if (state.action === 'none') return end ? `Ends ${end}` : 'Ends with no PC action';
   return end ? `${actionLabel()} at ${end}` : `${actionLabel()} when timer ends`;
@@ -4966,7 +4967,6 @@ function toggleMiniMode() {
   state.miniMode = !state.miniMode;
   api.toggleMiniMode();
   render();
-  notify(state.miniMode ? 'Mini mode' : 'Full view', 'info');
 }
 
 // Full screen clock mode: reuses the existing window (main.js setFullScreen),
