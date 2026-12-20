@@ -138,7 +138,7 @@ test('Windows Update guard names a pending restart and update wake timers, and s
   const s = guard.guardStatus({ readKey: k => /RebootRequired/.test(k), timers });
   assert.equal(s.restartPending, true);
   assert.equal(s.updateTimers.length, 1);
-  assert.match(s.lines[0], /A restart is waiting: Windows Update installed updates/);
+  assert.match(s.lines[0], /^A restart is waiting\.$/);
   assert.match(s.lines[1], /Windows Update \(Reboot\) is set to wake this PC at 3:00:00 AM/);
   assert.match(guard.nightLine(s, 'shutdown'), /let it finish inside the Lights Out window/);
   assert.match(guard.nightLine(s, 'sleep', { held: true }), /held until morning/);

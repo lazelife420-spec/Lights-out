@@ -691,7 +691,7 @@
                   <span class="nm-tier-eyebrow" id="house-modes-title">Whole house</span>
                   <button type="button" class="btn-quiet btn-compact" id="btn-add-house-mode">New house mode</button>
                 </div>
-                <p class="hm-sub">One tap sets the lights, blocks Wi-Fi if you choose, and starts the timer. Wi-Fi comes back when the timer ends or you cancel.</p>
+                <p class="hm-sub">Blocked Wi-Fi comes back when the timer ends or you cancel.</p>
                 <ul class="hm-list" id="house-modes-list"></ul>
                 <p class="hm-empty" id="house-modes-empty" hidden>No house modes yet.</p>
               </section>
@@ -725,15 +725,15 @@
           <div class="focus-presets" id="focus-presets">
             <button type="button" class="focus-preset-btn" data-preset="pomodoro">
               <span class="fp-name">Pomodoro</span>
-              <span class="fp-detail">25/5 min</span>
+              <span class="fp-detail">25 min work, 5 min break</span>
             </button>
             <button type="button" class="focus-preset-btn" data-preset="deep">
               <span class="fp-name">Deep Work</span>
-              <span class="fp-detail">50/10 min</span>
+              <span class="fp-detail">50 min work, 10 min break</span>
             </button>
             <button type="button" class="focus-preset-btn" data-preset="sprint">
               <span class="fp-name">Sprint</span>
-              <span class="fp-detail">15/3 min</span>
+              <span class="fp-detail">15 min work, 3 min break</span>
             </button>
           </div>
           <div class="focus-active" id="focus-active" style="display:none">
@@ -752,7 +752,7 @@
         </div>
               <section class="nm-later" id="nm-later-section" aria-labelledby="nm-later-title" hidden>
                 <div class="nm-tier-head">
-                  <span class="nm-tier-eyebrow" id="nm-later-title">Not available yet</span>
+                  <span class="nm-tier-eyebrow" id="nm-later-title">Needs a one-time setup</span>
                 </div>
                 <div class="nm-later-grid" id="nm-later-grid"></div>
               </section>
@@ -871,11 +871,6 @@
               <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Add rule
             </button>
           </div>
-          <div class="schedule-rules-list" id="schedule-rules-list">
-            <!-- rendered dynamically by renderScheduleRules() -->
-          </div>
-          <p class="routine-owner">Runs on this PC while Lights Out is open. Phone routines run independently on the phone.</p>
-          <details class="routine-history"><summary>Recent routine outcomes</summary><div id="routine-outcomes" role="status">No scheduled routine has run yet.</div></details>
           <div class="schedule-rule-form" id="schedule-rule-form" style="display:none">
             <div class="option-group">
               <label for="rule-label">Label</label>
@@ -926,6 +921,11 @@
               <button class="btn-primary btn-sm" id="btn-save-rule" type="button">Save rule</button>
             </div>
           </div>
+          <div class="schedule-rules-list" id="schedule-rules-list">
+            <!-- rendered dynamically by renderScheduleRules() -->
+          </div>
+          <p class="routine-owner">Runs on this PC while Lights Out is open. Phone routines run independently on the phone.</p>
+          <details class="routine-history"><summary>Recent routine outcomes</summary><div id="routine-outcomes" role="status">No scheduled routine has run yet.</div></details>
         </section>
 
         <!-- Light rules (renderer-light-rules.js, docs/LIGHT_CONTROL_V1.md step 5):
@@ -2969,7 +2969,7 @@
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 20.5z"/><path d="M9 8.5h6"/><path d="M9 12h6"/></svg>
-            <div><b>Local receipts distinguish timer and command evidence</b><span>Test Mode is labeled. Windows outcomes remain unverified; save errors are shown.</span></div>
+            <div><b>Receipts say only what is known</b><span>A run counts as confirmed only when the Windows log shows it. Test Mode runs are labeled.</span></div>
           </li>
         </ul>
 

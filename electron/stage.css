@@ -578,3 +578,97 @@ body[data-theme="dawn"] .sg-legend .sg-cell[data-state="none"] { border: 1px sol
 
 /* The label stays whole; its hint gives way. */
 .custom-timer-toggle-text { white-space: nowrap; flex: none; }
+
+/* == Polish pass: 19 December 2026 ======================================== */
+:root:root:root:root:root:root body:is([data-theme], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) {
+  /* Preset cards: one half dial on the horizon, the Mode's sign beside it. */
+  & .nm-library-body:not(.has-detail) .nm-card-scene {
+    height: 126px; padding: 0 10px; justify-content: center; align-items: flex-end; overflow: hidden;
+    background: radial-gradient(90% 110% at 50% 100%, rgba(var(--lamp), 0.13), transparent 72%), linear-gradient(180deg, #0b0c10, #121216);
+    border-bottom: 1px solid #070708;
+  }
+  & .nm-library-body:not(.has-detail) .nm-card-scene::before, & .nm-library-body:not(.has-detail) .nm-card-scene::after { content: none; }
+  & .nm-library-body:not(.has-detail) .nm-card-scene .nm-card-artwork {
+    position: absolute; top: 10px; left: 10px; width: 24px; height: 24px; border: 0; border-radius: 0; background: none; box-shadow: none; color: rgb(var(--lamp)); opacity: 0.85;
+  }
+  & .nm-card-scene .nm-card-artwork .nm-glyph { width: 22px; height: 22px; }
+  & .nm-library-body:not(.has-detail) .nm-card-scene .nm-ring { width: 100%; max-width: 206px; height: auto; display: block; margin-bottom: -2px; }
+  & :is(.nm-ring-arc, .nm-ring-tick.is-lit) { stroke: rgb(var(--lamp)); }
+  & .nm-ring-unit { fill: #b9b1a6; }
+  & .nm-ring-num { fill: #f6f1e8; }
+
+  /* One Mode open: the rail lists the Modes to switch between, nothing else. */
+  & .nm-library-body.has-detail .nm-tiers > :is(.hm-section, .profiles-section, .focus-section:has(#focus-active[style*="none"])) { display: none; }
+  & .nm-library-body.has-detail .nm-tiers > .nm-tier-head:not(:first-child) { margin-top: 0; }
+  & .nm-library-body.has-detail .nm-card .nm-card-artwork { width: 30px; height: 30px; border: 0; background: none; color: rgb(var(--lamp)); }
+  & .nm-detail-scene {
+    height: 114px; align-items: flex-end; justify-content: center; border-bottom: 1px solid #070708;
+    background: radial-gradient(60% 120% at 50% 100%, rgba(var(--lamp), 0.16), transparent 72%), linear-gradient(180deg, #0b0c10, #121216);
+  }
+  & .nm-detail-scene::before, & .nm-detail-scene::after { content: none; }
+  & .nm-detail-scene > .nm-detail-art { position: absolute; top: 16px; left: 20px; width: 34px; height: 34px; border: 0; background: none; color: rgb(var(--lamp)); }
+  & .nm-detail-scene .nm-ring.nm-ring--hero { width: 200px; height: 104px; margin: 0 0 -3px; }
+  & .nm-detail-scene[data-tier="off"] :is(.nm-ring-arc, .nm-ring-tick.is-lit) { stroke: var(--text-muted); }
+
+  /* Focus timer: three keys that show how the time is split. */
+  & .nm-tiers > .focus-section { margin-top: 26px; }
+  & .focus-section .focus-preset-btn { --work: 83.3%; position: relative; gap: 4px; padding: 13px 16px 18px; border: 0; border-radius: 12px; background: var(--key); box-shadow: var(--key-up); }
+  & .focus-section .focus-preset-btn:active { transform: translateY(2px); box-shadow: var(--key-down); }
+  & .focus-section .focus-preset-btn::after {
+    content: ''; position: absolute; left: 16px; right: 16px; bottom: 10px; height: 3px; border-radius: 2px;
+    background: linear-gradient(90deg, rgb(var(--lamp)) 0 calc(var(--work) - 1.5px), transparent 0 calc(var(--work) + 1.5px), rgba(var(--cut), 0.35) 0);
+  }
+  & .focus-section .fp-name { font: 600 15px/1.3 var(--font-ui); }
+  & .focus-section .fp-detail { font: 400 12.5px/1.4 var(--font-ui); letter-spacing: 0; color: var(--text-secondary); }
+  & .profile-mono.profile-mono--create { color: rgb(var(--lamp)); background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+
+  /* Buttons that open something keep the same inner space as every other key. */
+  & .proof-ledger-link { padding: 6px 14px; white-space: nowrap; }
+
+  /* Fold-outs on Schedule share one marker and one spacing. */
+  & #ns-panel-sch :is(.routine-history, .routine-transfer) > summary { padding: 8px 0; font: 600 13px/1.5 var(--font-ui); color: var(--text-primary); cursor: pointer; }
+}
+@media (max-width: 1080px) {
+  :root:root:root:root:root:root body:is([data-theme], :not([data-theme])):not(.mini-mode):not(.fullscreen-clock-mode) {
+    /* Six lights stay side by side in the smallest window. */
+    & .lights-list { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); padding: 10px; }
+    & .light-row { padding-inline: 8px; min-height: 0; }
+    & .light-name { font-size: 14px; }
+    & .light-field--scene { grid-column: 1 / -1; width: 100%; }
+    & .light-field--color { grid-column: 1 / -1; }
+    & #ns-panel-lights .lights-scene-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* The night's time matters more than the seal's number. */
+    & .proof-night summary { grid-template-columns: 0 6.6em 9.6em minmax(0, 1fr) auto; gap: 8px; padding-inline: 4px; }
+  }
+}
+
+/* Settings, At a glance: name and what it does sit together on the left, the
+   state and its button line up on the right. */
+:root:root:root:root:root:root:root body:not(.mini-mode) #ns-panel-set {
+  & .device-card { grid-template-columns: 34px minmax(0, 1fr) 112px 150px; gap: 2px 14px; padding: 16px 18px; }
+  & .device-card > .device-head { display: contents; }
+  & .device-card > .device-head > :is(.device-icon, .device-hub-ring) { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  & .device-card > .device-head > .device-title-wrap { grid-column: 2; grid-row: 1; flex-direction: row; align-items: baseline; gap: 10px; }
+  & .device-card > .device-head > .device-status { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+  & .device-card > .device-actions { grid-column: 4; grid-row: 1 / span 2; align-self: center; }
+  & .device-card .device-link { min-height: 36px; padding: 6px 14px; }
+  & .device-card > :is(.device-rows, .device-off-hint, .device-note, .device-scope-note, .device-state-detail, .device-check-result, .device-peers, .device-warning) { grid-column: 2; margin: 0; }
+  & .device-card .device-off-hint { max-width: 62ch; font-size: 13px; }
+  & .device-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: none; }
+}
+/* About fits a normal window without a scroll bar. */
+:root:root:root:root:root:root body:is([data-theme], :not([data-theme])) #about-modal {
+  & .about-hero { padding: 20px 20px 10px; gap: 6px; }
+  & .about-keys { row-gap: 4px; }
+  & .about-body { gap: 10px; }
+}
+:root:root:root:root:root:root:root body:not(.mini-mode) #ns-panel-set {
+  & .device-card > .device-head > .device-title-wrap { align-self: end; }
+  & .device-card > :is(.device-rows, .device-off-hint) { align-self: start; padding: 0; }
+}
+/* Dawn: the rail's signs, the split bar and the plus sit on light plates. */
+:root:root:root:root:root:root:root:root:root:root:root:root:root body[data-theme="dawn"]:not(.mini-mode) {
+  & .nm-library-body.has-detail .nm-card .nm-card-artwork, & .profile-mono.profile-mono--create { color: #9a4d12; }
+  & .profile-mono.profile-mono--create { background: #efe4d3; box-shadow: none; }
+  & .focus-section .focus-preset-btn::after { content: ''; background: linear-gradient(90deg, #c9702a 0 calc(var(--work) - 1.5px), transparent 0 calc(var(--work) + 1.5px), #cdbfa9 0); }
+}

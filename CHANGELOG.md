@@ -44,6 +44,12 @@
 - **The last minute happens on the dial.** On the Timer page the warning no
   longer covers the countdown with a box, and Last Light is the same dial going
   out.
+- **Preset Modes are drawn as half dials** that show their length at a glance, in
+  place of small line drawings. Opening one lists the others beside it.
+- **Forms open where you pressed.** New house mode and Add rule appear at the top
+  of their list, and Schedule's tabs no longer float over the rules.
+- **The smallest window keeps things together:** six lights and three house Modes
+  stay side by side.
 - **All six themes get the new look.** Carbon, Aurora, Ember and Tide each light
   it with their own lamp colour, and Dawn puts the same dial on a pale panel.
 

@@ -35,7 +35,7 @@ function guardStatus({ readKey, timers = null, unread = 'Could not check wake ti
   }
   const updateTimers = (timers || []).filter(isUpdateTimer).map(t => ({ label: t.label, expires: t.expires }));
   const lines = [];
-  if (pending.length) lines.push(`A restart is waiting: ${pending.join('; ')}.`);
+  if (pending.length) lines.push('A restart is waiting.');
   for (const t of updateTimers) lines.push(`${t.label} is set to wake this PC at ${t.expires}.`);
   const clear = !pending.length && readable === PENDING_KEYS.length;
   if (timers === null) {

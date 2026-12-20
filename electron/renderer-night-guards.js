@@ -49,7 +49,7 @@
     if (on && a?.set === true) {
       const at = a.at && typeof formatClock === 'function' ? ` for ${formatClock(new Date(a.at))}` : '';
       text = `First Light is set${at} and will still wake this PC. Wake timers stay on for it, so another app could wake the PC too.`;
-    } else if (on && a?.set !== false) text = 'Lights Out could not check for a First Light alarm, so wake timers will stay on tonight to be safe.';
+    } else if (on && a?.set !== false) text = 'Could not check for a First Light alarm, so wake timers stay on tonight.';
     for (const id of ['overnight-alarm', 'ng-alarm']) { const el = $(id); if (el) { el.textContent = text; el.hidden = !text; } }
   }
 

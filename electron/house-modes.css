@@ -4,7 +4,7 @@
 .hm-section[hidden] { display: none; }
 .hm-section .nm-tier-head { justify-content: space-between; }
 .hm-sub { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
-.hm-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(258px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.hm-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .hm-card {
   display: flex; flex-direction: column; align-items: stretch; overflow: hidden;
   border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-card);
@@ -55,3 +55,16 @@
 .hm-hint { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--text-muted); }
 .hm-editor-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
 .hm-delete { margin-left: auto; }
+/* A smaller window keeps the three Modes side by side: the sign says which
+   row it is, so the row's name steps back. */
+@media (max-width: 1080px) {
+  .hm-list { gap: 12px; }
+  .hm-window { --r: 96px; min-height: 148px; padding: 14px; }
+  .hm-card-name, .hm-length { font-size: 19px; }
+  .hm-steps { padding: 10px 14px 2px; }
+  .hm-step { grid-template-columns: 20px minmax(0, 1fr); font-size: 13px; }
+  .hm-step > .hm-step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hm-card-actions { padding: 10px 14px 14px; gap: 8px; }
+  .hm-card-actions .hm-edit { min-width: 58px; }
+}
+@media (max-width: 760px) { .hm-list { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } }

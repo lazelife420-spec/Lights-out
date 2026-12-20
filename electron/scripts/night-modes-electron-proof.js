@@ -147,7 +147,7 @@ windowReady.then(async mainWindow => {
     assert(loaded.start, 'start button missing');
     assert(loaded.cards === 6, 'expected 6 rendered cards, got ' + loaded.cards);
     assert(loaded.readyCards === 5, 'expected 5 ready scene cards, got ' + loaded.readyCards);
-    assert(loaded.laterCards === 1, 'expected 1 Not available yet row, got ' + loaded.laterCards);
+    assert(loaded.laterCards === 1, 'expected 1 row that needs setup, got ' + loaded.laterCards);
     assert(!loaded.running, 'timer auto-started');
   });
 

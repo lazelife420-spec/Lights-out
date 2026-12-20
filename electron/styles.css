@@ -8703,16 +8703,18 @@ body.fullscreen-clock-mode .morning-streak { display: none; }
   border-color: rgba(155, 147, 214, 0.3);
 }
 .nm-card:hover .nm-card-scene .nm-card-artwork { background: rgba(11, 15, 20, 0.6); border-color: rgba(155, 147, 214, 0.45); }
-/* Broken-O duration gauge: violet arc on a neutral track, 0..2h. */
-.nm-ring { width: 68px; height: 68px; flex: none; overflow: visible; }
-.nm-ring-track { fill: none; stroke: rgba(255, 255, 255, 0.09); stroke-width: 3; }
-.nm-ring-arc { fill: none; stroke: var(--accent-cyan); stroke-width: 3; stroke-linecap: round; }
-/* UI-R3 Fire 08: the ring reads as an instrument, a big numeral over its
-   unit ('15 / MIN'). Both are static; the unit is never muted or below 9px. */
+/* Duration gauge: half of the Timer page's dial on the card's horizon, 0..2h.
+   Static; the unit is never muted or below 9px. */
+.nm-ring { width: 200px; height: 104px; flex: none; overflow: visible; }
+.nm-ring-face { fill: rgba(0, 0, 0, 0.42); }
+.nm-ring-track { fill: none; stroke: rgba(255, 255, 255, 0.10); stroke-width: 9; }
+.nm-ring-arc { fill: none; stroke: var(--accent-cyan); stroke-width: 9; }
+.nm-ring-tick { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.6; stroke-linecap: round; }
+.nm-ring-tick.is-lit { stroke: var(--accent-cyan); }
 .nm-ring-num {
-  font-family: var(--font-instrument);
-  font-size: 18px;
-  font-weight: 600;
+  font-family: var(--font-title);
+  font-size: 40px;
+  font-weight: 400;
   fill: var(--text-primary);
   text-anchor: middle;
   dominant-baseline: central;
@@ -8720,7 +8722,7 @@ body.fullscreen-clock-mode .morning-streak { display: none; }
   letter-spacing: -0.01em;
 }
 .nm-ring-unit {
-  font: 700 9px var(--font-ui);
+  font: 700 10px var(--font-ui);
   letter-spacing: 0.18em;
   fill: var(--text-secondary);
   text-anchor: middle;
@@ -10621,31 +10623,6 @@ body[data-theme="dawn"] #device-card-pc::after {
    which the reduced-motion contract collapses to its end state. The Test
    Mode scope line and every truth chip are static. */
 
-/* -- Scene posters (Ready cards) -- */
-/* 0,2,0 beats `.nm-card-scene > *` (relative, z 1): the poster lies under the
-   glyph tile and the ring, over the beam (::before), under the fade (::after). */
-.nm-card-scene > .nm-scene-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  fill: none;
-  stroke: currentColor;
-  color: var(--accent-cyan);
-  opacity: 0.82;
-  transition: opacity var(--dur-base) ease;
-}
-.nm-card:hover .nm-card-scene > .nm-scene-art,
-.nm-card.selected .nm-card-scene > .nm-scene-art { opacity: 1; }
-/* With a poster the generic conic beam steps back to a soft room glow. */
-.nm-card-scene:has(.nm-scene-art)::before {
-  background: radial-gradient(70% 140% at 36% 62%, rgba(155, 147, 214, 0.10), transparent 70%);
-}
-/* The 236px rail shows rows, not posters. */
-.nm-library-body.has-detail .nm-scene-art { display: none; }
-
 /* -- The ring as an instrument; one duration statement per full card -- */
 .nm-library-body:not(.has-detail) .nm-cards-grid .nm-card-tag.nm-dur { display: none; }
 
@@ -10810,17 +10787,6 @@ body[data-theme="dawn"] .nm-card-tag.nm-ritual {
   background: linear-gradient(transparent, rgba(13, 20, 27, 0.75));
 }
 .nm-detail-scene > * { position: relative; z-index: 1; }
-.nm-detail-scene > .nm-scene-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  fill: none;
-  stroke: currentColor;
-  color: var(--accent-cyan);
-}
 .nm-detail-art {
   flex: none;
   display: flex;
@@ -10834,7 +10800,7 @@ body[data-theme="dawn"] .nm-card-tag.nm-ritual {
   border: 1px solid rgba(155, 147, 214, 0.35);
 }
 .nm-detail-art .nm-glyph { width: 32px; height: 32px; }
-.nm-ring.nm-ring--hero { width: 92px; height: 92px; }
+.nm-ring.nm-ring--hero { width: 230px; height: 120px; margin: auto auto 0; }
 /* The one motion in the hero: the arc draws once per open. */
 .nm-ring--hero .nm-ring-arc { transition: stroke-dasharray 700ms var(--ease-out); }
 /* An unavailable mode's spread stays a ghost: muted arc, dashed tile. */

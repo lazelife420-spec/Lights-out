@@ -18,51 +18,6 @@ const ARTWORK_MAP = {
 };
 const ARTWORK_FALLBACK = ARTWORK_MAP['quick-sleep'];
 
-// UI-R3 Fire 08: scene posters from the logo's world, one per Ready mode.
-// Static, trusted markup (never data): no <defs>, ids, images, links, script
-// or handlers. Inked with currentColor (the violet "you act" accent, set in
-// CSS) and neutral white alphas only -- never teal, amber or red, so a poster
-// can never read as a live, Test Mode or REAL signal. Every subject sits in
-// x 110-250 of the 400x84 band: the glyph tile keeps the left edge and the
-// duration ring the right (x >= 285 stays empty; nothing above .25 alpha
-// within 20 units of it). An unknown artworkId gets no poster.
-const nmScene = body => `<svg class="nm-scene-art" viewBox="0 0 400 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>`;
-const SCENE_MAP = Object.freeze({
-  // A crescent over a broken horizon, with the logo's flicker diamonds.
-  'quick-sleep': nmScene(
-    '<path d="M40 63H118M128 63H262" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>'
-    + '<path d="M171 45A19 19 0 0 1 149 22.5a19 19 0 1 0 22 22.5z" fill="currentColor" fill-opacity="0.10" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.4"/>'
-    + '<path d="M198 20l2.6 2.6-2.6 2.6-2.6-2.6z" fill="currentColor" fill-opacity="0.6"/>'
-    + '<path d="M214 44l2 2-2 2-2-2z" fill="currentColor" fill-opacity="0.42"/>'
-    + '<path d="M236 28l1.6 1.6-1.6 1.6-1.6-1.6z" fill="currentColor" fill-opacity="0.24"/>'
-    + '<path d="M128 26h.01M226 56h.01M216 12h.01" stroke="rgba(255,255,255,0.35)" stroke-width="1.6" stroke-linecap="round"/>'),
-  // The logo's desk lamp, its beam a flat low-alpha wedge down to the floor.
-  'lights-down': nmScene(
-    '<path d="M40 66H262" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>'
-    + '<path d="M182 31L250 66H178L176 44z" fill="currentColor" fill-opacity="0.10"/>'
-    + '<path d="M182 66h52" stroke="currentColor" stroke-opacity="0.22" stroke-width="2" stroke-linecap="round"/>'
-    + '<path d="M128 66h28M142 66l-6-24 22-16" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
-    + '<path d="M156 21l26 10-6 13-26-10z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.4" stroke-linejoin="round"/>'
-    + '<path d="M136 42h.01" stroke="currentColor" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"/>'),
-  // A screen with end credits, a flat glow and a light spill (no play mark).
-  'movie-wind-down': nmScene(
-    '<path d="M40 68H262" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>'
-    + '<path d="M140 56h92l26 12H116z" fill="currentColor" fill-opacity="0.06"/>'
-    + '<rect x="132" y="14" width="108" height="42" rx="3" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>'
-    + '<path d="M170 26h32M176 33h20M166 40h40M178 47h16" stroke="rgba(255,255,255,0.3)" stroke-width="1.4" stroke-linecap="round"/>'
-    + '<path d="M176 61h20" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>'),
-  // The lamp again, its beam cut short at a hard edge, and a small power tick.
-  'full-shutdown': nmScene(
-    '<path d="M40 66H262" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>'
-    + '<path d="M128 66h28M142 66l-6-24 22-16" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
-    + '<path d="M156 21l26 10-6 13-26-10z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.4" stroke-linejoin="round"/>'
-    + '<path d="M136 42h.01" stroke="currentColor" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"/>'
-    + '<path d="M182 31L206 46L192 52L176 44z" fill="currentColor" fill-opacity="0.12"/>'
-    + '<path d="M206 46L192 52" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" stroke-linecap="round"/>'
-    + '<path d="M232 24v8" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>'
-    + '<path d="M226.5 27.2a7.4 7.4 0 1 0 11 0" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>')
-});
-
 let nmCatalogue = [];
 let nmSelectedId = null;
 // Listener wiring runs once (initNightModes); a retry only re-fetches.
@@ -85,9 +40,8 @@ const NM_ACTION_VERB = Object.freeze({
   sleep: 'sleep', shutdown: 'shut down', restart: 'restart',
   hibernate: 'hibernate', lock: 'lock', logout: 'log out'
 });
-// The duration gauge spans 0..2h; longer modes read '>2h' on a full arc.
+// The duration gauge spans 0..2h; longer modes read '>2' / 'HRS' on a full arc.
 const NM_RING_CAP_SECONDS = 7200;
-const NM_RING_TRACK = 136; // of C = 2*pi*24 = 150.8, leaving the broken-O gap
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Rendering
@@ -111,10 +65,11 @@ function formatAction(action) {
   return map[action] || action;
 }
 
-// Static broken-O duration gauge, read like an instrument: a big numeral
-// with its unit below. Built from clamped numbers only. The ring shows whole
+// Static duration gauge: half of the Timer page's dial, rising from the
+// card's horizon like the house Modes' arches. A tick every ten minutes, lit
+// up to the Mode's length. Built from clamped numbers only. It shows whole
 // minutes ('15' / 'MIN', never '0' for a positive duration) up to the 2h cap
-// and '>2' / 'HRS' past it; the duration chip, visible only where the ring is
+// and '>2' / 'HRS' past it; the duration chip, visible only where the gauge is
 // hidden (the rail), keeps the shared formatDuration vocabulary.
 function nmRingParts(secs) {
   if (secs > NM_RING_CAP_SECONDS) return { num: '>2', unit: 'HRS' };
@@ -126,14 +81,23 @@ function nmRingSvg(seconds, extraClass = '') {
   const raw = Number(seconds);
   const secs = Number.isFinite(raw) && raw > 0 ? raw : 0;
   const ratio = Math.min(1, secs / NM_RING_CAP_SECONDS);
-  const arc = Math.round(NM_RING_TRACK * ratio * 10) / 10;
+  const arc = Math.round(1000 * ratio) / 10;
   const { num, unit } = nmRingParts(secs);
   const cls = extraClass === 'nm-ring--hero' ? 'nm-ring nm-ring--hero' : 'nm-ring';
-  return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">`
-    + `<circle class="nm-ring-track" cx="32" cy="32" r="24" stroke-dasharray="${NM_RING_TRACK} 14.8" transform="rotate(-50 32 32)"/>`
-    + `<circle class="nm-ring-arc" cx="32" cy="32" r="24" stroke-dasharray="${arc} 999" transform="rotate(-50 32 32)"/>`
-    + `<text class="nm-ring-num" x="32" y="28.5">${escapeHtml(num)}</text>`
-    + `<text class="nm-ring-unit" x="32" y="42">${escapeHtml(unit)}</text></svg>`;
+  const ticks = [];
+  for (let i = 0; i <= 12; i++) {
+    const a = Math.PI * (1 - i / 12);
+    const long = i % 3 === 0 ? 56 : 60;
+    const at = r => `${(100 + r * Math.cos(a)).toFixed(1)} ${(100 - r * Math.sin(a)).toFixed(1)}`;
+    ticks.push(`<path class="nm-ring-tick${i / 12 <= ratio ? ' is-lit' : ''}" d="M${at(long)}L${at(66)}"/>`);
+  }
+  return `<svg class="${cls}" viewBox="0 0 200 104" aria-hidden="true" focusable="false">`
+    + '<path class="nm-ring-face" d="M14 100a86 86 0 0 1 172 0z"/>'
+    + '<path class="nm-ring-track" d="M22 100a78 78 0 0 1 156 0"/>'
+    + `<path class="nm-ring-arc" pathLength="100" d="M22 100a78 78 0 0 1 156 0" stroke-dasharray="${arc} 999"/>`
+    + ticks.join('')
+    + `<text class="nm-ring-num" x="100" y="72">${escapeHtml(num)}</text>`
+    + `<text class="nm-ring-unit" x="100" y="93">${escapeHtml(unit)}</text></svg>`;
 }
 
 function nmActionTagHtml(action) {
@@ -188,7 +152,7 @@ function renderCards() {
     card.className = 'nm-card';
     const artwork = ARTWORK_MAP[mode.artworkId] || ARTWORK_FALLBACK;
     card.innerHTML = `
-      <div class="nm-card-scene">${SCENE_MAP[mode.artworkId] || ''}
+      <div class="nm-card-scene">
         <div class="nm-card-artwork">${artwork}</div>
         ${nmRingSvg(mode.timer.durationSeconds)}
       </div>
@@ -302,8 +266,7 @@ function renderDetail(mode) {
   renderDetailTruth();
 }
 
-// UI-R3 Fire 08: the poster spread. The card's poster (if any), its glyph
-// tile and the hero ring, built only from the static maps and nmRingSvg's
+// The detail's scene: the Mode's sign and the hero gauge, built only from the static maps and nmRingSvg's
 // clamped numbers. The ring is the one duration statement in the detail.
 // It draws once per open: the arc starts at '0 999', a forced style flush
 // commits that, then the final value (read from nmRingSvg's own attribute,
@@ -315,8 +278,7 @@ function renderDetailScene(mode) {
   const scene = document.getElementById('nm-detail-scene');
   if (!scene) return;
   scene.dataset.tier = mode.status === 'ready' ? 'ready' : 'off';
-  scene.innerHTML = `${SCENE_MAP[mode.artworkId] || ''}`
-    + `<div class="nm-detail-art">${ARTWORK_MAP[mode.artworkId] || ARTWORK_FALLBACK}</div>`
+  scene.innerHTML = `<div class="nm-detail-art">${ARTWORK_MAP[mode.artworkId] || ARTWORK_FALLBACK}</div>`
     + nmRingSvg(mode.timer.durationSeconds, 'nm-ring--hero');
   const arc = scene.querySelector('.nm-ring--hero .nm-ring-arc');
   const final = arc ? arc.getAttribute('stroke-dasharray') : null;

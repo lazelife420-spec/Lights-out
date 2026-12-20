@@ -319,16 +319,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
     const list = $('house-modes-list');
     const add = $('btn-add-house-mode');
     list.replaceChildren();
+    // The new one opens first in the list, where the button is, not below every card.
+    if (editing === 'new') { const li = el('li', 'hm-card hm-card--editing'); li.appendChild(editor(null)); list.appendChild(li); }
     for (const mode of state.modes) {
       if (editing === mode.id) { const li = el('li', 'hm-card hm-card--editing'); li.appendChild(editor(mode)); list.appendChild(li); }
       else list.appendChild(card(mode));
     }
-    if (editing === 'new') { const li = el('li', 'hm-card hm-card--editing'); li.appendChild(editor(null)); list.appendChild(li); }
     $('house-modes-empty').hidden = state.modes.length > 0 || editing === 'new';
     add.disabled = editing !== null || state.modes.length >= (state.max || 8);
   }
 
-  $('btn-add-house-mode').addEventListener('click', async () => { await loadScenes(); editing = 'new'; render(); });
+  $('btn-add-house-mode').addEventListener('click', async () => { await loadScenes(); editing = 'new'; render(); $('house-modes-list').querySelector('.hm-editor input')?.focus(); });
   if (typeof api.onHouseModeWifi === 'function') {
     api.onHouseModeWifi(data => {
       if (data && !data.success && !data.skipped) toast('Wi-Fi Guard could not confirm the block. Check Settings › Blocking.', 'error');

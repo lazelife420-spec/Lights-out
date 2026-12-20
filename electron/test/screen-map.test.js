@@ -13,7 +13,7 @@ const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 const html = read('index.html');
 const pkg = JSON.parse(read('package.json'));
 
-test('Modes: Whole house, then My Modes, then Presets, then Not available yet', () => {
+test('Modes: Whole house, then My Modes, then Presets, then what needs setup', () => {
   const panel = html.slice(html.indexOf('id="ns-panel-modes"'), html.indexOf('<!-- /MODES panel -->'));
   const at = s => panel.indexOf(s);
   assert.ok(at('id="house-modes-section"') > 0);
@@ -50,4 +50,13 @@ test('Check calendar with nothing filled in says what to paste', () => {
 test('Update errors are plain words, not codes', () => {
   const src = read('renderer-onboarding-updater.js');
   assert.match(src, /RELEASE_DISCOVERY_FAILED: "Couldn't reach the update server\. Check your internet, then try again\."/);
+});
+
+test('what a button opens appears next to it, and nothing floats over a list', () => {
+  const rules = html.slice(html.indexOf('id="sch-rules"'));
+  assert.ok(rules.indexOf('id="schedule-rule-form"') < rules.indexOf('id="schedule-rules-list"'), 'Add rule opens above the rules');
+  const house = read('renderer-house-modes.js');
+  const render = house.slice(house.indexOf('  function render() {'));
+  assert.ok(render.indexOf("editing === 'new'") < render.indexOf('for (const mode of state.modes)'), 'New house mode opens first in the list');
+  assert.doesNotMatch(read('page-jump.css'), /position:\s*(sticky|fixed)/);
 });

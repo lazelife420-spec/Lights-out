@@ -4078,7 +4078,7 @@ check('P12 Night Modes: page head, tiers, scenes, truthful detail, states and My
   assert(head.includes('id="btn-save-current-profile"'), 'the save button lives in the page head');
   assert(!/nm-library-title/.test(head), 'the page title carries no nm-library-title class');
   // Screen map (2026-12-08): My Modes sits in the library flow, My Modes <
-  // Presets < Not available yet, all inside .nm-tiers (the opening tag is unchanged).
+  // Presets < Needs a one-time setup, all inside .nm-tiers (the opening tag is unchanged).
   {
     const tiersAt = panel.indexOf('class="nm-tiers"');
     const gridAt = panel.indexOf('id="nm-cards-grid"');
@@ -4127,12 +4127,12 @@ check('P12 Night Modes: page head, tiers, scenes, truthful detail, states and My
   // Scene ring: clamped numbers only, '>2h' past the cap, no particle, no teal.
   const ringBox = { escapeHtml: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') };
   vm.createContext(ringBox);
-  vm.runInContext(`${constSrc(nmSrc, 'NM_RING_CAP_SECONDS')} ${constSrc(nmSrc, 'NM_RING_TRACK')} ${fnSrc(nmSrc, 'formatDuration')} ${fnSrc(nmSrc, 'nmRingParts')} ${fnSrc(nmSrc, 'nmRingSvg')} this.ring = nmRingSvg;`, ringBox);
+  vm.runInContext(`${constSrc(nmSrc, 'NM_RING_CAP_SECONDS')} ${fnSrc(nmSrc, 'formatDuration')} ${fnSrc(nmSrc, 'nmRingParts')} ${fnSrc(nmSrc, 'nmRingSvg')} this.ring = nmRingSvg;`, ringBox);
   const ring = ringBox.ring;
   // UI-R3 Fire 08: a numeral over its unit ('15' / 'MIN').
-  assertMatch(ring(900), /stroke-dasharray="17 999"[\s\S]*>15<\/text>[\s\S]*>MIN<\/text>/, 'Quick Sleep ring: 15 / MIN of 2h');
-  assertMatch(ring(7200), /stroke-dasharray="136 999"[\s\S]*>120<\/text>[\s\S]*>MIN</, 'the 2h ring is full and reads 120 / MIN');
-  assertMatch(ring(10800), /stroke-dasharray="136 999"[\s\S]*>&gt;2<\/text>[\s\S]*>HRS</, 'past 2h the ring reads >2 / HRS');
+  assertMatch(ring(900), /stroke-dasharray="12.5 999"[\s\S]*>15<\/text>[\s\S]*>MIN<\/text>/, 'Quick Sleep ring: 15 / MIN of 2h');
+  assertMatch(ring(7200), /stroke-dasharray="100 999"[\s\S]*>120<\/text>[\s\S]*>MIN</, 'the 2h ring is full and reads 120 / MIN');
+  assertMatch(ring(10800), /stroke-dasharray="100 999"[\s\S]*>&gt;2<\/text>[\s\S]*>HRS</, 'past 2h the ring reads >2 / HRS');
   assertMatch(ring('x" onload="y'), />0<\/text>[\s\S]*>MIN</, 'non-numbers read 0 / MIN');
   assertMatch(ring(20), />1<\/text>[\s\S]*>MIN</, 'a positive sub-minute duration never reads 0');
   assertMatch(ring('x" onload="y'), /stroke-dasharray="0 999"/, 'non-numbers draw an empty arc');
@@ -5244,27 +5244,10 @@ check('Fire 08 night modes', () => {
     return `${head[0]} ${p03FnBody(src, name)}`;
   };
 
-  // Scene posters: four static, trusted, decorative SVGs; no truth colours.
-  const sceneAt = nmSrc.indexOf('const nmScene = ');
-  const sceneSrc = nmSrc.slice(sceneAt, nmSrc.indexOf('});', nmSrc.indexOf('const SCENE_MAP = ')) + 3);
-  const sceneBox = {};
-  vm.createContext(sceneBox);
-  vm.runInContext(`${sceneSrc} this.SCENE_MAP = SCENE_MAP;`, sceneBox);
-  const scenes = sceneBox.SCENE_MAP;
-  assert(Object.isFrozen(scenes), 'SCENE_MAP is frozen');
-  assert(JSON.stringify(Object.keys(scenes).sort()) === JSON.stringify(['full-shutdown', 'lights-down', 'movie-wind-down', 'quick-sleep']), `SCENE_MAP holds the four Ready posters (${Object.keys(scenes)})`);
-  for (const [id, svg] of Object.entries(scenes)) {
-    assert(svg.startsWith('<svg class="nm-scene-art"') && /aria-hidden="true" focusable="false"/.test(svg), `${id}: a decorative nm-scene-art svg`);
-    assert(!/<script|\son\w+=|#00d1b2|#f5b83d|#ff5c7a|teal|<image|href=|<defs|\sid=|<text|<title/i.test(svg), `${id}: no script, handler, truth colour, image, link, defs, id or text`);
-  }
-  assert(!/broken-O|play/i.test(scenes['full-shutdown'] + scenes['movie-wind-down']), 'no duplicate broken-O gauge and no play mark in the posters');
+  // One picture per card: the half dial. No line drawing under it, no boxed sign.
+  assert(!/SCENE_MAP|nm-scene-art/.test(nmSrc + css), 'the line-drawn posters are gone');
   const cards = p03FnBody(nmSrc, 'renderCards');
-  assertMatch(cards, /<div class="nm-card-scene">\$\{SCENE_MAP\[mode\.artworkId\] \|\| ''\}\s*<div class="nm-card-artwork">[\s\S]*?\$\{nmRingSvg\(mode\.timer\.durationSeconds\)\}\s*<\/div>/, 'renderCards puts the poster first in the scene (unknown ids: none) and keeps the ring last');
-  const artRule = rule('.nm-card-scene > .nm-scene-art');
-  assert(artRule && /position:\s*absolute/.test(artRule.body) && /z-index:\s*0/.test(artRule.body) && /pointer-events:\s*none/.test(artRule.body), 'the poster lies under the tile and the ring');
-  assert(/display:\s*none/.test((rule('.nm-library-body.has-detail .nm-scene-art') || {}).body || ''), 'the rail hides the posters');
-  assert(!fireRules.some(r => /nm-scene-art/.test(r.selector) && /transition:/.test(r.body) && !/transition:\s*opacity/.test(r.body)), 'the posters only ever lift their opacity on hover');
-
+  assertMatch(cards, /<div class="nm-card-scene">\s*<div class="nm-card-artwork">[\s\S]*?\$\{nmRingSvg\(mode\.timer\.durationSeconds\)\}\s*<\/div>/, 'renderCards draws the sign, then the gauge');
   // The ring: a numeral and a unit (>= 9px, never muted); one duration per full card.
   const unit = allRules.find(r => r.selector === '.nm-ring-unit');
   const unitPx = unit && Number((unit.body.match(/font:\s*\d+\s+([\d.]+)px/) || [])[1]);
@@ -5293,7 +5276,7 @@ check('Fire 08 night modes', () => {
   for (const id of ['nm-detail-truth', 'nm-detail-tier', 'nm-detail-timeline']) assert(htmlSrc.includes(`id="${id}"`), `#${id} is kept`);
   const sceneFn = p03FnBody(nmSrc, 'renderDetailScene');
   assertMatch(sceneFn, /nmRingSvg\(mode\.timer\.durationSeconds, 'nm-ring--hero'\)/, 'the hero ring comes from mode.timer.durationSeconds');
-  assert(/SCENE_MAP\[mode\.artworkId\] \|\| ''/.test(sceneFn) && /ARTWORK_MAP\[mode\.artworkId\] \|\| ARTWORK_FALLBACK/.test(sceneFn) && !/mode\.(title|subtitle)/.test(sceneFn), 'the scene is built from the static maps only');
+  assert(/ARTWORK_MAP\[mode\.artworkId\] \|\| ARTWORK_FALLBACK/.test(sceneFn) && !/mode\.(title|subtitle)/.test(sceneFn), 'the scene is built from the static maps only');
   assertMatch(sceneFn, /arc\.style\.strokeDasharray = '0 999';\s*void arc\.getBoundingClientRect\(\);\s*arc\.style\.strokeDasharray = final;/, 'the hero arc draws once from 0 to its static value');
   assert(!/nm-detail-artwork|nm-detail-meta/.test(nmSrc), 'renderDetail no longer writes the removed elements');
   assert(allRules.some(r => /(^|,\s*)\.nm-library-body\.has-detail \.nm-tiers \.nm-ring(\s*,|$)/m.test(r.selector) && /display:\s*none/.test(r.body)), 'the rail ring-hide is scoped to the tiers');

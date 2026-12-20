@@ -1,9 +1,6 @@
 /* Schedule's tabs (renderer-page-jump.js): one part on screen at a time. */
 .sch-page .is-other-part { display: none !important; }
 .page-jump {
-  position: sticky;
-  top: 0;
-  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -38,5 +35,3 @@
 .page-jump-chip[hidden] { display: none; }
 body.mini-mode .page-jump { display: none; }
 @media (prefers-reduced-motion: reduce) { .page-jump-chip { transition: none; } }
-/* A field scrolled into view stops below the sticky tabs, not under them. */
-.dashboard:has(> #ns-panel-sch:not([style*="display:none"]):not([style*="display: none"])) { scroll-padding-top: 72px; }
