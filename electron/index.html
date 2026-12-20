@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="settings-page.css">
   <link rel="stylesheet" href="pro.css">
   <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="wifi-page.css">
 </head>
 <body>
   <!-- Onboarding First-Run Wizard -->
@@ -204,6 +205,11 @@
         <button class="ns-nav-item" id="nav-lights" data-ns-tab="lights" title="Open lights" aria-label="Open lights">
           <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 12.4c0-1.6-2.2-2.6-2.2-5.4a5 5 0 0 1 10 0c0 2.8-2.2 3.8-2.2 5.4z"/><path d="M6.6 14.6h4.8M7.4 16.4h3.2"/></svg></span>
           <span class="ns-nav-label">Lights</span>
+        </button>
+        <!-- Wi-Fi: turn the internet off for chosen devices (renderer-wifi.js). -->
+        <button class="ns-nav-item" id="nav-wifi" data-ns-tab="wifi" title="Open Wi-Fi" aria-label="Open Wi-Fi">
+          <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 7.2a10 10 0 0 1 14 0M4.4 9.8a6.6 6.6 0 0 1 9.2 0M6.8 12.3a3.2 3.2 0 0 1 4.4 0"/><path d="M9 14.8h.01"/></svg></span>
+          <span class="ns-nav-label">Wi-Fi</span>
         </button>
         <button class="ns-nav-item" id="nav-modes" data-ns-tab="modes" title="Modes" aria-label="Open modes">
           <span class="ns-nav-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.2 2.6 5.4v7.4L9 15l6.4-2.2V5.4L9 3.2z"/><path d="M9 3.2V15"/></svg></span>
@@ -812,8 +818,8 @@
           <button type="button" class="page-jump-chip" data-part-tab="timers" aria-current="true">Timers</button>
           <button type="button" class="page-jump-chip" data-part-tab="dates">By date</button>
           <button type="button" class="page-jump-chip" data-part-tab="lights">Lights</button>
-          <button type="button" class="page-jump-chip" data-part-tab="wifi">Wi-Fi</button>
           <button type="button" class="page-jump-chip" data-part-tab="calendars">Calendars</button>
+          <button type="button" class="page-jump-chip" id="btn-sch-open-wifi">Wi-Fi <span aria-hidden="true">&rsaquo;</span></button>
         </nav>
 
         <!-- Missed rules (renderer-calendar.js renderMissedNotice): rules that
@@ -1054,56 +1060,6 @@
           <p class="routine-owner">Steps run on this PC during a real timer, once each. A step's lights leave the countdown dim and stay as the step set them. Test Mode never changes a light.</p>
         </section>
 
-        <!-- Wi-Fi timers (renderer-wifi-timers.js, docs/WIFI_TIMERS_V1.md):
-             block chosen devices for a window, then give Wi-Fi back. They never
-             start a countdown and never touch power or lights. "Run Wi-Fi
-             timers" is off by default and separate from Auto-start. -->
-        <section class="sch-section lr-section wt-section" id="sch-wifi-timers" data-part="wifi" aria-labelledby="wt-title" data-run="off">
-          <div class="sch-section-head">
-            <h3 class="sch-eyebrow" id="wt-title">Wi-Fi timers</h3>
-            <button class="btn-quiet btn-compact" id="btn-add-wifi-timer" type="button" aria-controls="wt-form" aria-expanded="false" disabled>
-              <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Add Wi-Fi timer
-            </button>
-          </div>
-          <label class="checkbox-label sch-arm lr-arm" for="chk-run-wifi-timers">
-            <span class="sch-arm-text"><strong>Run Wi-Fi timers</strong><small id="wt-arm-hint">Off: Wi-Fi timers are listed but never block a device.</small></span>
-            <input type="checkbox" id="chk-run-wifi-timers" aria-describedby="wt-arm-hint">
-          </label>
-          <p class="lr-status" id="wt-status" role="status" hidden></p>
-          <ul class="lr-list" id="wt-list" aria-label="Wi-Fi timers" hidden></ul>
-          <div class="wt-by-device" id="wt-by-device-section" hidden>
-            <h4 class="lr-form-title">By device</h4>
-            <p class="help-text lr-help">Each Wi-Fi Guard device and the times its Wi-Fi is off. Give a device a name, or add an off-time just for it.</p>
-            <ul class="lr-list" id="wt-by-device" aria-label="Wi-Fi off-times by device"></ul>
-          </div>
-          <p class="lr-empty" id="wt-empty" hidden>No Wi-Fi timers yet. Add one to block chosen devices for a window, such as school nights from 21:00 to 07:00.</p>
-          <form class="lr-form" id="wt-form" hidden novalidate aria-labelledby="wt-form-title">
-            <h4 class="lr-form-title" id="wt-form-title">New Wi-Fi timer</h4>
-            <div class="lr-grid">
-              <label class="lr-field"><span class="lr-label">Name</span><input type="text" id="wt-name" maxlength="40" placeholder="e.g. School nights" autocomplete="off" spellcheck="false"></label>
-              <label class="lr-field"><span class="lr-label">Block from</span><input type="time" id="wt-start" value="21:00"></label>
-              <label class="lr-field"><span class="lr-label">Wi-Fi back at</span><input type="time" id="wt-end" value="07:00"></label>
-              <label class="lr-field"><span class="lr-label">Repeat</span><select id="wt-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
-              <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="wt-date" min="2000-01-01" max="2199-12-31"></label>
-            </div>
-            <div class="lr-field lr-wide" data-repeat="weekly"><span class="lr-label" id="wt-days-label">Days it starts</span><div class="lr-toggles" id="wt-days" role="group" aria-labelledby="wt-days-label"></div></div>
-            <div class="lr-field lr-wide" data-repeat="monthly" hidden><span class="lr-label" id="wt-monthdays-label">Days of the month it starts</span><div class="lr-toggles lr-toggles--dates" id="wt-monthdays" role="group" aria-labelledby="wt-monthdays-label"></div></div>
-            <div class="lr-field lr-wide" data-repeat="weekly monthly"><span class="lr-label" id="wt-months-label">Months</span><div class="lr-toggles" id="wt-months" role="group" aria-labelledby="wt-months-label"></div></div>
-            <fieldset class="lr-fieldset">
-              <legend>Devices to block</legend>
-              <div class="lr-light-list" id="wt-device-list" role="group" aria-label="Devices to block"></div>
-              <p class="help-text lr-help" id="wt-devices-note">Devices come from Settings › Blocking › Wi-Fi Guard.</p>
-            </fieldset>
-            <p class="lr-preview" id="wt-preview" aria-live="polite"></p>
-            <p class="lr-error" id="wt-error" role="alert" hidden></p>
-            <div class="lr-actions">
-              <button class="btn-secondary btn-sm" id="btn-wt-cancel" type="button">Cancel</button>
-              <button class="btn-primary btn-sm" id="btn-wt-save" type="submit">Save Wi-Fi timer</button>
-            </div>
-          </form>
-          <p class="routine-owner">Runs on this PC while Lights Out is open, through your router or webhook from Wi-Fi Guard. It never starts a countdown and never touches power or lights. If the PC sleeps through a start, the block starts when it wakes and lasts only until the end of that window; Wi-Fi always comes back, at the next launch or wake if it has to. Real router behaviour is not yet tested.</p>
-        </section>
-
         <!-- One night only: not saved; it only changes what Tonight's Start counts down to. -->
         <section class="sch-section month-planner" data-part="dates" aria-labelledby="month-planner-title">
           <div class="sch-section-head"><div><h3 class="sch-eyebrow" id="month-planner-title">Plan by date</h3><p class="planner-hint">Choose any date to plan a timer, a light change or a Wi-Fi timer for that day. Everything you save shows on the calendar.</p></div></div>
@@ -1226,6 +1182,156 @@
            Wi-Fi Guard settings, system info) rendered by renderDevicesPanel();
            nothing here is invented telemetry. -->
       
+
+      <!-- WI-FI: one button, the setup in three steps, and the off-times
+           (renderer-wifi.js, renderer-wifi-timers.js, docs/WIFI_TIMERS_V1.md).
+           Nothing here turns a device off without a press, a switch or an
+           off-time the person made. -->
+      <section class="ns-main-panel sch-page wifi-page" id="ns-panel-wifi" style="display:none" aria-labelledby="wifi-title" data-wifi="setup">
+        <header class="page-head">
+          <div class="page-head-text">
+            <div class="page-eyebrow">Wi-Fi</div>
+            <h2 class="page-title" id="wifi-title">Turn off the internet at bedtime</h2>
+            <p class="page-sub">Pick the phones, tablets and TVs. Turn them off now, every night, or at set times.</p>
+          </div>
+        </header>
+
+        <section class="wifi-now" aria-label="Wi-Fi right now">
+          <span class="wifi-now-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 19a26 26 0 0 1 36 0M12.5 26a17 17 0 0 1 23 0M19 33a8 8 0 0 1 10 0"/><path d="M24 39.5h.01"/><path class="wifi-slash" d="M8 8l32 32"/></svg></span>
+          <div class="wifi-now-text" role="status">
+            <strong id="wifi-now-title">Not set up yet</strong>
+            <span id="wifi-now-sub">Three short steps below, then this button works.</span>
+          </div>
+          <button type="button" class="wifi-main-btn" id="btn-wifi-main">Set it up</button>
+          <p class="wifi-now-result" id="wifi-test-result" role="status" hidden></p>
+          <p class="wifi-now-note" id="wifi-testmode-note" hidden>Test Mode is on. It only holds back the bedtime timer, so this button still turns off the real internet.</p>
+        </section>
+
+        <label class="checkbox-label sch-arm wifi-nightly" for="chk-wifi-block-dim">
+          <span class="sch-arm-text"><strong>Turn off every night</strong><small id="wifi-nightly-hint">When your timer starts to wind down. It all comes back when the timer ends.</small></span>
+          <input type="checkbox" id="chk-wifi-block-dim" aria-describedby="wifi-nightly-hint">
+        </label>
+        <p class="wifi-needs" id="wifi-needs" role="status" hidden></p>
+
+        <details class="wifi-setup wifi-guard-section" id="wifi-setup" open>
+          <summary><span class="wifi-setup-title">Setup</span><span class="wifi-setup-sum" id="wifi-setup-sum">3 steps</span><span class="tag-pill">Experimental</span></summary>
+          <div id="wifi-guard-config">
+            <!-- Kept by renderer-wifi.js: on once the setup is complete. -->
+            <input type="checkbox" id="chk-wifi-guard" hidden aria-hidden="true" tabindex="-1">
+            <section class="wifi-step" id="wifi-step-1" aria-labelledby="wifi-step-1-title">
+              <span class="wifi-step-n" aria-hidden="true">1</span>
+              <div class="wifi-step-body">
+                <h3 id="wifi-step-1-title">Pick your router</h3>
+                <p>The name is usually on the box or its sticker.</p>
+                <label class="sr-only" for="sel-wifi-provider">Your router</label>
+                <select id="sel-wifi-provider">
+                  <option value="">Choose your router…</option>
+                  <option value="netgear">Netgear</option>
+                  <option value="asus">ASUS</option>
+                  <option value="hitron">Hitron (Shaw, Rogers and other providers)</option>
+                  <option value="unifi">UniFi (not proven on a real one yet)</option>
+                  <option value="mikrotik">MikroTik, RouterOS 7 (not proven on a real one yet)</option>
+                  <option value="webhook">TP-Link or another: use a webhook (Home Assistant)</option>
+                  <option value="adapter">No router: turn off only this PC's Wi-Fi</option>
+                </select>
+              </div>
+            </section>
+
+            <section class="wifi-step" id="wifi-step-2" aria-labelledby="wifi-step-2-title">
+              <span class="wifi-step-n" aria-hidden="true">2</span>
+              <div class="wifi-step-body">
+                <h3 id="wifi-step-2-title">Sign in to it</h3>
+                <p id="wifi-step-2-hint">Pick your router first.</p>
+                <div id="wifi-router-cfg" style="display:none">
+                  <div class="wifi-fields">
+                    <label>Router address<input type="text" id="wifi-router-ip" placeholder="192.168.1.1" autocomplete="off" spellcheck="false"></label>
+                    <label>User name<input type="text" id="wifi-router-user" placeholder="admin" autocomplete="off" spellcheck="false"></label>
+                    <label>Password<input type="password" id="wifi-router-pass" placeholder="Router admin password" autocomplete="off"></label>
+                  </div>
+                  <div class="wifi-row"><button type="button" class="btn-quiet btn-compact" id="btn-wifi-find-router">Find the address for me</button><span class="wifi-step-note" id="wifi-find-router-result" role="status"></span></div>
+                  <p class="wifi-step-note">This is the router's own admin sign-in, not the Wi-Fi password. It is stored encrypted on this PC.</p>
+                  <div class="wifi-row" id="wifi-hitron-check" hidden>
+                    <button type="button" id="btn-wifi-check-router" class="btn-secondary">Check router</button>
+                    <small class="wifi-step-note" id="wifi-check-router-result" aria-live="polite">Signs in and reads Device Filter. Changes nothing.</small>
+                  </div>
+                </div>
+                <div id="wifi-webhook-cfg" style="display:none">
+                  <div class="wifi-fields wifi-fields--one"><label>Webhook address<input type="url" id="wifi-webhook-url" placeholder="http://homeassistant.local:8123/api/webhook/..."></label></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="wifi-step" id="wifi-step-3" aria-labelledby="wifi-step-3-title">
+              <span class="wifi-step-n" aria-hidden="true">3</span>
+              <div class="wifi-step-body">
+                <h3 id="wifi-step-3-title">Choose the devices</h3>
+                <p id="wifi-selected-summary"></p>
+                <div class="wifi-row"><button type="button" id="btn-wifi-scan" class="btn-secondary">Find devices</button><span class="wifi-step-note">Picking one turns nothing off.</span></div>
+                <div id="wifi-device-list" class="set-device-list"></div>
+              </div>
+            </section>
+            <p class="wifi-save-note" id="wifi-save-note" role="status"></p>
+          </div>
+        </details>
+
+        <!-- Wi-Fi timers (renderer-wifi-timers.js, docs/WIFI_TIMERS_V1.md):
+             block chosen devices for a window, then give Wi-Fi back. They never
+             start a countdown and never touch power or lights. "Run Wi-Fi
+             timers" is off by default and separate from Auto-start. -->
+        <section class="lr-section wt-section" id="sch-wifi-timers" aria-labelledby="wt-title" data-run="off">
+          <div class="sch-section-head">
+            <h3 class="sch-eyebrow" id="wt-title">Off-times</h3>
+            <button class="btn-quiet btn-compact" id="btn-add-wifi-timer" type="button" aria-controls="wt-form" aria-expanded="false" disabled>
+              <svg class="chip-glyph" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>Add off-time
+            </button>
+          </div>
+          <label class="checkbox-label sch-arm lr-arm" for="chk-run-wifi-timers">
+            <span class="sch-arm-text"><strong>Use these off-times</strong><small id="wt-arm-hint">Off: the times are listed but never turn anything off.</small></span>
+            <input type="checkbox" id="chk-run-wifi-timers" aria-describedby="wt-arm-hint">
+          </label>
+          <p class="lr-status" id="wt-status" role="status" hidden></p>
+          <form class="lr-form" id="wt-form" hidden novalidate aria-labelledby="wt-form-title">
+            <h4 class="lr-form-title" id="wt-form-title">New off-time</h4>
+            <div class="lr-grid">
+              <label class="lr-field"><span class="lr-label">Name</span><input type="text" id="wt-name" maxlength="40" placeholder="e.g. School nights" autocomplete="off" spellcheck="false"></label>
+              <label class="lr-field"><span class="lr-label">Off from</span><input type="time" id="wt-start" value="21:00"></label>
+              <label class="lr-field"><span class="lr-label">Wi-Fi back at</span><input type="time" id="wt-end" value="07:00"></label>
+              <label class="lr-field"><span class="lr-label">Repeat</span><select id="wt-repeat"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">One date</option></select></label>
+              <label class="lr-field" data-repeat="once" hidden><span class="lr-label">Date</span><input type="date" id="wt-date" min="2000-01-01" max="2199-12-31"></label>
+            </div>
+            <div class="lr-field lr-wide" data-repeat="weekly"><span class="lr-label" id="wt-days-label">Days it starts</span><div class="lr-toggles" id="wt-days" role="group" aria-labelledby="wt-days-label"></div></div>
+            <div class="lr-field lr-wide" data-repeat="monthly" hidden><span class="lr-label" id="wt-monthdays-label">Days of the month it starts</span><div class="lr-toggles lr-toggles--dates" id="wt-monthdays" role="group" aria-labelledby="wt-monthdays-label"></div></div>
+            <div class="lr-field lr-wide" data-repeat="weekly monthly"><span class="lr-label" id="wt-months-label">Months</span><div class="lr-toggles" id="wt-months" role="group" aria-labelledby="wt-months-label"></div></div>
+            <fieldset class="lr-fieldset">
+              <legend>Which devices</legend>
+              <div class="lr-light-list" id="wt-device-list" role="group" aria-label="Devices to block"></div>
+              <p class="help-text lr-help" id="wt-devices-note">These are the devices you picked in step 3.</p>
+            </fieldset>
+            <p class="lr-preview" id="wt-preview" aria-live="polite"></p>
+            <p class="lr-error" id="wt-error" role="alert" hidden></p>
+            <div class="lr-actions">
+              <button class="btn-secondary btn-sm" id="btn-wt-cancel" type="button">Cancel</button>
+              <button class="btn-primary btn-sm" id="btn-wt-save" type="submit">Save off-time</button>
+            </div>
+          </form>
+          <ul class="lr-list" id="wt-list" aria-label="Wi-Fi timers" hidden></ul>
+          <div class="wt-by-device" id="wt-by-device-section" hidden>
+            <h4 class="lr-form-title">By device</h4>
+            <p class="help-text lr-help">Give a device a name, or add an off-time just for it.</p>
+            <ul class="lr-list" id="wt-by-device" aria-label="Wi-Fi off-times by device"></ul>
+          </div>
+          <p class="lr-empty" id="wt-empty" hidden>No Wi-Fi timers yet. Add one to block chosen devices for a window, such as school nights from 21:00 to 07:00.</p>
+          <p class="routine-owner">Runs on this PC while Lights Out is open, through the router or webhook you set up above. It never starts a countdown and never touches power or lights. If the PC sleeps through a start, the block starts when it wakes and lasts only until the end of that window; Wi-Fi always comes back, at the next launch or wake if it has to. Real router behaviour is not yet tested.</p>
+        </section>
+
+        <details class="wifi-help">
+          <summary>If something goes wrong, and what it cannot do</summary>
+          <div class="wifi-row"><button type="button" id="btn-wifi-unblock-test" class="btn-secondary">Turn the internet back on</button><span class="wifi-step-note" id="wifi-restore-result" role="status">Works any time. Asks the router to let every chosen device back on.</span></div>
+          <label class="checkbox-label sch-arm" for="chk-wifi-unblock-cancel"><span class="sch-arm-text"><strong>Turn it back on if I cancel the timer</strong><small>Finishing always turns it back on. Off: a cancelled timer leaves the devices off until you turn them back on.</small></span><input type="checkbox" id="chk-wifi-unblock-cancel" checked></label>
+          <p class="help-text">Requires a compatible router, your own webhook, or local Wi-Fi adapter control. Windows Firewall on this PC cannot block a different phone or tablet on the LAN. Lights Out saves a recovery note on this PC before each block (nothing is blocked if it cannot) and tries to undo a leftover block when you quit or, after a crash, the next time it opens, unless you chose to keep it.</p>
+          <p class="help-text">Netgear, ASUS, UniFi and MikroTik use the router's own local API, and Lights Out says "off" only when the router confirms it. Hitron uses the gateway's Device Filter (user name usually cusadmin). TP-Link has no single API Lights Out can confirm, so use a webhook for it. A webhook counts as confirmed only when it answers {"blocked": true}. "Only this PC" disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until it is turned back on.</p>
+        </details>
+      </section>
 
       <!-- LIGHTS: see and change each light now (docs/LIGHT_CONTROL_V1.md,
            renderer-lights.js). The renderer sends light IDs only; main maps
@@ -1662,7 +1768,7 @@
             <p class="device-check-result" id="device-wifi-restore-result" role="status" aria-live="polite"></p>
             <div class="device-actions">
               <button type="button" class="peer-act" id="btn-device-wifi-restore" hidden>Restore internet now</button>
-              <button type="button" class="device-link" data-devices-settings="blocking"><span class="dl-off">Choose devices</span><span class="dl-on">Configure</span> <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
+              <button type="button" class="device-link" data-devices-settings="wifi"><span class="dl-off">Set up</span><span class="dl-on">Configure</span> <span class="dl-chev" aria-hidden="true">&rsaquo;</span></button>
             </div>
           </article>
         </div>
@@ -2138,66 +2244,10 @@
             </div>
           </div>
         </div>
-<div class="option-section wifi-guard-section" data-settings-category="blocking">
-          <div class="set-block"><h3>Wi-Fi <span class="tag-pill">Experimental</span></h3>
+<div class="option-section" data-settings-category="blocking">
+          <div class="set-block"><h3>Wi-Fi</h3>
             <div class="set-card">
-          
-
-          <div class="option-group set-row">
-            <label class="checkbox-label"><span class="set-row-text"><span class="set-row-title">Cut the internet at bedtime</span><span class="set-row-desc">For the devices you pick, at your router.</span></span><input type="checkbox" id="chk-wifi-guard"></label>
-          </div>
-          <p class="option-group set-needs" id="wifi-needs" role="status" hidden></p>
-
-          <details class="settings-help-details set-fold"><summary>What it needs, and what it cannot do</summary><p class="help-text">Requires a compatible router, your own webhook, or local Wi-Fi adapter control. Windows Firewall on this PC cannot block a different phone or tablet on the LAN. Lights Out saves a recovery note on this PC before each block (nothing is blocked if it cannot) and tries to undo a leftover block when you quit or, after a crash, the next time it opens, unless you chose to keep it.</p><p class="help-text">Netgear, ASUS, UniFi and MikroTik use the router's own local API, and Lights Out says "blocked" only when the router confirms it. Hitron uses the gateway's Device Filter (user name usually cusadmin); press Check router first, which signs in and changes nothing. TP-Link has no single API Lights Out can confirm, so use the Custom Webhook (for example Home Assistant) for it. Webhook says "blocked" only when it answers {"blocked": true}. Adapter disables this PC's Wi-Fi entirely, which also cuts off smart lights this PC reaches over its Wi-Fi (WiZ, Hue, a webhook) until the block is undone.</p></details>
-          <div id="wifi-guard-config" style="display:none">
-            <div class="option-group set-row set-pick"><label for="sel-wifi-provider"><span class="set-row-text"><span class="set-row-title">How to block</span><span class="set-row-desc">Pick what your home uses.</span></span></label><span class="set-pick-control"><select id="sel-wifi-provider">
-                <option value="adapter">WiFi Adapter (disable entirely)</option>
-                <option value="netgear">Netgear Router</option>
-                <option value="asus">ASUS Router</option>
-                <option value="hitron">Hitron Gateway (Shaw, Rogers and other ISPs)</option>
-                <option value="unifi">UniFi (not proven on a real one yet)</option>
-                <option value="mikrotik">MikroTik, RouterOS 7 (not proven on a real one yet)</option>
-                <option value="webhook">Custom Webhook</option>
-              </select></span></div>
-
-            <!-- Router config (shown for tplink/asus/netgear/hitron) -->
-            <div id="wifi-router-cfg" style="display:none">
-              <div class="option-group set-row set-pick"><label for="wifi-router-ip"><span class="set-row-text"><span class="set-row-title">Router address</span></span></label><span class="set-pick-control"><input type="text" id="wifi-router-ip" placeholder="192.168.1.1"></span></div>
-              <div class="option-group set-row set-pick"><label for="wifi-router-user"><span class="set-row-text"><span class="set-row-title">Router user name</span></span></label><span class="set-pick-control"><input type="text" id="wifi-router-user" placeholder="admin"></span></div>
-              <div class="option-group set-row set-pick"><label for="wifi-router-pass"><span class="set-row-text"><span class="set-row-title">Router password</span><span class="set-row-desc">Stored encrypted on this PC.</span></span></label><span class="set-pick-control"><input type="password" id="wifi-router-pass" placeholder="Router admin password"></span></div>
-              <div class="option-group" id="wifi-hitron-check" hidden>
-                <button type="button" id="btn-wifi-check-router" class="btn-secondary">Check router</button>
-                <small class="help-text" id="wifi-check-router-result" aria-live="polite">Signs in and reads Device Filter. Changes nothing. Also saves this setup.</small>
-              </div>
-            </div>
-
-            <!-- Webhook config -->
-            <div id="wifi-webhook-cfg" style="display:none">
-              <div class="option-group set-row set-pick"><label for="wifi-webhook-url"><span class="set-row-text"><span class="set-row-title">Webhook address</span></span></label><span class="set-pick-control"><input type="url" id="wifi-webhook-url" placeholder="http://..."></span></div>
-            </div>
-
-            <div class="option-group">
-              <label>Which devices</label>
-              <button type="button" id="btn-wifi-scan" class="btn-secondary" style="margin-bottom:6px">Scan network</button>
-              <div id="wifi-device-list" class="set-device-list"></div>
-              <p class="help-text" id="wifi-selected-summary"></p>
-              <p class="help-text">Selecting a device blocks nothing by itself. Router and webhook methods receive the selected MAC addresses; Wi-Fi adapter mode ignores the list.</p>
-            </div>
-
-            <div class="option-group set-row">
-              <label class="checkbox-label"><span class="set-row-text"><span class="set-row-title">Block when wind-down starts</span><span class="set-row-desc">Off: it only blocks when you press Test Block or use a Wi-Fi timer.</span></span><input type="checkbox" id="chk-wifi-block-dim" checked></label>
-            </div>
-            <div class="option-group set-row">
-              <label class="checkbox-label"><span class="set-row-text"><span class="set-row-title">Restore on cancel</span><span class="set-row-desc">Finishing always restores. Off: a cancelled run stays blocked until you restore it.</span></span><input type="checkbox" id="chk-wifi-unblock-cancel" checked></label>
-            </div>
-
-            <div class="option-group set-action-row" data-action-scoped="1">
-              <button type="button" id="btn-wifi-block-test" class="btn-secondary">Test Block</button>
-              <button type="button" id="btn-wifi-unblock-test" class="btn-secondary">Restore internet</button>
-              <span id="wifi-test-result" style="font-size:11px;color:var(--text-muted)"></span>
-              <small class="help-text set-action-note">Test Block also saves this Wi-Fi Guard setup. Restore internet is an explicit live provider request.</small>
-            </div>
-          </div>
+              <div class="option-group set-row"><span class="set-row-text"><span class="set-row-title">Turn off the internet for phones, tablets and TVs</span><span class="set-row-desc">It has its own page now: one button, the setup and the off-times.</span></span><button type="button" class="btn-secondary" id="btn-set-open-wifi">Open Wi-Fi</button></div>
             </div>
           </div>
         </div>
@@ -3114,6 +3164,7 @@
   <script src="renderer-one-tap.js"></script>
   <script src="renderer-logo.js"></script>
   <script src="renderer-wifi-timers.js"></script>
+  <script src="renderer-wifi.js"></script>
   <script src="renderer-proof-timeline.js"></script>
   <script src="renderer-sleep-grid.js"></script>
   <script src="faceCanvas.js"></script>

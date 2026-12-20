@@ -214,7 +214,7 @@ function createFakeDocument({ elementsById = {}, navItems = [], body } = {}) {
 // array first sidesteps that without weakening what's asserted.
 const plainArray = value => [...value];
 
-const NAV_TABS = ['lib', 'modes', 'sch', 'set', 'stats'];
+const NAV_TABS = ['lib', 'wifi', 'modes', 'sch', 'set', 'stats'];
 const DISMISSIBLE_MODAL_IDS = ['profiles-modal', 'receipts-modal', 'about-modal', 'notif-drawer', 'streak-celebration-modal', 'lan-warning-modal'];
 const NON_DISMISSIBLE_MODAL_IDS = ['warning-modal', 'override-modal', 'snooze-tax-modal', 'ritual-overlay'];
 
@@ -665,7 +665,8 @@ test('every older Settings link still lands on a page that exists', () => {
   const alias = vm.runInNewContext(`(${rendererSource.match(/const SETTINGS_CATEGORY_ALIAS = (\{[^}]*\});/)[1]})`);
   for (const old of ['general', 'power-safety', 'wind-down', 'protection', 'accountability', 'automations', 'appearance', 'advanced', 'devices']) assert.ok(pages.has(alias[old]), old);
   for (const [, id] of html.matchAll(/class="option-section[^"]*"[^>]*data-settings-category="([^"]+)"/g)) assert.ok(pages.has(id), id);
-  for (const [, id] of html.matchAll(/data-devices-settings="([^"]+)"/g)) assert.ok(pages.has(id), id);
+  for (const [, id] of html.matchAll(/data-devices-settings="([^"]+)"/g)) assert.ok(pages.has(id) || id === 'wifi', id);
+  assert.match(rendererSource, /if \(categoryId === 'wifi'\) \{ await handleSidebarNavigation\('wifi'\); return; \}/, 'Wi-Fi opens its own page');
 });
 
 test('the Back button\'s accessible name reflects the actual return destination', async () => {

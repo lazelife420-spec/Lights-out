@@ -174,7 +174,7 @@ const SETTINGS_SEARCH_WORDS = {
   'btn-set-shortcuts': 'hotkeys keybinds',
   'remote-mode-description': 'qr pair companion android iphone mobile app remote',
   'chk-accountability': 'discord slack partner webhook',
-  'chk-wifi-guard': 'internet router network block kids tablet',
+  'btn-set-open-wifi': 'internet router network block kids tablet',
   'chk-content-blocker': 'sites youtube tiktok instagram reddit social hosts',
   'light-provider-segments': 'wiz hue govee lifx bulb lamp smart home assistant',
   'btn-copy-diagnostics': 'bug help support feedback contact'
@@ -636,25 +636,23 @@ function applyWifiGuardSettings(wifi) {
   // Neither can block another device, so a saved one reads as off.
   const supportedProvider = !['firewall', 'tplink'].includes(wifi.provider);
   if (els.chkWifiGuard) els.chkWifiGuard.checked = supportedProvider && !!wifi.enabled;
-  if (els.wifiGuardConfig) els.wifiGuardConfig.style.display = supportedProvider && wifi.enabled ? '' : 'none';
   if (els.selWifiProvider) {
-    els.selWifiProvider.value = wifi.provider || 'webhook';
+    // A webhook with no address is only the saved default: nothing was chosen.
+    els.selWifiProvider.value = supportedProvider && !(wifi.provider === 'webhook' && !wifi.webhookUrl) ? (wifi.provider || '') : '';
     els.selWifiProvider.dispatchEvent(new Event('change'));
   }
   if (els.wifiRouterIp) els.wifiRouterIp.value = wifi.routerIp || '';
   if (els.wifiRouterUser) els.wifiRouterUser.value = wifi.routerUser || 'admin';
   if (els.wifiRouterPass) els.wifiRouterPass.value = wifi.routerPass || '';
   if (els.wifiWebhookUrl) els.wifiWebhookUrl.value = wifi.webhookUrl || '';
-  if (els.chkWifiBlockDim) els.chkWifiBlockDim.checked = wifi.blockOnDim !== false;
+  // One switch on the Wi-Fi page: on only when wind-down would really use it.
+  if (els.chkWifiBlockDim) els.chkWifiBlockDim.checked = supportedProvider && !!wifi.enabled && wifi.blockOnDim !== false;
   if (els.chkWifiUnblockCancel) els.chkWifiUnblockCancel.checked = wifi.unblockOnCancel !== false;
   wifiSelectedDevices.macs = wifi.deviceMacs || [];
   wifiSelectedDevices.ips = wifi.deviceIps || [];
   // Keep the Wi-Fi Guard selection summary (renderer-family-remote.js) true.
   if (typeof renderWifiSelectedSummary === 'function') renderWifiSelectedSummary();
-  if (els.wifiTestResult && wifi.setupError) {
-    els.wifiTestResult.textContent = wifi.setupError;
-    els.wifiTestResult.style.color = '#ff9800';
-  }
+  if (typeof window !== 'undefined' && typeof window.renderWifiPage === 'function') window.renderWifiPage();
 }
 
 function applyContentBlockerSettings(cb) {

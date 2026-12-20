@@ -28,7 +28,7 @@ test('Schedule tabs: every tab has something to show and every block belongs to 
   const sch = html.slice(html.indexOf('id="ns-panel-sch"'), html.indexOf('id="ns-panel-stats"'));
   const nav = sch.slice(sch.indexOf('<nav class="page-jump"'), sch.indexOf('</nav>'));
   const tabs = [...nav.matchAll(/data-part-tab="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(tabs, ['timers', 'dates', 'lights', 'wifi', 'calendars']);
+  assert.deepEqual(tabs, ['timers', 'dates', 'lights', 'calendars']);
   const named = new Set([...sch.matchAll(/data-part="([^"]+)"/g)].flatMap(m => m[1].split(' ')));
   assert.deepEqual([...named].sort(), [...tabs].sort());
   for (const open of sch.match(/<(?:section|details) class="sch-section[^>]*>/g)) assert.match(open, /data-part="/, open);

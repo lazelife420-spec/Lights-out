@@ -416,7 +416,7 @@ window.familyRemote = async function(ip, action, duration) {
   return outcome;
 };
 
-// ─── Settings › Blocking › Wi-Fi Guard device list ───────────────────────
+// ─── The Wi-Fi page's device list ───────────────────────
 // A click only SELECTS a device for a future bedtime block: nothing is blocked
 // here, so the row says 'Selected' or 'Select' and never claims a block.
 const WIFI_ROUTER_PROVIDERS = ['tplink', 'asus', 'netgear', 'hitron', 'unifi', 'mikrotik'];
@@ -435,24 +435,39 @@ function renderWifiSelectedSummary() {
   const restoreOnCancel = Boolean(els.chkWifiUnblockCancel?.checked);
   let text;
   if (provider === 'adapter') {
-    text = `${n} selected · Wi-Fi adapter mode ignores this list: it turns off this PC's own Wi-Fi.`;
+    text = "Not needed: this turns off this PC's own Wi-Fi.";
+  } else if (!n) {
+    text = 'None picked yet. Find them, then press each one you want to turn off.';
   } else if (guardOn && blockOnDim && (WIFI_ROUTER_PROVIDERS.includes(provider) || provider === 'webhook')) {
-    text = `${n} selected · sent to your ${provider === 'webhook' ? 'webhook' : 'router'} when the dim phase starts`
-      + (restoreOnCancel ? ' · restored if you cancel' : ' · not restored automatically');
+    text = `${n} picked · off every night at wind-down`
+      + (restoreOnCancel ? ' · back on if you cancel' : ' · stays off if you cancel');
   } else {
-    text = `${n} selected · not blocked automatically`;
+    text = `${n} picked · nothing turns off by itself`;
   }
   const privateCount = typeof PrivateWifiAddress === 'undefined' ? 0
     : wifiSelectedDevices.macs.filter(mac => PrivateWifiAddress.isPrivate(mac)).length;
-  if (privateCount) text += ` · ${privateCount} with a private Wi-Fi address (it can change and slip past the block; hover it for how to turn it off)`;
+  if (privateCount) text += ` · ${privateCount} with a private Wi-Fi address (it can change and slip past; hover it to see the fix)`;
   out.textContent = text;
 }
 
-function renderWifiDevices(devices) {
+// The last list found, with the chosen devices first: they show before any
+// search, and one that is switched off now can still be un-picked.
+let wifiFoundDevices = [];
+function wifiDeviceRows(found) {
+  const key = mac => String(mac || '').trim().toLowerCase().replace(/-/g, ':');
+  const { macs, ips } = wifiSelectedDevices;
+  const chosen = macs.filter(mac => !found.some(d => key(d.mac) === key(mac)))
+    .map(mac => ({ mac, ip: macs.length === ips.length ? ips[macs.indexOf(mac)] : '' }));
+  const names = (typeof window === 'object' && window.wifiDeviceNames?.()) || {};
+  return [...chosen, ...found].map(d => ({ ...d, name: names[key(d.mac)] || d.name || '' }));
+}
+
+function renderWifiDevices(devices, { scanned = false } = {}) {
   if (!els.wifiDeviceList) return;
-  const list = Array.isArray(devices) ? devices : [];
+  if (scanned || (Array.isArray(devices) && devices.length)) wifiFoundDevices = Array.isArray(devices) ? devices : [];
+  const list = wifiDeviceRows(wifiFoundDevices);
   if (!list.length) {
-    els.wifiDeviceList.innerHTML = '<p class="help-text">No devices found. Make sure you\'re on the same network.</p>';
+    els.wifiDeviceList.innerHTML = scanned ? '<p class="help-text">Nothing found. Wake the phone or tablet, check it is on the same Wi-Fi as this PC, then look again.</p>' : '';
     renderWifiSelectedSummary();
     return;
   }
@@ -464,7 +479,7 @@ function renderWifiDevices(devices) {
       ? `<span class="set-device-private" title="${escapeHtml(`${PrivateWifiAddress.WHY} ${PrivateWifiAddress.FIX}`)}">${escapeHtml(PrivateWifiAddress.SHORT)}</span>`
       : '';
     return `<button type="button" class="wifi-device set-device${selected ? ' is-selected' : ''}" data-mac="${escapeHtml(d.mac)}" data-ip="${escapeHtml(d.ip)}" aria-pressed="${selected ? 'true' : 'false'}">
-      <span class="set-device-id">${escapeHtml(d.mac)}</span><span class="set-device-ip">${escapeHtml(d.ip)}</span>${privateTag}<span class="set-device-state">${selected ? 'Selected' : 'Select'}</span>
+      <span class="set-device-id">${escapeHtml(d.name || d.mac)}</span><span class="set-device-ip">${escapeHtml([d.ip, d.name ? d.mac : ''].filter(Boolean).join(' · '))}</span>${privateTag}<span class="set-device-state">${selected ? 'Picked' : 'Pick'}</span>
     </button>`;
   }).join('');
 
@@ -481,7 +496,7 @@ function renderWifiDevices(devices) {
         if (mac && !wifiSelectedDevices.macs.includes(mac)) wifiSelectedDevices.macs.push(mac);
         if (ip && !wifiSelectedDevices.ips.includes(ip)) wifiSelectedDevices.ips.push(ip);
       }
-      renderWifiDevices(list);
+      renderWifiDevices(wifiFoundDevices);
     });
   });
   // Keep keyboard focus on the device that was just toggled.

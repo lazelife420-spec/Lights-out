@@ -8,6 +8,9 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const net = require('net');
+const os = require('os');
+const dns = require('dns');
+const dgram = require('dgram');
 const { spawn } = require('child_process');
 const { isPrivateOrLocal } = require(path.join(__dirname, 'capabilityTruth'));
 const durableJsonStore = require(path.join(__dirname, 'durableJsonStore'));
@@ -319,19 +322,58 @@ async function unblockInternet(config) {
 }
 
 // Scan the local network for connected devices (arp table).
-async function scanDevices() {
+// Windows forgets quiet devices, so one empty packet to each address on this
+// PC's home network makes it ask who is there (ARP). Only private /24 networks.
+function wakeNeighbors(interfaces = os.networkInterfaces()) {
+  const prefixes = new Set();
+  for (const list of Object.values(interfaces)) for (const a of list || []) {
+    if (a.family === 'IPv4' && !a.internal && a.netmask === '255.255.255.0' && isPrivateOrLocal(a.address)) prefixes.add(a.address.split('.').slice(0, 3).join('.'));
+  }
+  if (!prefixes.size) return Promise.resolve(0);
+  return new Promise(resolve => {
+    const socket = dgram.createSocket('udp4');
+    let sent = 0;
+    const done = () => { try { socket.close(); } catch { /* closed */ } resolve(sent); };
+    socket.on('error', done);
+    for (const prefix of [...prefixes].slice(0, 2)) for (let n = 1; n < 255; n++) { socket.send(Buffer.alloc(1), 9, `${prefix}.${n}`, () => {}); sent++; }
+    setTimeout(done, 1500);
+  });
+}
+
+// One row per device: IPv4 only, no broadcast, multicast or empty addresses.
+function cleanNeighbors(entries, gateway = '') {
+  const seen = new Map();
+  for (const e of entries || []) {
+    const ip = String(e && e.IPAddress || '');
+    const mac = String(e && e.LinkLayerAddress || '').toUpperCase().replace(/:/g, '-');
+    if (net.isIPv4(ip) === false || !isPrivateOrLocal(ip) || /^(127|169\.254)\./.test(ip) || /\.255$/.test(ip)) continue;
+    if (!/^([0-9A-F]{2}-){5}[0-9A-F]{2}$/.test(mac) || /^(00-){5}00$|^(FF-){5}FF$|^01-00-5E/.test(mac)) continue;
+    if (!seen.has(mac)) seen.set(mac, { ip, mac, interface: e.InterfaceAlias, router: Boolean(gateway) && ip === gateway });
+  }
+  return [...seen.values()].sort((a, b) => Number(a.ip.split('.')[3]) - Number(b.ip.split('.')[3]));
+}
+
+// The name the router knows a device by, when it answers within a second.
+function hostName(ip) {
+  const ask = dns.promises.reverse(ip).then(names => String(names[0] || '').split('.')[0].slice(0, 32), () => '');
+  return Promise.race([ask, new Promise(resolve => setTimeout(() => resolve(''), 1000))]);
+}
+
+async function findRouter() {
+  const ip = (await executePS(`(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop | Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1).NextHop`)).trim();
+  return net.isIPv4(ip) && ip !== '0.0.0.0' && isPrivateOrLocal(ip) ? ip : '';
+}
+
+async function scanDevices({ wake = false } = {}) {
   try {
+    if (wake) await wakeNeighbors();
     const raw = await executePS(
-      `Get-NetNeighbor -State Reachable | Where-Object { $_.IPAddress -notmatch '^(127|0.|169.254|ff00)' } | Select-Object IPAddress, LinkLayerAddress, InterfaceAlias | ConvertTo-Json -Compress`
+      `Get-NetNeighbor -AddressFamily IPv4 | Where-Object { $_.State -in 'Reachable','Stale','Delay','Probe' } | Select-Object IPAddress, LinkLayerAddress, InterfaceAlias | ConvertTo-Json -Compress`
     );
     if (!raw || raw === 'null') return [];
     const entries = JSON.parse(raw);
-    const list = Array.isArray(entries) ? entries : [entries];
-    return list.map(e => ({
-      ip: e.IPAddress,
-      mac: e.LinkLayerAddress,
-      interface: e.InterfaceAlias
-    }));
+    const list = cleanNeighbors(Array.isArray(entries) ? entries : [entries], await findRouter().catch(() => ''));
+    return wake ? await Promise.all(list.map(async d => ({ ...d, name: await hostName(d.ip) }))) : list;
   } catch { return []; }
 }
 
@@ -443,6 +485,8 @@ module.exports = {
   probeRouter,
   firewallCleanup,
   scanDevices,
+  cleanNeighbors,
+  findRouter,
   disableWiFiAdapter,
   enableWiFiAdapter,
   reconcileInterruptedAdapterBlock,

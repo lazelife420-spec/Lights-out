@@ -99,8 +99,8 @@ test('Wi-Fi Guard recovery is documented, with the code\'s file name and quit bo
   assert.match(flat(electronReadme), new RegExp(`bounded to ${seconds} s`));
   assert.match(flat(readme), /if that record cannot be saved, nothing is blocked/);
 
-  // In-app: the Wi-Fi Guard settings help says the same, without new structure.
-  const help = flat((indexHtml.match(/<div class="option-section wifi-guard-section"[\s\S]*?<p class="help-text">([\s\S]*?)<\/p>/) || [])[1] || '');
+  // In-app: the Wi-Fi page's help says the same, without new structure.
+  const help = flat((indexHtml.match(/<details class="wifi-help">[\s\S]*?<p class="help-text">([\s\S]*?)<\/p>/) || [])[1] || '');
   assert.match(help, /recovery note on this PC before each block \(nothing is blocked if it cannot\)/);
   assert.match(help, /unless you chose to keep it/);
 });

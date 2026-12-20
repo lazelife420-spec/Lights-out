@@ -52,12 +52,10 @@ app.whenReady().then(async () => {
   await wait(800);
   await capture(win, 'v9_streaks.png');
 
-  // Settings (a real panel, see openSettingsPanel in renderer.js) - Protection
-  // category shows WiFi Guard + Content Blocker.
+  // The Wi-Fi page.
   await win.webContents.executeJavaScript(`
     (function(){
-      if (typeof openSettingsPanel === 'function') openSettingsPanel();
-      if (typeof switchSettingsCategory === 'function') switchSettingsCategory('blocking');
+      if (typeof handleSidebarNavigation === 'function') handleSidebarNavigation('wifi');
       var sec = document.querySelector('.wifi-guard-section');
       if (sec) sec.scrollIntoView({block:'start'});
       return true;

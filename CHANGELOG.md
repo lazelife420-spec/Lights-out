@@ -2,6 +2,19 @@
 
 ## v11.9.0
 
+### Wi-Fi has its own page
+
+- **Wi-Fi is in the main menu.** One page says whether the internet is on or
+  off for your devices, with one big button to turn it off now and back on.
+- **Setup is three steps**: pick your router, sign in, choose the devices.
+  Lights Out fills in the router's address, and **Find devices** now also finds
+  phones and tablets that were quiet, shows the names your router knows, and
+  leaves the router itself out of the list.
+- **One switch turns them off every night**, and the off-times (Wi-Fi timers)
+  are on the same page. Settings and Schedule link to it.
+- Nothing changed about what counts as off: Lights Out says so only when the
+  router confirms it. Wi-Fi control is still **Experimental**.
+
 ### A timer knob you can turn
 
 - **The Timer dial is now a heavy machined knob.** Turn it in 5-minute clicks,

@@ -194,7 +194,7 @@ test('F10: Settings section cards are raised to --bg-card with a hairline', () =
 test('F11: collapsible setting groups use the app disclosure (no inline style, no browser marker, focus ring)', () => {
   assert.doesNotMatch(html, /advanced-settings-group/, 'no switch hides behind a disclosure');
   const folds = [...html.matchAll(/<details class="settings-help-details set-fold"><summary>([^<]*)</g)].map(m => m[1]);
-  assert.ok(folds.length >= 6);
+  assert.ok(folds.length >= 5);
   const s = '#ns-panel-set .settings-help-details > summary';
   assert.equal(lastDecl(s, 'list-style'), 'none');
   assert.equal(lastDecl(`${s}::-webkit-details-marker`, 'display'), 'none');

@@ -604,11 +604,11 @@ check('bedtime-reminder: runtime honors disabled state and avoids duplicate rend
   assertMatch(mainSrc, /minutesBefore: appSettings\.bedtimeReminderEnabled === false \? 0 : \(appSettings\.bedtimeReminderMinutes \|\| 15\)/, 'bedtime reminder startup should honor saved enabled state');
 });
 
-check('wifi-timers: the Schedule section ships, and a timer never uses the adapter or touches power', () => {
+check('wifi-timers: the off-times ship on the Wi-Fi page, and a timer never uses the adapter or touches power', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  for (const file of ['wifiTimers.js', 'renderer-wifi-timers.js']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
+  for (const file of ['wifiTimers.js', 'renderer-wifi-timers.js', 'renderer-wifi.js', 'wifi-page.css']) assert(pkg.build.files.includes(file), `${file} must ship (package.json build.files)`);
   const pageHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert(pageHtml.includes('id="sch-wifi-timers"') && pageHtml.includes('<script src="renderer-wifi-timers.js"></script>'), 'the Wi-Fi timers section must be on the Schedule page');
+  assert(pageHtml.includes('id="sch-wifi-timers"') && pageHtml.includes('<script src="renderer-wifi-timers.js"></script>'), 'the off-times must be on the Wi-Fi page');
   const engineSrc = fs.readFileSync(path.join(root, 'wifiTimers.js'), 'utf8');
   assertMatch(engineSrc, /const TIMER_PROVIDERS = Object\.freeze\(\['tplink', 'asus', 'netgear', 'hitron', 'unifi', 'mikrotik', 'webhook'\]\);/, 'Wi-Fi timers must never use the adapter');
   assert(!/startTimer|powerAction|setLights/.test(engineSrc), 'Wi-Fi timers must never start a countdown or touch power or lights');
@@ -1241,7 +1241,7 @@ check('production truth: UI feedback follows observable state', () => {
   assert(!/wireTopMenus|closeAllTopMenus/.test(rendererSrc), 'top-menu wiring must not remain in renderer.js');
   assertMatch(htmlSrc, /id="nav-lib" data-ns-tab="lib"/, 'nav items need stable ids for native targeting');
   assertMatch(htmlSrc, /id="nav-stats" data-ns-tab="stats"/, 'every nav item needs a stable id');
-  assert((htmlSrc.match(/class="ns-nav-item/g) || []).length === 7, 'the shell has exactly 7 nav items');
+  assert((htmlSrc.match(/class="ns-nav-item/g) || []).length === 8, 'the shell has exactly 8 nav items');
   assert(!/readiness-strip|rdy-/.test(htmlSrc), 'the Timer says its status once, in the plan');
   assertMatch(htmlSrc, /id="testmode-pill"/, 'TEST MODE/REAL ACTION truth pill must exist');
   assertMatch(rendererSrc, /TEST MODE · No PC power action will run/, 'TEST MODE pill must state the no-power-action truth');
@@ -1316,11 +1316,11 @@ check('ui-r2: nav model is Tonight/Lights/Night Modes/Schedule/Proof with Settin
   const utility = htmlSrc.match(/<div class="ns-sidebar-footer">([\s\S]*?)<\/div>/);
   assert(primary && utility, 'sidebar nav groups missing');
   const tabs = src => [...src.matchAll(/data-ns-tab="([a-z-]+)"/g)].map(m => m[1]).join(',');
-  assert(tabs(primary[1]) === 'lib,lights,modes,sch,stats', `primary nav order wrong: ${tabs(primary[1])}`);
+  assert(tabs(primary[1]) === 'lib,lights,wifi,modes,sch,stats', `primary nav order wrong: ${tabs(primary[1])}`);
   assert(tabs(utility[1]) === 'set,help', `utility nav order wrong: ${tabs(utility[1])}`);
   assertMatch(htmlSrc, /<div class="option-section set-overview" id="ns-panel-devices" data-settings-category="overview">/, 'the device status is the first page of Settings');
   assertMatch(rendererSrc, /if \(tab === 'devices'\) tab = 'set';/, 'older links to Devices open Settings');
-  assertMatch(rendererSrc, /\['lib', 'lights', 'modes', 'sch', 'stats'\]\.includes\(tab\)/, 'Lights must persist as restorable tabs');
+  assertMatch(rendererSrc, /\['lib', 'lights', 'wifi', 'modes', 'sch', 'stats'\]\.includes\(tab\)/, 'Lights must persist as restorable tabs');
 });
 
 check('ui-r2: Devices shows only real local status and deep-links into owning Settings', () => {
@@ -1330,7 +1330,7 @@ check('ui-r2: Devices shows only real local status and deep-links into owning Se
   const categories = new Set([...htmlSrc.matchAll(/class="settings-rail-btn" data-settings-category="([a-z-]+)"/g)].map(m => m[1]));
   const links = [...htmlSrc.matchAll(/data-devices-settings="([a-z-]+)"/g)].map(m => m[1]);
   assert(links.length >= 5, 'every device card needs a Settings deep-link');
-  for (const link of links) assert(categories.has(link), `Devices deep-link targets unknown Settings category: ${link}`);
+  for (const link of links) assert(categories.has(link) || link === 'wifi', `Devices deep-link targets unknown Settings category: ${link}`);
   const fnStart = rendererSrc.indexOf('async function renderDevicesPanel()');
   assert(fnStart > 0, 'renderDevicesPanel missing');
   const fnSrc = rendererSrc.slice(fnStart, rendererSrc.indexOf('\n}\n', fnStart));
@@ -2854,7 +2854,7 @@ check('P08 Devices: host strip, honest family control, live signals', () => {
   const wifiFn = p03FnBody(familyRemoteSrc, 'renderWifiDevices');
   assertMatch(wifiFn, /<button type="button" class="wifi-device set-device\$\{selected \? ' is-selected' : ''\}"[^>]*aria-pressed=/, 'scanned devices are aria-pressed buttons');
   assert(!/style="/.test(wifiFn), 'no inline style in the device rows');
-  assertMatch(wifiFn, /selected \? 'Selected' : 'Select'/, "rows say 'Selected' / 'Select'");
+  assertMatch(wifiFn, /selected \? 'Picked' : 'Pick'/, "rows say 'Picked' / 'Pick'");
   assert(!/\.wifi-guard-section \.wifi-device/.test(css), 'the dead .wifi-guard-section .wifi-device rules are gone');
   assert(p03CssRules(css).some(r => r.selector === '.set-device:focus-visible'), '.set-device needs a focus ring');
 });
@@ -3892,7 +3892,7 @@ check('night-modes: disabled modes have honest unavailability reasons', () => {
   assertMatch(nightModesSrc, /id: 'quiet-house'[\s\S]*?status: 'ready'/s, 'quiet-house not ready');
   assertMatch(nightModesSrc, /wifiRequired: true/, 'school-night must require Wi-Fi timers');
   assertMatch(nightModesSrc, /status: 'needs_router_setup'/, 'school-night has no setup status');
-  assertMatch(nightModesSrc, /Needs Wi-Fi timers: set up Wi-Fi Guard/, 'school-night reason missing');
+  assertMatch(nightModesSrc, /Needs Wi-Fi off-times: on the Wi-Fi page/, 'school-night reason missing');
   // UI-R3 Fire 08: the browser-preview fallback catalogue carries the same
   // reasons word for word (the two catalogues cannot drift apart).
   const catalogueReasons = [...nightModesSrc.matchAll(/reason: '([^']+)'/g)].map(m => m[1]);
@@ -4667,7 +4667,7 @@ checkAsync('P13 settings fix 2: Autopilot override is really saved; Hue Discover
 
   // The pill makes no claim before the saved config arrives.
   assertMatch(htmlSrc, /<span class="set-state-pill is-muted" id="lights-state-pill">Checking…<\/span>/, 'the static pill text is a neutral "Checking…"');
-  assert(htmlSrc.includes('Test Block also saves this Content Blocker setup.') && htmlSrc.includes('Test Block also saves this Wi-Fi Guard setup.'), 'Test Block says it also saves the setup');
+  assert(htmlSrc.includes('Test Block also saves this Content Blocker setup.'), 'Test Block says it also saves the setup');
 });
 
 checkAsync('Fire 01 craft system: inherited fonts, one pill system, working hovers, one dark field, one chip, My Modes', async () => {

@@ -215,10 +215,10 @@ async function main() {
     pass(`a QA launch with a LAN webhook records the ${hhmm(qaStart)} window as blocked and sends nothing`);
     await app.evaluate('api.saveWifiTimers([])');
 
-    // 2. The loopback webhook, and a timer made in the Schedule editor.
+    // 2. The loopback webhook, and a timer made in the Wi-Fi page's editor.
     const loop = await app.evaluate(`api.saveWifiGuardSettings({ provider: 'webhook', webhookUrl: '${hook.url}', deviceMacs: ['${TABLET}', '${LAPTOP}'], enabled: false })`);
     assert.equal(loop.saved, true);
-    await app.evaluate(`handleSidebarNavigation('sch')`);
+    await app.evaluate(`handleSidebarNavigation('wifi')`);
     await app.evaluate('window.refreshWifiTimers()');
     await until(() => app.evaluate(`!document.getElementById('btn-add-wifi-timer').disabled`), 'Add Wi-Fi timer did not become available');
     const start = nextMinute();
@@ -242,7 +242,7 @@ async function main() {
     assert.equal(stored.wifiGuard.runTimers, true);
     assert.ok(!(stored.calendar?.builtin?.rules || []).some(r => /^wifi-/.test(r.id || '') || r.label === 'Proof window'), 'a Wi-Fi timer appeared among timer rules');
     assert.ok(!JSON.stringify(stored.calendar || {}).includes('Proof window'), 'a Wi-Fi timer reached the calendar section');
-    pass(`the Schedule editor saves "Proof window" ${hhmm(start)} to ${hhmm(end)} for one device in wifiGuard.timers, never among timer rules`);
+    pass(`the Wi-Fi page's editor saves "Proof window" ${hhmm(start)} to ${hhmm(end)} for one device in wifiGuard.timers, never among timer rules`);
     await app.evaluate(`document.getElementById('sch-wifi-timers').scrollIntoView({ block: 'start' })`);
     await shot(app, 'schedule-wifi-timers');
 

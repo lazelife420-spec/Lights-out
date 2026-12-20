@@ -18,7 +18,7 @@ const fallbackApi = (() => {
     { id: 'movie-wind-down', version: 1, title: 'Movie Wind-Down', subtitle: 'Finish watching, then let this PC sleep.', artworkId: 'movie-wind-down', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 5400, action: 'sleep', ritualId: 'standard' } },
     { id: 'full-shutdown', version: 1, title: 'Full Shutdown', subtitle: 'A guided ritual, then shut down this PC.', artworkId: 'full-shutdown', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 3600, action: 'shutdown', ritualId: 'standard' } },
     { id: 'quiet-house', version: 2, title: 'Quiet House', subtitle: 'Night lights, Wi-Fi off for the house until 7:00, then sleep this PC.', artworkId: 'quiet-house', status: 'ready', availability: { supported: true, reason: null }, timer: { durationSeconds: 1800, action: 'sleep', ritualId: 'none' } },
-    { id: 'school-night', version: 2, title: 'School Night', subtitle: 'Guided wind-down, distracting sites blocked, the kids\' Wi-Fi off until 7:00, then shut down.', artworkId: 'school-night', status: 'needs_router_setup', availability: { supported: false, reason: 'Needs Wi-Fi timers: set up Wi-Fi Guard with a Netgear, ASUS or Hitron router or a webhook, add the devices, and turn on Run Wi-Fi timers in Schedule.' }, timer: { durationSeconds: 1800, action: 'shutdown', ritualId: 'standard' } }
+    { id: 'school-night', version: 2, title: 'School Night', subtitle: 'Guided wind-down, distracting sites blocked, the kids\' Wi-Fi off until 7:00, then shut down.', artworkId: 'school-night', status: 'needs_router_setup', availability: { supported: false, reason: 'Needs Wi-Fi off-times: on the Wi-Fi page, set up a Netgear, ASUS or Hitron router or a webhook, pick the devices, and switch on the off-times.' }, timer: { durationSeconds: 1800, action: 'shutdown', ritualId: 'standard' } }
   ];
 
   function emit(type, extra = {}) {
@@ -641,7 +641,6 @@ const els = {
 
   // WiFi Guard
   chkWifiGuard: document.getElementById('chk-wifi-guard'),
-  wifiGuardConfig: document.getElementById('wifi-guard-config'),
   selWifiProvider: document.getElementById('sel-wifi-provider'),
   wifiRouterCfg: document.getElementById('wifi-router-cfg'),
   wifiWebhookCfg: document.getElementById('wifi-webhook-cfg'),
@@ -649,12 +648,9 @@ const els = {
   wifiRouterUser: document.getElementById('wifi-router-user'),
   wifiRouterPass: document.getElementById('wifi-router-pass'),
   wifiWebhookUrl: document.getElementById('wifi-webhook-url'),
-  btnWifiScan: document.getElementById('btn-wifi-scan'),
   wifiDeviceList: document.getElementById('wifi-device-list'),
   chkWifiBlockDim: document.getElementById('chk-wifi-block-dim'),
   chkWifiUnblockCancel: document.getElementById('chk-wifi-unblock-cancel'),
-  btnWifiBlockTest: document.getElementById('btn-wifi-block-test'),
-  btnWifiUnblockTest: document.getElementById('btn-wifi-unblock-test'),
   wifiTestResult: document.getElementById('wifi-test-result'),
 
   // Content Blocker
@@ -751,6 +747,7 @@ const els = {
   panelSch: document.getElementById('ns-panel-sch'),
   panelDevices: document.getElementById('ns-panel-devices'),
   panelLights: document.getElementById('ns-panel-lights'),
+  panelWifi: document.getElementById('ns-panel-wifi'),
   panelStats: document.getElementById('ns-panel-stats'),
   devicePcCard: document.getElementById('device-card-pc'),
   devicePcName: document.getElementById('device-pc-name'),
@@ -1801,7 +1798,7 @@ function switchSettingsCategory(requested) {
 // Display names for the Back button's accessible name -- must match
 // settingsReturnTab's possible values (lib/modes/sch/devices/stats), not
 // just assume "Tonight".
-const NS_TAB_DISPLAY_NAME = { lib: 'Timer', lights: 'Lights', modes: 'Modes', sch: 'Schedule', devices: 'Devices', stats: 'Proof' };
+const NS_TAB_DISPLAY_NAME = { lib: 'Timer', lights: 'Lights', wifi: 'Wi-Fi', modes: 'Modes', sch: 'Schedule', devices: 'Devices', stats: 'Proof' };
 
 function openSettingsPanel() {
   if (typeof settingsDiscardInFlight !== 'undefined' && settingsDiscardInFlight && els.panelSet) els.panelSet.inert = true;
@@ -2297,6 +2294,7 @@ function applyMainPanelVisibility(panel) {
   if (els.panelModes) els.panelModes.style.display = panel === 'modes' ? '' : 'none';
   if (els.panelSch) els.panelSch.style.display = panel === 'sch' ? '' : 'none';
   if (els.panelLights) els.panelLights.style.display = panel === 'lights' ? '' : 'none';
+  if (els.panelWifi) els.panelWifi.style.display = panel === 'wifi' ? '' : 'none';
   if (els.panelStats) els.panelStats.style.display = panel === 'stats' ? '' : 'none';
   // Settings is a full sibling panel too (see openSettingsPanel/closeSettingsPanel)
   // -- not a modal overlay, so it must be hidden here exactly like the others
@@ -2317,7 +2315,8 @@ function applyMainPanelVisibility(panel) {
   }
   // Light rules re-read their list (settings only) each time Schedule opens.
   if (panel === 'sch' && typeof window === 'object' && typeof window.refreshLightRules === 'function') window.refreshLightRules();
-  if (panel === 'sch' && typeof window === 'object' && typeof window.refreshWifiTimers === 'function') window.refreshWifiTimers();
+  if (['sch', 'wifi'].includes(panel) && typeof window === 'object' && typeof window.refreshWifiTimers === 'function') window.refreshWifiTimers();
+  if (panel === 'wifi' && typeof window === 'object' && typeof window.refreshWifiPage === 'function') window.refreshWifiPage();
   // The peer refresh runs only while Settings › At a glance is on screen
   // (switchSettingsCategory starts it).
   // typeof-guarded: navigation sandboxes extract this without the Devices code.
@@ -2437,6 +2436,8 @@ function describePhoneReadiness(rc) {
 }
 
 async function openSettingsCategory(categoryId) {
+  // Wi-Fi moved out of Settings to a page of its own.
+  if (categoryId === 'wifi') { await handleSidebarNavigation('wifi'); return; }
   if (!(await handleSidebarNavigation('set'))) return;
   switchSettingsCategory(categoryId);
 }
@@ -2881,6 +2882,7 @@ function noteWifiGuardLive(blocked) {
   wifiHeld = Boolean(blocked);
   applyRunWifi();
   applyWifiGuardCard();
+  if (typeof window.renderWifiPage === 'function') window.renderWifiPage();
 }
 
 function applyWifiGuardCard() {
@@ -2989,7 +2991,7 @@ document.getElementById('btn-run-wifi-restore')?.addEventListener('click', async
 api.wifiGuardLive?.().then(live => {
   if (!live) return;
   if (live.blocked) noteWifiGuardLive(true);
-  else if (live.held) { wifiHeld = true; applyRunWifi(); }
+  else if (live.held) { wifiHeld = true; applyRunWifi(); if (typeof window.renderWifiPage === 'function') window.renderWifiPage(); }
 }).catch(() => {});
 
 els.btnDevicesRefresh?.addEventListener('click', () => { void renderDevicesPanel(); });
@@ -3220,6 +3222,10 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
     applyMainPanelVisibility('lights');
     handled = true;
   }
+  if (tab === 'wifi') {
+    applyMainPanelVisibility('wifi');
+    handled = true;
+  }
   if (tab === 'stats') {
     applyMainPanelVisibility('stats');
     renderStatusPanel();
@@ -3241,7 +3247,7 @@ async function handleSidebarNavigation(tab, { persist = true, restoreTarget = nu
   }
 
   setSidebarSelection(tab);
-  if (persist && ['lib', 'lights', 'modes', 'sch', 'stats'].includes(tab)) {
+  if (persist && ['lib', 'lights', 'wifi', 'modes', 'sch', 'stats'].includes(tab)) {
     try { api.saveAppSettings({ app: { nsActiveTab: tab } }); } catch (_) {}
   }
   // Land focus on the now-current nav item -- covers the case where
@@ -5205,104 +5211,16 @@ function wireSetupFirst({ toggle, config, note, missing }) {
   });
 }
 
-wireSetupFirst({
-  toggle: els.chkWifiGuard,
-  config: els.wifiGuardConfig,
-  note: 'wifi-needs',
-  missing: () => {
-    const config = collectWifiGuardSettings();
-    if (config.provider === 'adapter') return '';
-    if (config.provider === 'webhook') return /^https?:\/\//i.test(config.webhookUrl) ? '' : 'Add the webhook address below, or pick your router.';
-    if (!config.routerIp) return 'Add your router address and sign-in below.';
-    return config.deviceMacs.length || config.deviceIps.length ? '' : 'Pick at least one device below.';
-  }
-});
-
-if (els.selWifiProvider) {
-  els.selWifiProvider.addEventListener('change', () => {
-    const p = els.selWifiProvider.value;
-    els.wifiRouterCfg.style.display = ['tplink', 'asus', 'netgear', 'hitron', 'unifi', 'mikrotik'].includes(p) ? '' : 'none';
-    els.wifiWebhookCfg.style.display = p === 'webhook' ? '' : 'none';
-    const hitronCheck = document.getElementById('wifi-hitron-check');
-    if (hitronCheck) hitronCheck.hidden = p !== 'hitron';
-  });
-}
-
-// Check router (Hitron): plain-language result of a sign-in-and-read that
-// changes nothing.
-function describeRouterCheck(result) {
-  if (!result || typeof result !== 'object') return 'Check router failed. Nothing was changed.';
-  if (!result.success) return `${result.error || 'Check router failed.'}`;
-  const parts = [result.note || 'Signed in. Nothing was changed.'];
-  if (result.filter) parts.push(`Device Filter is ${result.filter.type}, ${result.filter.rules} rule${result.filter.rules === 1 ? '' : 's'}.`);
-  return parts.join(' ');
-}
-
-const btnWifiCheckRouter = document.getElementById('btn-wifi-check-router');
-if (btnWifiCheckRouter) {
-  btnWifiCheckRouter.addEventListener('click', async () => {
-    const out = document.getElementById('wifi-check-router-result');
-    btnWifiCheckRouter.disabled = true;
-    if (out) out.textContent = 'Checking the router...';
-    try {
-      await api.saveWifiGuardSettings?.(collectWifiGuardSettings());
-      const result = await api.wifiGuardCheckRouter?.();
-      if (out) out.textContent = describeRouterCheck(result);
-    } catch { if (out) out.textContent = 'Check router failed. Nothing was changed.'; }
-    btnWifiCheckRouter.disabled = false;
-  });
-}
-
-if (els.btnWifiScan) {
-  els.btnWifiScan.addEventListener('click', async () => {
-    els.btnWifiScan.textContent = 'Scanning...';
-    els.btnWifiScan.disabled = true;
-    try {
-      const devices = await api.wifiGuardScan?.();
-      renderWifiDevices(devices || []);
-    } catch { renderWifiDevices([]); }
-    els.btnWifiScan.textContent = 'Scan network';
-    els.btnWifiScan.disabled = false;
-  });
-}
-
-if (els.btnWifiBlockTest) {
-  els.btnWifiBlockTest.addEventListener('click', async () => {
-    els.wifiTestResult.textContent = 'Blocking...';
-    try {
-      const saved = await api.saveWifiGuardSettings?.(collectWifiGuardSettings());
-      if (!saved?.settings?.enabled) {
-        applyWifiGuardSettings(saved?.settings);
-        return;
-      }
-      const result = await api.wifiGuardBlock?.();
-      const confirmed = result?.success && result.confirmed !== false;
-      if (result?.success && result.confirmed !== false) noteWifiGuardLive(true);
-      els.wifiTestResult.textContent = confirmed ? `Blocked, confirmed by the router${result.note ? ` · ${result.note}` : ''}`
-        : result?.success ? `Accepted, not confirmed${result.note ? ` · ${result.note}` : ''}` : `Failed: ${result.error}`;
-      els.wifiTestResult.style.color = result.success ? '#4caf50' : '#ff4d4d';
-    } catch { els.wifiTestResult.textContent = 'Error'; }
-  });
-}
-
-if (els.btnWifiUnblockTest) {
-  els.btnWifiUnblockTest.addEventListener('click', async () => {
-    els.wifiTestResult.textContent = 'Unblocking...';
-    try {
-      const result = await api.wifiGuardUnblock?.();
-      if (result?.success) noteWifiGuardLive(false);
-      els.wifiTestResult.textContent = result.success ? 'Restore request accepted · connectivity unverified' : `Failed: ${result.error}`;
-      els.wifiTestResult.style.color = result.success ? '#4caf50' : '#ff4d4d';
-    } catch { els.wifiTestResult.textContent = 'Error'; }
-  });
-}
+// The Wi-Fi page's setup, its main button and its saves: renderer-wifi.js.
 
 // WiFi Guard status notification.
 api.onWifiGuardStatus?.(data => {
   if (!data || typeof data !== 'object') return;
+  // The Wi-Fi page says all of this itself.
+  const onWifiPage = document.body.dataset.view === 'wifi';
   // A failed provider result must never be presented as restored internet.
   if (data.success === false || data.recoveryRequired) {
-    notify(data.error || 'Wi-Fi Guard restoration is unconfirmed. Use Restore internet before a power action.', 'error');
+    notify(data.error || 'Wi-Fi Guard restoration is unconfirmed. Turn the internet back on from the Wi-Fi page before a power action.', 'error');
     return;
   }
   // The router took the block but could not show it for every device (or a
@@ -5310,12 +5228,14 @@ api.onWifiGuardStatus?.(data => {
   if (data.unconfirmed) {
     wifiHeld = true;
     applyRunWifi();
-    notify(data.note || 'Wi-Fi Guard: the block was accepted but not confirmed for every device.', 'warning');
+    if (typeof window.renderWifiPage === 'function') window.renderWifiPage();
+    if (!onWifiPage) notify(data.note || 'Wi-Fi Guard: the block was accepted but not confirmed for every device.', 'warning');
     return;
   }
   // A real event from main: the only push source for the Devices 'Right now' row.
   if (typeof data.blocked !== 'boolean') return;
   noteWifiGuardLive(data.blocked);
+  if (onWifiPage) return;
   if (data.blocked) notify('Wi-Fi Guard: Internet blocked', 'warning');
   else notify('Wi-Fi Guard: Restore request accepted; connectivity unverified', 'info');
 });
@@ -6003,7 +5923,7 @@ document.getElementById('receipts-confirm')?.addEventListener('keydown', (event)
     if (!event.isTrusted && isStagedSettingsEdit(event.target)) queueSettingsSave();
   });
   els.settingsCategories?.addEventListener('click', event => {
-    const staged = event.target?.closest?.('#cz-swatches .swatch, .wifi-device, #btn-reset-customize');
+    const staged = event.target?.closest?.('#cz-swatches .swatch, #btn-reset-customize');
     if (staged && isStagedSettingsEdit(staged)) queueSettingsSave();
   });
 

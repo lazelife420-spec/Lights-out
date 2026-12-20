@@ -1460,7 +1460,7 @@ function nightModeContext() {
   if (config.enabled !== true) problem = 'Wi-Fi Guard is off';
   else if (!houseModes.wifiReady(config)) problem = wifiTimers.setupProblem(config) || 'Wi-Fi Guard needs a Netgear, ASUS or Hitron router or a webhook';
   else if (!(config.deviceMacs || []).some(mac => wifiTimers.macKey(mac))) problem = 'Wi-Fi Guard has no devices';
-  else if (config.runTimers !== true) problem = 'Run Wi-Fi timers is off';
+  else if (config.runTimers !== true) problem = 'off-times are switched off on the Wi-Fi page';
   return { wifiTimersReady: problem === null, wifiProblem: problem };
 }
 
@@ -2142,7 +2142,7 @@ async function completeTimer() {
     // The run is over and nothing will switch the lights off: put a dimmed
     // room back (each light is read live first, so none is powered on).
     if (smartLights.getConfig().enabled) restoreRunLights('blocked');
-    const message = 'Power action blocked: Wi-Fi Guard restoration is unconfirmed. Use Restore internet before trying again.';
+    const message = 'Power action blocked: Wi-Fi Guard restoration is unconfirmed. Turn the internet back on from the Wi-Fi page, then try again.';
     emitTimerUpdate('action-status', { receiptId: completingReceiptId, actionStatus: 'blocked', proofSaved: receipt?.persistence?.saved === true, message });
     showNativeNotification('Lights Out', message);
     return;
@@ -3066,7 +3066,7 @@ wifiTimerEngine = wifiTimers.createEngine({
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('wifi-timer-outcome');
     if (event && event.type === 'restore-failed' && !wifiTimerRestoreNotified) {
       wifiTimerRestoreNotified = true;
-      showNativeNotification('Lights Out', `The ${event.label || 'Wi-Fi'} timer could not give Wi-Fi back. Lights Out tries again every minute; Restore internet in Settings does it now.`);
+      showNativeNotification('Lights Out', `The ${event.label || 'Wi-Fi'} timer could not give Wi-Fi back. Lights Out tries again every minute; the Wi-Fi page does it now.`);
     }
     if (event && event.type === 'restored') wifiTimerRestoreNotified = false;
   },
@@ -4808,18 +4808,23 @@ async function recoverInterruptedWifiBlock() {
   wifiLifecycle.adopt(entry, settingsStore.getSection('wifiGuard') || {});
   writeStartupLog('Wi-Fi Guard block left by a previous session', { provider: entry.provider, retainedByChoice: entry.retainedByChoice, recordedAt: entry.recordedAt });
   if (entry.retainedByChoice) {
-    showNativeNotification('Lights Out', 'Wi-Fi Guard is still blocking internet from your last session, as you chose. Use Restore internet in Settings when you want it back.');
+    showNativeNotification('Lights Out', 'Wi-Fi Guard is still blocking internet from your last session, as you chose. Turn it back on from the Wi-Fi page when you want it.');
     return { recovered: false, retained: true };
   }
   const result = await wifiLifecycle.restorePending();
   showNativeNotification('Lights Out', result.success
     ? 'Wi-Fi Guard restored internet that the previous session left blocked.'
-    : 'Wi-Fi Guard could not restore internet left blocked by the previous session. Use Restore internet in Settings.');
+    : 'Wi-Fi Guard could not restore internet left blocked by the previous session. Use the Wi-Fi page to turn it back on.');
   return { recovered: result.success };
 }
 
 ipcMain.handle('wifi-guard-scan', async () => {
-  try { return await wifiGuard.scanDevices(); } catch { return []; }
+  // A QA launch reads Windows' own list only; it sends nothing on the network.
+  try { return await wifiGuard.scanDevices({ wake: !(QA_POWER_LOCK || INSTALLER_QA_MODE) }); } catch { return []; }
+});
+// This PC's gateway, to fill in the router address. Reads Windows only.
+ipcMain.handle('wifi-guard-find-router', async () => {
+  try { return { success: true, ip: await wifiGuard.findRouter() }; } catch { return { success: false, ip: '' }; }
 });
 ipcMain.handle('wifi-guard-block', async () => {
   const config = settingsStore.getSection('wifiGuard');

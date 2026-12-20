@@ -261,8 +261,8 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
   function render() {
     runSwitch.checked = view.runTimers === true;
     runHint.textContent = view.runTimers
-      ? 'On: at their times, enabled timers block their devices while Lights Out is open, and give Wi-Fi back at the end.'
-      : 'Off: Wi-Fi timers are listed but never block a device.';
+      ? 'On: each one turns its devices off while Lights Out is open, and back on at the end.'
+      : 'Off: the times are listed but never turn anything off.';
     section.dataset.run = view.runTimers ? 'on' : 'off';
     list.replaceChildren(...view.timers.map(card));
     renderByDevice();
@@ -272,12 +272,13 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     btnAdd.title = view.setupProblem ? `${view.setupProblem}.` : '';
     // 11.9: the empty line never says "Add one" while Add is disabled.
     empty.textContent = view.setupProblem
-      ? 'No Wi-Fi timers yet. Once Wi-Fi Guard is set up, add one to block chosen devices for a window, such as school nights from 9 PM to 7 AM.'
-      : 'No Wi-Fi timers yet. Add one to block chosen devices for a window, such as school nights from 9 PM to 7 AM.';
+      ? 'No off-times yet. Once the steps above are done, add one, such as school nights from 9 PM to 7 AM.'
+      : 'No off-times yet. Add one, such as school nights from 9 PM to 7 AM.';
     // The Devices page shows the timers on the Wi-Fi Guard card.
     if (typeof applyWifiGuardCard === 'function') { try { applyWifiGuardCard(); } catch { /* display only */ } }
     // The month planner shows Wi-Fi timers too.
     if (typeof renderMonthPlanner === 'function') renderMonthPlanner();
+    if (typeof window.renderWifiPage === 'function') window.renderWifiPage();
   }
 
   // ── By device: each Wi-Fi Guard device and the times it is off ───────────
@@ -353,9 +354,8 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     }
     render();
     if (view.setupProblem) {
-      showStatus(`${view.setupProblem}.`, 'warn', typeof openSettingsCategory === 'function'
-        ? { label: 'Set up Wi-Fi Guard', run: () => { void openSettingsCategory('protection'); } }
-        : null);
+      // The page above already says which step is missing.
+      showStatus(view.provider === 'adapter' ? 'Off-times need a router or webhook. This PC\u2019s own Wi-Fi cannot be used for them.' : '', 'warn');
     }
     else if (view.dropped) showStatus(`${view.dropped === 1 ? '1 Wi-Fi timer was' : `${view.dropped} Wi-Fi timers were`} not valid and will not run.`, 'warn');
     else showStatus('');
@@ -383,7 +383,7 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     if (!apply(result)) {
       showStatus((result && result.message) || 'Lights Out could not save that. Nothing was changed.', 'warn');
     } else {
-      showStatus(enabled ? 'Run Wi-Fi timers is on.' : 'Run Wi-Fi timers is off. Any block a Wi-Fi timer held has been given back.');
+      showStatus(enabled ? 'Off-times are on.' : 'Off-times are switched off. Anything they had turned off is back on.');
     }
     render();
   }
@@ -406,7 +406,7 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
   function deviceText(mac, known) {
     const name = deviceName(mac);
     const base = name ? `${name} (${mac.toUpperCase()})` : mac.toUpperCase();
-    return known ? base : `${base} (not in Wi-Fi Guard now)`;
+    return known ? base : `${base} (no longer picked)`;
   }
   function fillDevices(chosen) {
     deviceList.replaceChildren();
@@ -420,8 +420,8 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
       label.append(input, el('span', '', deviceText(mac, known.includes(mac))));
       deviceList.append(label);
     }
-    devicesNote.textContent = known.length ? 'Devices come from Settings › Blocking › Wi-Fi Guard.'
-      : 'Wi-Fi Guard has no devices yet. Add them in Settings › Blocking › Wi-Fi Guard.';
+    devicesNote.textContent = known.length ? 'These are the devices you picked in step 3.'
+      : 'No devices yet. Pick them in step 3.';
   }
   function readForm() {
     return { label: nameInput.value, repeat: repeatSelect.value, start: startInput.value, end: endInput.value, date: dateInput.value,
@@ -434,7 +434,7 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     const built = M.timerFromForm({ ...values, label: values.label.trim() ? values.label : 'Wi-Fi timer' }, { id: editingId || 'wifi-preview', today: today() });
     preview.textContent = built.ok
       ? `${M.whenText(built.timer)}, ${M.spanText(built.timer, clock)}: ${M.devicesText(built.timer).toLowerCase()}.`
-        + (view.runTimers ? '' : ' Run Wi-Fi timers is off, so this will not block anything until you turn it on.')
+        + (view.runTimers ? '' : ' Off-times are switched off, so nothing happens until you turn them on.')
       : '';
   }
   function clearError() { formError.hidden = true; formError.textContent = ''; }
@@ -442,8 +442,8 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
   function openForm(id, preset = null) {
     editingId = id || null;
     const timer = id ? view.timers.find(t => t.id === id) : null;
-    formTitle.textContent = timer ? `Edit “${timer.label}”` : 'New Wi-Fi timer';
-    btnSave.textContent = timer ? 'Save changes' : 'Save Wi-Fi timer';
+    formTitle.textContent = timer ? `Edit “${timer.label}”` : 'New off-time';
+    btnSave.textContent = timer ? 'Save changes' : 'Save off-time';
     const values = M.formFromTimer(timer, today());
     if (!timer && preset) {
       if (Array.isArray(preset.devices)) values.devices = preset.devices.slice();
@@ -487,9 +487,9 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     closeForm();
     const message = `Saved “${built.timer.label}”.`;
     if (!view.runTimers && first) {
-      showStatus(`${message} Run Wi-Fi timers is off, so it will not block anything yet.`, 'info',
-        { label: 'Turn on Run Wi-Fi timers', run: () => { void setRun(true); } });
-    } else showStatus(view.runTimers ? message : `${message} Run Wi-Fi timers is off.`);
+      showStatus(`${message} Off-times are switched off, so nothing happens yet.`, 'info',
+        { label: 'Turn them on', run: () => { void setRun(true); } });
+    } else showStatus(view.runTimers ? message : `${message} Off-times are switched off.`);
   }
 
   buildToggles($('wt-days'), M.DAYS, day => M.DAY_SHORT[day]);
@@ -523,9 +523,12 @@ if (typeof module === 'object' && module.exports) module.exports = WifiTimersMod
     const held = (view.held || [])[0];
     if (held) return `Blocking now: ${held.label}, Wi-Fi back at ${clock(new Date(held.endsAt).toTimeString().slice(0, 5))}`;
     if (!on.length) return view.timers.length ? 'All paused' : 'None';
-    if (!view.runTimers) return `${on.length === 1 ? '1 timer' : `${on.length} timers`} saved \u00b7 Run Wi-Fi timers is off`;
+    if (!view.runTimers) return `${on.length === 1 ? '1 timer' : `${on.length} timers`} saved \u00b7 switched off`;
     return on.length === 1 ? `${on[0].label}, ${M.spanText(on[0], clock)}` : `${on.length} timers on`;
   };
+  // For the Wi-Fi page: what an off-time holds now, and the device names.
+  window.wifiTimersHeld = () => (view.held || []).map(w => ({ ...w }));
+  window.wifiDeviceNames = () => ({ ...(view.deviceNames || {}) });
   window.plannerWifiText = timer => `${M.spanText(timer, clock)} · ${M.devicesText(timer)}`;
   window.plannerOpenWifiTimer = (id, onDate) => {
     if (id && !(view.timers || []).some(t => t.id === id)) return false;

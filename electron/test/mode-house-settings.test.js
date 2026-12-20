@@ -73,7 +73,7 @@ function harness({ wifi = READY_WIFI, app = {}, lights = { enabled: true, provid
 
 test('School Night is available only when Wi-Fi timers are really ready', () => {
   assert.equal(harness().ctx().wifiTimersReady, true);
-  assert.match(harness({ wifi: { ...READY_WIFI, runTimers: false } }).ctx().wifiProblem, /Run Wi-Fi timers is off/);
+  assert.match(harness({ wifi: { ...READY_WIFI, runTimers: false } }).ctx().wifiProblem, /off-times are switched off on the Wi-Fi page/);
   assert.match(harness({ wifi: { ...READY_WIFI, provider: 'tplink' } }).ctx().wifiProblem, /TP-Link/);
   assert.match(harness({ wifi: { ...READY_WIFI, provider: 'adapter' } }).ctx().wifiProblem, /adapter/);
   assert.match(harness({ wifi: { ...READY_WIFI, deviceMacs: [] } }).ctx().wifiProblem, /no devices/);

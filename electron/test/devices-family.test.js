@@ -325,22 +325,22 @@ test('the Wi-Fi Guard summary says what the selection really does', () => {
     'this.__s = renderWifiSelectedSummary;'
   ].join('\n'), ctx);
   ctx.__s();
-  assert.equal(summary.textContent, '2 selected · sent to your router when the dim phase starts · restored if you cancel');
+  assert.equal(summary.textContent, '2 picked · off every night at wind-down · back on if you cancel');
   els.chkWifiUnblockCancel.checked = false;
   els.selWifiProvider.value = 'webhook';
   ctx.__s();
-  assert.equal(summary.textContent, '2 selected · sent to your webhook when the dim phase starts · not restored automatically');
+  assert.equal(summary.textContent, '2 picked · off every night at wind-down · stays off if you cancel');
   els.chkWifiBlockDim.checked = false;
   ctx.__s();
-  assert.equal(summary.textContent, '2 selected · not blocked automatically');
+  assert.equal(summary.textContent, '2 picked · nothing turns off by itself');
   els.chkWifiBlockDim.checked = true;
   els.chkWifiGuard.checked = false;
   ctx.__s();
-  assert.equal(summary.textContent, '2 selected · not blocked automatically');
+  assert.equal(summary.textContent, '2 picked · nothing turns off by itself');
   els.chkWifiGuard.checked = true;
   els.selWifiProvider.value = 'adapter';
   ctx.__s();
-  assert.match(summary.textContent, /^2 selected · Wi-Fi adapter mode ignores this list/);
+  assert.match(summary.textContent, /^Not needed: this turns off this PC's own Wi-Fi/);
 });
 
 // ---- UI-R3 Fire 07: Devices truth -------------------------------------------

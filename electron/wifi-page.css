@@ -1,0 +1,104 @@
+/* The Wi-Fi page (renderer-wifi.js): what is true now and one big button, the
+   nightly switch, the setup in three steps, then the off-times. The repeated
+   :root only outranks the theme rules, as in stage.css. */
+body:is(.mini-mode, .fullscreen-clock-mode) #ns-panel-wifi { display: none !important; }
+:root:root:root:root:root:root:root body:is([data-theme], :not([data-theme])) #ns-panel-wifi {
+  --wifi-plate: var(--plate, linear-gradient(180deg, #29292d, #222225));
+  flex-direction: column; gap: 14px; max-width: 940px;
+  &:not([style*="none"]) { display: flex; }
+  & > * { margin: 0; }
+  & > .page-head { margin-bottom: 4px; }
+
+  /* Now. */
+  & .wifi-now { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 6px 22px; padding: 24px 26px; border-radius: 18px; background: var(--wifi-plate); box-shadow: var(--plate-edge); }
+  & .wifi-now-icon { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: #0c0c0e; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 240, 220, 0.12); color: #77716a; }
+  & .wifi-now-icon svg { width: 42px; height: 42px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+  & .wifi-slash { opacity: 0; }
+  & .wifi-now-text { display: grid; gap: 4px; min-width: 0; }
+  & .wifi-now-text strong { font: 500 27px/1.2 var(--font-title); color: var(--text-primary); text-wrap: balance; }
+  & .wifi-now-text span { font: 400 14px/1.45 var(--font-ui); color: var(--text-secondary); text-wrap: pretty; }
+  & .wifi-main-btn { min-width: 196px; min-height: 60px; padding: 0 24px; border: 0; border-radius: 13px; background: var(--lit-key); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 0 var(--lit-side, #6d3a12), 0 12px 20px -8px rgba(0, 0, 0, 0.6); color: #201005; font: 650 16px/1.2 var(--font-ui); cursor: pointer; }
+  & .wifi-main-btn:hover { filter: brightness(1.05); }
+  & .wifi-main-btn:active { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 1px 0 var(--lit-side, #6d3a12); }
+  & .wifi-main-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 4px; }
+  & .wifi-main-btn[aria-disabled="true"] { filter: saturate(0.4) brightness(0.8); cursor: progress; }
+  & :is(.wifi-now-result, .wifi-now-note) { grid-column: 2 / -1; margin: 4px 0 0; font: 500 13px/1.45 var(--font-ui); color: var(--text-secondary); }
+  & .wifi-now-result[data-tone="bad"] { color: var(--accent-red); }
+  & :is(.wifi-now-result[data-tone="warn"], .wifi-now-note) { color: var(--accent-amber); }
+  &[data-wifi="ready"] .wifi-now-icon { color: rgb(var(--lamp)); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.9), 0 0 24px rgba(var(--lamp), 0.22); }
+  &:is([data-wifi="off"], [data-wifi="warn"]) .wifi-now-icon { color: #ff7a6b; }
+  &:is([data-wifi="off"], [data-wifi="warn"]) .wifi-slash { opacity: 1; }
+
+  /* The nightly switch, and the same switch further down. */
+  & .sch-arm { margin: 0; padding: 14px 18px; border: 0; border-radius: 14px; background: var(--wifi-plate); box-shadow: var(--plate-edge); }
+  & .sch-arm-text strong { font: 600 15px/1.35 var(--font-ui); }
+  & .sch-arm-text small { font: 400 13px/1.45 var(--font-ui); color: var(--text-secondary); }
+  & .wifi-needs { padding: 0 18px; font: 500 13px/1.45 var(--font-ui); color: var(--accent-amber); }
+
+  /* Setup. */
+  & .wifi-setup { border-radius: 18px; background: var(--wifi-plate); box-shadow: var(--plate-edge); }
+  & .wifi-setup > summary { display: flex; align-items: center; gap: 12px; padding: 16px 22px; cursor: pointer; list-style: none; border-radius: 18px; }
+  & .wifi-setup > summary::after { content: ''; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid var(--text-secondary); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  & .wifi-setup[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+  & .wifi-setup > summary::-webkit-details-marker { display: none; }
+  & .wifi-setup > summary:focus-visible { outline: 2px solid rgb(var(--lamp)); outline-offset: -3px; }
+  & .wifi-setup-title { font: 500 19px/1.3 var(--font-title); color: var(--text-primary); }
+  & .wifi-setup-sum { margin-right: auto; font: 400 13.5px/1.4 var(--font-ui); color: var(--text-secondary); }
+  & .wifi-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 16px; margin: 0 22px; padding: 18px 0; border: 0; border-top: 1px solid var(--border-color); background: none; }
+  & .wifi-step[hidden] { display: none; }
+  & .wifi-step-n { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--key); box-shadow: var(--key-up); font: 650 15px/1 var(--font-ui); color: var(--text-primary); }
+  & .wifi-step.is-next .wifi-step-n { background: var(--lit-key); color: #201005; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 0 var(--lit-side, #6d3a12); }
+  & .wifi-step.is-done .wifi-step-n { font-size: 0; }
+  & .wifi-step.is-done .wifi-step-n::before { content: ''; width: 7px; height: 13px; margin-top: -4px; border: solid var(--accent-green, #58c08a); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  & .wifi-step.is-waiting .wifi-step-body > :is(h3, p) { opacity: 0.72; }
+  & .wifi-step-body { display: grid; gap: 10px; min-width: 0; justify-items: start; }
+  & .wifi-step-body h3 { margin: 0; font: 600 16px/1.35 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--text-primary); }
+  & .wifi-step-body p { margin: -6px 0 0; font: 400 13.5px/1.5 var(--font-ui); color: var(--text-secondary); }
+  & .wifi-step-body > :is(div, .set-device-list) { width: 100%; }
+  & .wifi-step-body select { width: min(420px, 100%); min-height: 42px; font-size: 14.5px; }
+  & .wifi-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  & .wifi-fields--one { grid-template-columns: minmax(0, 1fr); }
+  & .wifi-fields label { display: grid; gap: 5px; font: 500 13px/1.4 var(--font-ui); color: var(--text-secondary); }
+  & .wifi-fields input { width: 100%; min-height: 40px; font-size: 14px; }
+  & #wifi-router-cfg > * + * { margin-top: 10px; }
+  & .wifi-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  & .wifi-row[hidden] { display: none; }
+  & :is(.wifi-step-note, .wifi-save-note) { font: 400 13px/1.45 var(--font-ui); color: var(--text-secondary); }
+  & .wifi-save-note { min-height: 19px; margin: 0; padding: 0 22px 14px 72px; }
+  & .wifi-save-note[data-tone="warn"] { color: var(--accent-red); }
+  & .set-device-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; max-height: none; }
+  & .set-device-list:empty { display: none; }
+  & .set-device { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; min-height: 58px; padding: 10px 14px; border: 0; border-radius: 11px; background: var(--key); box-shadow: var(--key-up); text-align: left; cursor: pointer; }
+  & .set-device:active { transform: translateY(2px); box-shadow: var(--key-down); }
+  & .set-device-id { grid-column: 1; font: 600 14px/1.35 var(--font-ui); color: var(--text-primary); }
+  & .set-device-ip { grid-column: 1; font: 400 12px/1.4 var(--font-ui); color: var(--text-secondary); }
+  & .set-device-private { grid-column: 1 / -1; justify-self: start; }
+  & .set-device-state { grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 600 12.5px/1 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+  & .set-device.is-selected { box-shadow: var(--key-up), inset 0 0 0 2px rgb(var(--lamp)); }
+  & .set-device.is-selected .set-device-state { color: var(--text-primary); }
+
+  /* Off-times, then help. */
+  & .wt-section > * + * { margin-top: 10px; }
+  & .wt-section { margin-top: 14px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  & .wt-section[hidden] { display: none; }
+  & .wt-section .sch-section-head { margin-bottom: 8px; padding: 0 2px; border: 0; }
+  & .wt-section .sch-eyebrow { font: 500 19px/1.3 var(--font-title); letter-spacing: 0; text-transform: none; color: var(--text-primary); }
+  & .wt-section .sch-eyebrow::before { content: none; }
+  & :is(.routine-owner, .lr-help, .lr-empty) { font-size: 13px; color: var(--text-secondary); }
+  & .wifi-help > summary { padding: 10px 2px; font: 600 13.5px/1.5 var(--font-ui); color: var(--text-primary); cursor: pointer; }
+  & .wifi-help > * + * { margin-top: 10px; }
+  & .wifi-help .help-text { font-size: 13px; line-height: 1.55; color: var(--text-secondary); max-width: 88ch; }
+}
+@media (max-width: 1000px) {
+  :root:root:root:root:root:root:root body:is([data-theme], :not([data-theme])) #ns-panel-wifi {
+    & .wifi-now { grid-template-columns: 60px minmax(0, 1fr); padding: 20px; }
+    & .wifi-now-icon { width: 60px; height: 60px; }
+    & .wifi-now-icon svg { width: 34px; height: 34px; }
+    & .wifi-main-btn { grid-column: 1 / -1; margin-top: 8px; }
+    & :is(.wifi-now-result, .wifi-now-note) { grid-column: 1 / -1; }
+    & .wifi-fields:not(.wifi-fields--one) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ns-panel-wifi :is(.wifi-main-btn, .set-device):active { transform: none !important; }
+}

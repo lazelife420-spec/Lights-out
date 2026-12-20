@@ -60,7 +60,7 @@ a block back for you.
 |---|---|---|
 | Timers and endings | Windows 10 or 11 | Sleep and Hibernate run only if Windows offers them on your PC |
 | Lights | WiZ, LIFX, Govee with LAN Control on, or a Philips Hue Bridge, on the same network | Lights on a guest network or a different band with isolation cannot be reached |
-| Wi-Fi Guard | A supported router, a webhook, or this PC's own adapter | Experimental. Press Test Block once before you rely on it. [Router list](WIFI_GUARD_ROUTERS.md) |
+| Wi-Fi Guard | A supported router, a webhook, or this PC's own adapter | Experimental. Press **Turn it off now** on the Wi-Fi page once before you rely on it. [Router list](WIFI_GUARD_ROUTERS.md) |
 | Content Blocker | Administrator rights | Blocks in the browsers on this PC only; a browser using its own secure DNS may ignore it |
 | Wake check | Administrator rights for some details | Says so when it could not read them |
 | Phone app | Android, on the same Wi-Fi | It cannot force a shutdown, log out or hibernate |

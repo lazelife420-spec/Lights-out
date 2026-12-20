@@ -322,7 +322,7 @@ function startFirstNightGuide() {
     if (where === 'lights') {
       if (typeof openSettingsCategory === 'function') await openSettingsCategory('lighting');
     } else if (where === 'wifi') {
-      if (typeof openSettingsCategory === 'function') await openSettingsCategory('blocking');
+      if (typeof openSettingsCategory === 'function') await openSettingsCategory('wifi');
     } else if (where === 'proof') {
       if (typeof handleSidebarNavigation === 'function') await handleSidebarNavigation('stats');
     } else if (where === 'modes') {

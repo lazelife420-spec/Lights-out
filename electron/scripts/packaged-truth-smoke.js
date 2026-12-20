@@ -389,7 +389,7 @@ async function rendererSnapshot(cdp) {
     // Must list every .ns-nav-item in index.html, in order (guarded by
     // test/e2e-contract.test.js). The Lights page itself is proved by
     // light-control-electron-proof against simulated bulbs, not clicked here.
-    const expectedNavIds = ['nav-lib', 'nav-lights', 'nav-modes', 'nav-sch', 'nav-stats', 'nav-set', 'nav-help'];
+    const expectedNavIds = ['nav-lib', 'nav-lights', 'nav-wifi', 'nav-modes', 'nav-sch', 'nav-stats', 'nav-set', 'nav-help'];
     const navReady = Boolean(
       proof?.ready === true &&
       navItems.length === expectedNavIds.length &&

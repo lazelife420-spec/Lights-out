@@ -259,7 +259,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
     const action = el('select', null);
     for (const [value, text] of HouseModesModel.ACTIONS) option(action, value, text, (mode ? mode.action : 'sleep') === value);
     form.append(field('Name', name), field('Lights', scene), field('Wi-Fi', wifi), field('Timer (minutes)', minutes), field('Then the PC', action));
-    if (!state.wifiReady) form.appendChild(el('p', 'hm-hint', 'To block Wi-Fi, turn on Wi-Fi Guard with a router or webhook in Settings › Blocking.'));
+    if (!state.wifiReady) form.appendChild(el('p', 'hm-hint', 'To block Wi-Fi, set it up on the Wi-Fi page with a router or webhook.'));
     const row = el('div', 'hm-editor-actions');
     const save = el('button', 'btn-primary btn-compact', 'Save');
     save.type = 'submit';
@@ -332,7 +332,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HouseModes
   $('btn-add-house-mode').addEventListener('click', async () => { await loadScenes(); editing = 'new'; render(); $('house-modes-list').querySelector('.hm-editor input')?.focus(); });
   if (typeof api.onHouseModeWifi === 'function') {
     api.onHouseModeWifi(data => {
-      if (data && !data.success && !data.skipped) toast('Wi-Fi Guard could not confirm the block. Check Settings › Blocking.', 'error');
+      if (data && !data.success && !data.skipped) toast('Wi-Fi Guard could not confirm the block. Check the Wi-Fi page.', 'error');
     });
   }
   // Settings (Wi-Fi Guard, smart lights, Test Mode) can change elsewhere:

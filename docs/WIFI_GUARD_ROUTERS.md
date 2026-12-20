@@ -145,8 +145,8 @@ the device rejoins as a new device and the block no longer applies to it.
 
 Lights Out spots a private address (the "locally administered" bit: the second
 hex digit of the first byte is 2, 6, A or E) and marks it in both device
-lists: **Private Wi-Fi address** in Settings › Wi-Fi Guard, and "check it stays
-the same" under Schedule › Wi-Fi timers › By device. If the device turns up
+lists: **Private Wi-Fi address** in the Wi-Fi page's device list, and "check it stays
+the same" under Wi-Fi › Off-times › By device. If the device turns up
 again as a new one, add the new entry too, or set the address to stay the same
 once on that device:
 

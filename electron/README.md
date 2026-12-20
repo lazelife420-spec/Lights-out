@@ -46,7 +46,7 @@ automatic `postinstall` hook.
 - No application menu bar; the tray menu and the sidebar are the navigation
 
 ### Cockpit Dashboard UI
-- **Sidebar pages** - Timer, Lights, Modes, Schedule, Proof, Settings, About
+- **Sidebar pages** - Timer, Lights, Wi-Fi, Modes, Schedule, Proof, Settings, About
 - **Timer Ring** - Visual countdown with progress ring. While idle the ring (or analog face) is also a slider for the timer's duration: drag up for longer and down for shorter (about 1 min per 6 px, `Shift` for 5 min steps), scroll it, or focus it and use the arrow keys, `PageUp`/`PageDown`, `Home`/`End`; pressing Escape during a drag puts the duration back. It writes through the same path as the -/+ stepper (`tonightDial.js`, `applyTonightDuration`), never starts or changes a run, and is inert during a run, a ritual, mini mode, the fullscreen clock, before settings load and while a Schedule › One time only target sets the end
 - **Quick Actions** - Start, pause, resume, snooze, cancel
 - **Status** - The Timer plan shows the ending and end time; Settings › At a glance shows battery, power plan, lights, Wi-Fi Guard and phone status

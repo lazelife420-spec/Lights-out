@@ -1111,7 +1111,7 @@ function openPlannerEditor(kind,id,opener) {
   const date=plannerSelectedDate;
   // The editors live on other tabs of Schedule: go there, and come back to
   // the dates when the editor closes.
-  const home={timer:'schedule-rule-form',light:'lr-form',wifi:'wt-form'}[kind];
+  const home={timer:'schedule-rule-form',light:'lr-form'}[kind];
   const editor=home&&document.getElementById(home);
   if(editor&&typeof window.showPagePart==='function') setTimeout(()=>{if(editor.hidden||editor.style.display==='none')return;window.showPagePart(editor,{returnWhenClosed:editor});editor.scrollIntoView?.({block:'nearest'});editor.querySelector('input:not([type="hidden"]), select')?.focus({preventScroll:true});},0);
   if(kind==='timer') {
@@ -1122,7 +1122,9 @@ function openPlannerEditor(kind,id,opener) {
   if(kind==='light'&&typeof window.plannerOpenLightRule==='function') return window.plannerOpenLightRule(id||null,date,opener);
   if(kind==='wifi'&&typeof window.plannerOpenWifiTimer==='function') {
     const opened=window.plannerOpenWifiTimer(id||null,date);
-    if(!opened) notify('Set up Wi-Fi blocking in Settings › Blocking to add Wi-Fi timers.','warning');
+    // Off-times live on the Wi-Fi page: go there, with the editor open.
+    if(!opened) notify('Set up Wi-Fi first, then add off-times.','warning');
+    if(typeof openSettingsCategory==='function') Promise.resolve(openSettingsCategory('wifi')).then(()=>{if(opened)document.getElementById('wt-name')?.focus();});
     return opened;
   }
   return false;

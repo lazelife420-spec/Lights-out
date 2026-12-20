@@ -80,7 +80,7 @@ test('each Settings page holds what its name says', () => {
     automatic: ['chk-run-login', 'chk-calendar-autostart', 'chk-autopilot', 'set-startup-note', 'ng-stay-asleep', 'ng-update-guard', 'chk-alarm', 'chk-bedtime-reminder', 'chk-idle-detect', 'chk-weekly-recap'],
     lighting: ['sel-light-provider', 'chk-smart-lights', 'btn-test-lights'],
     phone: ['btn-mode-wifi', 'btn-family-scan', 'chk-accountability'],
-    blocking: ['chk-wifi-guard', 'chk-content-blocker'],
+    blocking: ['btn-set-open-wifi', 'chk-content-blocker'],
     look: ['cz-theme', 'cz-accent', 'cz-clockface', 'cz-clock-format', 'cz-clock-date', 'btn-open-clock-studio', 'cz-volume', 'btn-reset-customize'],
     app: ['pro-panel', 'set-app-version', 'set-updater-status', 'btn-set-check-update', 'set-data-note', 'btn-erase-history', 'btn-copy-diagnostics', 'btn-set-shortcuts']
   };
