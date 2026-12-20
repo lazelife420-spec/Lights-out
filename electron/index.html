@@ -475,7 +475,16 @@
           <p class="overnight-warn" id="overnight-update" role="status" hidden></p>
           <div class="overnight-row">
             <label class="overnight-switch" id="overnight" hidden title="On a real Sleep or Hibernate, wake timers and wake devices are held until you wake the PC, then put back. A First Light alarm always still wakes it."><input type="checkbox" id="overnight-stay"><span>Stay asleep tonight <em class="pro-tag">Pro</em><small class="overnight-what">Holds wake timers and devices until you wake it</small></span></label>
+          </div>
+          <div class="wait-row" id="wait-row" role="group" aria-label="Start the timer when something finishes">
+            <button type="button" class="btn-secondary overnight-video" id="btn-after-download" title="Press while something downloads. When this PC's downloading has been quiet for about 2 minutes, a short timer starts with the ending above. Streaming counts as downloading, so close it first. Gives up after 12 hours.">When my download finishes</button>
+            <button type="button" class="btn-secondary overnight-video" id="btn-after-app" aria-expanded="false" aria-controls="wait-app" title="Pick an open app, such as a game or a video export. When its window closes, a short timer starts with the ending above. Gives up after 12 hours.">When an app closes</button>
             <button type="button" class="btn-secondary overnight-video" id="btn-after-video" aria-describedby="plan-after-video-note" title="Press while a video or song plays. When it stops for about 30 seconds, a short timer starts with the ending above. Gives up after 4 hours.">When my video ends <em class="pro-tag">Pro</em></button>
+          </div>
+          <div class="wait-app" id="wait-app" hidden>
+            <label for="sel-wait-app">Which app?</label>
+            <select id="sel-wait-app" class="sch-select"></select>
+            <button type="button" class="btn-primary btn-compact" id="btn-wait-app">Wait for it</button>
           </div>
           <p class="overnight-alarm" id="overnight-alarm" role="status" hidden></p>
           <p class="overnight-wait" id="after-video-status" role="status" hidden><span id="after-video-text"></span> <button type="button" class="link-btn" id="btn-after-video-cancel">Cancel</button></p>
@@ -517,7 +526,7 @@
             </div>
           </div><!-- /sch-once -->
           <div class="plan-field">
-            <label class="plan-field-label" for="sel-after-video-grace">When my video ends, wait</label>
+            <label class="plan-field-label" for="sel-after-video-grace">When a download, app or video ends, wait</label>
             <select id="sel-after-video-grace" class="sch-select">
               <option value="60">1 minute</option>
               <option value="120" selected>2 minutes</option>
@@ -1446,7 +1455,7 @@
                  ENDED. Cells with no real value stay hidden; the strip flows
                  the shown ones. Static: nothing here animates. -->
             <!-- After a Sleep/Hibernate run: what woke this PC (Pro), or only when (free). renderer-night-guards.js. -->
-            <p class="ns-proof-wake" id="ns-proof-wake" hidden><span id="ns-proof-wake-text"></span> <button type="button" class="ns-wake-stop" id="btn-proof-stay-asleep" hidden>Stay asleep tonight</button><button type="button" class="ns-wake-stop" id="btn-proof-wake-pro" hidden>See what woke it</button></p>
+            <p class="ns-proof-wake" id="ns-proof-wake" hidden><span id="ns-proof-wake-text"></span> <button type="button" class="ns-wake-stop" id="btn-proof-wake-fix" hidden>Stop it waking this PC</button><button type="button" class="ns-wake-stop" id="btn-proof-stay-asleep" hidden>Stay asleep tonight</button><button type="button" class="ns-wake-stop" id="btn-proof-wake-pro" hidden>See what woke it</button></p>
             <div class="ns-proof-pills" id="proof-body">
               <div class="ns-proof-pill" id="ns-pill-duration" style="display:none">
                 <div class="ns-pill-label" id="ns-pill-duration-label">PLANNED</div>
@@ -1934,6 +1943,7 @@
           <p class="help-text" id="ng-alarm" role="status" hidden></p>
           <div class="ng-report" id="ng-update" role="status" aria-live="polite"></div>
           <div class="ng-report" id="ng-wake" aria-live="polite"></div>
+          <ul class="ng-wakers" id="ng-wakers" aria-label="What can wake this PC" hidden></ul>
           <div class="ng-actions"><button type="button" class="btn-secondary" id="btn-ng-refresh">Check tonight</button> <button type="button" class="btn-secondary" id="btn-ng-coverage">Check Wi-Fi blocking</button></div>
           <div class="ng-report" id="ng-coverage" aria-live="polite"></div>
           <span class="help-text" id="ng-note">Read from Windows on this PC. Nothing is sent anywhere.</span>

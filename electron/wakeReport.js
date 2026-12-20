@@ -67,7 +67,7 @@ function wakeFromEvent(e) {
   else if (vague) label = `Windows only named ${device.replace(/\.$/, '')}, which does not say what woke it`;
   else if (device && !UNKNOWN_TEXT.test(device)) { kind = 'device'; label = device; }
   else if (type === 1) { kind = 'power-button'; label = 'the power button'; }
-  return { wokeAt, sleptAt, kind, label, recordId: e.recordId ?? null };
+  return { wokeAt, sleptAt, kind, label, recordId: e.recordId ?? null, ...(kind === 'timer' ? { owner } : {}) };
 }
 
 function wakesFromEvents(events) {

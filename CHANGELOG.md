@@ -15,6 +15,20 @@
 - Nothing changed about what counts as off: Lights Out says so only when the
   router confirms it. Wi-Fi control is still **Experimental**.
 
+### Free does more, and Pro fixes the wake-ups
+
+- **When my download finishes** and **When an app closes**, both free, on the
+  Timer page. Lights Out keeps the PC awake until then, starts a short timer
+  you can still cancel, and ends the way you chose. A download counts as
+  finished after two quiet minutes; streaming counts as downloading. It reads
+  only how much arrives and which programs have a window, never what it is.
+- **Stop it waking this PC** (Pro). When Morning Proof names a device or a
+  scheduled task, one press turns off its permission to wake the PC. Windows
+  asks first, and Lights Out says "stopped" only when Windows reads back that
+  way. Settings › Automatic lists what can wake the PC and what you stopped.
+  Putting it back is one press and never needs Pro. Windows Update and your
+  First Light alarm are left alone.
+
 ### A timer knob you can turn
 
 - **The Timer dial is now a heavy machined knob.** Turn it in 5-minute clicks,

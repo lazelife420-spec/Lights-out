@@ -29,6 +29,8 @@ The builds are not code-signed, so Windows SmartScreen may warn on first run.
   around the dial, such as walnut, black marble, city lights or your own picture.
   Nine ready-made looks set it all in one press. Clock Studio also opens faces
   saved in Google's Watch Face Format.
+- **When my download finishes** and **When an app closes** start a short timer by
+  themselves and keep the PC awake until then. Both are free.
 - The final warning comes to the front, even from the tray. Esc asks twice
   before it cancels a real run, and Quit asks first.
 
@@ -36,8 +38,9 @@ The builds are not code-signed, so Windows SmartScreen may warn on first run.
 
 - **Free:** the shutdown or sleep checked against Windows' own log, the time your
   PC woke, and your last 30 nights at a glance.
-- **Pro:** what woke it, such as the power button, a wake timer or a mouse. If
-  Windows did not record a cause, it says Unknown.
+- **Pro:** what woke it, such as the power button, a wake timer or a mouse, and
+  one press to stop that device or task waking it again. If Windows did not
+  record a cause, it says Unknown.
 
 ## Lights Out Pro: $19 once, free for 14 days
 
@@ -59,6 +62,8 @@ the full signed history with export.
 
 ## Every screen, rebuilt
 
+- Wi-Fi has its own page: one button to turn the internet off for the devices you
+  pick, and setup in three steps.
 - Lights is a mixing desk, Schedule shows the week, Proof prints last night on a
   paper strip, and Settings is 8 plain sections that save by themselves.
 - Six themes: Midnight (now warm graphite), Carbon, Aurora, Ember, Tide and Dawn.

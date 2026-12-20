@@ -86,7 +86,7 @@
     }
     let w = null;
     try { w = await api.getNightWakeReport(); } catch { w = null; }
-    if (w && w.code === 'PRO_REQUIRED') { lines($('ng-wake'), [], ''); renderFreeWake(w); return; }
+    if (w && w.code === 'PRO_REQUIRED') { lines($('ng-wake'), [], ''); armed = []; void renderWakers(); renderFreeWake(w); return; }
     if (!w || !w.success) return;
     const out = [];
     if (w.sentence) out.push(`Last night: ${w.sentence}`);
@@ -94,9 +94,54 @@
     else if (w.timers) out.push('No wake timers are set right now.');
     // The restart guard's line above says the same thing; say it once.
     else if (!(u && u.success && (u.lines || []).includes(w.timersUnread))) out.push(w.timersUnread || 'Could not check wake timers.');
-    if (w.armedDevices && w.armedDevices.length) out.push(`Devices that can wake this PC: ${w.armedDevices.join(', ')}.`);
     lines($('ng-wake'), out, '');
+    armed = w.armedDevices || [];
+    void renderWakers();
     renderProofWake(w);
+  }
+
+  // What can wake this PC, each with one button; and what was stopped, each
+  // with its undo. Undo shows on Free too: nothing stays stuck after a trial.
+  let armed = [];
+  async function renderWakers() {
+    const ul = $('ng-wakers');
+    if (!ul || !api.getWakeFixes) return;
+    let fixes = [];
+    try { fixes = (await api.getWakeFixes()).fixes || []; } catch { fixes = []; }
+    const stopped = new Set(fixes.flatMap(f => f.names || []));
+    const row = (name, note, label, act) => {
+      const li = document.createElement('li');
+      const text = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.textContent = name;
+      const small = document.createElement('small');
+      small.textContent = note;
+      text.append(strong, small);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-quiet btn-compact';
+      b.textContent = label;
+      b.setAttribute('aria-label', `${label}: ${name}`);
+      b.addEventListener('click', () => change(b, act));
+      li.append(text, b);
+      return li;
+    };
+    ul.replaceChildren(
+      ...armed.filter(n => !stopped.has(n)).map(n => row(n, 'Can wake this PC', 'Stop it', () => api.stopWaking({ device: n }))),
+      ...fixes.map(f => row(f.label, f.confirmed ? `Stopped ${new Date(f.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : 'Windows did not confirm this change', 'Let it wake this PC', () => api.undoWakeFix(f.id))));
+    ul.hidden = !ul.childElementCount;
+  }
+  async function change(button, act) {
+    const text = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Windows is asking…';
+    let res = null;
+    try { res = await act(); } catch { res = null; }
+    button.disabled = false;
+    button.textContent = text;
+    if (!(res && res.code === 'PRO_REQUIRED')) toast((res && res.message) || 'That could not be changed. Nothing was changed.', res && res.success ? 'success' : 'warning');
+    await refreshTonight();
+    return Boolean(res && res.success);
   }
 
   // Morning Proof: one line under the headline after a Sleep/Hibernate run.
@@ -108,6 +153,8 @@
     text.textContent = w.sentence + (w.wake && w.wake.laterWakes ? ` It woke ${w.wake.laterWakes} more time${w.wake.laterWakes === 1 ? '' : 's'} after that.` : '');
     el.dataset.kind = w.wake ? w.wake.kind : '';
     el.hidden = false;
+    const fix = $('btn-proof-wake-fix');
+    if (fix) { fix.hidden = !w.stoppable; fix.title = w.stoppable ? `Turns off “wake this computer” for ${w.stoppable}. Windows asks first. Undo it in Settings › Automatic.` : ''; }
     if ($('btn-proof-wake-pro')) $('btn-proof-wake-pro').hidden = true;
     syncStay();
   }
@@ -118,6 +165,7 @@
     if (!el) return;
     const free = w.free || {};
     $('ns-proof-wake-text').textContent = free.sentence || '';
+    if ($('btn-proof-wake-fix')) $('btn-proof-wake-fix').hidden = true;
     el.dataset.kind = '';
     el.hidden = !free.sentence;
     if ($('btn-proof-wake-pro')) $('btn-proof-wake-pro').hidden = !free.proHasCause;
@@ -160,6 +208,7 @@
   stay?.addEventListener('change', () => setSwitch('stayAsleep', stay));
   $('overnight-stay')?.addEventListener('change', () => { if (stay && !stay.disabled) stay.click(); });
   $('btn-proof-stay-asleep')?.addEventListener('click', () => { if (stay && !stay.checked && !stay.disabled) stay.click(); });
+  $('btn-proof-wake-fix')?.addEventListener('click', event => change(event.currentTarget, () => api.stopWaking({})));
   $('btn-proof-wake-pro')?.addEventListener('click', () => window.LightsOutPro?.showOffer({ feature: 'wakeReport' }));
   upd?.addEventListener('change', () => setSwitch('updateGuard', upd));
   $('btn-ng-refresh')?.addEventListener('click', () => refreshTonight(true));

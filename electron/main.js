@@ -127,6 +127,8 @@ const runReceipts = require('./runReceipts');
 const historyEraser = require('./historyEraser');
 const afterMedia = require('./afterMedia');
 const wakeReport = require('./wakeReport');
+const wakeFixModule = require('./wakeFix');
+const waitFor = require('./waitFor');
 const stayAsleepModule = require('./stayAsleep');
 const updateGuard = require('./updateGuard');
 const wifiCoverage = require('./wifiCoverage');
@@ -204,6 +206,13 @@ function proRefusal(feature) {
 // Update restart guard and the Wi-Fi coverage check. All read-only except
 // Stay asleep, which changes only what its journal can put back.
 const wakeReporter = wakeReport.createWakeReporter();
+// "Stop it waking this PC" (wakeFix.js): one press, one thing, with undo.
+const wakeFix = wakeFixModule.createWakeFix({
+  executePS: media.executePS,
+  readArmed: async () => wakeReport.parseArmedDevices(await require('./windowsOutcome').runText('powercfg.exe', ['/devicequery', 'wake_armed'])),
+  read: () => (settingsStore.getSection('wakeFixes') || {}).fixes,
+  write: fixes => settingsStore.updateSection('wakeFixes', { fixes }, { requireSave: true })
+});
 let stayAsleepInstance = null;
 function stayAsleep() {
   if (stayAsleepInstance) return stayAsleepInstance;
@@ -3992,28 +4001,47 @@ ipcMain.handle('cancel-timer', async () => cancelTimer());
 // "After this video" (afterMedia.js): wait for the media playing now to stop,
 // then start a short ordinary timer with the Timer page's ending and Test
 // Mode. Primary window only. QA and proof launches never read real media.
+const waitForReader = waitFor.createReader(media.executePS);
+// While a wait is on, this PC must not fall asleep by itself half way through
+// the download. The screen may still turn off. Let go when the wait ends.
+let waitAwakeId = null;
+let waitAwakeTimer = null;
+function holdAwakeForWait(on, forSeconds = 0) {
+  const { powerSaveBlocker } = require('electron');
+  clearTimeout(waitAwakeTimer);
+  if (on && waitAwakeId === null) waitAwakeId = powerSaveBlocker.start('prevent-app-suspension');
+  if (on && forSeconds > 0) { waitAwakeTimer = setTimeout(() => holdAwakeForWait(false), forSeconds * 1000); waitAwakeTimer.unref?.(); }
+  if (!on && waitAwakeId !== null) { try { powerSaveBlocker.stop(waitAwakeId); } catch { /* already gone */ } waitAwakeId = null; }
+}
 const afterMediaWatcher = afterMedia.createWatcher({
-  readState: () => (QA_POWER_LOCK || INSTALLER_QA_MODE || process.platform !== 'win32'
-    ? Promise.resolve({ status: 'unknown', appId: '' }) : media.readMediaSessionState()),
-  onStop: async ({ options, graceSeconds }) => {
+  readState: (kind, target) => (QA_POWER_LOCK || INSTALLER_QA_MODE || process.platform !== 'win32'
+    ? Promise.resolve({ status: 'unknown', appId: '' }) : kind === 'video' ? media.readMediaSessionState() : waitForReader.state(kind, target)),
+  onStop: async ({ options, graceSeconds, kind, label }) => {
+    const ended = kind === 'download' ? 'Your download finished' : kind === 'app' ? `${label || 'The app'} closed` : 'Your video ended';
+    // Nobody is at the keyboard, so Windows' own idle sleep must not beat the timer.
+    holdAwakeForWait(true, graceSeconds + 60);
     if (isRunActive()) {
-      showNativeNotification('Lights Out', 'Your video ended, but a run was already active. Nothing new was started.');
+      showNativeNotification('Lights Out', `${ended}, but a run was already active. Nothing new was started.`);
       return;
     }
     const result = await startTimer({ ...options, durationSeconds: graceSeconds, origin: 'this-pc', startOrigin: 'after-media' });
-    if (result && result.success) showNativeNotification('Lights Out', `Your video ended. The timer is running: ${Math.round(graceSeconds / 60)} min.`);
-    else showNativeNotification('Lights Out', 'Your video ended, but the timer could not start.');
+    if (result && result.success) showNativeNotification('Lights Out', `${ended}. The timer is running: ${Math.round(graceSeconds / 60)} min.`);
+    else showNativeNotification('Lights Out', `${ended}, but the timer could not start.`);
   },
-  onExpire: () => showNativeNotification('Lights Out', 'Stopped waiting for your video after 4 hours. Nothing was started.'),
+  onExpire: was => showNativeNotification('Lights Out', was.kind === 'video' ? 'Stopped waiting for your video after 4 hours. Nothing was started.' : `Stopped waiting for ${was.kind === 'download' ? 'your download' : was.label || 'the app'} after 12 hours. Nothing was started.`),
   onChange: status => {
+    holdAwakeForWait(status.armed);
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('after-media', status);
   }
 });
 ipcMain.handle('arm-after-media', async (event, request = {}) => {
   if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED', message: 'Use the main Lights Out window.' };
-  if (!proOn()) return proRefusal('afterMedia');
-  if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it first.' };
   const r = request && typeof request === 'object' ? request : {};
+  const kind = r.kind === undefined ? 'video' : r.kind;
+  if (!waitFor.KINDS.includes(kind) || (kind === 'app' && !waitFor.validName(r.target))) return { success: false, code: 'INVALID_REQUEST', message: 'Choose what to wait for.' };
+  // Waiting for a download or an app is free; only the video is Pro.
+  if (kind === 'video' && !proOn()) return proRefusal('afterMedia');
+  if (isRunActive()) return { success: false, code: 'RUN_ACTIVE', message: 'A Lights Out run is already active. Stop it first.' };
   const options = {
     action: typeof r.action === 'string' ? r.action : undefined,
     dryRun: r.dryRun === true,
@@ -4022,13 +4050,18 @@ ipcMain.handle('arm-after-media', async (event, request = {}) => {
     gracePeriod: r.gracePeriod,
     profileId: typeof r.profileId === 'string' ? r.profileId : null
   };
-  return afterMediaWatcher.arm({ options, graceSeconds: Number(r.graceSeconds) || afterMedia.DEFAULT_GRACE_SECONDS });
+  return afterMediaWatcher.arm({ options, kind, target: kind === 'app' ? r.target : '', label: kind === 'app' && waitFor.validName(r.label) ? r.label : '', graceSeconds: Number(r.graceSeconds) || afterMedia.DEFAULT_GRACE_SECONDS });
 });
 ipcMain.handle('cancel-after-media', async (event) => {
   if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED' };
   return afterMediaWatcher.cancel();
 });
 ipcMain.handle('get-after-media', async () => afterMediaWatcher.status());
+ipcMain.handle('wait-for-apps', async (event) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED' };
+  const apps = QA_POWER_LOCK || INSTALLER_QA_MODE || process.platform !== 'win32' ? null : await waitForReader.choices();
+  return apps ? { success: true, apps } : { success: false, message: 'Lights Out could not list the open apps.' };
+});
 function pollAfterMedia() {
   if (afterMediaWatcher.isArmed()) afterMediaWatcher.poll().catch(() => {});
 }
@@ -5110,7 +5143,31 @@ async function lastNightWake(run = latestSleepRun()) {
 ipcMain.handle('night-wake-report', async () => {
   if (!proOn()) return { ...proQuietRefusal('wakeReport'), passive: true, free: await freeWakeView() };
   const [{ run, wakes, wake }, tonight] = await Promise.all([lastNightWake(), wakeReporter.tonight()]);
-  return { success: true, available: wakes !== null, run, wake, sentence: run && wakes === null ? 'What woke this PC: Unknown. Lights Out could not read the Windows sleep log.' : wakeReport.wakeSentence(wake), timers: tonight.timers, timersUnread: wakeReport.wakeTimersUnread(tonight), armedDevices: tonight.armedDevices, held: stayAsleep().status() };
+  return { success: true, available: wakes !== null, run, wake, sentence: run && wakes === null ? 'What woke this PC: Unknown. Lights Out could not read the Windows sleep log.' : wakeReport.wakeSentence(wake), timers: tonight.timers, timersUnread: wakeReport.wakeTimersUnread(tonight), armedDevices: tonight.armedDevices, held: stayAsleep().status(),
+    stoppable: wakeFixModule.targetForWake(wake, tonight.armedDevices, { ownTask: alarm.TASK_NAME })?.label || '' };
+});
+// "Stop it waking this PC" (Pro) and its undo (always free). The window only
+// says which: last night's cause, or a device from Windows' own list.
+ipcMain.handle('wake-fixes-get', async () => ({ success: true, fixes: wakeFix.list() }));
+ipcMain.handle('wake-fix-stop', async (event, request = {}) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED' };
+  if (!proOn()) return proRefusal('wakeReport');
+  if (QA_POWER_LOCK || INSTALLER_QA_MODE || process.platform !== 'win32') return { success: false, code: 'QA_LOCKED', message: 'Not available in this copy. Nothing was changed.' };
+  // While Stay asleep holds devices, its own list puts them back later.
+  if (stayAsleep().status().held) return { success: false, code: 'HELD', message: 'Stay asleep is still holding last night’s settings. Restart Lights Out, then try again.' };
+  const { armedDevices } = await wakeReporter.tonight();
+  const name = request && typeof request === 'object' ? request.device : undefined;
+  const target = name === undefined ? wakeFixModule.targetForWake((await lastNightWake()).wake, armedDevices, { ownTask: alarm.TASK_NAME })
+    : armedDevices.includes(name) ? { type: 'device', names: [name], label: name } : null;
+  if (!target) return { success: false, code: 'NOT_FOUND', message: 'Windows no longer lists that. Nothing was changed.' };
+  const result = await wakeFix.stop(target);
+  writeStartupLog('Wake fix', { type: target.type, code: result.code || (result.already ? 'ALREADY' : 'STOPPED') });
+  return result;
+});
+ipcMain.handle('wake-fix-undo', async (event, id) => {
+  if (!fromPrimaryWindow(event)) return { success: false, code: 'WINDOW_REFUSED' };
+  if (QA_POWER_LOCK || INSTALLER_QA_MODE || process.platform !== 'win32') return { success: false, code: 'QA_LOCKED', message: 'Not available in this copy. Nothing was changed.' };
+  return wakeFix.undo(String(id || ''));
 });
 // A one-line, human-checkable summary of how long this PC has used Lights Out,
 // for a founder-key request. Read-only; nothing leaves the PC unless the

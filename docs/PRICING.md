@@ -37,7 +37,9 @@ unbreakable lock. Cancel still works until the power request is sent.
 | **Nightly proof timeline**: a signed, checkable receipt for every night, export and verify | View the last 7 nights | Yes, full history and export |
 | **Wi-Fi off-times by device**, with device names | No | Yes |
 | **Sunset-aware light rules** | No | Yes |
-| **What woke my PC** in Morning Proof | The time it woke | Yes, the cause by name |
+| **What woke my PC** in Morning Proof | The time it woke | Yes, the cause by name, and one press to stop it waking the PC again |
+| Undo a "stop it waking" change | Yes, always | Yes |
+| **When my download finishes / When an app closes** (11.9.0) | Yes | Yes |
 | **Stay asleep tonight** (hold wake timers until you wake the PC) | No | Yes |
 | **Windows Update restart guard** | No | Yes |
 | **Sleep when your video ends** ("After this video") | No | Yes |
@@ -45,6 +47,10 @@ unbreakable lock. Cancel still works until the power request is sent.
 | 30-night grid in Nightly proof (true states only), Countdown steps, Quick controls | Yes | Yes |
 | Store: browse, install and create faces and timer sets | Yes | Yes |
 | Store: publish to the catalogue **(guess)** | Yes in store v1 | May move to Pro later |
+
+**Bar for the split (owner, 2026-12-20):** Free has to be far better than most
+rival timers, free or paid, and Pro has to be clearly worth its price on top.
+Everything stays local only: no account, no cloud, no server.
 
 Rules behind the table:
 

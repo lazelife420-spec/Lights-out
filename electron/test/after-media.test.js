@@ -46,7 +46,7 @@ test('two quiet reads in a row start the timer once, with the chosen options', a
   assert.equal(await h.w.poll(), 'waiting'); // playing again: reset
   assert.equal(await h.w.poll(), 'waiting'); // paused (1)
   assert.equal(await h.w.poll(), 'started'); // paused (2)
-  assert.deepEqual(h.stops, [{ options: { action: 'sleep', dryRun: true }, graceSeconds: 300, appId: 'chrome' }]);
+  assert.deepEqual(h.stops, [{ options: { action: 'sleep', dryRun: true }, graceSeconds: 300, appId: 'chrome', kind: 'video', label: '' }]);
   assert.equal(h.w.isArmed(), false);
   assert.equal(await h.w.poll(), 'idle');
   assert.equal(h.stops.length, 1, 'never twice');

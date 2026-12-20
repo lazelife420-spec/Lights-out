@@ -309,6 +309,16 @@ body.mini-mode .pro-reminder { display: none; }
 body:is([data-pro="pro"], [data-pro="trial"]) :is(.overnight, .qc-panel) .pro-tag { display: none; }
 .overnight-what { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
 .overnight-video { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+.wait-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.wait-row .overnight-video { width: 100%; white-space: nowrap; }
+.wait-app { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 13px; color: var(--text-secondary); }
+.wait-app .sch-select { width: auto; flex: 1 1 180px; min-width: 0; }
+.ng-wakers { list-style: none; margin: 4px 0 10px; padding: 0; }
+.ng-wakers[hidden] { display: none; }
+.ng-wakers li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border-subtle, rgba(127, 127, 127, 0.2)); }
+.ng-wakers strong { display: block; font-size: 13px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.ng-wakers small { font-size: 12px; color: var(--text-secondary); }
+.ng-wakers button { flex: none; }
 .overnight p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
 .overnight .overnight-warn { padding: 8px 11px; border-radius: 8px; background: rgba(var(--amber-rgb), 0.1); color: var(--accent-amber); }
 .ns-wake-stop { margin-left: 8px; padding: 5px 11px; border: 0; border-radius: 6px; background: #1b1916; color: #ffe3c4; font: 600 12px/1.2 var(--font-ui, 'Segoe UI', sans-serif); cursor: pointer; }

@@ -197,7 +197,7 @@ test('the five night guards are Pro features the trial covers; the signed trial 
   for (const k of ['wakeReport', 'stayAsleep', 'updateGuard', 'afterMedia', 'wifiCoverage']) assert.ok(FEATURES[k], k);
   assert.deepEqual([...USE_KEYS], ['houseModes', 'wifiBlocks', 'sunsetRules', 'proofExports'], 'adding uses would break every existing trial signature');
   const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
-  assert.match(main, /ipcMain\.handle\('arm-after-media'[\s\S]{0,300}if \(!proOn\(\)\) return proRefusal\('afterMedia'\);/);
+  assert.match(main, /ipcMain\.handle\('arm-after-media'[\s\S]{0,700}if \(kind === 'video' && !proOn\(\)\) return proRefusal\('afterMedia'\);/);
   assert.match(main, /ipcMain\.handle\('wifi-coverage-check', async \(\) => \{\s*if \(!proOn\(\)\) return proRefusal\('wifiCoverage'\);/);
   assert.match(main, /ipcMain\.handle\('night-wake-report', async \(\) => \{\s*if \(!proOn\(\)\)/);
   assert.match(main, /ipcMain\.handle\('night-update-guard', async \(\) => \{\s*if \(!proOn\(\)\)/);
