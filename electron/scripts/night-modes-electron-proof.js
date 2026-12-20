@@ -244,7 +244,7 @@ windowReady.then(async mainWindow => {
     })()\`);
     assert(unavailable.armed === null, 'prior ready mode stayed armed');
     assert(unavailable.disabled === true, 'unavailable action is enabled');
-    assert(unavailable.status.includes('Wi-Fi timers'), 'honest reason missing');
+    assert(unavailable.status.includes('Wi-Fi off-times'), 'honest reason missing');
   });
 
   await cancelEverything();
