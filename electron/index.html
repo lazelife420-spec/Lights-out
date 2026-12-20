@@ -446,6 +446,19 @@
           <span class="ns-play-text"><span class="ns-play-label" id="ns-play-label">Start timer</span><span class="ns-play-sub" id="ns-play-sub"></span></span>
         </button>
 
+        <!-- First-night guide: the next step only, until the user hides it or
+             finishes. Each step ticks itself from real state (receipts and
+             smart-light setup); nothing here is a promise the app has not
+             checked. -->
+        <div class="first-night" id="first-night" hidden>
+          <div class="first-night-head">
+            <span class="first-night-title">Your first night</span>
+            <span class="first-night-count" id="first-night-count"></span>
+            <button type="button" class="link-btn first-night-hide" id="first-night-hide">Hide guide</button>
+          </div>
+          <ol class="first-night-steps" id="first-night-steps"></ol>
+        </div>
+
         <!-- Tonight's extras. Stay asleep drives the real switch (Settings >
              App & Pro > Night guards, renderer-night-guards.js), so Pro checks
              and saving stay in one place. The video button is
@@ -461,19 +474,6 @@
           <p class="overnight-alarm" id="overnight-alarm" role="status" hidden></p>
           <p class="overnight-wait" id="after-video-status" role="status" hidden><span id="after-video-text"></span> <button type="button" class="link-btn" id="btn-after-video-cancel">Cancel</button></p>
           <p class="sr-only" id="plan-after-video-note">Press while a video or song plays. When it stops for about 30 seconds, a short timer starts with the ending above. Gives up after 4 hours.</p>
-        </div>
-
-        <!-- First-night guide: the next step only, until the user hides it or
-             finishes. Each step ticks itself from real state (receipts and
-             smart-light setup); nothing here is a promise the app has not
-             checked. -->
-        <div class="first-night" id="first-night" hidden>
-          <div class="first-night-head">
-            <span class="first-night-title">Your first night</span>
-            <span class="first-night-count" id="first-night-count"></span>
-            <button type="button" class="link-btn first-night-hide" id="first-night-hide">Hide guide</button>
-          </div>
-          <ol class="first-night-steps" id="first-night-steps"></ol>
         </div>
 
         <button type="button" class="custom-timer-toggle" id="custom-timer-toggle" aria-expanded="false" aria-controls="custom-timer">

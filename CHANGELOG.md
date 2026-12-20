@@ -53,6 +53,8 @@
 - **The dial's ring and the Schedule week follow the theme's colour** too.
 - **The light theme's running timer and mini window** now match the dark one: every key looks like a key,
   and the dial is no longer crowded.
+- **The first screen after setup** shows the whole dial, and Your first night sits right under the start button.
+  The dial stays in view while you scroll.
 - **All six themes get the new look.** Carbon, Aurora, Ember and Tide each light
   it with their own lamp colour, and Dawn puts the same dial on a pale panel.
 

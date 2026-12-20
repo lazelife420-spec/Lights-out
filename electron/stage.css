@@ -687,3 +687,9 @@ body[data-theme="dawn"] .sg-legend .sg-cell[data-state="none"] { border: 1px sol
   &:is(.is-running, .is-paused):not(.mini-mode):not(.fullscreen-clock-mode) .timer-display .time-label { display: none; }
   &.is-paused #btn-pause, &.is-paused #btn-pause * { color: #fff !important; text-shadow: none; }
 }
+/* The first screen after setup: the guide sits right under the start button,
+   and the dial stays in view while the taller panel beside it scrolls. */
+:root:root:root:root:root:root:root body:not(.mini-mode):not(.fullscreen-clock-mode) {
+  & #ns-panel-lib .timer-section { position: sticky; top: 0; bottom: 0; }
+  & #ns-hero-card .one-tap-btn-sub { white-space: normal; text-wrap: balance; }
+}

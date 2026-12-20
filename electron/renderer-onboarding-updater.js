@@ -238,11 +238,10 @@ function hideOnboarding() {
   // "By itself, every night" turns that rule and Auto-start on; a tap never does.
   if (typeof window !== 'undefined' && typeof window.adoptFirstRunEnding === 'function') void window.adoptFirstRunEnding(onboardData.action, onboardNightly());
   if (typeof startFirstNightGuide === 'function') startFirstNightGuide();
-  // Tell a new user what to do next, in the mode they chose.
-  if (typeof notify === 'function') {
-    const next = onboardData.runMode === 'real'
-      ? (onboardStartsItself() ? 'You are set. The countdown starts by itself each night; cancel it any time before it ends.' : 'You are set. Tap Put the house to bed when you are ready; you can cancel any time before the timer ends.')
-      : 'Test Mode is on. Follow Your first night on the Timer screen: a 1-minute rehearsal powers nothing off and leaves a receipt.';
+  // Tell a new user what to do next. In Test Mode the guide under the start
+  // button says it, so no message covers the first screen.
+  if (onboardData.runMode === 'real' && typeof notify === 'function') {
+    const next = (onboardStartsItself() ? 'You are set. The countdown starts by itself each night; cancel it any time before it ends.' : 'You are set. Tap Put the house to bed when you are ready; you can cancel any time before the timer ends.');
     notify(next, 'info', 8000);
   }
 }

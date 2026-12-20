@@ -119,7 +119,7 @@ test('it starts only through main\'s house-mode path and writes no markup from d
 
 test('the Timer card is one plan: what runs, how it ends, one Start, then tonight\'s extras', () => {
   const card = html.slice(html.indexOf('id="ns-hero-card"'), html.indexOf('<!-- Session console'));
-  const order = ['id="one-tap-pick"', 'id="action-chips-row"', 'id="one-tap"', 'id="one-tap-btn"', 'id="ns-play-btn"', 'id="overnight-stay"', 'id="btn-after-video"', 'id="first-night"', 'id="custom-timer-toggle"', 'id="custom-timer"', 'id="setup-controls"', 'id="sch-once"', 'id="btn-ritual"', 'id="plan-last"'];
+  const order = ['id="one-tap-pick"', 'id="action-chips-row"', 'id="one-tap"', 'id="one-tap-btn"', 'id="ns-play-btn"', 'id="first-night"', 'id="overnight-stay"', 'id="btn-after-video"', 'id="custom-timer-toggle"', 'id="custom-timer"', 'id="setup-controls"', 'id="sch-once"', 'id="btn-ritual"', 'id="plan-last"'];
   let at = -1;
   for (const id of order) {
     const next = card.indexOf(id);
