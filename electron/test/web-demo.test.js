@@ -21,7 +21,7 @@ test('the web demo is the app page with the demo bridge loaded first', () => {
     assert.ok(app.indexOf('demo/demo-api.js') < app.indexOf('src="renderer.js"'));
     // The app page is otherwise the shipped one.
     const shipped = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    const strip = s => s.replace(/\s*<meta name="robots"[^>]*>/, '').replace(/<script src="demo\/[^"]+"><\/script>\s*/g, '');
+    const strip = s => s.replace(/\s*<meta name="robots"[^>]*>/, '').replace(/<script src="demo\/[^"]+"><\/script>\s*/g, '').replace(/ {2}<link rel="stylesheet" href="demo\/demo\.css">\n/, '');
     assert.equal(strip(app), shipped);
     const renderer = fs.readFileSync(path.join(out, 'renderer.js'), 'utf8');
     const original = fs.readFileSync(path.join(ROOT, 'renderer.js'), 'utf8');
@@ -30,6 +30,10 @@ test('the web demo is the app page with the demo bridge loaded first', () => {
     assert.equal(renderer.split('\n').length, original.split('\n').length + 1);
     const sums = fs.readFileSync(path.join(out, 'SHA256SUMS'), 'utf8').trim().split('\n');
     assert.ok(sums.some(l => l.endsWith('  index.html')) && sums.some(l => l.endsWith('  demo/seed-data.js')));
+    // Free and Pro are labelled, and no unopened checkout address ships in the demo.
+    assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), /Demo: Free \+ Pro features shown/);
+    assert.match(fs.readFileSync(path.join(out, 'demo', 'demo.css'), 'utf8'), /\.pro-tag \{ display: inline !important; \}/);
+    assert.doesNotMatch(fs.readFileSync(path.join(out, 'demo', 'seed-data.js'), 'utf8'), /cachevault\.theprooffoundry\.com/);
     assert.ok(!fs.existsSync(path.join(out, 'main.js')) && !fs.existsSync(path.join(out, 'preload.js')));
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });

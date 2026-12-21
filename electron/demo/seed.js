@@ -171,7 +171,7 @@ const readLog = async () => ({ events: [...events].sort((a, b) => a.at - b.at), 
   const access = proAccess.createProAccess({ now: () => NOW, readRecord: () => record, writeRecord: r => { record = r; return true; },
     getSecret: () => Buffer.alloc(32, 7), readMarker: () => null, writeMarker: () => {} });
   const free = access.status();
-  const pro = { success: true, ...free, edition: 'pro', pro: true, license: { id: 'DEMO', issued: iso(at(20, 12, 0)), to: 'Demo visitor' }, previewOnly: [], reminderDue: null, recapDue: false };
+  const pro = { success: true, ...free, edition: 'pro', pro: true, license: { id: 'DEMO', issued: iso(at(20, 12, 0)), to: 'Demo visitor' }, buyUrl: 'https://theprooffoundry.com/lights-out/', previewOnly: [], reminderDue: null, recapDue: false };
 
   const seed = {
     seededAt: iso(NOW), today: iso(at(0, 0, 0)), pcName: PC,

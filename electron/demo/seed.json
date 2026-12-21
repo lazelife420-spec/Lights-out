@@ -4,7 +4,7 @@
  "pcName": "DESK",
  "receipts": [
   {
-   "id": "r_1797808800000_g7p42a",
+   "id": "r_1797808800000_39s4gm",
    "version": 2,
    "startedAt": "2026-12-20T23:20:00.000Z",
    "plannedEndsAt": "2026-12-20T23:50:00.000Z",
@@ -78,7 +78,7 @@
    }
   },
   {
-   "id": "r_1797723900000_y6n2i4",
+   "id": "r_1797723900000_siloq6",
    "version": 2,
    "startedAt": "2026-12-19T23:45:00.000Z",
    "plannedEndsAt": "2026-12-20T00:15:00.000Z",
@@ -152,7 +152,7 @@
    }
   },
   {
-   "id": "r_1797636600000_s4xdp7",
+   "id": "r_1797636600000_mm5pge",
    "version": 2,
    "startedAt": "2026-12-18T23:30:00.000Z",
    "plannedEndsAt": "2026-12-19T00:00:00.000Z",
@@ -226,7 +226,7 @@
    }
   },
   {
-   "id": "r_1797549000000_27ghxj",
+   "id": "r_1797549000000_z9qub0",
    "version": 2,
    "startedAt": "2026-12-17T23:10:00.000Z",
    "plannedEndsAt": "2026-12-17T23:55:00.000Z",
@@ -300,7 +300,7 @@
    }
   },
   {
-   "id": "r_1797465300000_ngygcp",
+   "id": "r_1797465300000_px5bb0",
    "version": 2,
    "startedAt": "2026-12-16T23:55:00.000Z",
    "plannedEndsAt": "2026-12-17T00:15:00.000Z",
@@ -387,7 +387,7 @@
    }
   },
   {
-   "id": "r_1797377100000_9so1re",
+   "id": "r_1797377100000_63w4al",
    "version": 2,
    "startedAt": "2026-12-15T23:25:00.000Z",
    "plannedEndsAt": "2026-12-15T23:55:00.000Z",
@@ -461,7 +461,7 @@
    }
   },
   {
-   "id": "r_1797291600000_n3ir5t",
+   "id": "r_1797291600000_xpcewg",
    "version": 2,
    "startedAt": "2026-12-14T23:40:00.000Z",
    "plannedEndsAt": "2026-12-15T00:05:00.000Z",
@@ -535,7 +535,7 @@
    }
   },
   {
-   "id": "r_1797116700000_nczpjp",
+   "id": "r_1797116700000_lhwohb",
    "version": 2,
    "startedAt": "2026-12-12T23:05:00.000Z",
    "plannedEndsAt": "2026-12-12T23:35:00.000Z",
@@ -609,7 +609,7 @@
    }
   },
   {
-   "id": "r_1797031800000_izo3uu",
+   "id": "r_1797031800000_xfulcw",
    "version": 2,
    "startedAt": "2026-12-11T23:30:00.000Z",
    "plannedEndsAt": "2026-12-12T00:00:00.000Z",
@@ -643,7 +643,7 @@
    }
   },
   {
-   "id": "r_1796944500000_3vd3hr",
+   "id": "r_1796944500000_9laiin",
    "version": 2,
    "startedAt": "2026-12-10T23:15:00.000Z",
    "plannedEndsAt": "2026-12-11T00:15:00.000Z",
@@ -717,7 +717,7 @@
    }
   },
   {
-   "id": "r_1796773800000_1flpos",
+   "id": "r_1796773800000_vptfq1",
    "version": 2,
    "startedAt": "2026-12-08T23:50:00.000Z",
    "plannedEndsAt": "2026-12-09T00:05:00.000Z",
@@ -792,7 +792,7 @@
    }
   },
   {
-   "id": "r_1796686500000_z46dnq",
+   "id": "r_1796686500000_d1np1o",
    "version": 2,
    "startedAt": "2026-12-07T23:35:00.000Z",
    "plannedEndsAt": "2026-12-08T00:05:00.000Z",
@@ -865,7 +865,7 @@
    }
   },
   {
-   "id": "r_1796512800000_q2pqdf",
+   "id": "r_1796512800000_rv06wj",
    "version": 2,
    "startedAt": "2026-12-05T23:20:00.000Z",
    "plannedEndsAt": "2026-12-05T23:50:00.000Z",
@@ -939,7 +939,7 @@
    }
   },
   {
-   "id": "r_1796423400000_mk6unl",
+   "id": "r_1796423400000_6rsk2q",
    "version": 2,
    "startedAt": "2026-12-04T22:30:00.000Z",
    "plannedEndsAt": "2026-12-04T22:45:00.000Z",
@@ -984,7 +984,7 @@
    }
   },
   {
-   "id": "r_1796342700000_8ewva5",
+   "id": "r_1796342700000_4gl7i8",
    "version": 2,
    "startedAt": "2026-12-04T00:05:00.000Z",
    "plannedEndsAt": "2026-12-04T00:50:00.000Z",
@@ -1058,7 +1058,7 @@
    }
   },
   {
-   "id": "r_1796168520000_vcp6w0",
+   "id": "r_1796168520000_q89xl9",
    "version": 2,
    "startedAt": "2026-12-01T23:42:00.000Z",
    "plannedEndsAt": "2026-12-02T00:02:00.000Z",
@@ -1132,7 +1132,7 @@
    }
   },
   {
-   "id": "r_1796080200000_dyyjtz",
+   "id": "r_1796080200000_g5kw05",
    "version": 2,
    "startedAt": "2026-11-30T23:10:00.000Z",
    "plannedEndsAt": "2026-11-30T23:40:00.000Z",
@@ -1207,7 +1207,7 @@
   }
  ],
  "latestReceipt": {
-  "id": "r_1797808800000_g7p42a",
+  "id": "r_1797808800000_39s4gm",
   "version": 2,
   "startedAt": "2026-12-20T23:20:00.000Z",
   "plannedEndsAt": "2026-12-20T23:50:00.000Z",
@@ -1319,8 +1319,8 @@
   "available": true,
   "key": {
    "available": true,
-   "fingerprint": "SHA256:RPkfxyH4Buno4nxaegZH+TuJH5FAz98KA3mgKEbDSSM",
-   "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEZ8dn1HjbEBsqqc8Um8ckjy/yChfCxI32Zgs05yNIik",
+   "fingerprint": "SHA256:ozlgpMqerZKohJKCdVDapu3/hSW48QDBF3d0Y0A2+KE",
+   "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIjx22k/bRX4wp2N6xYnM2oif8b6NaVEzqhYDBpEiAdN",
    "protection": "file",
    "createdAt": "2026-12-21T13:05:00.000Z"
   },
@@ -1345,7 +1345,7 @@
    {
     "night": "2026-12-20",
     "seq": 13,
-    "sha256": "d3c5d39756ab483b2a43f01bf7b7a182c6ce9e45cd5bc60e6f2a028641dffd5b",
+    "sha256": "e55f85512fccedbd8444cbb3da0215b077c253613715d1a5f7cfe56438de3b23",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1383,7 +1383,7 @@
    {
     "night": "2026-12-19",
     "seq": 12,
-    "sha256": "c378374f2fc862df14065335657b8ff41ac6ccbf16ae851ecaa8c9c26e496499",
+    "sha256": "1673c65b1e5c467cddd430f865642979aa22d5e9758704fc963815e4da58a770",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1421,7 +1421,7 @@
    {
     "night": "2026-12-18",
     "seq": 11,
-    "sha256": "d9a6279041c22c96974097ba349e0c3e52271232a28f2b2f7c04236b5a2a08f6",
+    "sha256": "b7214e3ee6cc70a30d40b47f2a3d738c1fe13b97f4cd71816e4efa79f7636e51",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1459,7 +1459,7 @@
    {
     "night": "2026-12-17",
     "seq": 10,
-    "sha256": "565daa3f890d1cc7d0eb527cd60e42b9587a495c146af850add2310ba6933311",
+    "sha256": "3972235644e467d9e6899aa00177b38187f672c7c881144c4746ea57ba0129a8",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1498,7 +1498,7 @@
    {
     "night": "2026-12-16",
     "seq": 9,
-    "sha256": "e9d79545a7f570bd8102e9464c31b909ab2e03c65faf6e27d59dc02c6fc76844",
+    "sha256": "4bb6eaaaf0b32ad15328ff20aa3eeaea77f51903c972e448ae9d7a25b2055c34",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1536,7 +1536,7 @@
    {
     "night": "2026-12-15",
     "seq": 8,
-    "sha256": "ac4f1583b83da0aeb4f1f0c2484544aace7aae1daa9b462073b754a212650d2d",
+    "sha256": "ce71e23647a22fe32c0eab04a0abcc64c27b3d6d22d79d78f5e5beb5a30a52fb",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1574,7 +1574,7 @@
    {
     "night": "2026-12-14",
     "seq": 7,
-    "sha256": "522e7b56a0cbdb66db4be311df85a993093e709f8309a3108b7016de5ed8015a",
+    "sha256": "c68d4b23a0815c93d2b5db9f9b17257d73ed450a149983c7849ade8b42271947",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1612,7 +1612,7 @@
    {
     "night": "2026-12-13",
     "seq": 6,
-    "sha256": "af945502a03c7fcd78ab89fc651bd0a035a043c1060022619464e5d14416523b",
+    "sha256": "d8f8e3850cfdf3d3882ecf5af2333584bcc33c2ca198dbdddbba749c7859dfbb",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "quiet",
@@ -1632,7 +1632,7 @@
    {
     "night": "2026-12-12",
     "seq": 5,
-    "sha256": "a87b9a2d6f257eade0bca7b8a396977f43113fed6af142fa32075699c63f4c90",
+    "sha256": "80eeb1078d4460c66c73956121eece8bfc4b9621fa0d49dbd20403aab7207e0d",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1670,7 +1670,7 @@
    {
     "night": "2026-12-11",
     "seq": 4,
-    "sha256": "9d3b375a3b0478df19c993fa116e56b39b2a0225f0f5e661bbedd25c2c507b8e",
+    "sha256": "dfb037ae00569f35488ab8b18b85f94d39ae6b65052378e116422554961fd0df",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1708,7 +1708,7 @@
    {
     "night": "2026-12-10",
     "seq": 3,
-    "sha256": "fd26478356434b0cf7678b5474a928acff501e7f2f75b733a6b76066a44c10d0",
+    "sha256": "0fe2ebfd8fe98e965f5f44c67c600ec775065595cd2903508eb9bc563f8568f7",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1746,7 +1746,7 @@
    {
     "night": "2026-12-09",
     "seq": 2,
-    "sha256": "f6a81a177adab46acead8dd2e5f16baf779c679cf11fce8d975a9bcbe427b02c",
+    "sha256": "a33bde349cccd0a75e3773711564f305ee84507a6dc36ca5ad9c6e41a73fe14f",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "quiet",
@@ -1766,7 +1766,7 @@
    {
     "night": "2026-12-08",
     "seq": 1,
-    "sha256": "98b8e30bb6344ce14febcebfdb24daba34d8c61683d84ceaa428d44549e3ac56",
+    "sha256": "d073f07c5435ea0f5993dadd8c057a12351b27f2e57dc8449daafe94b852427a",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1804,7 +1804,7 @@
    {
     "night": "2026-12-07",
     "seq": 0,
-    "sha256": "e94bcf403572bf308c76024f76c78b6f95ffd9b23abfa7c7659ffa33ab058509",
+    "sha256": "75f0fea2e2be9cc98e839376a0a264877f4c982e23d4a238e5dfcc3afb586a69",
     "sealedAt": "2026-12-21T13:05:00.000Z",
     "summary": {
      "status": "ran",
@@ -1852,103 +1852,103 @@
   "failed": 0,
   "startsAtSeq": 0,
   "pinned": false,
-  "fingerprint": "SHA256:RPkfxyH4Buno4nxaegZH+TuJH5FAz98KA3mgKEbDSSM",
+  "fingerprint": "SHA256:ozlgpMqerZKohJKCdVDapu3/hSW48QDBF3d0Y0A2+KE",
   "nights": [
    {
     "night": "2026-12-07",
     "seq": 0,
-    "sha256": "e94bcf403572bf308c76024f76c78b6f95ffd9b23abfa7c7659ffa33ab058509",
+    "sha256": "75f0fea2e2be9cc98e839376a0a264877f4c982e23d4a238e5dfcc3afb586a69",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-08",
     "seq": 1,
-    "sha256": "98b8e30bb6344ce14febcebfdb24daba34d8c61683d84ceaa428d44549e3ac56",
+    "sha256": "d073f07c5435ea0f5993dadd8c057a12351b27f2e57dc8449daafe94b852427a",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-09",
     "seq": 2,
-    "sha256": "f6a81a177adab46acead8dd2e5f16baf779c679cf11fce8d975a9bcbe427b02c",
+    "sha256": "a33bde349cccd0a75e3773711564f305ee84507a6dc36ca5ad9c6e41a73fe14f",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-10",
     "seq": 3,
-    "sha256": "fd26478356434b0cf7678b5474a928acff501e7f2f75b733a6b76066a44c10d0",
+    "sha256": "0fe2ebfd8fe98e965f5f44c67c600ec775065595cd2903508eb9bc563f8568f7",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-11",
     "seq": 4,
-    "sha256": "9d3b375a3b0478df19c993fa116e56b39b2a0225f0f5e661bbedd25c2c507b8e",
+    "sha256": "dfb037ae00569f35488ab8b18b85f94d39ae6b65052378e116422554961fd0df",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-12",
     "seq": 5,
-    "sha256": "a87b9a2d6f257eade0bca7b8a396977f43113fed6af142fa32075699c63f4c90",
+    "sha256": "80eeb1078d4460c66c73956121eece8bfc4b9621fa0d49dbd20403aab7207e0d",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-13",
     "seq": 6,
-    "sha256": "af945502a03c7fcd78ab89fc651bd0a035a043c1060022619464e5d14416523b",
+    "sha256": "d8f8e3850cfdf3d3882ecf5af2333584bcc33c2ca198dbdddbba749c7859dfbb",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-14",
     "seq": 7,
-    "sha256": "522e7b56a0cbdb66db4be311df85a993093e709f8309a3108b7016de5ed8015a",
+    "sha256": "c68d4b23a0815c93d2b5db9f9b17257d73ed450a149983c7849ade8b42271947",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-15",
     "seq": 8,
-    "sha256": "ac4f1583b83da0aeb4f1f0c2484544aace7aae1daa9b462073b754a212650d2d",
+    "sha256": "ce71e23647a22fe32c0eab04a0abcc64c27b3d6d22d79d78f5e5beb5a30a52fb",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-16",
     "seq": 9,
-    "sha256": "e9d79545a7f570bd8102e9464c31b909ab2e03c65faf6e27d59dc02c6fc76844",
+    "sha256": "4bb6eaaaf0b32ad15328ff20aa3eeaea77f51903c972e448ae9d7a25b2055c34",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-17",
     "seq": 10,
-    "sha256": "565daa3f890d1cc7d0eb527cd60e42b9587a495c146af850add2310ba6933311",
+    "sha256": "3972235644e467d9e6899aa00177b38187f672c7c881144c4746ea57ba0129a8",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-18",
     "seq": 11,
-    "sha256": "d9a6279041c22c96974097ba349e0c3e52271232a28f2b2f7c04236b5a2a08f6",
+    "sha256": "b7214e3ee6cc70a30d40b47f2a3d738c1fe13b97f4cd71816e4efa79f7636e51",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-19",
     "seq": 12,
-    "sha256": "c378374f2fc862df14065335657b8ff41ac6ccbf16ae851ecaa8c9c26e496499",
+    "sha256": "1673c65b1e5c467cddd430f865642979aa22d5e9758704fc963815e4da58a770",
     "ok": true,
     "problems": []
    },
    {
     "night": "2026-12-20",
     "seq": 13,
-    "sha256": "d3c5d39756ab483b2a43f01bf7b7a182c6ce9e45cd5bc60e6f2a028641dffd5b",
+    "sha256": "e55f85512fccedbd8444cbb3da0215b077c253613715d1a5f7cfe56438de3b23",
     "ok": true,
     "problems": []
    }
@@ -1959,7 +1959,7 @@
   "count": 14,
   "first": "2026-12-07",
   "last": "2026-12-20",
-  "fingerprint": "SHA256:RPkfxyH4Buno4nxaegZH+TuJH5FAz98KA3mgKEbDSSM",
+  "fingerprint": "SHA256:ozlgpMqerZKohJKCdVDapu3/hSW48QDBF3d0Y0A2+KE",
   "previewOnly": false
  },
  "grid": {
@@ -2138,7 +2138,7 @@
   "success": true,
   "available": true,
   "run": {
-   "id": "r_1797808800000_g7p42a",
+   "id": "r_1797808800000_39s4gm",
    "action": "sleep",
    "requestedAt": "2026-12-20T23:50:00.400Z",
    "outcome": "verified"
@@ -2251,7 +2251,7 @@
    "to": "Demo visitor"
   },
   "price": "$19",
-  "buyUrl": "https://cachevault.theprooffoundry.com/lights-out-pro",
+  "buyUrl": "https://theprooffoundry.com/lights-out/",
   "checkoutOpen": true,
   "features": {
    "houseModes": "Whole-house Modes for real (rehearsing in Test Mode stays free)",

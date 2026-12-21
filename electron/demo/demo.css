@@ -1,0 +1,2 @@
+/* Web demo only: Pro tools keep their Pro tag while the demo shows Pro on. */
+html.lo-demo body :is(.overnight, .qc-panel) .pro-tag { display: inline !important; }

@@ -51,6 +51,8 @@ html = html.slice(0, firstScript)
   + html.slice(firstScript);
 must(html.includes('<meta charset'), 'index.html has no charset line');
 html = html.replace(/(<meta charset[^>]*>)/, '$1\n  <meta name="robots" content="noindex">');
+must(html.includes('</head>'), 'index.html has no </head>');
+html = html.replace('</head>', '  <link rel="stylesheet" href="demo/demo.css">\n</head>');
 fs.writeFileSync(path.join(OUT, 'app.html'), html);
 
 // The pictures the styles and scripts use.
@@ -67,7 +69,7 @@ const seed = fs.readFileSync(path.join(__dirname, 'seed.json'), 'utf8');
 JSON.parse(seed);
 fs.mkdirSync(path.join(OUT, 'demo'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'demo', 'seed-data.js'), `window.LO_DEMO_SEED = ${seed.trim()};\n`);
-for (const f of ['demo-api.js', 'demo-boot.js']) copy(path.join('demo', f));
+for (const f of ['demo-api.js', 'demo-boot.js', 'demo.css']) copy(path.join('demo', f));
 for (const f of ['index.html', 'shell.css', 'shell.js']) copy(path.join('demo', 'shell', f), f);
 copy('assets/brand/lights-out-icon-small.svg', 'demo-icon.svg');
 

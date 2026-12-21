@@ -8,6 +8,7 @@ body { display: flex; flex-direction: column; background: #0b0a09; color: var(--
 .lod-id { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
 .lod-id strong { font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
 .lod-tag { padding: 2px 8px; border: 1px solid rgba(255, 168, 92, .45); border-radius: 999px; color: var(--lamp); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.lod-pro { padding: 2px 8px; border: 1px dashed rgba(236, 226, 210, .35); border-radius: 999px; color: var(--ink); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .lod-note { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lod-try { display: flex; gap: 6px; }
 .lod-try button, .lod-go a { min-height: 34px; padding: 6px 12px; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
@@ -27,7 +28,7 @@ body { display: flex; flex-direction: column; background: #0b0a09; color: var(--
 @media (max-width: 1100px) { .lod-note { display: none; } }
 @media (max-width: 720px) {
   .lod-bar { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
-  .lod-id { flex-basis: 100%; }
+  .lod-id { flex-basis: 100%; flex-wrap: wrap; row-gap: 4px; }
   .lod-try { flex: 1; }
   .long { display: none; } .short { display: inline; }
 }
