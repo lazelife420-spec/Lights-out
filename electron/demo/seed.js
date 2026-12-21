@@ -119,7 +119,7 @@ for (const [d, kind, hm, minutes, action] of NIGHTS) {
 }
 
 // -- What Windows says about each run (the app's own check) -----------------
-NOW = at(0, 8, 55);
+NOW = at(0, 13, 5);   // after noon: last night is sealed
 const readLog = async () => ({ events: [...events].sort((a, b) => a.at - b.at), oldestEventMs: events[0].at });
 
 (async () => {
