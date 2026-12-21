@@ -60,8 +60,8 @@ body:is(.mini-mode, .fullscreen-clock-mode) :is(.knob-plan, .knob-edit, .knob-ch
   & .knob-stage.is-past { opacity: 0.35; }
   & .knob-hour.is-lit { fill: rgb(var(--lamp)); }
   & :is(.knob-seam, .knob-seam-bloom) { fill: none; stroke: rgb(var(--lamp)); opacity: calc(0.25 + 0.75 * var(--knob-light, 0.7)); }
-  & .knob-seam { stroke: color-mix(in srgb, rgb(var(--lamp)) 65%, #fff); stroke-width: 1.5; }
-  & .knob-seam-bloom { stroke-width: 5.5; stroke-opacity: 0.26; }
+  & .knob-seam { stroke: color-mix(in srgb, rgb(var(--lamp)) 65%, #fff); stroke-width: 2; }
+  & .knob-seam-bloom { stroke-width: 7; stroke-opacity: 0.3; }
 
   /* The mark flares for a moment at every click. */
   & .knob-spark {

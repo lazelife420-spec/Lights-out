@@ -1075,3 +1075,28 @@ footer { justify-content: center; gap: 12px; margin-top: 30px; opacity: .6; font
   .home-view:not([hidden]), details[open] > summary + *, .hero-aura { animation: none; }
   .dial.ring-container { transition: none; }
 }
+
+/* ---- The machined knob (phone-knob.js) ----------------------------------
+   The PC app's rendered knob (design/knob): the fixed ring and glass, the part
+   that turns, and the key light that stays put while it turns. The pictures
+   are 1.25 times the dial. The lit arc runs in the seam (r 88 of 100). */
+body.has-knob .dial.ring-container { --lamp: 255, 168, 92; background: none; box-shadow: none; }
+body.has-knob .dial.ring-container::before,
+body.has-knob .hero-badge,
+body.has-knob .timer-ring :is(.ring-bg, .ring-ticks, .ring-ticks-major, .ring-segments, .ring-o) { display: none; }
+body.has-knob .hero-aura { inset: -14%; --hero-tint: var(--lamp); opacity: .3; }
+.knob-art { position: absolute; inset: -12.5%; z-index: 0; pointer-events: none; }
+.knob-art > div { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
+.knob-art > .knob-base { background-image: url("knob/knob-base.webp"); }
+.knob-art > .knob-body { background-image: url("knob/knob-knob.webp"); transform: rotate(var(--knob-turn, 0deg)); transition: transform .35s cubic-bezier(0.22, 0.8, 0.24, 1); will-change: transform; }
+.dial.is-turning .knob-art > .knob-body { transition: none; }
+.knob-art > .knob-sheen { background-image: url("knob/knob-sheen.webp"); }
+body.has-knob .dial.ring-container svg.timer-ring { transform: rotate(-90deg) scale(.9794); box-shadow: none; }
+body.has-knob .timer-ring #arc.ring-progress { stroke: color-mix(in srgb, rgb(var(--lamp)) 70%, #fff); stroke-width: 2.2; filter: drop-shadow(0 0 3px rgba(var(--lamp), .8)); }
+body.has-knob[data-state="paused"] .timer-ring #arc.ring-progress { stroke: var(--amber); }
+body.has-knob .dial .dial-inner { padding: 0 23%; }
+body.has-knob .dial-phase { white-space: normal; max-width: 100%; color: rgb(var(--lamp)); }
+body.has-knob #time { text-shadow: 0 0 22px rgba(var(--lamp), .18); }
+body.has-knob:not([data-state="running"]):not([data-state="paused"]):not([data-state="finished"]) .dial.ring-container { touch-action: none; cursor: grab; }
+@media (prefers-reduced-motion: reduce) { .knob-art > .knob-body { transition: none; } }
+body.has-knob .end-label { white-space: normal; max-width: 100%; font-size: .75rem; text-wrap: balance; }

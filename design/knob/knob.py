@@ -64,11 +64,15 @@ well = metal('well', '#050506', 0.5, 0, 0, 0.0)
 glass = metal('glass', '#08090d', 0.6, 0, 0, 0.0)
 glass.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.0
 amber = emis('amber', '#ffa245', 1.25)
+brass = metal('brass', '#c99a58', 0.2, 0.6, 0.18)        # the warm ring round the glass and the inlay on the knob
+coin = metal('coin', '#a9abb2', 0.18, 0.5)               # the fluted outer edge: bright, so the dial reads as one turned part
 
 def knob(smooth=False):   # smooth: no knurl, so a still light never shows a still pattern over a turning one
-    H = 17.0; N = 120
+    H = 17.0; N = 150
     pts = [(61.0, 1, 0), (61.0, H - 3.4, 0), (61.6, H - 2.4, 1), (62.6, H - 1.4, 0), (63.2, H - 1.2, 0)]
-    pts += [(r, H - 1.2 + (r - 63.2) / 9.4 * 0.5, 0) for r in (65, 67, 69, 71)] + [(72.6, H - 0.7, 1), (73.6, H - 1.8, 2)]
+    zf = lambda r: H - 1.2 + (r - 63.2) / 9.4 * 0.5
+    pts += [(65.0, zf(65.0), 0), (66.9, zf(66.9), 1), (67.2, zf(67.2) - 0.45, 3), (68.4, zf(68.4) - 0.45, 1), (68.7, zf(68.7), 0)]
+    pts += [(r, zf(r), 0) for r in (69, 71)] + [(72.6, H - 0.7, 1), (73.6, H - 1.8, 2)]
     flank = np.linspace(74.0, 85.2, 60)
     pts += [(float(r), float(H - 2.3 - (r - 74.0) / 11.2 * 7.5), 2) for r in flank] + [(85.8, H - 11.0, 1), (86.3, H - 12.0, 2), (86.3, 0, 2)]
     rows, idx = band(pts)
@@ -77,7 +81,7 @@ def knob(smooth=False):   # smooth: no knurl, so a still light never shows a sti
         tri = lambda x: np.abs((x % 1.0) - 0.5) * 2
         w = np.clip((r - 74.0) / 0.5, 0, 1) * np.clip((85.2 - r) / 0.5, 0, 1)
         return np.minimum(tri(a + u), tri(a - u)) * 2.6 * w - 1.3 * w
-    o = revolve('Knob', rows, [black, cut, knurl], idx, ang=N * 16, height=None if smooth else kn)
+    o = revolve('Knob', rows, [black, cut, knurl, brass], idx, ang=N * 16, height=None if smooth else kn)
     # index: a milled slot with an amber light pipe, at 12 o'clock
     def box(name, w, r0, r1, z0, z1, mat):
         v = [(x, y, z) for x in (-w, w) for y in (r0, r1) for z in (z0, z1)]
@@ -87,10 +91,14 @@ def knob(smooth=False):   # smooth: no knurl, so a still light never shows a sti
     return [o, box('Slot', 1.9, 63.6, 72.4, H - 3, H - 0.55, well), box('Pipe', 1.05, 64.5, 71.6, H - 3, H - 0.3, amber)]
 
 def base():
-    pts = [(0.01, 0.0, 0), (60.4, 0.0, 1), (60.8, 1.0, 1), (86.6, 1.0, 1), (86.7, 0.2, 1), (89.6, 0.2, 1), (89.8, 3.0, 3), (90.6, 4.2, 2)]
-    pts += [(r, 4.2, 2) for r in (92, 95, 98)] + [(99.0, 4.2, 3), (100.0, 3.2, 2), (100.6, 0, 2), (100.7, -6, 2)]
+    pts = [(0.01, 0.0, 0), (57.9, 0.0, 3), (58.3, 1.5, 4), (59.0, 2.2, 4), (60.1, 2.2, 3), (60.5, 1.0, 1), (60.8, 1.0, 1), (86.6, 1.0, 1), (86.7, 0.2, 1), (89.6, 0.2, 1), (89.8, 3.0, 3), (90.6, 4.2, 2)]
+    pts += [(r, 4.2, 2) for r in (92, 95, 98)] + [(99.0, 4.2, 3), (99.6, 3.9, 5)]
+    pts += [(float(r), float(3.9 - (r - 99.6) / 4.0 * 3.2), 5) for r in np.linspace(99.9, 103.4, 16)] + [(103.6, 0.5, 3), (103.9, 0, 5), (104.0, -6, 5)]
     rows, idx = band(pts)
-    return [revolve('Base', rows, [glass, well, ring, cut], idx, ang=1440)]
+    def flute(r, t):   # a coin edge: straight cuts across the outer chamfer
+        w = np.clip((r - 99.7) / 0.3, 0, 1) * np.clip((103.5 - r) / 0.3, 0, 1)
+        return (np.abs(((240 * t / (2 * np.pi)) % 1.0) - 0.5) * 2 - 0.5) * 0.7 * w
+    return [revolve('Base', rows, [glass, well, ring, cut, brass, coin], idx, ang=2880, height=flute)]
 
 def area(name, loc, size, power, col='#ffffff'):
     l = bpy.data.lights.new(name, 'AREA'); l.size = size; l.energy = power; l.color = lin(col)[:3]
