@@ -11,6 +11,7 @@
     "dist": "powershell -ExecutionPolicy Bypass -File scripts/package-native-windows.ps1",
     "icons": "node scripts/make-icons.js",
     "lint": "eslint .",
+    "build:demo": "node demo/build-web-demo.js",
     "smoke": "node scripts/smoke.js",
     "verify:night-proof": "node scripts/verify-night-proof.js",
     "smoke:companion": "node scripts/companion-smoke.js",

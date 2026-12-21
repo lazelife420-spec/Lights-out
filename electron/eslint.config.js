@@ -98,6 +98,13 @@ module.exports = [
     rules: { ...correctnessRules, 'no-undef': 'off' },
   },
 
+  // The browser demo's bridge and page (demo/build-web-demo.js): browser scripts.
+  {
+    files: ['demo/demo-api.js', 'demo/demo-boot.js', 'demo/shell/shell.js'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'script', globals: { ...browserGlobals } },
+    rules: { ...correctnessRules },
+  },
+
   // This config file itself is Node.
   {
     files: ['eslint.config.js'],

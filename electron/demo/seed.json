@@ -1,0 +1,2272 @@
+{
+ "seededAt": "2026-12-21T08:55:00.000Z",
+ "today": "2026-12-21T00:00:00.000Z",
+ "pcName": "DESK",
+ "receipts": [
+  {
+   "id": "r_1797808800000_lx6e1r",
+   "version": 2,
+   "startedAt": "2026-12-20T23:20:00.000Z",
+   "plannedEndsAt": "2026-12-20T23:50:00.000Z",
+   "timerElapsedAt": "2026-12-20T23:50:00.000Z",
+   "endedAt": "2026-12-20T23:50:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1800,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-20T23:50:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-20T23:50:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-20T23:50:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-20T23:50:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9029,
+       "at": "2026-12-20T23:50:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1797723900000_igdjik",
+   "version": 2,
+   "startedAt": "2026-12-19T23:45:00.000Z",
+   "plannedEndsAt": "2026-12-20T00:15:00.000Z",
+   "timerElapsedAt": "2026-12-20T00:15:00.000Z",
+   "endedAt": "2026-12-20T00:15:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1800,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-20T00:15:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-20T00:15:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-20T00:15:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-20T00:15:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9027,
+       "at": "2026-12-20T00:15:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1797636600000_gjvbcj",
+   "version": 2,
+   "startedAt": "2026-12-18T23:30:00.000Z",
+   "plannedEndsAt": "2026-12-19T00:00:00.000Z",
+   "timerElapsedAt": "2026-12-19T00:00:00.000Z",
+   "endedAt": "2026-12-19T00:00:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1800,
+   "origin": "schedule",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-19T00:00:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-19T00:00:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-19T00:00:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-19T00:00:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9025,
+       "at": "2026-12-19T00:00:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1797549000000_2zaw6e",
+   "version": 2,
+   "startedAt": "2026-12-17T23:10:00.000Z",
+   "plannedEndsAt": "2026-12-17T23:55:00.000Z",
+   "timerElapsedAt": "2026-12-17T23:55:00.000Z",
+   "endedAt": "2026-12-17T23:55:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": "lights-down",
+   "nightModeTitle": "Lights Down",
+   "nightModeVersion": 1,
+   "durationSeconds": 2700,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-17T23:55:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-17T23:55:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-17T23:55:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-17T23:55:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9023,
+       "at": "2026-12-17T23:55:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1797465300000_v4ghio",
+   "version": 2,
+   "startedAt": "2026-12-16T23:55:00.000Z",
+   "plannedEndsAt": "2026-12-17T00:15:00.000Z",
+   "timerElapsedAt": "2026-12-17T00:15:00.000Z",
+   "endedAt": "2026-12-17T00:15:00.900Z",
+   "action": "shutdown",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1200,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "shutdown.exe /s /t 0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-17T00:15:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-17T00:15:00.400Z",
+      "command": "shutdown.exe",
+      "arguments": [
+       "/s",
+       "/t",
+       "0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-17T00:15:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-17T00:15:00.400Z",
+     "events": [
+      {
+       "id": 1074,
+       "provider": "User32",
+       "recordId": 9020,
+       "at": "2026-12-17T00:15:01.200Z"
+      },
+      {
+       "id": 6006,
+       "provider": "EventLog",
+       "recordId": 9021,
+       "at": "2026-12-17T00:15:09.000Z"
+      },
+      {
+       "id": 6005,
+       "provider": "EventLog",
+       "recordId": 9022,
+       "at": "2026-12-17T07:07:14.000Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1797377100000_fnisol",
+   "version": 2,
+   "startedAt": "2026-12-15T23:25:00.000Z",
+   "plannedEndsAt": "2026-12-15T23:55:00.000Z",
+   "timerElapsedAt": "2026-12-15T23:55:00.000Z",
+   "endedAt": "2026-12-15T23:55:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1800,
+   "origin": "schedule",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-15T23:55:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-15T23:55:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-15T23:55:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-15T23:55:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9018,
+       "at": "2026-12-15T23:55:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1797291600000_4zovkm",
+   "version": 2,
+   "startedAt": "2026-12-14T23:40:00.000Z",
+   "plannedEndsAt": "2026-12-15T00:05:00.000Z",
+   "timerElapsedAt": "2026-12-15T00:05:00.000Z",
+   "endedAt": "2026-12-15T00:05:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1500,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-15T00:05:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-15T00:05:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-15T00:05:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-15T00:05:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9016,
+       "at": "2026-12-15T00:05:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1797116700000_lj18h2",
+   "version": 2,
+   "startedAt": "2026-12-12T23:05:00.000Z",
+   "plannedEndsAt": "2026-12-12T23:35:00.000Z",
+   "timerElapsedAt": "2026-12-12T23:35:00.000Z",
+   "endedAt": "2026-12-12T23:35:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1800,
+   "origin": "schedule",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 1,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-12T23:35:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-12T23:35:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-12T23:35:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-12T23:35:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9014,
+       "at": "2026-12-12T23:35:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1797031800000_635jux",
+   "version": 2,
+   "startedAt": "2026-12-11T23:30:00.000Z",
+   "plannedEndsAt": "2026-12-12T00:00:00.000Z",
+   "timerElapsedAt": null,
+   "endedAt": "2026-12-11T23:42:00.000Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1800,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": 1080,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "cancelled",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": "user",
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": null,
+   "notes": null,
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1796944500000_d7woad",
+   "version": 2,
+   "startedAt": "2026-12-10T23:15:00.000Z",
+   "plannedEndsAt": "2026-12-11T00:15:00.000Z",
+   "timerElapsedAt": "2026-12-11T00:15:00.000Z",
+   "endedAt": "2026-12-11T00:15:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 3600,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-11T00:15:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-11T00:15:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-11T00:15:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-11T00:15:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9012,
+       "at": "2026-12-11T00:15:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1796773800000_wep6j9",
+   "version": 2,
+   "startedAt": "2026-12-08T23:50:00.000Z",
+   "plannedEndsAt": "2026-12-09T00:05:00.000Z",
+   "timerElapsedAt": "2026-12-09T00:05:00.000Z",
+   "endedAt": "2026-12-09T00:05:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 900,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "did_not_happen",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-09T00:05:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-09T00:05:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-09T00:05:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-09T00:05:00.400Z",
+     "reason": "no Windows shutdown or sleep event, and Windows kept running",
+     "events": [
+      {
+       "id": 7040,
+       "provider": "Service Control Manager",
+       "recordId": 9011,
+       "at": "2026-12-09T00:17:00.000Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1796686500000_jjz4jm",
+   "version": 2,
+   "startedAt": "2026-12-07T23:35:00.000Z",
+   "plannedEndsAt": "2026-12-08T00:05:00.000Z",
+   "timerElapsedAt": "2026-12-08T00:05:00.000Z",
+   "endedAt": "2026-12-08T00:05:00.900Z",
+   "action": "hibernate",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1800,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "shutdown.exe /h",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-08T00:05:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-08T00:05:00.400Z",
+      "command": "shutdown.exe",
+      "arguments": [
+       "/h"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-08T00:05:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-08T00:05:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9009,
+       "at": "2026-12-08T00:05:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1796512800000_v4fcy7",
+   "version": 2,
+   "startedAt": "2026-12-05T23:20:00.000Z",
+   "plannedEndsAt": "2026-12-05T23:50:00.000Z",
+   "timerElapsedAt": "2026-12-05T23:50:00.000Z",
+   "endedAt": "2026-12-05T23:50:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": "lights-down",
+   "nightModeTitle": "Lights Down",
+   "nightModeVersion": 1,
+   "durationSeconds": 1800,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-05T23:50:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-05T23:50:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-05T23:50:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-05T23:50:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9007,
+       "at": "2026-12-05T23:50:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1796423400000_s69aa1",
+   "version": 2,
+   "startedAt": "2026-12-04T22:30:00.000Z",
+   "plannedEndsAt": "2026-12-04T22:45:00.000Z",
+   "timerElapsedAt": "2026-12-04T22:45:00.000Z",
+   "endedAt": "2026-12-04T22:45:00.000Z",
+   "action": "shutdown",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 900,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": true,
+   "forceShutdown": false,
+   "result": "completed",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": null,
+   "notes": "Test Mode: nothing was powered off.",
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "unverified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-04T22:45:00.000Z",
+      "systemOutcome": "unverified"
+     }
+    ]
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1796342700000_vnh7ro",
+   "version": 2,
+   "startedAt": "2026-12-04T00:05:00.000Z",
+   "plannedEndsAt": "2026-12-04T00:50:00.000Z",
+   "timerElapsedAt": "2026-12-04T00:50:00.000Z",
+   "endedAt": "2026-12-04T00:50:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 2700,
+   "origin": "schedule",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-04T00:50:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-04T00:50:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-04T00:50:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-04T00:50:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9005,
+       "at": "2026-12-04T00:50:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1796168520000_n9s6bm",
+   "version": 2,
+   "startedAt": "2026-12-01T23:42:00.000Z",
+   "plannedEndsAt": "2026-12-02T00:02:00.000Z",
+   "timerElapsedAt": "2026-12-02T00:02:00.000Z",
+   "endedAt": "2026-12-02T00:02:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": "lights-down",
+   "nightModeTitle": "Lights Down",
+   "nightModeVersion": 1,
+   "durationSeconds": 1200,
+   "origin": "timer",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-12-02T00:02:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-12-02T00:02:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-12-02T00:02:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-12-02T00:02:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9003,
+       "at": "2026-12-02T00:02:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  },
+  {
+   "id": "r_1796080200000_jggmnz",
+   "version": 2,
+   "startedAt": "2026-11-30T23:10:00.000Z",
+   "plannedEndsAt": "2026-11-30T23:40:00.000Z",
+   "timerElapsedAt": "2026-11-30T23:40:00.000Z",
+   "endedAt": "2026-11-30T23:40:00.900Z",
+   "action": "sleep",
+   "profileId": null,
+   "profileName": null,
+   "nightModeId": null,
+   "nightModeTitle": null,
+   "nightModeVersion": null,
+   "durationSeconds": 1800,
+   "origin": "schedule",
+   "routineOccurrenceKey": null,
+   "remainingSeconds": null,
+   "dryRun": false,
+   "forceShutdown": false,
+   "result": "command_returned_success",
+   "pauseCount": 0,
+   "snoozeCount": 0,
+   "cancelReason": null,
+   "warningsShown": 0,
+   "lastLightSequence": null,
+   "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+   "notes": null,
+   "powerEvidence": {
+    "version": 1,
+    "systemOutcome": "verified",
+    "events": [
+     {
+      "state": "timer_elapsed",
+      "at": "2026-11-30T23:40:00.000Z",
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "action_requested",
+      "at": "2026-11-30T23:40:00.400Z",
+      "command": "rundll32.exe",
+      "arguments": [
+       "powrprof.dll,SetSuspendState",
+       "0,1,0"
+      ],
+      "systemOutcome": "unverified"
+     },
+     {
+      "state": "command_returned_success",
+      "at": "2026-11-30T23:40:00.900Z",
+      "systemOutcome": "unverified"
+     }
+    ],
+    "windowsCheck": {
+     "checkedAt": "2026-12-21T08:55:00.000Z",
+     "method": "Windows System event log",
+     "requestedAt": "2026-11-30T23:40:00.400Z",
+     "events": [
+      {
+       "id": 42,
+       "provider": "Microsoft-Windows-Kernel-Power",
+       "recordId": 9001,
+       "at": "2026-11-30T23:40:02.500Z"
+      }
+     ],
+     "final": true
+    }
+   },
+   "persistence": {
+    "saved": true,
+    "pending": false,
+    "recoveredFrom": null,
+    "errorCode": null
+   }
+  }
+ ],
+ "latestReceipt": {
+  "id": "r_1797808800000_lx6e1r",
+  "version": 2,
+  "startedAt": "2026-12-20T23:20:00.000Z",
+  "plannedEndsAt": "2026-12-20T23:50:00.000Z",
+  "timerElapsedAt": "2026-12-20T23:50:00.000Z",
+  "endedAt": "2026-12-20T23:50:00.900Z",
+  "action": "sleep",
+  "profileId": null,
+  "profileName": null,
+  "nightModeId": null,
+  "nightModeTitle": null,
+  "nightModeVersion": null,
+  "durationSeconds": 1800,
+  "origin": "timer",
+  "routineOccurrenceKey": null,
+  "remainingSeconds": null,
+  "dryRun": false,
+  "forceShutdown": false,
+  "result": "command_returned_success",
+  "pauseCount": 0,
+  "snoozeCount": 0,
+  "cancelReason": null,
+  "warningsShown": 0,
+  "lastLightSequence": null,
+  "powerCommand": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+  "notes": null,
+  "powerEvidence": {
+   "version": 1,
+   "systemOutcome": "verified",
+   "events": [
+    {
+     "state": "timer_elapsed",
+     "at": "2026-12-20T23:50:00.000Z",
+     "systemOutcome": "unverified"
+    },
+    {
+     "state": "action_requested",
+     "at": "2026-12-20T23:50:00.400Z",
+     "command": "rundll32.exe",
+     "arguments": [
+      "powrprof.dll,SetSuspendState",
+      "0,1,0"
+     ],
+     "systemOutcome": "unverified"
+    },
+    {
+     "state": "command_returned_success",
+     "at": "2026-12-20T23:50:00.900Z",
+     "systemOutcome": "unverified"
+    }
+   ],
+   "windowsCheck": {
+    "checkedAt": "2026-12-21T08:55:00.000Z",
+    "method": "Windows System event log",
+    "requestedAt": "2026-12-20T23:50:00.400Z",
+    "events": [
+     {
+      "id": 42,
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "recordId": 9029,
+      "at": "2026-12-20T23:50:02.500Z"
+     }
+    ],
+    "final": true
+   }
+  },
+  "persistence": {
+   "saved": true,
+   "pending": false,
+   "recoveredFrom": null,
+   "errorCode": null
+  }
+ },
+ "receiptStats": {
+  "total": 17,
+  "completed": 0,
+  "verified": 14,
+  "unexpected": 0,
+  "didNotHappen": 1,
+  "notCheckable": 0,
+  "cancelled": 1,
+  "dryRun": 1,
+  "blocked": 0,
+  "interrupted": 0,
+  "other": 0,
+  "testRuns": 1,
+  "realRuns": 16,
+  "unknownModeRuns": 0,
+  "timerFinished": 16,
+  "legacyUnverified": 0,
+  "systemOutcomesObserved": 15,
+  "reconstructed": 0,
+  "archived": 0,
+  "inMainFile": 17,
+  "persistence": {
+   "saved": true,
+   "pending": false,
+   "recoveredFrom": null,
+   "errorCode": null
+  }
+ },
+ "windowsCheck": {
+  "checked": 15,
+  "verified": 14,
+  "didNotHappen": 1,
+  "notCheckable": 0,
+  "unavailable": false
+ },
+ "proofList": {
+  "available": true,
+  "key": {
+   "available": true,
+   "fingerprint": "SHA256:iCkJwIJ8u878pZiDlfYLYATeM+shwX+Vp5T1GJ3KqOw",
+   "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILMOENgOrYsmTbrDxhYnaTDOUL2Q5LohpgrXIWwCDv1R",
+   "protection": "file",
+   "createdAt": "2026-12-21T08:55:00.000Z"
+  },
+  "tonight": {
+   "night": "2026-12-20",
+   "sealed": false,
+   "summary": {
+    "status": "ran",
+    "timerRuns": 1,
+    "testRuns": 0,
+    "timerStartedAt": "2026-12-20T23:20:00.000Z",
+    "lightsOffAt": null,
+    "wifiBlockedAt": null,
+    "wifiRestoredAt": null,
+    "schedulesRan": 0,
+    "missed": 0,
+    "problems": 0
+   },
+   "events": [
+    {
+     "at": "2026-12-20T23:20:00.000Z",
+     "kind": "timer.started",
+     "action": "sleep",
+     "test": false,
+     "origin": "timer",
+     "plannedEndsAt": "2026-12-20T23:50:00.000Z"
+    },
+    {
+     "at": "2026-12-20T23:50:00.900Z",
+     "kind": "timer.ended",
+     "result": "command_returned_success",
+     "test": false,
+     "outcome": "unverified",
+     "pauses": 0,
+     "snoozes": 0
+    }
+   ]
+  },
+  "nights": [
+   {
+    "night": "2026-12-19",
+    "seq": 13,
+    "sha256": "c478666bcb56b3a71cf788d1db1b54c224a5ffe19bb45684a7f7528823ad7cbf",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-19T23:45:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-19T23:45:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "timer",
+      "plannedEndsAt": "2026-12-20T00:15:00.000Z"
+     },
+     {
+      "at": "2026-12-20T00:15:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-18",
+    "seq": 12,
+    "sha256": "ee2588d02b9c60cd51233d5f03a8e03062a40c879ab9605becfb7857bf1ca45b",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-18T23:30:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-18T23:30:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "schedule",
+      "plannedEndsAt": "2026-12-19T00:00:00.000Z"
+     },
+     {
+      "at": "2026-12-19T00:00:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-17",
+    "seq": 11,
+    "sha256": "31e7de5e69f69dbdf762ecfc7c060643be4bd51823243f3b315e5a06008a3705",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-17T23:10:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-17T23:10:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "timer",
+      "plannedEndsAt": "2026-12-17T23:55:00.000Z",
+      "mode": "Lights Down"
+     },
+     {
+      "at": "2026-12-17T23:55:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-16",
+    "seq": 10,
+    "sha256": "127f1c9ddd6679d79e888dee8f71ebe30c1e3d8a6bf2a1f7c96d81b0dad6ef24",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-16T23:55:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-16T23:55:00.000Z",
+      "kind": "timer.started",
+      "action": "shutdown",
+      "test": false,
+      "origin": "timer",
+      "plannedEndsAt": "2026-12-17T00:15:00.000Z"
+     },
+     {
+      "at": "2026-12-17T00:15:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-15",
+    "seq": 9,
+    "sha256": "b5e37e914de2c3e587bceab911139c7c1dff1b1c5cccd6124c2c90a78f52b19b",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-15T23:25:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-15T23:25:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "schedule",
+      "plannedEndsAt": "2026-12-15T23:55:00.000Z"
+     },
+     {
+      "at": "2026-12-15T23:55:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-14",
+    "seq": 8,
+    "sha256": "e5d12ea8927c6f5e9f3a620b4ac7c6f4117f830f4aeeedc38473fa5ea9be2847",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-14T23:40:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-14T23:40:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "timer",
+      "plannedEndsAt": "2026-12-15T00:05:00.000Z"
+     },
+     {
+      "at": "2026-12-15T00:05:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-13",
+    "seq": 7,
+    "sha256": "9d236c4a9a49647be1424d066139496a241b66361b56bb0c38f5e8e9bd2a27a9",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "quiet",
+     "timerRuns": 0,
+     "testRuns": 0,
+     "timerStartedAt": null,
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [],
+    "outcome": "none"
+   },
+   {
+    "night": "2026-12-12",
+    "seq": 6,
+    "sha256": "2015cb80c948703e0289e9be54d174315f2311c8ecf438f6e34067fe80d5135f",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-12T23:05:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-12T23:05:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "schedule",
+      "plannedEndsAt": "2026-12-12T23:35:00.000Z"
+     },
+     {
+      "at": "2026-12-12T23:35:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 1
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-11",
+    "seq": 5,
+    "sha256": "ac24579930753acc9db1dee48bcef4109e9137c1dfad70dcd5db4c6e05a62ad5",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-11T23:30:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-11T23:30:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "timer",
+      "plannedEndsAt": "2026-12-12T00:00:00.000Z"
+     },
+     {
+      "at": "2026-12-11T23:42:00.000Z",
+      "kind": "timer.ended",
+      "result": "cancelled",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "cancelled"
+   },
+   {
+    "night": "2026-12-10",
+    "seq": 4,
+    "sha256": "cb901aa5551470e4ae709e142284668c6efaa3f4bbaadf82117f342f195a60bb",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-10T23:15:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-10T23:15:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "timer",
+      "plannedEndsAt": "2026-12-11T00:15:00.000Z"
+     },
+     {
+      "at": "2026-12-11T00:15:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-09",
+    "seq": 3,
+    "sha256": "07555c1a21fc4b692ca1dd8bc894f6abe0b0f731ca5fd58209ce7f7012ac4b00",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "quiet",
+     "timerRuns": 0,
+     "testRuns": 0,
+     "timerStartedAt": null,
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [],
+    "outcome": "none"
+   },
+   {
+    "night": "2026-12-08",
+    "seq": 2,
+    "sha256": "769762a47460fd25e0f4d80bbcc6d8ac1b0c89e4f5a390c692bfd6561656ece6",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-08T23:50:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-08T23:50:00.000Z",
+      "kind": "timer.started",
+      "action": "sleep",
+      "test": false,
+      "origin": "timer",
+      "plannedEndsAt": "2026-12-09T00:05:00.000Z"
+     },
+     {
+      "at": "2026-12-09T00:05:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "refuted"
+   },
+   {
+    "night": "2026-12-07",
+    "seq": 1,
+    "sha256": "517cdbb66182da4f994ae7a4cd91c72fe1e722f273b2fb97566d6c455900a303",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "ran",
+     "timerRuns": 1,
+     "testRuns": 0,
+     "timerStartedAt": "2026-12-07T23:35:00.000Z",
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [
+     {
+      "at": "2026-12-07T23:35:00.000Z",
+      "kind": "timer.started",
+      "action": "hibernate",
+      "test": false,
+      "origin": "timer",
+      "plannedEndsAt": "2026-12-08T00:05:00.000Z"
+     },
+     {
+      "at": "2026-12-08T00:05:00.900Z",
+      "kind": "timer.ended",
+      "result": "command_returned_success",
+      "test": false,
+      "outcome": "unverified",
+      "pauses": 0,
+      "snoozes": 0
+     }
+    ],
+    "outcome": "confirmed"
+   },
+   {
+    "night": "2026-12-06",
+    "seq": 0,
+    "sha256": "f823a318e5559f1e66edc0d703e93b99e53b465309139f4115c0e8dd9d007a64",
+    "sealedAt": "2026-12-21T08:55:00.000Z",
+    "summary": {
+     "status": "quiet",
+     "timerRuns": 0,
+     "testRuns": 0,
+     "timerStartedAt": null,
+     "lightsOffAt": null,
+     "wifiBlockedAt": null,
+     "wifiRestoredAt": null,
+     "schedulesRan": 0,
+     "missed": 0,
+     "problems": 0
+    },
+    "events": [],
+    "outcome": "none"
+   }
+  ],
+  "total": 14,
+  "persistence": {
+   "saved": true
+  }
+ },
+ "proofVerify": {
+  "ok": true,
+  "reason": null,
+  "count": 14,
+  "failed": 0,
+  "startsAtSeq": 0,
+  "pinned": false,
+  "fingerprint": "SHA256:iCkJwIJ8u878pZiDlfYLYATeM+shwX+Vp5T1GJ3KqOw",
+  "nights": [
+   {
+    "night": "2026-12-06",
+    "seq": 0,
+    "sha256": "f823a318e5559f1e66edc0d703e93b99e53b465309139f4115c0e8dd9d007a64",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-07",
+    "seq": 1,
+    "sha256": "517cdbb66182da4f994ae7a4cd91c72fe1e722f273b2fb97566d6c455900a303",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-08",
+    "seq": 2,
+    "sha256": "769762a47460fd25e0f4d80bbcc6d8ac1b0c89e4f5a390c692bfd6561656ece6",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-09",
+    "seq": 3,
+    "sha256": "07555c1a21fc4b692ca1dd8bc894f6abe0b0f731ca5fd58209ce7f7012ac4b00",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-10",
+    "seq": 4,
+    "sha256": "cb901aa5551470e4ae709e142284668c6efaa3f4bbaadf82117f342f195a60bb",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-11",
+    "seq": 5,
+    "sha256": "ac24579930753acc9db1dee48bcef4109e9137c1dfad70dcd5db4c6e05a62ad5",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-12",
+    "seq": 6,
+    "sha256": "2015cb80c948703e0289e9be54d174315f2311c8ecf438f6e34067fe80d5135f",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-13",
+    "seq": 7,
+    "sha256": "9d236c4a9a49647be1424d066139496a241b66361b56bb0c38f5e8e9bd2a27a9",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-14",
+    "seq": 8,
+    "sha256": "e5d12ea8927c6f5e9f3a620b4ac7c6f4117f830f4aeeedc38473fa5ea9be2847",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-15",
+    "seq": 9,
+    "sha256": "b5e37e914de2c3e587bceab911139c7c1dff1b1c5cccd6124c2c90a78f52b19b",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-16",
+    "seq": 10,
+    "sha256": "127f1c9ddd6679d79e888dee8f71ebe30c1e3d8a6bf2a1f7c96d81b0dad6ef24",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-17",
+    "seq": 11,
+    "sha256": "31e7de5e69f69dbdf762ecfc7c060643be4bd51823243f3b315e5a06008a3705",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-18",
+    "seq": 12,
+    "sha256": "ee2588d02b9c60cd51233d5f03a8e03062a40c879ab9605becfb7857bf1ca45b",
+    "ok": true,
+    "problems": []
+   },
+   {
+    "night": "2026-12-19",
+    "seq": 13,
+    "sha256": "c478666bcb56b3a71cf788d1db1b54c224a5ffe19bb45684a7f7528823ad7cbf",
+    "ok": true,
+    "problems": []
+   }
+  ]
+ },
+ "proofExportPreview": {
+  "success": true,
+  "count": 14,
+  "first": "2026-12-06",
+  "last": "2026-12-19",
+  "fingerprint": "SHA256:iCkJwIJ8u878pZiDlfYLYATeM+shwX+Vp5T1GJ3KqOw",
+  "previewOnly": false
+ },
+ "grid": {
+  "success": true,
+  "days": 30,
+  "nights": [
+   {
+    "night": "2026-11-22",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-11-23",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-11-24",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-11-25",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-11-26",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-11-27",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-11-28",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-11-29",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-11-30",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-01",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-02",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-12-03",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-04",
+    "state": "test",
+    "label": "Test Mode only"
+   },
+   {
+    "night": "2026-12-05",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-06",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-12-07",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-08",
+    "state": "refuted",
+    "label": "Windows says it did not happen"
+   },
+   {
+    "night": "2026-12-09",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-12-10",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-11",
+    "state": "cancelled",
+    "label": "Cancelled"
+   },
+   {
+    "night": "2026-12-12",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-13",
+    "state": "none",
+    "label": "No run"
+   },
+   {
+    "night": "2026-12-14",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-15",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-16",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-17",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-18",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-19",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-20",
+    "state": "confirmed",
+    "label": "Windows confirmed"
+   },
+   {
+    "night": "2026-12-21",
+    "state": "none",
+    "label": "No run"
+   }
+  ],
+  "counts": {
+   "confirmed": 14,
+   "refuted": 1,
+   "ended": 0,
+   "cancelled": 1,
+   "test": 1,
+   "none": 13
+  },
+  "labels": {
+   "confirmed": "Windows confirmed",
+   "refuted": "Windows says it did not happen",
+   "ended": "Ended, not confirmed by Windows",
+   "cancelled": "Cancelled",
+   "test": "Test Mode only",
+   "none": "No run"
+  }
+ },
+ "wakeView": {
+  "success": true,
+  "available": true,
+  "run": {
+   "id": "r_1797808800000_lx6e1r",
+   "action": "sleep",
+   "requestedAt": "2026-12-20T23:50:00.400Z",
+   "outcome": "verified"
+  },
+  "wake": {
+   "wokeAt": 1797822161000,
+   "sleptAt": 1797810602500,
+   "kind": "timer",
+   "label": "a wake timer set by Windows Update (Reboot_AC)",
+   "recordId": 9030,
+   "owner": "NT TASK\\Microsoft\\Windows\\UpdateOrchestrator\\Reboot_AC",
+   "laterWakes": 0
+  },
+  "sentence": "Woke at {{time:2026-12-21T03:02:41.000Z}}: a wake timer set by Windows Update (Reboot_AC).",
+  "timers": [
+   {
+    "owner": "NT TASK\\Microsoft\\Windows\\UpdateOrchestrator\\Reboot_AC",
+    "label": "Windows Update (Reboot_AC)",
+    "expires": "3:00:00 AM on 12/22/2026"
+   }
+  ],
+  "timersUnread": "",
+  "armedDevices": [
+   "HID-compliant mouse",
+   "HID Keyboard Device",
+   "Intel(R) Ethernet Connection (7) I219-V"
+  ],
+  "held": {
+   "held": false
+  },
+  "stoppable": "Windows Update (Reboot_AC)"
+ },
+ "wakeFixes": {
+  "success": true,
+  "fixes": []
+ },
+ "nightGuards": {
+  "success": true,
+  "stayAsleep": true,
+  "updateGuard": true,
+  "pro": true,
+  "held": {
+   "held": false
+  }
+ },
+ "updateGuard": {
+  "success": true,
+  "checked": true,
+  "timersRead": true,
+  "restartPending": false,
+  "pending": [],
+  "updateTimers": [
+   {
+    "label": "Windows Update (Reboot_AC)",
+    "expires": "3:00:00 AM on 12/22/2026"
+   }
+  ],
+  "lines": [
+   "Windows Update (Reboot_AC) is set to wake this PC at 3:00:00 AM on 12/22/2026."
+  ],
+  "on": true
+ },
+ "countdownSteps": {
+  "success": true,
+  "steps": [
+   {
+    "id": "dim-living",
+    "minutesLeft": 20,
+    "ids": [
+     "192.168.1.41",
+     "192.168.1.42"
+    ],
+    "action": "dim",
+    "level": 40
+   },
+   {
+    "id": "warm-desk",
+    "minutesLeft": 10,
+    "ids": [
+     "192.168.1.43"
+    ],
+    "action": "warm"
+   },
+   {
+    "id": "off-all",
+    "minutesLeft": 1,
+    "ids": [
+     "192.168.1.41",
+     "192.168.1.42",
+     "192.168.1.43",
+     "192.168.1.44"
+    ],
+    "action": "off"
+   }
+  ],
+  "run": null
+ },
+ "proStatus": {
+  "success": true,
+  "edition": "pro",
+  "pro": true,
+  "trial": {
+   "state": "available",
+   "daysLeft": 14,
+   "used": false
+  },
+  "license": {
+   "id": "DEMO",
+   "issued": "2026-12-01T12:00:00.000Z",
+   "to": "Demo visitor"
+  },
+  "price": "$19",
+  "buyUrl": "https://cachevault.theprooffoundry.com/lights-out-pro",
+  "checkoutOpen": true,
+  "features": {
+   "houseModes": "Whole-house Modes for real (rehearsing in Test Mode stays free)",
+   "proofHistory": "Full nightly proof history and export (the last 7 nights stay free)",
+   "wifiTimers": "Wi-Fi off-times by device",
+   "sunsetRules": "Sunset-aware light rules",
+   "wakeReport": "What woke my PC, by name, and one press to stop it waking it again",
+   "stayAsleep": "Stay asleep tonight: wake timers and wake devices held until morning",
+   "updateGuard": "Windows Update restart guard",
+   "afterMedia": "Sleep or shut down when your video ends",
+   "wifiCoverage": "Wi-Fi Guard coverage check and private-address warning"
+  },
+  "freeProofNights": 7,
+  "previewOnly": [],
+  "reminderDue": null,
+  "recapDue": false
+ }
+}

@@ -1,0 +1,33 @@
+/* The page around the demo app: a slim bar in the site's dark style. */
+:root { --ink: #ece2d2; --muted: #a69b8b; --lamp: #ffa85c; --line: rgba(255, 255, 255, .09); color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: #0b0a09; color: var(--ink); font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; }
+.lod-bar { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 16px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #171411, #100e0c); }
+.lod-id { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.lod-id strong { font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
+.lod-tag { padding: 2px 8px; border: 1px solid rgba(255, 168, 92, .45); border-radius: 999px; color: var(--lamp); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.lod-note { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lod-try { display: flex; gap: 6px; }
+.lod-try button, .lod-go a { min-height: 34px; padding: 6px 12px; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.lod-try button { border: 1px solid var(--line); background: #1d1a17; color: var(--ink); }
+.lod-try button:hover { border-color: rgba(255, 168, 92, .5); }
+.lod-go a { display: inline-flex; align-items: center; border: 0; background: linear-gradient(180deg, #ffb877, #f08c3a); color: #1a0f05; }
+:is(.lod-try button, .lod-go a):focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.short { display: none; }
+.lod-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; overflow: hidden; }
+.lod-frame { position: relative; width: 1280px; height: 800px; flex: none; transform-origin: center center; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 30px 80px -30px #000, 0 0 120px -50px rgba(255, 168, 92, .35); }
+.lod-frame iframe { width: 100%; height: 100%; border: 0; display: block; background: #0b0a09; }
+.lod-small { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+.lod-toast { position: fixed; left: 50%; bottom: 18px; translate: -50% 0; max-width: min(560px, 92vw); padding: 10px 14px; border-radius: 10px; background: #221d18; border: 1px solid rgba(255, 168, 92, .35);
+  color: var(--ink); font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.lod-toast.show { opacity: 1; }
+@media (max-width: 1100px) { .lod-note { display: none; } }
+@media (max-width: 720px) {
+  .lod-bar { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+  .lod-id { flex-basis: 100%; }
+  .lod-try { flex: 1; }
+  .long { display: none; } .short { display: inline; }
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Lights Out live demo</title>
+  <meta name="description" content="Try the real Lights Out 11.9 app in your browser, in Test Mode with sample nights. Nothing powers off and nothing leaves your browser.">
+  <link rel="icon" href="./demo-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./shell.css">
+  <script src="./shell.js" defer></script>
+</head>
+<body>
+  <header class="lod-bar">
+    <div class="lod-id">
+      <img class="lod-mark" src="./demo-icon.svg" alt="" width="20" height="20">
+      <strong>Lights Out</strong><span class="lod-tag">Live demo</span>
+      <span class="lod-note">The real 11.9 app in Test Mode, with sample nights. Nothing powers off. Nothing leaves your browser.</span>
+    </div>
+    <div class="lod-try" role="group" aria-label="Try it">
+      <button type="button" id="lod-download" title="Arms 'When my download finishes', and the pretend download ends 8 seconds later"><span class="long">Pretend a download finishes</span><span class="short">Download</span></button>
+      <button type="button" id="lod-proof" title="Last night: what Windows recorded, and what woke the PC"><span class="long">Morning Proof</span><span class="short">Proof</span></button>
+      <button type="button" id="lod-lights" title="Four pretend lights, and lights at countdown times">Lights</button>
+    </div>
+    <nav class="lod-go" aria-label="Get Lights Out">
+      <a class="lod-dl" href="https://theprooffoundry.com/lights-out/"><span class="long">Get Lights Out free</span><span class="short">Get it</span></a>
+    </nav>
+  </header>
+  <main class="lod-stage" id="lod-stage">
+    <div class="lod-frame" id="lod-frame">
+      <iframe id="lod-app" src="./app.html" title="Lights Out demo app"></iframe>
+    </div>
+    <p class="lod-small" id="lod-small" hidden>Lights Out is a Windows app, so this demo is shrunk to fit. It is easiest on a computer.</p>
+  </main>
+  <div class="lod-toast" id="lod-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
