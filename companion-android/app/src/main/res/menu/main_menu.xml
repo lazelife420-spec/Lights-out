@@ -5,4 +5,9 @@
         android:id="@+id/action_change_pc"
         android:title="@string/menu_change_pc"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pc_shade"
+        android:title="@string/menu_pc_shade"
+        android:checkable="true"
+        app:showAsAction="never" />
 </menu>

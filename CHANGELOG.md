@@ -2,6 +2,13 @@
 
 ## v11.9.0
 
+### Phone: the PC timer in your notifications
+
+- Leave the Lights Out phone app while a PC timer runs and the timer stays in
+  your notification shade and on the lock screen, with **Snooze +5 min** and
+  **Cancel**. A refused snooze says so and keeps the real end time. It stops by
+  itself when the run ends. Turn it off from the phone's menu.
+
 ### Wi-Fi has its own page
 
 - **Wi-Fi is in the main menu.** One page says whether the internet is on or

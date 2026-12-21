@@ -53,6 +53,11 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started and scheduled phone timers with ongoing pause and cancel controls" />
         </service>
+        <service android:name=".PcTimerService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="The paired PC's running timer in the notification shade with Snooze and Cancel, while that timer runs" />
+        </service>
         <receiver android:name=".PhoneTimerReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

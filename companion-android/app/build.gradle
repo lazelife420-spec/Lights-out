@@ -91,6 +91,7 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.activity:activity-ktx:1.10.1'
     implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 
     // QR pairing: CameraX preview/analysis + on-device (bundled) barcode model.
     // 1.6.2+ ships libimage_processing_util_jni.so at 16 KB LOAD alignment.
@@ -103,6 +104,8 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.4'
 
     testImplementation 'junit:junit:4.13.2'
+    // Real org.json for JVM unit tests (android.jar's copy is a stub there).
+    testImplementation 'org.json:json:20250517'
 }
 
 gradle.taskGraph.whenReady { taskGraph ->

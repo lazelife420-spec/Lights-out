@@ -22,4 +22,19 @@
     <string name="detected_pc_title">PC found on Wi-Fi</string>
     <string name="detected_pc_hint">Connect to %1$s</string>
     <string name="proof_foundry_footer">Forged by The Proof Foundry</string>
+    <string name="menu_pc_shade">PC timer in notifications</string>
+    <string name="pc_shade_on">When you leave the app during a PC timer, it stays in your notifications with Snooze and Cancel.</string>
+    <string name="pc_shade_off">The PC timer will not stay in your notifications.</string>
+    <string name="pc_shade_title">PC timer</string>
+    <string name="pc_shade_checking">Checking the PC timer…</string>
+    <string name="pc_shade_reconnecting">Reconnecting to the PC…</string>
+    <string name="pc_shade_sending">Will send when the PC answers…</string>
+    <string name="pc_shade_snoozing">Asking the PC to snooze…</string>
+    <string name="pc_shade_cancelling">Asking the PC to cancel…</string>
+    <string name="pc_shade_no_answer">The PC did not answer. Open Lights Out to check.</string>
+    <string name="pc_shade_lost">Lost the PC for 10 minutes. Its timer may still be running.</string>
+    <string name="pc_shade_unpaired">Pairing changed on the PC. Open Lights Out and pair again.</string>
+    <string name="pc_shade_ended">The timer on %1$s ended.</string>
+    <string name="pc_shade_snooze">Snooze +5 min</string>
+    <string name="pc_shade_cancel">Cancel</string>
 </resources>

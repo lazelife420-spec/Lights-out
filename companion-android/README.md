@@ -123,6 +123,30 @@ native WebView is not subject to that rule: it just loads the URL. The companion
 page persists its pairing token in `localStorage`, which the WebView keeps
 (DOM storage is enabled), so after the first connect you don't need the token again.
 
+### The PC timer in your notifications
+
+When you leave the PC page while a PC timer is running (or paused), the app
+keeps that timer in the notification shade and on the lock screen: what the PC
+will do and when, a countdown, and **Snooze +5 min** and **Cancel**. It is on by
+default and can be turned off from the menu (**PC timer in notifications**).
+
+- `PcTimerService` holds its own connection to the paired PC and answers the
+  same one-time challenge as the page (`PcTimerLink.authFrame`). The phone key
+  never leaves the phone. Commands are protocol 3 with a fresh request id.
+- It starts only from the foreground (the page's last state said a run is
+  active) and stops by itself when the run ends or is cancelled, when the
+  pairing is gone (close 1008), or after 10 minutes without the PC. It never
+  starts a timer or asks for a stronger action.
+- A refused snooze says so and keeps the real end time. A Test run says
+  nothing will really happen.
+- `PcTimerLinkTest` covers the words and the proof (the proof is checked
+  against `electron/remoteControl.js`). `PcTimerLiveTest` runs the protocol
+  against the real desktop companion server when
+  `node electron/scripts/fake-pc-for-phone-shade.js <port> <secret>` is
+  listening (`LO_PC_SHADE_PORT`, `LO_PC_SHADE_KEY`); it is skipped otherwise.
+- Not yet checked on a real phone: Doze, a locked phone overnight, and Wi-Fi
+  dropping in the middle of a run.
+
 The app has no cloud relay or account. It stores its phone timer, WiZ targets,
 routines, calendar rules, occurrence ledger and companion URL/token locally.
 

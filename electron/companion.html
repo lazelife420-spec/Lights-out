@@ -2527,6 +2527,10 @@
         authoritativeGeneration = generation;
         awaitingInitialState = false;
         latestState = { ...data, running, paused };
+        // Read by the Android app when it goes to the background: it then keeps
+        // the PC timer in the notification shade with Snooze and Cancel. Only
+        // "is a run active" leaves the page; never the key or anything else.
+        window.loPcRunActive = active;
         lastStateReceivedAt = Date.now();
         lastSeenAt = lastStateReceivedAt;
         document.body.classList.remove('stale-state');

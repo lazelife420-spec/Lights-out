@@ -451,12 +451,32 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         startUdpDiscovery()
+        // Back in the app: the page has the controls, so the shade copy goes.
+        stopService(Intent(this, PcTimerService::class.java))
+        pcRunActive = false
+        mainHandler.post(pcRunProbe)
     }
 
     override fun onPause() {
         super.onPause()
         scanGeneration++ // a paused Activity's stale scan result must not act later
         stopUdpDiscovery()
+        mainHandler.removeCallbacks(pcRunProbe)
+        // Started here, while the app is still in the foreground, so Android
+        // allows it. The flag is the page's own last state, read every few seconds.
+        if (pcRunActive && webView.visibility == View.VISIBLE) PcTimerService.follow(this)
+    }
+
+    // The page sets window.loPcRunActive from each PC state frame. Only that
+    // yes/no is read; nothing else leaves the page.
+    private var pcRunActive = false
+    private val pcRunProbe = object : Runnable {
+        override fun run() {
+            if (::webView.isInitialized && webView.visibility == View.VISIBLE) {
+                webView.evaluateJavascript("(function(){return window.loPcRunActive===true})()") { v -> pcRunActive = v == "true" }
+            }
+            mainHandler.postDelayed(this, PC_RUN_PROBE_MS)
+        }
     }
 
     override fun onDestroy() {
@@ -541,11 +561,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
+        menu.findItem(R.id.action_pc_shade)?.isChecked = PcTimerService.enabled(this)
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
+        if (item.itemId == R.id.action_pc_shade) {
+            val on = !item.isChecked
+            item.isChecked = on
+            PcTimerService.setEnabled(this, on)
+            Toast.makeText(this, if (on) R.string.pc_shade_on else R.string.pc_shade_off, Toast.LENGTH_LONG).show()
+            return true
+        }
         return if (item.itemId == R.id.action_change_pc) {
             showSetup(prefs.getString(KEY_URL, null))
             true
@@ -565,5 +593,6 @@ class MainActivity : AppCompatActivity() {
         private const val PAGE_TOKEN_KEY = "lightsout_phone_key"
         private const val SCAN_COOLDOWN_MS = 20_000L
         private const val MAIN_FRAME_TIMEOUT_MS = 8_000L
+        private const val PC_RUN_PROBE_MS = 3_000L
     }
 }
