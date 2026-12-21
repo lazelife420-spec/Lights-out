@@ -25,7 +25,7 @@ body { display: flex; flex-direction: column; background: #0b0a09; color: var(--
 .lod-toast { position: fixed; left: 50%; bottom: 18px; translate: -50% 0; max-width: min(560px, 92vw); padding: 10px 14px; border-radius: 10px; background: #221d18; border: 1px solid rgba(255, 168, 92, .35);
   color: var(--ink); font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .lod-toast.show { opacity: 1; }
-@media (max-width: 1100px) { .lod-note { display: none; } }
+@media (max-width: 1439px) { .lod-note { display: none; } }
 @media (max-width: 720px) {
   .lod-bar { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
   .lod-id { flex-basis: 100%; flex-wrap: wrap; row-gap: 4px; }
